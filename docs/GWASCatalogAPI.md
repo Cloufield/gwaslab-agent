@@ -1,314 +1,269 @@
-# GWAS Catalog API
+# GWAS Catalog queries
 
-GWASLab provides integration with the GWAS Catalog REST API v2, allowing you to query and retrieve association data, studies, variants, and traits directly from the GWAS Catalog.
+Use the GWAS Catalog REST API v2 to look up curated associations by trait, rsID or study accession. To compare lead loci against the Catalog, fetch and validate the trait associations first, then pass a local reference table to GWASLab. Full genome-wide summary statistics are available separately for some studies. [GWAS Catalog programmatic access](https://www.ebi.ac.uk/gwas/docs/programmatic-access/rest-api/) · [Summary statistics](https://www.ebi.ac.uk/gwas/docs/methods/summary-statistics/)
 
-## Overview
+The Python examples use GWASLab v5 with the `ref` extra (`pip install 'gwaslab[ref]'`). Run the search, pagination and locus comparison blocks in the same Python session. They require internet access until the reference table has been saved.
 
-The GWAS Catalog API integration in GWASLab provides two main ways to access association data:
+## Find the trait identifier
 
-1. **Direct API queries**: Use `gl.get_associations()` to query the GWAS Catalog API directly
-2. **Sumstats integration**: Use `mysumstats.get_associations()` to fetch associations for variants in your summary statistics
-
-## Direct API Access
-
-### `gl.get_associations()`
-
-Query the GWAS Catalog API v2 directly to retrieve associations.
+Search the Catalog for the phenotype and check the returned names and IDs. A text search can match related traits such as age at onset. Use the exact ID for the association query and decide whether to include child traits.
 
 ```python
-import gwaslab as gl
+from gwaslab.reference.gwascatalog.client import GWASCatalogClient
 
-# Get associations for a specific variant
-associations = gl.get_associations(rs_id="rs1050316")
-
-# Get associations for a specific trait
-associations = gl.get_associations(efo_trait="type 2 diabetes mellitus")
-
-# Get associations for a specific study
-associations = gl.get_associations(accession_id="GCST000001")
+client = GWASCatalogClient(timeout=30)
+traits = client.search_traits("type 2 diabetes mellitus", size=20)
+print(traits[["efo_id", "efo_trait"]])
 ```
 
-#### Parameters
+The current ID for type 2 diabetes mellitus is `MONDO_0005148`. Confirm a known ID with
+`client.get_trait("MONDO_0005148")`. The historical diabetes ID `EFO_0001360` is no longer
+recognized by that endpoint. Use `show_child_traits=False` for direct annotations only, or
+`True` to include ontology descendants in the associations or studies query.
+GWASLab maps the Python and CLI option to the singular HTTP parameter `show_child_trait`.
+`get_novel()` and `gwascatalog_trait()` include descendants by default. Both trait lookup
+methods use the v2 `/efo-traits` endpoint.
+[REST API v2 reference](https://www.ebi.ac.uk/gwas/rest/api/v2/docs/reference)
 
-| Parameter | DataType | Description | Default |
-|-----------|------|-------------|---------|
-| `efo_trait` | `str`, optional | EFO trait name to filter associations (e.g., "type 2 diabetes mellitus") | `None` |
-| `rs_id` | `str`, optional | Variant rsID to filter associations (e.g., "rs1050316") | `None` |
-| `accession_id` | `str`, optional | Study accession ID to filter associations (e.g., "GCST000001") | `None` |
-| `sort` | `str`, optional | Field to sort by (e.g., "p_value", "or_value") | `None` |
-| `direction` | `str`, optional | Sort direction: "asc" or "desc" | `None` |
-| `show_child_traits` | `bool`, optional | If True, include child traits in results. If False, only return data annotated directly with the query term | `None` |
-| `extended_geneset` | `bool`, optional | If True, use extended gene set (all Ensembl/RefSeq genes within 50kb). If False, use standard gene set | `False` |
-| `page` | `int`, optional | Page number for pagination | `None` |
-| `size` | `int`, optional | Page size for pagination | `None` |
-| `get_all` | `bool` | If True, retrieve all pages automatically | `False` |
-| `verbose` | `bool` | If True, print log messages | `True` |
-
-#### Returns
-
-- `pandas.DataFrame`: If multiple associations are returned
-- `dict` or `list`: If a single association or raw API response is returned
-
-#### Examples
-
-!!! example "Get associations for a specific variant"
-    ```python
-    import gwaslab as gl
-    
-    # Get all associations for rs1050316
-    associations = gl.get_associations(rs_id="rs1050316", get_all=True)
-    print(associations.head())
-    ```
-
-!!! example "Get associations for a trait"
-    ```python
-    # Get associations for type 2 diabetes
-    associations = gl.get_associations(
-        efo_trait="type 2 diabetes mellitus",
-        size=10,
-        sort="p_value",
-        direction="asc"
-    )
-    ```
-
-!!! example "Get all associations for a study"
-    ```python
-    # Get all associations from a specific study
-    associations = gl.get_associations(
-        accession_id="GCST000001",
-        get_all=True
-    )
-    ```
-
-### Using GWASCatalogClient
-
-For more advanced usage, you can use the `GWASCatalogClient` class directly:
+## Preview associations, variants and studies
 
 ```python
-from gwaslab.extension.gwascatalog import GWASCatalogClient
+from gwaslab.reference.gwascatalog.client import GWASCatalogClient
 
-# Create a client
-client = GWASCatalogClient(verbose=True)
-
-# Get associations
-associations = client.get_associations(rs_id="rs1050316", get_all=True)
-
-# Get studies
-studies = client.get_studies(efo_trait="EFO_0001360")
-
-# Get variants
-variants = client.get_variants(rs_id="rs1050316")
-```
-
-#### `get_known_variants_for_trait()`
-
-A specialized method for retrieving known variants from GWAS Catalog for use with `get_novel()`. It extracts CHR/POS from API locations and returns data in the format expected by `get_novel()`.
-
-```python
-# Get known variants for a trait (supports EFO ID, MONDO ID, or trait name)
-known_variants = client.get_known_variants_for_trait(
-    efo="EFO_0001360",  # or "MONDO_0005148" or "type 2 diabetes mellitus"
-    sig_level=5e-8,
-    show_child_traits=True,
-    use_cache=True,
-    cache_dir="./",
-    verbose=True,
-    size=200,
-    sort=None,
-    direction=None,
-    catalog_kwargs={"extended_geneset": True},
+client = GWASCatalogClient(timeout=30)
+by_trait = client.get_associations(
+    efo_id="MONDO_0005148", show_child_traits=False, page=0, size=5
 )
+by_variant = client.get_associations(rs_id="rs1050316", size=5)
+by_study = client.get_associations(accession_id="GCST000001", size=5)
+
+variant = client.get_variants(rs_id="rs1050316")
+study = client.get_studies(accession_id="GCST90018727")
 ```
 
-**Parameters:**
+Association queries return a DataFrame, including an empty table for a successful
+query with no matches. A single study or variant lookup returns a dictionary.
+The `get_all=True` option verifies the full result and raises `NetworkError` if a
+page remains unavailable or the returned records fail validation.
 
-- `efo` (str): EFO ID (e.g., "EFO_0001360"), MONDO ID (e.g., "MONDO_0005148"), or trait name (e.g., "type 2 diabetes mellitus"). EFO and MONDO are sent as `efo_id`; trait names as `efo_trait`.
-- `sig_level` (float): P-value threshold for filtering associations (default: 5e-8)
-- `show_child_traits` (bool): If True, include child traits in results (default: True). Used for both API v2 and legacy fallback.
-- `use_cache` (bool): Use cached GWAS Catalog data when available (default: True)
-- `cache_dir` (str): Directory for cache files (default: "./")
-- `verbose` (bool): Whether to print log messages (default: True)
-- `size` (int): Page size for paginated bulk download (default: 200)
-- `sort` (str, optional): API sort field (default: `None` — omit API sort, sort locally by p-value)
-- `direction` (str, optional): Sort direction when `sort` is set (`"asc"` or `"desc"`)
-- `catalog_kwargs` (dict, optional): Extra `/v2/associations` query parameters (e.g., `extended_geneset=True`). Must not include `page`, `efo_id`, `efo_trait`, or `rs_id`.
+For each association, inspect `association_id`, `accession_id`, `p_value`, `efo_traits`
+and `locations`. An rsID can have several associations across studies and phenotypes. Use
+`association_id` to identify a Catalog record, and verify the study and phenotype before
+comparing effects. Use `accession_id` to look up study metadata. The `extended_geneset`
+option changes which genes are returned or matched by gene filters. [REST API v2 reference](https://www.ebi.ac.uk/gwas/rest/api/v2/docs/reference)
 
-**Returns:**
+## Retrieve and validate all pages
 
-- `pandas.DataFrame`: DataFrame with columns: SNPID, CHR, POS, P, BETA, SE, OR, TRAIT, REPORT_GENENAME, PUBMEDID, AUTHOR, STUDY
+Use `get_all=True` to request every page. The client follows Catalog pagination links,
+checks the number of results and rejects duplicate association IDs. It retries transient
+errors on the same page and honors short `Retry-After` intervals. If the server requests
+a longer delay, retry the query after that interval. Keep API sorting unset during bulk
+retrieval and sort locally after the checks pass. Server-side sorting can omit or repeat
+records across pages. [Pagination and usage](https://www.ebi.ac.uk/gwas/docs/news/rest-api-v2-migration-guide/#pagination-and-api-usage)
 
-**Features:**
-- EFO and MONDO IDs are sent as `efo_id`; trait names as `efo_trait`. No MONDO→EFO lookup is performed.
-- Extracts CHR and POS from the `locations` field in API responses.
-- Handles pagination automatically with reduced logging verbosity.
-- If API v2 returns an error (e.g. 500), retries with minimal parameters (`efo_id`/`efo_trait` and `show_child_traits` only), then sorts by p-value client-side.
-- Falls back to the legacy API for MONDO or when v2 fails; the legacy path respects `show_child_traits`, `use_cache`, and `cache_dir`.
-- Caching: v2 uses `GWASCatalog_v2_{efo}_associationsByTraitSummary_text_{date}_{suffix}.json`; legacy uses `GWASCatalog_{efo}_associationsByTraitSummary_text_{date}_childTrue.json` (or `childFalse`) in `cache_dir`.
+```python
+from datetime import datetime, timezone
+from pathlib import Path
+import json
 
-## Sumstats Integration
+import pandas as pd
 
-### `mysumstats.get_associations()`
+query = {"efo_id": "MONDO_0005148", "show_child_traits": False}
+associations = client.get_associations(**query, get_all=True, size=200)
+snapshot = {
+    "retrieved_at": datetime.now(timezone.utc).isoformat(),
+    "query": query,
+    "associations": associations.astype(object).where(associations.notna(), None).to_dict("records"),
+}
+Path("t2d-catalog-associations.json").write_text(
+    json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8"
+)
+print(f"{len(associations)} unique Catalog associations")
+```
 
-Extract GWAS Catalog associations for variants in your summary statistics. This method queries the GWAS Catalog API for each unique variant (rsID) in your sumstats and returns a summary of associations.
+For a small pagination check, run
+`client.get_associations(rs_id="rs1050316", get_all=True, size=10)`.
+An empty result describes the selected filters on that release. Verify the trait ID,
+the child-trait setting and any study or gene filters if the result is unexpected.
+For a release-wide dataset, use a Catalog export and record the release date.
+[Bulk access update](https://www.ebi.ac.uk/gwas/docs/news/rest-api-bulk-access-plans/) · [Release files](https://www.ebi.ac.uk/gwas/docs/file-downloads/)
 
-!!! warning "Input Limit"
-    The input is limited to **100 unique variants**. If your sumstats contains more than 100 unique variants, only the first 100 will be processed and a warning will be issued. This limit prevents excessive API calls and ensures reasonable processing times.
+For the significant mapped associations in a GWASLab object, use
+`gl.gwascatalog_trait("MONDO_0005148", show_child_traits=False)` or
+`gwaslab annotation gwascatalog-trait --efo MONDO_0005148 --no-show-child-traits --out known.gsf`.
+The result uses GRCh38 coordinates. `MAPPED_GENES` contains the Catalog's gene mappings.
+Source-specific genomic context columns are empty because v2 association records do
+not carry that information.
+
+## Compare lead loci against a validated reference
+
+The Catalog maps curated associations to GRCh38. The example below keeps significant
+single-variant records with one usable point coordinate. The JSON snapshot retains all
+records so you can inspect associations excluded from the coordinate comparison. Check
+the number retained and use the same genome build for both input files. [Catalog genome build and mapping](https://www.ebi.ac.uk/gwas/docs/faq/)
+
+```python
+from pathlib import Path
+import re
+
+import gwaslab as gl
+
+sig_level = 5e-8
+if associations.empty:
+    raise ValueError("No Catalog associations to use as a reference")
+
+eligible = associations.loc[
+    pd.to_numeric(associations["p_value"], errors="coerce").lt(sig_level)
+    & associations["multi_snp_haplotype"].eq(False)
+    & associations["snp_interaction"].eq(False)
+]
+locations = eligible["locations"].map(
+    lambda values: values[0] if isinstance(values, list) and len(values) == 1 else None
+).astype("string")
+known = locations.str.extract(
+    r"^(?:chr)?(?P<CHR>[1-9]|1[0-9]|2[0-2]|X|Y|MT|M):(?P<POS>[1-9][0-9]*)$",
+    flags=re.IGNORECASE,
+).dropna()
+known["CHR"] = known["CHR"].str.upper().map(gl.get_chr_to_number()).astype("int64")
+known["POS"] = known["POS"].astype("int64")
+known = known.drop_duplicates().sort_values(["CHR", "POS"])
+if known.empty:
+    raise ValueError("No significant Catalog records with a usable single-variant location")
+
+known_path = Path("t2d-catalog-known-grch38.tsv")
+known.to_csv(known_path, sep="\t", index=False)
+print(f"{len(known)} unique loci from {len(eligible)} eligible associations")
+
+sumstats = gl.Sumstats("my-grch38-sumstats.tsv.gz", fmt="auto", build="38")
+novelty = sumstats.get_novel(
+    known_path=known_path, sig_level=sig_level, novel_window_kb=1000
+)
+print(novelty[["CHR", "POS", "NOVEL", "DISTANCE_TO_KNOWN"]].head())
+```
+
+The `known_path` route compares the supplied coordinates as-is. If your GWAS is in
+GRCh37, lift it to GRCh38 before using this reference file. Report the query, P threshold,
+window size, retained locus count and Catalog release or retrieval date. `NOVEL=True`
+means the lead lies outside the window of the selected known loci. It describes the
+reference used for the comparison. [Novelty parameters and CLI](ExtractNovel.md)
+
+For a direct live comparison, use `get_novel(efo=["MONDO_0005148"])` with a
+`Sumstats` object whose build is set. The method stops on an unknown trait or a failed
+or incomplete query, and caches only completed lookups. A confirmed empty reference
+can still mark every lead novel. The `known_path` workflow above also saves the exact
+reference one can inspect and reuse.
+
+## Annotate variants already in a Sumstats object
+
+Load a file that contains an `rsID` column, or map variant IDs to rsIDs before querying.
+`get_associations()` uses the first 100 distinct nonmissing rsIDs. Select lead variants
+or a small set of interest first. The method returns a summary and stores the fetched
+association rows in `sumstats.associations`. When no associations are returned, the
+summary is empty and `sumstats.associations` can be `None`.
 
 ```python
 import gwaslab as gl
 
-# Load your sumstats
-mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
-
-# Get associations for variants in your sumstats
-associations_summary = mysumstats.get_associations()
+leads = gl.Sumstats("lead-variants.tsv", fmt="auto", build="38")
+summary = leads.get_associations(fetch_metadata=False)
+full = leads.associations
+if full is not None:
+    columns = ["rsID_GCV2", "associationId_GCV2", "efo_traits_GCV2",
+               "EA_GCV2", "BETA_GCV2", "BETA_UNIT_GCV2", "OR_GCV2", "P_GCV2"]
+    print(full.reindex(columns=columns).head())
 ```
 
-#### Parameters
+The default format includes trait and study identifiers from the association response.
+For full study or variant records, look up the selected accessions and rsIDs as shown
+above. The `out` argument writes the method's summary table.
 
-| Parameter | DataType | Description | Default |
-|-----------|------|-------------|---------|
-| `rsid` | `str` | Name of the rsID column in sumstats | `"rsID"` |
-| `fetch_metadata` | `bool` | If True, fetch additional metadata (traits, studies, variants). If False, only fetch associations (faster) | `False` |
-| `fetch_traits` | `bool`, optional | If True, fetch traits. If None, uses `fetch_metadata` value | `None` |
-| `fetch_studies` | `bool`, optional | If True, fetch studies. If None, uses `fetch_metadata` value | `None` |
-| `fetch_variants` | `bool`, optional | If True, fetch variants. If None, uses `fetch_metadata` value | `None` |
-| `use_gcv2_format` | `bool` | If True, transform associations to GWASLab GCV2 format and merge with sumstats | `True` |
-| `gcv2_columns` | `list`, optional | List of columns to include in GCV2 format output | `None` |
-| `verbose` | `bool` | If True, print log messages | `True` |
+The summary selects the first association row returned for each queried rsID, keeping
+its fields together even when some values are missing. For a specific study or trait,
+select its association from `leads.associations` or the REST result.
 
-#### Returns
+### Interpret the reported effects
 
-- `pandas.DataFrame`: Summary of associations with key information (association ID, trait, p-value, beta, etc.)
+- `EA_GCV2` identifies a Catalog-reported effect allele belonging to the queried
+  variant when it can be identified. The original allele arrays are retained.
+- `BETA_TEXT_GCV2` carries the original β text. `BETA_GCV2` is the signed value in
+  the reported `BETA_UNIT_GCV2`. The literal unit `unit` conveys no further scale
+  information. A missing unit stays blank.
+- `OR_GCV2` and `OR_TEXT_GCV2` hold the odds ratio and its reported text. An
+  OR-only record has a blank β. Neither format estimates an effect from the midpoint
+  of a confidence interval.
+- `CI_LOWER_GCV2`, `CI_UPPER_GCV2` and `range_GCV2` retain the returned interval.
+  The typed β and OR interval columns are populated only when the effect scale,
+  bound order and point estimate agree. For example, a negative β with positive-only
+  raw bounds keeps those bounds in the raw fields.
+- `RAF_TEXT_GCV2` retains the Catalog risk/effect allele frequency text and any cohort
+  qualifiers. The numeric `EAF_GCV2` column represents a usable Catalog frequency
+  when the source provides a plain value between zero and one.
 
-#### Notes
+Compare numerical effect sizes only across compatible phenotype definitions,
+scales and genetic models. The same parsing rules apply when
+`use_gcv2_format=False`. [Catalog curation and effect definitions](https://www.ebi.ac.uk/gwas/docs/methods/curation/)
 
-- **Input limit**: The method processes a maximum of 100 unique variants. If more variants are provided, only the first 100 will be processed and a warning will be issued.
-- The full associations are stored in `mysumstats.associations` after calling this method
-- If `use_gcv2_format=True`, the associations are transformed to GWASLab's GCV2 format and can be merged with your sumstats
-- The method automatically handles API rate limiting and pagination
-- API responses are cached to avoid redundant requests
+### Align effects with verified study evidence
 
-#### Examples
+The `GC_Beta_GL_EA` and `GC_OR_GL_EA` columns are blank by default. To populate
+them, supply a local evidence TSV for your GRCh38 input. Verify the allele pair in
+the original study, its orientation relative to the input GWAS, and the model
+underlying the specific Catalog association. An rsID or a reference-genome allele
+match alone cannot establish the orientation of a palindromic SNP.
+[Catalog allele orientation](https://www.ebi.ac.uk/gwas/docs/faq/#why-does-the-risk-allele-sometimes-not-match-the-reference-genome)
 
-!!! example "Basic usage - get associations only"
-    ```python
-    import gwaslab as gl
-    
-    mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
-    
-    # Get associations (fast, no metadata)
-    associations = mysumstats.get_associations(fetch_metadata=False)
-    
-    # View summary
-    print(associations.head())
-    
-    # Access full associations
-    print(mysumstats.associations.head())
-    ```
+| TSV columns | Values |
+| --- | --- |
+| `association_id`, `accession_id`, `rs_id` | Exact Catalog association, study accession and rsID. |
+| `chromosome`, `position` | GRCh38 chromosome and position, matching both the association and the input row. |
+| `catalog_ea`, `catalog_nea` | The Catalog-reported effect allele and the verified other allele in the study's reported orientation. |
+| `input_ea`, `input_nea` | Effect and other alleles from the input row. |
+| `strand_relation` | `same` when the two pairs use the same orientation. `reverse` when the reported Catalog pair must be complemented to match the input strand. |
+| `effect_model`, `source` | Use `additive_per_allele` for a verified additive effect. Record the study-level evidence in `source`, such as a data file and methods citation. |
 
-!!! example "Get associations with metadata"
-    ```python
-    # Get associations with traits, studies, and variants
-    associations = mysumstats.get_associations(
-        fetch_metadata=True,
-        fetch_traits=True,
-        fetch_studies=True,
-        fetch_variants=True
-    )
-    ```
+Supply one row per association and input allele pair. Only verified biallelic
+single-nucleotide contrasts receive aligned values. After any strand correction,
+an effect-allele swap negates β, reciprocates OR and reverses the interval endpoint
+order. The summary includes the alignment status and evidence source. Missing or
+nonmatching evidence leaves aligned values blank. Invalid or duplicate evidence
+rows stop the operation.
 
-!!! example "Use GCV2 format (default)"
-    ```python
-    # Get associations in GCV2 format (merged with sumstats)
-    associations = mysumstats.get_associations(
-        use_gcv2_format=True,
-        fetch_metadata=False
-    )
-    
-    # The associations are automatically aligned with your sumstats
-    # Beta values are aligned to match your effect alleles
-    ```
+In GCV2 format, alignment applies to the association selected for each summary
+row. Use `use_gcv2_format=False` for a row per input variant and association.
 
-!!! example "Plot associations"
-    ```python
-    # After getting associations, you can plot them
-    assoc = mysumstats.get_associations()
-    fig = mysumstats.plot_associations(associations=assoc, value="BETA_GCV2", out="associations.png")
-    ```
+```python
+summary = leads.get_associations(alignment_evidence="catalog-evidence.tsv")
+```
 
-## Output Format
+```bash
+gwaslab annotation get-associations --in leads.gsf \
+  --alignment-evidence catalog-evidence.tsv --out associations.tsv
+```
 
-### Association DataFrame Columns
+[Association operation reference](reference/analysis.md#analysisget_associations)
 
-The association DataFrame typically contains the following columns:
+## Find a study's full summary statistics
 
-- `associationId`: Unique association ID from GWAS Catalog
-- `rsID`: Variant rsID
-- `trait` or `GWASCATALOG_TRAIT`: Trait name(s)
-- `shortForm`: EFO trait short form
-- `pvalue` or `P-value`: P-value
-- `betaNum` or `Beta`: Beta value (numeric)
-- `betaUnit` or `Unit`: Beta unit
-- `riskFrequency` or `RAF`: Risk allele frequency
-- `snp_effect_allele`: Effect allele
-- `mapped_genes`: Mapped gene names
-- Study and variant metadata (if `fetch_metadata=True`)
+Use `get_studies(accession_id=...)` to check `full_summary_stats_available` and
+`full_summary_stats`. The URL in `full_summary_stats` can point to a study directory.
+Use `gl.download_sumstats(accession=...)` to resolve the data file, save it locally, and
+register it. The default prefers the harmonised file and falls back to the submitted file
+when needed. Check the assembly in the downloaded metadata before using the data. If
+discovery fails, inspect the Catalog study page or FTP index.
+[Download and manage GWAS Catalog files](Download.md#download-gwas-studies-and-pgs-scoring-files) ·
+[GWAS Catalog summary-statistics files](https://www.ebi.ac.uk/gwas/docs/methods/summary-statistics/)
 
-### GCV2 Format
+## Plot associations by trait
 
-When `use_gcv2_format=True`, the associations are transformed to GWASLab's GCV2 format, which includes:
+This example uses rsIDs of BBJ T2D lead variants and a fixed-seed illustrative association
+table in GWAS Catalog format. The diverging scale shows the direction and size of each effect.
+Cell values give the individual estimates.
 
-- Standardized column names
-- Beta values aligned with your sumstats effect alleles
-- Merged with your sumstats DataFrame
-- Additional GWAS Catalog metadata columns
+```python
+--8<-- "examples/7_visualization/gallery_only.py:associations"
+```
 
-## Performance Tips
+![Illustrative associations by trait and lead variant](images/viz/associations.png)
 
-1. **Input limit**: `mysumstats.get_associations()` is limited to 100 unique variants. For larger datasets, filter your sumstats to the most important variants first (e.g., significant variants)
-2. **Use `fetch_metadata=False`** for faster queries when you only need basic association information
-3. **Use `get_all=True`** when querying the API directly to retrieve all pages automatically
-4. **API responses are cached** - repeated queries for the same variants will use cached data
-5. **For large datasets**, consider processing variants in batches to avoid API rate limits
-6. **Reduced logging**: When processing multiple pages, detailed request logging is suppressed for pages 2 onwards to reduce log verbosity. Progress is shown every 20 pages.
-
-## Related Functions
-
-- `gl.get_studies()`: Query GWAS Catalog studies
-- `gl.get_variants()`: Query GWAS Catalog variants
-- `mysumstats.plot_associations(associations=...)`: Heatmap of the retrieved associations (variants x traits, effect on the diverging scale)
-- `mysumstats.get_novel()`: Extract novel loci using GWAS Catalog data (uses `get_known_variants_for_trait()` internally)
-- `GWASCatalogClient.get_known_variants_for_trait()`: Retrieve known variants for a trait (supports EFO IDs, MONDO IDs, and trait names)
-
-## Technical Details
-
-### API v2 Integration
-
-GWASLab uses the GWAS Catalog REST API v2, which provides:
-- Improved data structure and metadata
-- Better support for pagination
-- Enhanced trait and variant information
-
-### CHR/POS Extraction
-
-The API v2 returns genomic coordinates in a `locations` field (e.g., `['12:111803962']`). GWASLab automatically extracts chromosome and position from this field, handling various formats:
-- Standard format: `"12:111803962"`
-- With chr prefix: `"chr12:111803962"`
-- Position ranges: `"12:111803962-111803963"` (uses first position)
-
-### MONDO ID Support
-
-MONDO IDs are passed to the API like EFO IDs (using the `efo_id` parameter); no MONDO→EFO lookup is performed. If the API v2 request fails (e.g. returns 500), GWASLab retries with minimal parameters (`efo_id` or `efo_trait` and `show_child_traits` only), then sorts by p-value client-side. If v2 still yields no data, it falls back to the legacy API (v1), which respects `show_child_traits`, `use_cache`, and `cache_dir`.
-
-### Logging and Performance
-
-- **Reduced verbosity**: When processing multiple pages, detailed request logging is suppressed for pages 2 onwards. Progress is shown every 20 pages to reduce log noise.
-- **Automatic pagination**: The `get_all=True` parameter automatically retrieves all pages of results.
-- **Rate limiting**: Built-in rate limiting respects the GWAS Catalog API rate limits (15 requests per second).
-
-## See Also
-
-- [GWAS Catalog API Documentation](https://www.ebi.ac.uk/gwas/rest/docs/api)
-- [Extract Novel Loci](https://cloufield.github.io/gwaslab/ExtractNovel/)
-
+[Gallery figure](Gallery.md#associations) · Rebuild with
+`python examples/7_visualization/render_all.py gallery_only` from the repository root.

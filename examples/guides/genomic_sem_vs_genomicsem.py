@@ -107,24 +107,34 @@ def compare(m, factor, user, py_time):
     plot(f, cg, u, ug)
 
 
-def plot(f, cg, u, ug):
-    import matplotlib.pyplot as plt
+def plot(f, cg, u, ug, *, style=None, out="vs_genomicsem.png"):
+    from gwaslab.viz.layers.legend import draw_key
+    from gwaslab.viz.layers.regression import reference_lines
+    from gwaslab.viz.layers.scatter import scatter
+    from gwaslab.viz.layout.figure import make_figure
+    from gwaslab.viz.layout.save import save_figure
+    from gwaslab.viz.themes import resolve_style, style_context
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.4))
-    for ax, py, rr, title in ((axes[0], f, cg, "commonfactorGWAS"), (axes[1], u, ug, "userGWAS")):
-        idx = rr.index[py.loc[rr.index, "CONVERGED"]]
-        x = -np.log10(rr.loc[idx, "Pval_Estimate"].astype(float))
-        y = -np.log10(py.loc[idx, "P"])
-        neg = rr.loc[idx, "warning"].astype(str).str.contains("negative")
-        ax.scatter(x[~neg], y[~neg], s=5, color="#4C78A8", label="regular")
-        if neg.any():
-            ax.scatter(x[neg], y[neg], s=9, color="#E45756", label="negative variance")
-        top = max(x.max(), y.max()) * 1.05
-        ax.plot([0, top], [0, top], color="0.6", lw=0.8)
-        ax.set(title=title, xlabel="GenomicSEM −log10(P)", ylabel="GWASLab −log10(P)", xlim=(0, top), ylim=(0, top))
-        ax.legend(frameon=False, fontsize=8, loc="upper left")
-    fig.tight_layout()
-    fig.savefig("vs_genomicsem.png", dpi=150)
+    st = resolve_style("gwaslab", {"figure.width": "double"}) if style is None else resolve_style(style)
+    with style_context(st):
+        fig, axes = make_figure(st, ncols=2, aspect=0.48)
+        for ax, py, rr, title in ((axes[0], f, cg, "commonfactorGWAS"), (axes[1], u, ug, "userGWAS")):
+            idx = rr.index[py.loc[rr.index, "CONVERGED"]]
+            points = pd.DataFrame({"x": -np.log10(rr.loc[idx, "Pval_Estimate"].astype(float)),
+                                   "y": -np.log10(py.loc[idx, "P"])})
+            neg = rr.loc[idx, "warning"].astype(str).str.contains("negative")
+            scatter(ax, points.loc[~neg], st.section("scatter"), colors=st["palette"], label="regular")
+            scatter(ax, points.loc[neg], {**st.section("scatter"), "size": st["highlight.size"]},
+                    colors=[st["palette"][1 % len(st["palette"])]], label="negative variance")
+            top = points.max().max() * 1.05
+            reference_lines(ax, None, st.section("thresholds"), diagonal=1.0)
+            ax.set(title=title, xlabel="GenomicSEM −log10(P)", ylabel="GWASLab −log10(P)",
+                   xlim=(0, top), ylim=(0, top))
+            handles, labels = ax.get_legend_handles_labels()
+            draw_key(ax, handles, labels, name="fit", style=st)
+        fig.set_layout_engine("constrained")
+    save_figure(fig, out, st)
+    return fig
 
 
 def main():

@@ -183,7 +183,6 @@ def ld_audit(vcf):
                        [0, np.nan, 1, 2, np.nan, 1], [0, 0, 0, 0, 0, 0]])
     close(pearson(dosage[0], dosage[1]), -1)
     expected = pearson([0, 1, 1, 2], [0, 1, 2, 1])**2
-    zero_filled = pearson(dosage[0], [0, 0, 1, 2, 0, 1])**2
     close(ld_r2(dosage, 0), [1, 1, expected, np.nan])
     ss = study(SNPID=["v300", "v100", "v400", "v200"], CHR=[1] * 4,
                POS=[1300, 1100, 1400, 1200], EA=["A", "G", "T", "T"], NEA=["G", "A", "A", "C"],
@@ -193,14 +192,14 @@ def ld_audit(vcf):
     matched, matrix = ss.get_ld_matrix_from_vcf(vcf_path=vcf, region=region, verbose=False)
     order = matched.POS.tolist()
     lead_index = order.index(1100)
-    target = {1100: 1, 1200: 1, 1300: zero_filled, 1400: np.nan}
+    target = {1100: 1, 1200: 1, 1300: expected, 1400: np.nan}
     close(matrix[lead_index], [target[pos] for pos in order], rtol=1e-6, atol=1e-14)
     close(matrix, matrix.T, rtol=1e-6)
     proxies = ss.get_proxy(snplist=["v100"], ref_path=vcf, window_kb=1, ld_threshold=.8, verbose=False)
     close(proxies.loc[proxies.SNPID.eq("v200"), "RSQ"], [1], rtol=1e-6)
     low_threshold = ss.get_proxy(snplist=["v100"], ref_path=vcf, window_kb=1,
                                  ld_threshold=.01, verbose=False)
-    close(low_threshold.loc[low_threshold.SNPID.eq("v300"), "RSQ"], [zero_filled], rtol=1e-6)
+    close(low_threshold.loc[low_threshold.SNPID.eq("v300"), "RSQ"], [expected], rtol=1e-6)
     panel = region_panel(ss.data, (1, 1000, 1450), lead=["v100"],
                          genotypes=read_vcf_region(vcf, (1, 1000, 1450)))
     close(panel.loc[panel.SNPID.eq("v300"), "R2"], [expected])
@@ -209,20 +208,16 @@ def ld_audit(vcf):
     plt.close(fig)
     print("LD matrix order and lead correlations:", order, matrix[lead_index].tolist(),
           "proxy positions:", proxies.POS.tolist(), "regional pairwise r²:", expected)
-    try:
-        ss.get_proxy(snplist=["v100"], ref_path=vcf, verbose=False)
-    except ValueError as exc:
-        print("LD proxy default window exception:", str(exc))
+    default_window = ss.get_proxy(snplist=["v100"], ref_path=vcf, verbose=False)
+    assert "v200" in default_window.SNPID.tolist()
     singleton = study(SNPID=["v100"], CHR=[1], POS=[1100], EA=["G"], NEA=["A"])
-    try:
-        _, matrix = singleton.get_ld_matrix_from_vcf(vcf_path=vcf, region="1:1000-1150", verbose=False)
-        print("LD singleton shape:", matrix.shape)
-    except (TypeError, IndexError) as exc:
-        print("LD singleton exception:", type(exc).__name__, str(exc))
+    _, matrix = singleton.get_ld_matrix_from_vcf(vcf_path=vcf, region="1:1000-1150", verbose=False)
+    assert matrix.shape == (1, 1)
+    close(matrix[0, 0], 1, rtol=1e-6)
     mismatch = study(SNPID=["v100", "wrong"], CHR=[1, 1], POS=[1100, 1200],
                      EA=["G", "A"], NEA=["A", "G"])
     matched, _ = mismatch.get_ld_matrix_from_vcf(vcf_path=vcf, region="1:1000-1250", verbose=False)
-    print("LD incompatible allele at unique position:", matched.SNPID.tolist())
+    assert matched.SNPID.tolist() == ["v100"]
 
 
 def snpr2_audit():
@@ -286,11 +281,8 @@ def meta_audit():
     logbook = Log()
     with logbook.muted():
         missing = meta_analyze_multi(wide, nstudy=3, random_effects=True, log=logbook).iloc[0]
-        zero = meta_analyze_multi(boundary, nstudy=2, log=logbook).iloc[0]
-        try:
-            meta_analyze_multi(boundary, nstudy=2, random_effects=True, log=logbook)
-        except (TypeError, ValueError) as exc:
-            print("Meta zero-study random-effects exception:", type(exc).__name__, str(exc))
+        zero = meta_analyze_multi(boundary, nstudy=2, random_effects=True, log=logbook).iloc[0]
+        assert pd.isna(zero.SE) and pd.isna(zero.SE_RANDOM)
         one = meta_analyze_multi(wide.assign(SE_2=0.), nstudy=2, random_effects=True, log=logbook).iloc[0]
         equal = meta_analyze_multi(wide.assign(BETA_2=.1), nstudy=2, random_effects=True, log=logbook).iloc[0]
         duplicate = meta_analyze_multi(pd.concat([wide, wide.assign(BETA_1=.9)]),
@@ -304,7 +296,9 @@ def meta_audit():
     for name, row in [("zero", zero), ("one", one)]:
         columns = ["BETA", "SE", "Z", "P", "N", "DOF", "Q_HET", "P_HET", "I2_HET"]
         print("Meta", name, "study:", row[columns].to_dict())
+    close(missing.BETA_RANDOM, .2)
     precise_q = ((1.+1e-12)-1.)**2 / (2*1e-16)
+    close(precise.Q_HET, precise_q, rtol=1e-6, atol=0)
     print("Meta Q with close effects and precise SE:", precise.Q_HET, "expected", precise_q)
 
 

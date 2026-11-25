@@ -32,6 +32,38 @@ def test_read_plink_metadata_and_validate_paths(bed):
     assert io.open_genotypes(f"{bed}.bed") == panel
 
 
+@pytest.mark.parametrize("sample_indices", [None, [0, 1, 3, 31, 32, 63, 64, 127, 128], []])
+def test_read_packed_bed_from_disk(tmp_path, sample_indices):
+    prefix = tmp_path / "packed"
+    stride = 33  # 129 samples, spanning three 64-sample words.
+    rng = np.random.default_rng(42)
+    counts = rng.integers(0, 4, size=(3, stride * 4), dtype=np.uint8)
+    codes = np.array([3, 2, 0, 1], dtype=np.uint8)[counts].reshape(3, stride, 4)
+    data = np.sum(codes << np.arange(0, 8, 2), axis=2).astype(np.uint8)
+    prefix.with_suffix(".bed").write_bytes(b"\x6c\x1b\x01" + data.tobytes())
+    prefix.with_suffix(".fam").write_text("".join(f"0 s{i} 0 0 0 -9\n" for i in range(129)))
+    prefix.with_suffix(".bim").write_text("".join(f"1 v{i} 0 {i + 1} A G\n" for i in range(3)))
+
+    dataset = io.open_genotypes(prefix)
+    with dataset.open_packed_hardcalls(sample_indices=sample_indices) as reader:
+        out = np.empty((2, reader.stride), dtype=np.uint64)
+        assert reader.read([0, 2], out=out) is out
+        packed = out.reshape(2, -1, 3)
+        bit = np.arange(64, dtype=np.uint64)
+        unpacked = ((packed[..., None] >> bit) & 1).transpose(0, 2, 1, 3).reshape(2, 3, -1).astype(bool)
+        n = 129 if sample_indices is None else len(sample_indices)
+        expected = counts[[0, 2]][:, :129 if sample_indices is None else stride * 4]
+        if sample_indices is not None:
+            expected = expected[:, sample_indices]
+        np.testing.assert_array_equal(unpacked[:, :, :n],
+                                      np.stack((expected != 3, expected == 1, expected == 2), axis=1))
+        assert not unpacked[:, :, n:].any()
+
+    prefix.with_suffix(".bed").write_bytes(b"\x6c\x1b\x01")
+    with pytest.raises(InputError, match="size disagrees"), dataset.open_packed_hardcalls():
+        pass
+
+
 @pytest.mark.extra("pgenlib")
 def test_read_bed_counts_and_subset(bed):
     panel = io.open_genotypes(bed)
@@ -44,6 +76,15 @@ def test_read_bed_counts_and_subset(bed):
         panel.read_genotypes(sample_indices=[1, 0])
     with pytest.raises(UsageError, match="Variant indices"):
         panel.read_genotypes(variant_indices=[4])
+
+    calls = panel.read_calls(region="1:10-10")
+    assert [call.gt for call in calls.calls[0]] == ["0/0", "0/1", "1/1", None]
+    batches = list(panel.iter_blocks(sample_ids=["004", "001"], block_size=1))
+    assert all(batch.samples.IID.tolist() == ["001", "004"] for batch in batches)
+    np.testing.assert_equal(np.concatenate([batch.values for batch in batches]),
+                            panel.read(sample_indices=[0, 3]).values)
+    assert panel.read(sample_indices=[]).values.shape == (4, 0)
+    assert panel.read_calls(region="3:1-30").calls == ()
 
 
 @pytest.mark.extra("pgenlib", "zstandard")

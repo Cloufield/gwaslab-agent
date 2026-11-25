@@ -43,15 +43,6 @@ list
     return chrom_list_with_numeric
 
 
-def _sex_chromosome_labels(x, y, mt):
-    """Case variants accepted for X/Y/MT and their numeric codes (as strings)."""
-    labels = {}
-    for label, num in (x, y, mt):
-        for variant in (label.lower(), label.upper()):
-            labels[variant] = str(num)
-    return labels
-
-
 ###############################################################################################################
 # 20230128
 
@@ -127,13 +118,18 @@ pd.DataFrame
         log.write(" -All CHR are already fixed...")
         chr_text = c
     else:
-        # Step 4: extract the chromosome from the other labels (CHR_PATTERN_EXTRACT:
-        # optional case-insensitive "chr", then 1-3 digits, X, Y, M or MT); unmatched -> NA
-        sex_labels = _sex_chromosome_labels(x, y, mt)
+        # Strip the optional chr prefix and get the special labels defined for this species.
+        sex_labels = {
+            variant: str(number)
+            for label, number in (x, y, mt)
+            if label in chrom_list
+            for variant in (label.lower(), label.upper())
+        }
         body = pl.when(c.str.to_lowercase().str.starts_with("chr")).then(c.str.slice(3)).otherwise(c)
+        # Keep legacy mitochondrial tokens in the parsing pass for the existing QC counts.
+        valid_label = body.str.contains(r"^(?:\d{1,3}|[Mm][Tt]?)$") | body.is_in(list(sex_labels))
         frame = frame.with_columns(
-            pl.when(~pl.col("_fixed") & body.str.contains(r"^(?:\d{1,3}|[XYMxym]|[Mm][Tt])$"))
-            .then(body).alias("_x"))
+            pl.when(~pl.col("_fixed") & valid_label).then(body).alias("_x"))
         xcol = pl.col("_x")
         not_fixed = ~pl.col("_fixed")
         stats = frame.select(
@@ -155,7 +151,7 @@ pd.DataFrame
         else:
             log.write(" -No unrecognized chromosome notations...")
 
-        # Step 6: X/Y/MT (upper- or lower-case) to their numeric codes
+        # Step 6: species-specific sex and mitochondrial labels to their numeric codes
         n_sex = sum(stats[f"sex_{i}"] for i in range(3))
         if n_sex > 0:
             log.write(" -Identifying non-autosomal chromosomes : {}, {}, and {} ...".format(x[0], y[0], mt[0]))
@@ -176,17 +172,7 @@ pd.DataFrame
             frame = frame.with_columns(chr_text.alias(chrom)).drop("_fixed", "_x")
             chr_text = c
             frame = frame.with_columns(c.is_in(chrom_list_with_numeric).fill_null(False).alias("_good"))
-            unrecognized_num = frame.height - int(frame["_good"].sum())
-            if unrecognized_num > 0:
-                numeric_chrs = [int(v) for v in chrom_list_with_numeric if v.isnumeric()]
-                if numeric_chrs:
-                    log.write(" -Valid CHR list: {} - {}".format(min(numeric_chrs), max(numeric_chrs)))
-                log.log_variants_removed(unrecognized_num, reason="with chromosome notations not in CHR list")
-                invalid_examples = set(
-                    pd.NA if v is None else v
-                    for v in frame.filter(~pl.col("_good"))[chrom].head(5).to_list()
-                )
-                log.write(" -A look at chromosome notations not in CHR list:", invalid_examples)
+            _log_unrecognized_chromosomes(frame, chrom, chrom_list_with_numeric, log)
             keep_good = pl.col("_good")
 
     # Step 7: STATUS chr: valid when the label is a chromosome of the species
@@ -217,6 +203,19 @@ pd.DataFrame
             mask = mask & frame["_good"]
         result = result.loc[mask.to_numpy()]
     return result
+
+
+def _log_unrecognized_chromosomes(frame, chrom, chrom_list, log):
+    good = frame["_good"]
+    unrecognized = frame.height - int(good.sum())
+    if not unrecognized:
+        return
+    numeric = [int(label) for label in chrom_list if label.isnumeric()]
+    if numeric:
+        log.write(f" -Valid CHR list: {min(numeric)} - {max(numeric)}")
+    log.log_variants_removed(unrecognized, reason="with chromosome notations not in CHR list")
+    examples = {pd.NA if value is None else value for value in frame.filter(~good)[chrom].head(5).to_list()}
+    log.write(" -A look at chromosome notations not in CHR list:", examples)
 
 ###############################################################################################################    
 # 20230128

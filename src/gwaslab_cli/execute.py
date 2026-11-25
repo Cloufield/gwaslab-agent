@@ -31,8 +31,8 @@ def _rows(obj: Any) -> int | None:
     return None if data is None else int(len(data))
 
 
-def _load_inputs(entry: dict[str, Any], paths: list[str]) -> Any:
-    """The object an op runs on: one Sumstats GSF, or one multi GSF / N single GSFs for multi ops."""
+def _load_inputs(entry: dict[str, Any], paths: list[str], load: dict[str, Any]) -> Any:
+    """Load one study, one multi GSF, or several single-study GSFs."""
     from gwaslab.common.errors import InputError, UsageError
     from gwaslab.sumstats.multi import SumstatsMulti, is_multi_gsf, load_multi_gsf
     from gwaslab.sumstats.sumstats import load_gsf
@@ -40,14 +40,22 @@ def _load_inputs(entry: dict[str, Any], paths: list[str]) -> Any:
     for p in paths:
         if not Path(p).exists():
             raise InputError(f"input file not found: {p}")
-    multi = [p for p in paths if is_multi_gsf(p)]
     if entry["input"] == "sumstats":
-        if len(paths) != 1:
-            raise UsageError(f"{entry['id']} takes exactly one --in GSF file")
-        if multi:
+        if load and load["fmt"] != "gsf":
+            from gwaslab.api.io import load as load_sumstats
+            from gwaslab.io.formatbook import get_formats_list
+
+            if load["fmt"] not in get_formats_list():
+                raise UsageError(f"unknown --input-format {load['fmt']!r}; run `gwaslab list formats`")
+            try:
+                return load_sumstats(paths[0], verbose=False, **load)
+            except (ValueError, OSError) as exc:
+                raise InputError(f"cannot read summary statistics {paths[0]}: {exc}") from exc
+        if is_multi_gsf(paths[0]):
             raise UsageError(f"{entry['id']} runs on one study, but {paths[0]} is a multi GSF",
                              hint_op="multi.to_long")
         return load_gsf(paths[0], verbose=False)
+    multi = [p for p in paths if is_multi_gsf(p)]
     if multi:
         if len(paths) != 1:
             raise UsageError(f"{entry['id']}: give either one multi GSF or several single-study GSFs, not both")
@@ -61,6 +69,23 @@ def _load_inputs(entry: dict[str, Any], paths: list[str]) -> Any:
     return obj
 
 
+def _load_settings(entry: dict[str, Any], paths: list[str], ns: Any) -> dict[str, Any]:
+    options = entry["cli"]["input_options"]
+    if not options:
+        return {}
+    if len(paths) != 1:
+        raise CliUsageError(f"{entry['id']} takes exactly one --in file")
+    path = Path(paths[0])
+    if ns.g_input_format == "gsf" or path.suffix.lower() == ".gsf" or path.is_dir():
+        if ns.g_input_build is not None or ns.g_input_table_format is not None or ns.g_input_format not in (
+            None, "auto", "gsf",
+        ):
+            raise CliUsageError("GSF already supplies its format and metadata; raw input options require a raw table")
+        return {"fmt": "gsf"}
+    return {option["loader_param"]: getattr(ns, "g_" + option["flag"][2:].replace("-", "_")) or option["default"]
+            for option in options}
+
+
 def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
     """Parse ``argv`` for ``entry``, run the op, write outputs and return the result dict."""
     parser = build_op_parser(entry)
@@ -72,12 +97,18 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
         raise CliUsageError(f"{entry['id']} takes no --in")
     if entry["input"] != "none" and not in_paths:
         raise CliUsageError(f"{entry['id']} needs --in")
+    load = _load_settings(entry, in_paths, ns)
+    if entry["output"] in ("sumstats", "multi") and out is None:
+        raise CliUsageError(f"{entry['id']} writes a GSF; --out is required")
     if ns.g_dry_run:
         missing = [p for p in in_paths if not Path(p).exists()]
         if missing:
             raise CliUsageError(f"input file not found: {', '.join(missing)}")
+        call = {"qualname": entry["qualname"], "inputs": in_paths, "out": out, "params": params}
+        if load:
+            call["load"] = load
         return {"op": entry["id"], "status": "ok", "dry_run": True,
-                "call": {"qualname": entry["qualname"], "inputs": in_paths, "out": out, "params": params},
+                "call": call,
                 "outputs": {}, "value": None, "warnings": []}
     if ns.g_threads:
         os.environ["POLARS_MAX_THREADS"] = str(ns.g_threads)
@@ -95,7 +126,7 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
             obj = None
             result = getattr(owner, parts[-1])(**params)
         else:
-            obj = _load_inputs(entry, in_paths)
+            obj = _load_inputs(entry, in_paths, load)
             rows_in = _rows(obj)
             _, parts = _resolve(entry["qualname"])
             result = getattr(obj, parts[-1])(**params)

@@ -10,6 +10,9 @@ lead variant, the nearest gene, and whether the locus was already known.
 
 ## Lead variants
 
+The example annotates the BBJ T2D leads with Ensembl GRCh37 gene models.
+[Study citation](../PaperReference.md#sample-studies) · [Reference data citations](../PaperReference.md#reference-data-and-regions)
+
 ```python
 --8<-- "examples/tutorial/ch05_loci.py:lead"
 ```
@@ -26,11 +29,11 @@ significant variants collapse into 75 loci. The strongest:
 
 ```text
          rsID  CHR        POS     EAF    BETA              P  LOCATION          GENE
-    rs2237896   11    2858440  0.6034 -0.2485  4.050000e-153         0         KCNQ1
-   rs10811661    9   22134094  0.4348  0.1747   1.256000e-86    101109  RP11-145E5.5
-    rs9368222    6   20686996  0.5753  0.1719   3.974000e-85         0        CDKAL1
-    rs2233580    7  127253550  0.0919 -0.2761   4.101000e-74         0          PAX4
-    rs7901695   10  114754088  0.0447 -0.2948   3.355000e-49         0        TCF7L2
+    rs2237896   11    2858440  0.3966 -0.2485  4.050000e-153         0         KCNQ1
+   rs10811661    9   22134094  0.5652  0.1747   1.256000e-86    101109  RP11-145E5.5
+    rs9368222    6   20686996  0.4247  0.1719   3.974000e-85         0        CDKAL1
+    rs2233580    7  127253550  0.0919  0.2761   4.101000e-74         0          PAX4
+    rs7901695   10  114754088  0.9553 -0.2948   3.355000e-49         0        TCF7L2
 ```
 
 `anno=True` adds the nearest gene (`GENE`) and the distance to it (`LOCATION`, 0 when the
@@ -45,7 +48,8 @@ mind:
 ## Known or novel?
 
 A locus is novel if no previously reported association lies near it. The known loci
-usually come from the GWAS Catalog: `s.get_novel(efo="MONDO_0005148")` downloads every
+usually come from the [GWAS Catalog](../PaperReference.md#sample-studies). The call
+`s.get_novel(efo="MONDO_0005148")` downloads every
 reported T2D association, but for T2D that is thousands of records and can take a long
 time. Any table with `CHR` and `POS` works as well. Here we use the ten loci reported by
 the first wave of T2D GWAS in 2007–2008, placed at their lead in this study:

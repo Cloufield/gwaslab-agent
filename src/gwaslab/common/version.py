@@ -20,8 +20,8 @@ def gwaslab_info() -> Dict[str, str]:
     """Return version meta information.
 """
     dic: Dict[str, str] = {
-       "version":"4.2.3",
-       "release_date":"20260828"
+       "version":"5.0.0",
+       "release_date":"20261123"
     }
     return dic   
 

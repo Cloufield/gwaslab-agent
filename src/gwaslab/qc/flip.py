@@ -5,7 +5,7 @@ import pandas as pd
 
 from gwaslab.schema.status import is_status, write_status
 from gwaslab.common.log import Log
-from gwaslab.schema.headers import flip_plan, get as get_header
+from gwaslab.schema.headers import flip_plan, get as get_header, study_suffix
 
 
 from gwaslab.schema.dtypes import categorical_safe_str
@@ -74,6 +74,12 @@ def flip_stats(sumstats: pd.DataFrame, matched_index: pd.Series, log: Log, *, sw
                         if len(missing):
                             sumstats[target] = column.cat.add_categories(missing)
                     sumstats.loc[matched_index, target] = values
+            continue
+        if not swap_alleles and get_header(col).name == "DAF":
+            # The reference frequency is tied to the unchanged allele label.
+            old_eaf = old.get("EAF" + study_suffix(col), np.nan)
+            sumstats.loc[matched_index, col] = old[col] + ((1 - old_eaf) - old_eaf)
+            log.write(f" -Updating {col} for the change in EAF...")
             continue
         func, text = FLIP_OPS[op]
         log.write(f" -Flipping column: {col} = {text.format(src=src or col)}...")

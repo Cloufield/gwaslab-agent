@@ -1,5 +1,6 @@
 """plot_stacked (§8 step 8b.3): prepare values, panel artists, smoke renders of both forms."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib
@@ -137,6 +138,50 @@ def test_regional_panels_pip_and_genes():
     assert not any(_labels_visible(ax) for ax in (s1, s2, pip_ax)) and _labels_visible(gene_ax)
 
 
+def _key_leads(ax, variant_ids):
+    return [label for key_ax in [ax, *ax.child_axes] for text in key_ax.texts
+            if (label := text.get_text().strip()) in variant_ids]
+
+
+@pytest.mark.parametrize("case", ["same", "different", "reverse", "lower_only", "no_ld", "same_position"])
+def test_stacked_ld_keys_match_each_panels_leads(case):
+    base = _region_sumstats()
+    first, second = base["SNPID"].iloc[:2]
+    genotype = _genotypes(base)
+    right = base
+    top_leads = [first, second] if case == "reverse" else [first]
+    lower_leads = {"reverse": [second, first], "different": [second], "lower_only": [second]}.get(case, [first])
+    if case == "same":
+        right = base.assign(SNPID=base["SNPID"].str.replace("_", ":"), EA=base["NEA"], NEA=base["EA"])
+        # The lower panel has an unmatched variant. The shared key must include NA.
+        right.loc[right.index[-1], "NEA"] = "T"
+        lower_leads = [first.replace("_", ":")]
+    lower_genotype = genotype
+    alternate = first.replace("_G_A", "_C_A")
+    if case == "same_position":
+        right = base.copy()
+        right.loc[right.index[0], "SNPID"] = alternate
+        right.loc[right.index[0], "EA"] = "C"
+        lower_leads = [alternate]
+        lower_genotype = replace(genotype, alt=np.array(["C", *genotype.alt[1:]], dtype=object))
+    top_genotype = None if case in ("lower_only", "no_ld") else genotype
+    lower_genotype = None if case == "no_ld" else lower_genotype
+    fig = plot_stacked([base, right], names=["a", "b"], region=(1, 1, 41000), lead=top_leads,
+                       per_study={"b": {"lead": lower_leads}}, genotypes=[top_genotype, lower_genotype])
+    top, lower = fig.axes
+    expected = {
+        "same": ([first], []),
+        "different": ([first], [second]),
+        "reverse": ([first, second], [second, first]),
+        "lower_only": ([], [second]),
+        "no_ld": ([], []),
+        "same_position": ([first], [alternate]),
+    }
+    assert tuple(_key_leads(ax, set(top_leads + lower_leads)) for ax in (top, lower)) == expected[case]
+    if case == "same":
+        assert "NA" in [tick.get_text() for tick in top.child_axes[0].get_xticklabels()]
+
+
 def test_per_study_values_differ_by_panel():
     frames = _studies()[:2]
     ids = [frames[0]["SNPID"].iloc[0], frames[1]["SNPID"].iloc[1]]
@@ -189,8 +234,19 @@ def test_op_genome_wide_render(multi, width, tmp_path):
         assert {t.get_fontname() for ax in fig.axes for t in ax.get_yticklabels()} <= set(DEFAULT["font.family"])
 
 
+@pytest.fixture
+def local_recombination(monkeypatch):
+    from gwaslab.reference import common_data
+
+    def read_map(*, chrom, build):
+        assert (chrom, build) == (1, "19")
+        return pd.DataFrame({"POS": [1000, 20000, 40000], "RATE": [1.0, 2.0, 1.5]})
+
+    monkeypatch.setattr(common_data, "get_recombination_rate", read_map)
+
+
 @pytest.mark.parametrize("width", ["single", "double"])
-def test_op_regional_render(width, tmp_path):
+def test_op_regional_render(width, tmp_path, local_recombination):
     base = _region_sumstats()
     studies = [gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
                for df in (base, base.assign(P=base["P"][::-1].to_numpy()))]
@@ -198,16 +254,17 @@ def test_op_regional_render(width, tmp_path):
     rng = np.random.default_rng(3)
     rows = [(int(p), "A", "G", [f"{a}|{b}" for a, b in rng.integers(0, 2, (6, 2))]) for p in base["POS"]]
     vcf = write_vcf(tmp_path / "panel.vcf", rows, n_samples=6)
-    pip_path = tmp_path / "pip.tsv"
-    base[["CHR", "POS"]].assign(PIP=0.5, CREDIBLE_SET_INDEX=1).to_csv(pip_path, sep="\t", index=False)
+    pipcs = base[["CHR", "POS"]].assign(PIP=0.5, CREDIBLE_SET_INDEX=1)
     data_before = [s.data.copy() for s in m.studies]
-    fig = m.plot_stacked(region="1:1-41000", ld_vcfs={"x": vcf}, gtf=GTF, pipcs=pip_path,
+    fig = m.plot_stacked(region="1:1-41000", ld_vcfs={"x": vcf}, gtf=GTF, pipcs=pipcs,
+                         pip_title="BBJ T2D\nSuSiE PIP",
                          style_overrides={"figure.width": width}, verbose=False)
     _check_style(fig, width)
     # 2 studies, PIP, genes + a recombination twin axis per study panel, titled once
     assert len(fig.axes) == 6
     assert sum(ax.get_ylabel().startswith("Recombination") for ax in fig.axes) == 1
     assert len(fig.axes[0].child_axes) == 1  # the r2 key
+    assert fig.axes[2].get_ylabel() == "BBJ T2D\nSuSiE PIP"
     for s, before in zip(m.studies, data_before):
         pd.testing.assert_frame_equal(s.data, before)
 
@@ -217,6 +274,8 @@ def test_op_errors(multi):
         multi.plot_stacked(ld_vcf=Path("x.vcf"), verbose=False)
     with pytest.raises(UsageError, match="ld_vcfs has unknown"):
         multi.plot_stacked(region="1:1-100", ld_vcfs={"zz": Path("x.vcf")}, verbose=False)
+    with pytest.raises(UsageError, match="pip_title needs pipcs"):
+        multi.plot_stacked(region="1:1-100", pip_title="Study A", verbose=False)
     with pytest.raises(UsageError):
         multi.plot_stacked(style_overrides={"scatter.colour": 1}, verbose=False)
     with pytest.raises(InputError, match="NOPE"):
@@ -230,7 +289,7 @@ def _axes_summary(fig):
     return [(ax.get_ylabel(), len(ax.collections), ax.get_xlabel()) for ax in fig.axes]
 
 
-def test_layout_kinds_regional_matches_plot_stacked(tmp_path):
+def test_layout_kinds_regional_matches_plot_stacked(tmp_path, local_recombination):
     base = _region_sumstats()
     studies = [gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
                for df in (base, base.assign(P=base["P"][::-1].to_numpy()))]
@@ -247,6 +306,28 @@ def test_layout_kinds_regional_matches_plot_stacked(tmp_path):
     assert _axes_summary(fig) == _axes_summary(stacked)
     assert len(fig.axes[0].child_axes) == 1 and fig.axes[1].child_axes == []
     assert fig.get_size_inches()[1] > 0
+
+
+def test_layout_regional_ld_keys_and_pip_title(tmp_path):
+    base = _region_sumstats()
+    first, second = base["SNPID"].iloc[:2]
+    study = gl.Sumstats(base, fmt="gwaslab", build="19", verbose=False)
+    rng = np.random.default_rng(3)
+    rows = [(int(p), "A", "G", [f"{a}|{b}" for a, b in rng.integers(0, 2, (6, 2))]) for p in base["POS"]]
+    vcf = write_vcf(tmp_path / "panel.vcf", rows, n_samples=6)
+    regional = {"kind": "regional", "data": "study", "ld_vcf": str(vcf), "recombination": False}
+    pip = {"kind": "pip", "pipcs": "pip"}
+    layout = {"region": "1:1-41000", "panels": [
+        {**regional, "lead": [first]}, {**regional, "lead": [second]},
+        pip, {**pip, "title": "Study A\nSuSiE PIP"},
+    ]}
+    points = base[["CHR", "POS"]].assign(PIP=0.5, CREDIBLE_SET_INDEX=1)
+    fig = gl.plot_panels(layout, data={"study": study, "pip": points}, verbose=False)
+    top, lower, default_pip, named_pip = fig.axes
+    assert _key_leads(top, {first, second}) == [first]
+    assert _key_leads(lower, {first, second}) == [second]
+    assert default_pip.get_ylabel() == "PIP"
+    assert named_pip.get_ylabel() == "Study A\nSuSiE PIP"
 
 
 def test_layout_kinds_genome_wide_and_errors():

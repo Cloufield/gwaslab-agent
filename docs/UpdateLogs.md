@@ -4,7 +4,15 @@
 
 - **Statistical power** now uses additive log odds by default for binary OR and log-OR inputs. Use `or_to_rr=False` or CLI `--no-or-to-rr` to reproduce the historical OR≈RR approximation. Effect thresholds now include every frequency with a valid qualifying grid point. Binary trumpet plots require population prevalence and calculate each effect direction separately. [Statistical power](calculations/statistical-power.md)
 
-# v4.2.3 (underdevelopment)
+# v5.0.0
+
+- Python 3.12 is the minimum supported version.
+- The Python API and CLI share a registry of operations. Use `gl.load()` for Python workflows and `gwaslab list ops` to inspect CLI operations.
+- GSF stores sumstats, metadata and recorded steps. Use `gwaslab io history --as-pipeline` to export steps for replay.
+- Genotype IO supports indexed VCF, PGEN and BGEN sample calls. VCF LD uses allele-matched, pairwise complete genotypes.
+- Fixed- and random-effects meta-analysis share the same eligible studies and compute Cochran’s Q from centered effects. Ancestry inference compares compatible allele pairs.
+
+# v4.2.3 (development history)
 - **Indistinguishable indels with two VCF records (issue [#230](https://github.com/Cloufield/gwaslab/issues/230)):** when `split_norm` panels list both `REF/ALT` and `ALT/REF` rows at the same site (e.g. deletion `TG>T` AF≈0.86 and insertion `T>TG` AF=0), `infer_strand` no longer returns on the first AF-tolerant hit. The sumstats row is assigned to the record with the smaller independent DAF (`|AF−EAF|` vs `|AF−(1−EAF)|`); rewriting EA/NEA means matching that record’s allele order, not strand. One-record sites keep the previous per-backend logic. Related: MAF is applied only to matching records (not every overlapping tabix row); indel cache looks up both keys and no longer aborts the batch on a high-MAF hit. Tests: `test/test_issue_230_two_vcf_records.py`.
 - **LDSC h2 type hints (issue [#229](https://github.com/Cloufield/gwaslab/issues/229)):** `_estimate_h2_by_ldsc` and `Sumstats.ldsc_h2` now annotate the parsed summary as `pd.DataFrame` (matching `parse_ldsc_summary` and runtime), not `float`.
 - **Reference catalog hosting:** processed 1KG VCF, rsID tables, HapMap3 EAF, and recombination maps now download from Hugging Face (`Cloufield/gwaslab-reference`) instead of Dropbox. Note on the [home page](index.md). Docs: [Download.md](Download.md).
@@ -42,7 +50,7 @@
 
 # v4.2.0 20260723
 
-- **Memory / dtypes (#222):** category-aware string helpers (`categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`) and CI tracemalloc guards to prevent OOM when materializing categorical EA/NEA; see `docs/audit/dtype_memory_audit.md`
+- **Memory / dtypes (#222):** category-aware string helpers (`categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`) and CI tracemalloc guards to prevent OOM when materializing categorical EA/NEA
 - **Config / download consistency:** local registry (`config.json`) defaults to `~/.gwaslab/config.json` with automatic migration from legacy package-local config; `GWASLAB_DATA_DIR` / `GWASLAB_CONFIG` env overrides; persisted user settings in `~/.gwaslab/settings.json`
 - **Shared download layer:** `bd_io.stream_download()` (atomic `.part` rename) used by reference and GWAS Catalog sumstats downloads; fixed `md5sum` verification in `download_ref()`
 - **API / CLI:** `download_ref()` returns local path; exported `set_default_directory()` / `get_default_directory()` / `check_and_download()`; `gwaslab config set`; `gwaslab init` creates dirs, migrates config, optionally sets `data_directory`, then scans; `gwaslab list ref --source` / `--kind`; `gwaslab ref add|remove`; `gwaslab init --recursive`

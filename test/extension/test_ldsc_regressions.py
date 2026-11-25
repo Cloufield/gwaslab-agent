@@ -3,14 +3,23 @@ import sys
 import unittest
 
 import numpy as np
+import pandas as pd
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
 SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.extension.ldsc.ldsc_regressions import Hsq, _as_python_float
 import gwaslab.extension.ldsc.ldsc_jackknife as jk
+from gwaslab.extension.ldsc.ldsc_regressions import Hsq, _as_python_float
+from gwaslab.extension.ldsc.ldsc_sumstats import smart_merge
+
+
+def test_ldsc_merge_with_identically_ordered_snps():
+    left = pd.DataFrame({"SNP": ["rs2", "rs1"], "Z1": [0.5, 2.0]}, index=[2, 4])
+    right = pd.DataFrame({"SNP": ["rs2", "rs1"], "Z2": [-1.5, 0.75]}, index=[2, 4])
+    expected = pd.DataFrame({"SNP": ["rs2", "rs1"], "Z1": [0.5, 2.0], "Z2": [-1.5, 0.75]})
+    pd.testing.assert_frame_equal(smart_merge(left, right), expected)
 
 
 def _numpy_at_least_2_4():

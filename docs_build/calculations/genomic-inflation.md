@@ -6,6 +6,7 @@ methods:
   Z or chi-square input: gwaslab.algorithm.core.genomic_control.lambda_gc_from_z
   P or minus-log10-P input: gwaslab.algorithm.core.genomic_control.lambda_gc_from_p
   QQ plot label: gwaslab.viz.prepare.qq.lambda_gc
+  QQ reference quantiles: gwaslab.viz.prepare.qq._expected
 ops: [ops.get_gc, viz.plot_qq, viz.plot_mqq]
 ---
 
@@ -28,6 +29,9 @@ approximately **10.99055**. The P and MLOG10P modes return **4.33946**.
 The QQ label is **10.445** for the same two plotted variants. Odd-sized
 samples with the same valid observations and representable probabilities
 avoid this particular difference between the median definitions.
+
+For two plotted variants, the expected QQ probabilities before the
+log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
 
 ## Boundary behavior
 

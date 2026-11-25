@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from _common import VCF, t2d, to_fig_dir
+from _common import PAX4_GTF, VCF, t2d, to_fig_dir
 
 GTF = os.path.expanduser("~/.gwaslab/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz")
 T2D_REGION = "7:127100000-127650000"
@@ -131,24 +131,25 @@ def second_lead(s, region, lead, min_kb=150):
     return str(win.loc[win["MLOG10P"].idxmax(), "SNPID"])
 
 
-def finemap(s):
+# --8<-- [start:finemap]
+def finemap(s, out="complex_finemap.png"):
     import gwaslab as gl
 
     leads = [T2D_LEAD, second_lead(s, T2D_REGION, T2D_LEAD)]
     pipcs = illustrative_pipcs(s, leads)
-    # --8<-- [start:finemap]
     layout = {
         "region": T2D_REGION,
         "figure": {"width": "double"},
         "panels": [
             {"kind": "regional", "data": "t2d", "ld_vcf": VCF, "lead": leads, "title": "T2D"},
             {"kind": "pip", "pipcs": "pipcs"},
-            {"kind": "genes", "gtf": GTF},
+            {"kind": "genes", "gtf": str(PAX4_GTF)},
         ],
     }
-    gl.plot_panels(layout, data={"t2d": s, "pipcs": pipcs},
-                   title="T2D at PAX4: two signals, fine-mapped", out="complex_finemap.png")
-    # --8<-- [end:finemap]
+    fig = gl.plot_panels(layout, data={"t2d": s, "pipcs": pipcs},
+                         title="PAX4 locus: association and illustrative credible sets", out=out)
+    return fig
+# --8<-- [end:finemap]
 
 
 def chromatin():

@@ -15,7 +15,6 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.harmonize.casting import _merge_mold_with_sumstats_by_chrpos
 from gwaslab.harmonize.harmonize import is_palindromic
 from gwaslab.harmonize.check_ref import check_status
 from gwaslab.harmonize.assign_lookup import _expand_multiallelic_fast
@@ -131,15 +130,6 @@ def _make_categorical_allele_df_with_status(include_long_allele: bool = True) ->
 
 
 class TestCategoricalAstypeMemory(unittest.TestCase):
-    def test_hm_casting_allele_set_no_memory_blowup(self):
-        sumstats = _make_categorical_allele_df(include_long_allele=True)
-        mold = sumstats.iloc[:10].copy()
-
-        peak = _peak_mb(
-            lambda: _merge_mold_with_sumstats_by_chrpos(mold, sumstats, log=Log())
-        )
-        self.assertLess(peak, MAX_PEAK_MB, f"hm_casting merge peak {peak:.1f} MB exceeds {MAX_PEAK_MB} MB")
-
     def test_ldsc_allele_filter_long_allele(self):
         sumstats = _make_categorical_allele_df(include_long_allele=True)
         log = Log()
@@ -201,7 +191,7 @@ class TestCategoricalAstypeMemory(unittest.TestCase):
 
     def test_check_status_no_memory_blowup(self):
         sumstats = _make_categorical_allele_df_with_status(include_long_allele=True)[
-            ["CHR", "POS", "EA", "NEA", "STATUS"]
+            ["CHR", "POS", "EA", "NEA"]
         ]
         record = np.full(500, 2, dtype=np.uint8)
         starting_positions_dict = {1: 0}

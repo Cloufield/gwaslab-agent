@@ -17,7 +17,7 @@ variant gets a [STATUS code](../../StatusCode.md) that records what was found.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab qc basic-check</code><code>Sumstats.basic_check()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab qc check</code><code>ss.qc()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · sumstats</span></div>
 
 [All parameters →](../../reference/qc.md#qcbasic_check){ .gl-opcard__link }

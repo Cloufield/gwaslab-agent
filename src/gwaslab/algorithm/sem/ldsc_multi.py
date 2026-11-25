@@ -18,7 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.stats import norm
+
+from gwaslab.algorithm.core.h2 import _liability_terms
 
 
 @dataclass
@@ -84,8 +85,7 @@ from genome-wide association studies. American Journal of Human Genetics, 88(3),
 """
     if sample_prev is None or population_prev is None or np.isnan(sample_prev) or np.isnan(population_prev):
         return 1.0
-    k, p = float(population_prev), float(sample_prev)
-    return k ** 2 * (1 - k) ** 2 / (p * (1 - p) * norm.pdf(norm.ppf(1 - k)) ** 2)
+    return float(_liability_terms(float(sample_prev), float(population_prev))[2])
 
 
 def block_bounds(n_snp: int, n_blocks: int) -> tuple[np.ndarray, np.ndarray]:
@@ -157,7 +157,7 @@ def ldsc_multi(
     n_blocks: int = 200,
     chisq_max: float | None = None,
 ) -> GeneticCovariance:
-    """Estimate the genetic covariance matrix S of k traits and its sampling covariance V.
+    r"""Estimate the genetic covariance matrix S of k traits and its sampling covariance V.
 
 Parameters
 ----------
@@ -186,19 +186,27 @@ GeneticCovariance
 
 Notes
 -----
-Each element of S has its own regression: the heritability of trait s on the SNPs it has,
-the covariance of s and t on the SNPs both have, each with a free intercept. The regression
-of a covariance uses the weights ``(√w_s + √w_t)``. V is the covariance of the jackknife
-pseudo-values of the slopes, scaled by ``m² / (N_s N_t n_blocks)``.
+Regress $Z_{js}Z_{jt}$ on LD score $\ell_j$ with a free intercept on the
+shared eligible SNPs. For $s=t$ use $Z_{js}^2$ and that trait's SNPs.
+Let $\hat a_{st}$ be the slope and $\bar N_{st}$ the geometric mean of the
+two mean sample sizes for those rows.
+
+$$
+S_{st}^{\mathrm{obs}}=\frac{M\hat a_{st}}{\bar N_{st}},\qquad
+I_{st}=\text{fitted intercept}.
+$$
+
+Covariance fits scale each row by $\sqrt{w_{js}}+\sqrt{w_{jt}}$ using
+initial LDSC weights $w$. The sampling covariance $V$ is the covariance
+of contiguous delete-block jackknife slope pseudovalues divided by the
+number of blocks and scaled by $M/\bar N_{st}$ on both axes. Liability
+factors scale $S$ and both axes of $V$ when both prevalences are given.
 
 References
 ----------
-Grotzinger AD, Rhemtulla M, de Vlaming R, et al. (2019). Genomic structural equation
-modelling provides insights into the multivariate genetic architecture of complex traits.
-Nature Human Behaviour, 3(5), 513-525.
+[Grotzinger et al. (2019), Genomic SEM](https://doi.org/10.1038/s41562-019-0566-x).
 
-Bulik-Sullivan B, Finucane HK, Anttila V, et al. (2015). An atlas of genetic correlations
-across human diseases and traits. Nature Genetics, 47(11), 1236-1241.
+[Bulik-Sullivan et al. (2015), cross-trait LDSC](https://doi.org/10.1038/ng.3406).
 """
     z = np.asarray(z, dtype=float)
     n = np.asarray(n, dtype=float)

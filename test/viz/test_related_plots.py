@@ -75,7 +75,7 @@ class TestRelatedPlots(unittest.TestCase):
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid, "MAF": maf, "EAF": eaf, "BETA": beta, "N": rng.randint(10000, 50000)})
         df = pd.DataFrame(rows)
         df["MLOG10P"] = -np.log10(df["P"])
-        fig = plot_trumpet(df, sig_level=1)
+        fig = plot_trumpet(df, sig_level=0.99)
         self.assertIsNotNone(fig)
 
     def test_plot_trumpet_binary_with_highlight(self):
@@ -102,7 +102,7 @@ class TestRelatedPlots(unittest.TestCase):
             n_case=2000,
             n_control=18000,
             prevalence=0.1,
-            sig_level=1,
+            sig_level=0.99,
             highlight=targets,
             highlight_window_kb=200,
         )

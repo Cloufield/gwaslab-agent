@@ -16,8 +16,8 @@ A kind may build several panels (a list); they are drawn in order.
 :func:`build_stack` turns a list of entries (and ready :class:`Panel` objects, e.g. YAML
 track panels) into a :class:`~gwaslab.viz.layout.compose.Stack`: it first collects the
 plottable rows of every association study, so all genome-wide panels share one
-``GenomeCoord``; regional panels add their leads to the figure-wide lead lines; the r²
-legend is drawn once, on the first regional panel with LD.
+``GenomeCoord``. Regional panels add their leads to the figure-wide lead lines. Panels
+with LD share a key when their ordered leads match.
 """
 
 from __future__ import annotations
@@ -38,8 +38,8 @@ from gwaslab.viz.panels import check_entry, get_panel, register_panel
 from gwaslab.viz.panels.association import manhattan_panel, prepare_manhattan, study_rows, y_limits
 from gwaslab.viz.panels.qq import prepare_qq, qq_panel
 from gwaslab.viz.panels.regional import (PIP_RATIO, STUDY_RATIO, check_leads, gene_track, gene_track_ratio, has_ld,
-                                         lead_colors, lead_markers, lead_marks, lead_positions, lead_scores, pip_panel,
-                                         region_labels, regional_panel)
+                                         has_missing_ld, lead_colors, lead_markers, lead_marks, lead_positions,
+                                         lead_scores, lead_signature, pip_panel, region_labels, regional_panel)
 from gwaslab.viz.themes import Style
 
 RegionTuple = Tuple[int, int, int]
@@ -59,8 +59,6 @@ class StackContext:
     lead_colors: List[Optional[str]] = field(default_factory=list)
     lead_markers: List[Optional[str]] = field(default_factory=list)
     lead_scores: List[float] = field(default_factory=list)
-    any_ld: bool = False
-    legend_done: bool = False
     recombination_label_done: bool = False
     rows: Dict[int, Any] = field(default_factory=dict)
     qq_xmax: float = 0.0
@@ -134,10 +132,6 @@ def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     ctx.lead_colors.extend(lead_colors(window, ctx.style) or [None] * len(positions))
     ctx.lead_markers.extend(lead_markers(window, ctx.style) or [None] * len(positions))
     ctx.lead_scores.extend(lead_scores(window))
-    # one r² legend, above the top regional panel (same bins and colours in every panel;
-    # with several leads, the grid of the top panel's leads: lead colours follow lead order)
-    legend = ctx.any_ld and not ctx.legend_done
-    ctx.legend_done = True
     rec = entry.get("recombination")
     rec = rec if isinstance(rec, pd.DataFrame) else None
     # one recombination axis title, beside the top regional panel
@@ -146,7 +140,8 @@ def _build_regional(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     labels = region_labels(window, anno=entry.get("anno"), anno_set=entry.get("anno_set"),
                            anno_alias=entry.get("anno_alias"), max_rows=int(ctx.style["labels.max"]), log=ctx.log,
                            op_name="viz.plot_stacked")
-    return regional_panel(window, sig_level=entry.get("sig_level", 5e-8), labels=labels, legend=legend,
+    return regional_panel(window, sig_level=entry.get("sig_level", 5e-8), labels=labels,
+                          legend="_legend_show_missing" in entry, legend_show_missing=entry.get("_legend_show_missing"),
                           ylabel=_ylabel(entry), height_ratio=entry.get("height_ratio", STUDY_RATIO),
                           recombination=rec, recombination_ylabel=rec_label)
 
@@ -203,12 +198,26 @@ def _build_pip(entry: Dict[str, Any], ctx: StackContext) -> Panel:
     # regional panel has added its leads by then, whatever the panel order)
     return pip_panel(pip_points(entry["pipcs"], region=ctx.region)[0],
                      height_ratio=entry.get("height_ratio", PIP_RATIO),
+                     title=entry.get("title"),
                      leads=lambda: list(zip(ctx.leads, ctx.lead_colors, ctx.lead_markers)))
 
 
 # --------------------------------------------------------------------------- stack
 
 Item = Union[Panel, Mapping[str, Any]]
+
+
+def _assign_ld_keys(entries: Sequence[dict[str, Any]]) -> None:
+    """Assign keys to regional entries with usable LD after preparing their windows."""
+    if not entries:
+        return
+    windows = [entry["_window"] for entry in entries]
+    signature = lead_signature(windows[0])
+    if signature is not None and all(lead_signature(window) == signature for window in windows[1:]):
+        entries[0]["_legend_show_missing"] = any(has_missing_ld(window) for window in windows)
+        return
+    for entry, window in zip(entries, windows, strict=True):
+        entry["_legend_show_missing"] = has_missing_ld(window)
 
 
 def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[float] = None,
@@ -243,10 +252,13 @@ def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[fl
         ctx.coord = GenomeCoord.from_frames(*frames, species=ctx.species)
     else:
         ctx.coord = RegionCoord.of(ctx.region, ctx.species)
+        ld_entries = []
         for e in entries:
             if e["kind"] == "regional":
                 e["_window"] = _region_window(e, ctx)
-                ctx.any_ld |= has_ld(e["_window"])
+                if has_ld(e["_window"]):
+                    ld_entries.append(e)
+        _assign_ld_keys(ld_entries)
     panels = []
     for item in items:
         if isinstance(item, Panel):

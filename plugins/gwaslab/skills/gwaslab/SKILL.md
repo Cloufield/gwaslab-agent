@@ -1,6 +1,6 @@
 ---
 name: gwaslab
-description: Process and analyze GWAS summary statistics with GWASLab v5. Use for GWASLab workflows such as loading, quality control, allele harmonization, locus analysis, plotting, and exporting summary statistics.
+description: Process and analyze GWAS summary statistics with GWASLab v5. Use for loading, quality control, allele harmonization, locus analysis, Mendelian randomization and STROBE-MR reporting, plotting, and exporting summary statistics.
 ---
 
 # GWASLab v5
@@ -9,13 +9,16 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 
 ## Procedure
 
-1. Run `gwaslab list ops` in the environment where commands will run. A successful JSON
-   result with an operation list confirms that the v5 CLI is available, including in a
+1. Run `gwaslab list topics` in the environment where commands will run. A successful JSON
+   result with the task catalog confirms that the v5 CLI is available, including in a
    development checkout. If the check fails, help the user install or select the v5
    environment before running analysis. Confirm the requested steps, input format and files,
    and expected outputs. Use new output paths by default.
-2. Read the guides for the requested task below. Use `gwaslab describe <group>.<op>` to
-   check the installed version's parameters, inputs, outputs, and requirements. Inspect
+2. Find an operation by task, for example with `gwaslab search "lead variants" --input sumstats`.
+   Use `gwaslab describe ops.get_lead` to inspect the matching operation's parameters,
+   inputs, outputs, requirements, Python call, and CLI command. Read the linked guide for
+   choices that affect the analysis. In Python, `gl.catalog.search(...)` and
+   `gl.catalog.describe(...)` return the same records. Inspect
    a built-in pipeline's steps before choosing it, including filtering, writes, plots,
    and network access.
 3. For CLI execution, use `--dry-run` to check the resolved invocation and the input
@@ -49,11 +52,11 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 | Make a regional association plot | [Regional plot][task-region], plus [LD][guide-ld] if using a panel |
 | Clump, find proxies, or calculate an LD matrix | [LD][guide-ld] |
 | Prepare LDSC input or estimate h² or rg | [LDSC][guide-ldsc] |
+| Run two-sample MR, assess the results, or fill the STROBE-MR checklist | [Mendelian randomization][task-mr] |
 | Make genome-wide or multi-study plots | [Plotting][guide-plotting] |
 | Choose CLI or Python, diagnose errors, or resume a run | [CLI and Python][guide-runtime] |
 
-For tasks without a guide, find the op with `gwaslab list ops` and inspect it with
-`gwaslab describe <group>.<op>`. For targeted lookups use the [column definitions][ref-columns],
+Use `gwaslab list ops` for the full inventory. For targeted lookups use the [column definitions][ref-columns],
 [built-in pipelines][ref-pipelines], or the relevant entry in the [op catalog][ref-ops].
 
 <!-- --8<-- [end:docs-preview] -->
@@ -64,6 +67,7 @@ For tasks without a guide, find the op with `gwaslab list ops` and inspect it wi
 [task-multi]: references/tasks/multiple-studies.md
 [task-leads]: references/tasks/lead-variants.md
 [task-region]: references/tasks/regional-plot.md
+[task-mr]: references/tasks/mendelian-randomization.md
 [guide-build]: references/workflows/build-and-alleles.md
 [guide-references]: references/workflows/reference-data.md
 [guide-ld]: references/workflows/ld.md

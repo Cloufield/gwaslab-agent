@@ -51,12 +51,12 @@
   font-size: var(--gl-small);
   color: var(--opx-muted);
 }
-.md-typeset details.opx-topic ul {
+.md-typeset details.opx-topic ul, .md-typeset ul.opx-results {
   list-style: none;
   margin: 0 0 .6rem 1.2rem;
   padding: 0;
 }
-.md-typeset details.opx-topic li.opx-op {
+.md-typeset details.opx-topic li.opx-op, .md-typeset .opx-results li.opx-op {
   display: flex;
   align-items: baseline;
   gap: .5rem;
@@ -107,6 +107,15 @@
   border-radius: var(--gl-control-radius);
 }
 .md-typeset .opx-search:focus { outline: 2px solid var(--opx-accent); outline-offset: -1px; }
+.md-typeset .opx-topic-filter {
+  max-width: 100%;
+  padding: .15rem .45rem;
+  border: 1px solid var(--opx-line);
+  border-radius: var(--gl-control-radius);
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  font: inherit;
+}
 .opx-filters, .opx-meta {
   display: flex;
   flex-wrap: wrap;
@@ -176,7 +185,7 @@
   background: var(--gl-surface);
   border-radius: var(--gl-control-radius);
 }
-.md-typeset .opx-code code { background: none; padding: 0; flex: 1; overflow-x: auto; white-space: nowrap; }
+.md-typeset .opx-code code { background: none; padding: 0; flex: 1; overflow-x: auto; white-space: pre; }
 .md-typeset .opx-copy {
   flex: 0 0 auto;
   font: inherit;

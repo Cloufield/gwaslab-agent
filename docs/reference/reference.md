@@ -10,12 +10,14 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`check_available_ref`](#referencecheck_available_ref) | `gl.check_available_ref` | none | value | List the reference files that can be downloaded. |
 | [`check_downloaded_ref`](#referencecheck_downloaded_ref) | `gl.check_downloaded_ref` | none | value | List the reference files already downloaded or added locally. |
 | [`check_format`](#referencecheck_format) | `gl.check_format` | none | value | Show the header mapping between a formatbook format and GWASLab columns. |
+| [`download_datasets`](#referencedownload_datasets) | `gl.download_datasets` | none | value | Download and register GWAS and PGS Catalog datasets in accession order. |
+| [`download_pgs`](#referencedownload_pgs) | `gl.download_pgs` | none | value | Download and register a PGS Catalog scoring file by accession. |
 | [`download_ref`](#referencedownload_ref) | `gl.download_ref` | none | value | Download a reference file by its registry name and record it locally. |
 | [`download_sumstats`](#referencedownload_sumstats) | `gl.download_sumstats` | none | value | Download GWAS Catalog summary statistics for a GCST accession. |
 | [`get_path`](#referenceget_path) | `gl.get_path` | none | value | Return the local path of a downloaded or registered reference file. |
 | [`list_formats`](#referencelist_formats) | `gl.list_formats` | none | value | List the sumstats format names in the formatbook. |
 | [`remove_local_record`](#referenceremove_local_record) | `gl.remove_local_record` | none | value | Remove a reference registry record, optionally deleting the file. |
-| [`scan_downloaded_files`](#referencescan_downloaded_files) | `gl.scan_downloaded_files` | none | value | Scan the data directory for unregistered files and match them to known references. |
+| [`scan_downloaded_files`](#referencescan_downloaded_files) | `gl.scan_downloaded_files` | none | value | Register identifiable local reference, GWAS Catalog and PGS Catalog files. |
 | [`update_available_ref`](#referenceupdate_available_ref) | `gl.update_available_ref` | none | value | Download the latest list of available reference files. |
 | [`update_formatbook`](#referenceupdate_formatbook) | `gl.update_formatbook` | none | value | Download the latest formatbook of sumstats formats. |
 
@@ -26,6 +28,8 @@ Register a local file in the reference registry without downloading.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.add_local_data(keyword=KEYWORD, local_path=LOCAL_PATH)
     ```
 
@@ -38,7 +42,7 @@ Register a local file in the reference registry without downloading.
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `keyword` | `--keyword` | str | required | Registry name to use for the file. |
 | `local_path` | `--local-path` | str | required | Path of the local file. |
@@ -56,6 +60,8 @@ List the reference files that can be downloaded.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.check_available_ref()
     ```
 
@@ -67,7 +73,7 @@ List the reference files that can be downloaded.
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `show_all` | `--show-all` | bool | `false` | Also show entries hidden by default. |
 | `verbose` | `--verbose` | bool | `true` | Write the list to the log. |
@@ -79,6 +85,8 @@ List the reference files already downloaded or added locally.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.check_downloaded_ref()
     ```
 
@@ -90,9 +98,11 @@ List the reference files already downloaded or added locally.
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `verbose` | `--verbose` | bool | `true` | Write the list to the log. |
+| `kind` | `--kind` | str | `null` | Filter by ``ref``, ``sumstats``, or ``pgs``. |
+| `source` | `--source` | str | `null` | Filter by registry source, such as ``gwas_catalog`` or ``pgs_catalog``. |
 
 ## reference.check_format
 
@@ -101,6 +111,8 @@ Show the header mapping between a formatbook format and GWASLab columns.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.check_format(path=PATH)
     ```
 
@@ -112,9 +124,71 @@ Show the header mapping between a formatbook format and GWASLab columns.
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `path` | `--path` | str | required | Format name in the formatbook (historical parameter name; it is not a file path). |
+
+## reference.download_datasets
+
+Download and register GWAS and PGS Catalog datasets in accession order.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.download_datasets(accessions=ACCESSIONS)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab reference download-datasets --accessions ACCESSIONS
+    ```
+
+input `none`; output `value`; requires `network`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `accessions` | `--accessions` | list[str] | required | GCST study IDs and PGS score IDs. The two kinds can be mixed. |
+| `build` | `--build` | str | `null` | PGS files only. Request GRCh37 or GRCh38 harmonized positions; omit for originals. |
+| `harmonised` | `--harmonised` | bool | `true` | GWAS files only. Prefer harmonised data; False selects submitted files only. |
+| `output_dir` | `--output-dir` | str | `null` | Base directory for accession subdirectories. Defaults to the configured data directory. |
+| `timeout` | `--timeout` | int | `60` | Network timeout in seconds. |
+| `chunk_size` | `--chunk-size` | int | `1048576` | Download chunk size in bytes. |
+| `overwrite` | `--overwrite` | bool | `false` | Download again when a local file already exists. |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## reference.download_pgs
+
+Download and register a PGS Catalog scoring file by accession.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.download_pgs(accession=ACCESSION)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab reference download-pgs --accession ACCESSION
+    ```
+
+input `none`; output `value`; requires `network`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `accession` | `--accession` | str | required | PGS Catalog score accession (``PGS...``). |
+| `build` | `--build` | str | `null` | Request harmonized positions in GRCh37 or GRCh38. Omit for the original file. |
+| `output_dir` | `--output-dir` | str | `null` | Base directory for ``<output_dir>/<accession>/``. Defaults to the configured data directory. |
+| `filename` | `--filename` | str | `null` | Local gzip filename. Defaults to the Catalog filename. |
+| `timeout` | `--timeout` | int | `60` | Network timeout in seconds. |
+| `chunk_size` | `--chunk-size` | int | `1048576` | Download chunk size in bytes. |
+| `overwrite` | `--overwrite` | bool | `false` | Download again when a local file already exists. |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## reference.download_ref
 
@@ -123,6 +197,8 @@ Download a reference file by its registry name and record it locally.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.download_ref(name=NAME)
     ```
 
@@ -134,7 +210,7 @@ Download a reference file by its registry name and record it locally.
 
 input `none`; output `value`; requires `network`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `name` | `--name` | str | required | Registry name of the reference file (``gwaslab reference check-available-ref``). |
 | `directory` | `--directory` | str | `null` | Download directory; the configured default directory when None. |
@@ -148,6 +224,8 @@ Download GWAS Catalog summary statistics for a GCST accession.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.download_sumstats(accession=ACCESSION)
     ```
 
@@ -159,13 +237,13 @@ Download GWAS Catalog summary statistics for a GCST accession.
 
 input `none`; output `value`; requires `network`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `accession` | `--accession` | str | required | GWAS Catalog study accession (``GCST...``). |
 | `output_dir` | `--output-dir` | str | `null` | Output directory; files are stored under ``<output_dir>/<accession>/``. |
 | `directory` | `--directory` | str | `null` | Alias of ``output_dir``. |
 | `filename` | `--filename` | str | `null` | File name to save as; the catalog file name when None. |
-| `harmonised` | `--harmonised` | bool | `true` | Download the GWAS Catalog harmonised file instead of the submitted one. |
+| `harmonised` | `--harmonised` | bool | `true` | Prefer the harmonised file when available. False selects the submitted file only. |
 | `timeout` | `--timeout` | int | `60` | Network timeout in seconds. |
 | `chunk_size` | `--chunk-size` | int | `1048576` | Download chunk size in bytes. |
 | `overwrite` | `--overwrite` | bool | `false` | Download again when the file already exists. |
@@ -178,6 +256,8 @@ Return the local path of a downloaded or registered reference file.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.get_path(name=NAME)
     ```
 
@@ -189,7 +269,7 @@ Return the local path of a downloaded or registered reference file.
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `name` | `--name` | str | required | Registry name of the reference file. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -202,6 +282,8 @@ List the sumstats format names in the formatbook.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.list_formats()
     ```
 
@@ -220,6 +302,8 @@ Remove a reference registry record, optionally deleting the file.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.remove_local_record(keyword=KEYWORD)
     ```
 
@@ -231,18 +315,20 @@ Remove a reference registry record, optionally deleting the file.
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `keyword` | `--keyword` | str | required | Registry name of the record. |
-| `delete_file` | `--delete-file` | bool | `false` | Also delete the file and its ``.tbi`` index. |
+| `delete_file` | `--delete-file` | bool | `false` | Also delete the data and sidecar files when no other record uses them. |
 
 ## reference.scan_downloaded_files
 
-Scan the data directory for unregistered files and match them to known references.
+Register identifiable local reference, GWAS Catalog and PGS Catalog files.
 
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.scan_downloaded_files()
     ```
 
@@ -254,7 +340,7 @@ Scan the data directory for unregistered files and match them to known reference
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 | `directory` | `--directory` | str | `null` | Directory to scan; the configured data directory when None. |
@@ -267,6 +353,8 @@ Download the latest list of available reference files.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.update_available_ref()
     ```
 
@@ -285,6 +373,8 @@ Download the latest formatbook of sumstats formats.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.update_formatbook()
     ```
 

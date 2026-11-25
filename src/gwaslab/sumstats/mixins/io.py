@@ -7,15 +7,7 @@ from pathlib import Path  # noqa: F401
 
 import pandas as pd  # noqa: F401
 
-from typing import TYPE_CHECKING
 from gwaslab.common.registry import op
-from typing import Optional
-from typing import Dict
-from typing import Any
-from typing import List
-from typing import Literal
-from pathlib import Path
-import pandas as pd
 from gwaslab.analysis.pipcs import _read_pipcs
 from gwaslab.schema.chromosomes import require_human
 
@@ -205,7 +197,7 @@ chr_prefix : str
 ssf_meta : bool
     Write the GWAS-SSF metadata YAML next to an ``ssf`` output.
 gwas_ssf_path : Path, optional
-    ``gwas-ssf`` executable used to validate ``ssf`` output.
+    Use this ``gwas-ssf`` executable in place of the default built-in validator.
 partition_cols : list of str, optional
     GSF only: write a parquet dataset partitioned by these columns.
 compression : str

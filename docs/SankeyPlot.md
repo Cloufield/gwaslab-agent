@@ -38,6 +38,21 @@ With `color_by="source"` or `"target"` each node band has the node's own colour.
   style keys: `sankey.link_alpha`, `sankey.node_width`, `sankey.node_gap`,
   `sankey.curvature`, `sankey.separator_color`, `sankey.separator_width`.
 
+## Weighted three-stage example { #weighted-three-stage-example }
+
+Each row of this illustrative table represents a group of variants with the same MAF, effect and P
+value. The weight records how many variants the row represents. The ribbon widths count those
+variants, and colours follow the source node at each stage.
+
+```python
+--8<-- "examples/7_visualization/tables.py:sankey_full"
+```
+
+![Weighted three-stage Sankey](images/viz/sankey_full.png)
+
+[Gallery figure](Gallery.md#sankey_full) · Rebuild with
+`python examples/7_visualization/render_all.py tables` from the repository root.
+
 ## Command line
 
 ```bash

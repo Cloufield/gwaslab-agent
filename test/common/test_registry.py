@@ -72,7 +72,7 @@ def test_bad_declarations_rejected():
 def test_check_manifest_reports_rules():
     class Bad:
         @op(group="ops", input="sumstats", output="table")
-        def thing(self, windowsizekb: int = 500, chrom: str = "CHR", inplace: bool = False, **kwargs):
+        def thing(self, windowsizekb: int = 500, chrom: str = "CHR", se: bool = False, inplace: bool = False, **kwargs):
             """Do a thing."""
 
         @op(group="ops", input="sumstats", output="table", name="thing")
@@ -83,6 +83,7 @@ def test_check_manifest_reports_rules():
     text = "\n".join(issues)
     assert "windowsizekb should be window_kb" in text
     assert "column-name parameter chrom" in text
+    assert "column-name parameter se" not in text
     assert "inplace is not allowed" in text
     assert "takes **kwargs" in text
     assert "duplicate op id" in text

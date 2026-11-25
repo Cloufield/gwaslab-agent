@@ -51,3 +51,6 @@ after alignment. The pooled fixed-effect `BETA` is **0.1082** for G, `N` is
 the random-effects fit. The heterogeneity test at that site gives `I2_HET = 0`
 and `P_HET ≈ 0.798`. A row contributed by only one cohort has a missing
 `P_HET`. [Meta-analysis guide](../MetaAnalysis.md) · [Multiple studies](../guides/load-save/multiple-studies.md)
+
+See the [METAL comparison](../MetaAnalysis.md#comparison-with-metal) for
+scatter plots and timings on 500,000 simulated variants.

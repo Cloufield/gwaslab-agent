@@ -199,7 +199,7 @@ class Estimate:
 
 def fit_dwls(ram: Ram, s: np.ndarray, w: np.ndarray, *, extra_low: dict[int, float] | None = None,
              start: np.ndarray | None = None, max_nfev: int = 5000) -> Estimate:
-    """Minimise Σ w (vech S − vech Σ(θ))² over the free parameters.
+    r"""Minimise the diagonally weighted least-squares loss over free parameters.
 
 Parameters
 ----------
@@ -219,6 +219,20 @@ max_nfev : int
 Returns
 -------
 Estimate
+
+Notes
+-----
+Let $e(\theta)=\operatorname{vech}(S-\Sigma(\theta))$ be the gap between
+observed and model-implied covariances. For the Genomic SEM DWLS fit,
+
+$$
+\hat\theta=\arg\min_\theta e(\theta)^\top W e(\theta),\qquad
+W=\operatorname{diag}(1/V_{ii}).
+$$
+
+References
+----------
+[Grotzinger et al. (2019), Genomic SEM](https://doi.org/10.1038/s41562-019-0566-x).
 """
     table = ram.table
     target = s[ram.rows_i, ram.rows_j]
@@ -248,7 +262,7 @@ Estimate
 
 
 def sandwich(delta: np.ndarray, w: np.ndarray, v: np.ndarray) -> np.ndarray | None:
-    """(ΔᵀWΔ)⁻¹ ΔᵀW V WΔ (ΔᵀWΔ)⁻¹ with diagonal W.
+    r"""Compute the parameter covariance with diagonal fitting weights.
 
 Parameters
 ----------
@@ -263,6 +277,21 @@ Returns
 -------
 numpy.ndarray or None
     Covariance of the estimates; None when ΔᵀWΔ is singular.
+
+Notes
+-----
+With $A=(\Delta^\top W\Delta)^{-1}\Delta^\top W$, the full sampling
+covariance $V$ enters the sandwich estimator
+
+$$
+\operatorname{Cov}(\hat\theta)=AVA^\top.
+$$
+
+Parameter standard errors are the square roots of its diagonal.
+
+References
+----------
+[Grotzinger et al. (2019), Genomic SEM](https://doi.org/10.1038/s41562-019-0566-x).
 """
     wd = w[:, None] * delta
     try:

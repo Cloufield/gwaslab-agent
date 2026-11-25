@@ -5,8 +5,9 @@ description: Develop GWASLab itself under its v5 architecture - adding or changi
 
 # Developing GWASLab v5
 
-`ARCHITECTURE.md` at the repository root is the source of truth. Read the section named in
-each step; this skill only orders the work and lists the checks.
+`ARCHITECTURE.md` at the repository root defines the layer and ownership rules. Read the section
+named in each step. Use the maintenance handbook to assess impact, choose checks, validate
+scientific results, and prepare the handoff. [Maintain GWASLab](https://github.com/Cloufield/gwaslab-v5/blob/main/docs/dev/maintain-gwaslab.md)
 
 ## Before any change
 
@@ -35,8 +36,8 @@ each step; this skill only orders the work and lists the checks.
    `common/errors.py`, with a `hint` when another op fixes the problem.
 5. NumPy docstring with a unique summary line and every parameter: it is the CLI help, the
    `describe` output and the generated docs.
-6. Regenerate: `gwaslab dev manifest`, `gwaslab dev skill-ref` and `gwaslab dev docs`. Commit the manifest diff
-   with the change.
+6. Regenerate with `gwaslab dev manifest`, `gwaslab dev docs`, and `gwaslab dev skill-ref` in that
+   order. Include the manifest diff with the change.
 
 ## Add or change a plot (§3 `viz/`)
 
@@ -69,21 +70,6 @@ running it on `test/raw` fixtures.
    Convert only through `common/frames.py`. No `engine=` parameter, no second copy.
 3. Add an output-equality test on the fixtures and the module to the polars allow-list in
    the import-linter contract.
-
-## Checks before every commit
-
-```bash
-lint-imports
-ruff check src
-gwaslab dev manifest --check
-gwaslab dev skill-ref --check
-gwaslab dev docs --check
-pytest test/<package> -q
-```
-
-Fast tier for the whole suite:
-`pytest test -m "not slow and not network and not reference" -n 8 -q`. Run the full suite
-before merging and compare with the baseline in ARCHITECTURE.md §8.
 
 ## Never
 

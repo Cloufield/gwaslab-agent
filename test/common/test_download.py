@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
+from io import StringIO
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from gwaslab.common.download import NetworkError, get_json, http_get, stream_download, verify_md5
+from gwaslab.common.log import Log
 
 
 def test_stream_download_atomic_replace(tmp_path):
@@ -37,6 +38,28 @@ def test_stream_download_atomic_replace(tmp_path):
     assert out == str(dest)
     assert dest.read_bytes() == b"hello"
     assert not part.exists()
+
+
+@pytest.mark.parametrize("headers, amount", [
+    ({"Content-Length": "2097152"}, "1.0 MiB / 2.0 MiB (50%)"),
+    ({}, "1.0 MiB"),
+    ({"Content-Length": "2097152", "Content-Encoding": "gzip"}, "1.0 MiB"),
+])
+def test_stream_download_logs_progress(tmp_path, headers, amount):
+    buf = StringIO()
+    block = b"x" * 1048576
+    response = _response()
+    response.headers = headers
+    response.iter_content = lambda chunk_size: iter((block, block))
+    url = "https://example.org/data"
+    with (patch("requests.get", return_value=response),
+          patch("gwaslab.common.download.monotonic", side_effect=[0, 5, 6])):
+        stream_download(url, str(tmp_path / "staged"), progress_log=Log(sink=buf), label="variants.tsv.gz")
+
+    assert [line.split(" -", 1)[1] for line in buf.getvalue().splitlines()] == [
+        "Downloading variants.tsv.gz", f"Downloading variants.tsv.gz: {amount}", "Downloaded variants.tsv.gz (2,097,152 bytes)",
+    ]
+    assert (tmp_path / "staged").stat().st_size == 2 * len(block)
 
 
 def test_verify_md5(tmp_path):

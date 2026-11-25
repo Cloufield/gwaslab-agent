@@ -7,7 +7,7 @@ no LD and works on the merged table directly.
 """
 from __future__ import annotations
 
-from gwaslab.io.formats.tabular import read_delimited, write_delimited
+from gwaslab.io.formats.tabular import write_delimited
 
 import os
 from typing import Any
@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from gwaslab.analysis.ld_validation import effect_vectors, read_ld_filelist, read_locus_ld
 from gwaslab.common.log import Log
 
 _PP = ["PP.H0.abf", "PP.H1.abf", "PP.H2.abf", "PP.H3.abf", "PP.H4.abf"]
@@ -48,7 +49,7 @@ def _run_coloc_susie_python(
     *,
     types: tuple[str, str] | None = None,
     ns: tuple[int, int] | None = None,
-    fillldna: bool = True,
+    fillldna: bool = False,
     delete: bool = False,
     coloc_kwargs: dict[str, Any] | None = None,
     susie_kwargs: dict[str, Any] | None = None,
@@ -69,7 +70,7 @@ types : tuple of str, optional
 ns : tuple of int
     Sample sizes of the two studies.
 fillldna : bool
-    Replace NA in the LD matrix with 0.
+    Fill symmetric, off-diagonal LD NaN pairs with zero.
 delete : bool
     Do not keep the per-locus result files.
 coloc_kwargs : dict, optional
@@ -102,25 +103,23 @@ pandas.DataFrame
     d_args = (_dataset_args(d1_kwargs), _dataset_args(d2_kwargs))
     coloc_kwargs = dict(coloc_kwargs or {})
     susie_kwargs = dict(susie_kwargs or {})
-    filelist = read_delimited(filepath, sep="\t")
+    filelist = read_ld_filelist(filepath)
     parts = []
     for _, row in filelist.iterrows():
-        locus_file, study = row["LOCUS_SUMSTATS"], row["STUDY"]
+        checked = read_locus_ld(row, filepath, fillldna=fillldna, log=log)
+        locus_file, study = str(checked.sumstats_path), row["STUDY"]
         prefix = locus_file.replace(".sumstats.gz", "")
         if out is not None:
             prefix = os.path.join(out, os.path.basename(prefix))
         log.write(" -Running for: {} - {}".format(row["SNPID"], study))
         log.write(f"  -Locus sumstats:{locus_file}")
         log.write("  -LD r matrix:{}".format(row["LD_R_MATRIX"]))
-        locus = read_delimited(locus_file, sep="\t")
-        R = read_delimited(row["LD_R_MATRIX"], sep="\t", header=None).to_numpy(dtype=float)
-        if fillldna:
-            R[np.isnan(R)] = 0.0
+        locus, R = checked.sumstats, checked.matrix
         try:
             abf = pd.DataFrame([_abf(locus, ("_1", "_2"), types, ns, d_args, {})[0]])
-            snps = locus["SNPID"].astype(str).tolist()
-            fits = [runsusie((locus[f"BETA_{k}"] / locus[f"SE_{k}"]).to_numpy(dtype=float), R, ns[k - 1],
-                             **susie_kwargs) for k in (1, 2)]
+            snps = locus["SNPID"].astype("string").tolist()
+            effects = [effect_vectors(locus, suffix=f"_{k}") for k in (1, 2)]
+            fits = [runsusie(beta / se, R, n, **susie_kwargs) for (beta, se), n in zip(effects, ns)]
             rows = coloc_susie(fits[0], fits[1], snps, snps, **coloc_kwargs)
         except ValueError as e:
             log.warning("  -coloc failed for {} ({}): {}".format(row["SNPID"], study, e))

@@ -16,7 +16,9 @@ Use the typed interfaces from `gwaslab.io` for data files. The parameter table d
 | [`read_ldsc`](#ioread_ldsc) | `io.read_table` | none | table | Read LDSC log files and parse heritability or genetic correlation results. |
 | [`read_pipcs`](#ioread_pipcs) | `ss.read_pipcs` | sumstats | table | Read PIP and credible set files of this study written by a fine-mapping run. |
 | [`read_popcorn`](#ioread_popcorn) | `io.read_table` | none | table | Read Popcorn output files and parse cross-population genetic correlation results. |
+| [`read_prs`](#ioread_prs) | `gl.read_prs` | none | table | Read individual scores or combine chromosome-specific PLINK score files. |
 | [`save`](#iosave) | `ss.save` | sumstats | files | Write the sumstats to files in a formatbook format or as GSF. |
+| [`validate_ssf`](#iovalidate_ssf) | `gl.validate_ssf` | none | value | Validate a GWAS-SSF file for GWAS Catalog submission. |
 
 ## io.history
 
@@ -36,9 +38,11 @@ List the recorded steps (op, parameters, input fingerprints, timings, rows) of t
 
 input `sumstats`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `as_pipeline` | `--as-pipeline` | path | `null` | Also write the steps as a pipeline YAML, replayable with ``gwaslab run``. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## io.load
 
@@ -47,18 +51,20 @@ Load summary statistics from a file into a Sumstats object.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.load(path=PATH)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io load --path PATH --out s.gsf
+    gwaslab io load --path PATH --out result.gsf
     ```
 
 input `none`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `path` | `--path` | path | required | Input file (text, gzip-compressed text or parquet). ``@`` in the name stands for the chromosome number when the file is split by chromosome (``chr@.tsv.gz``). |
 | `fmt` | `--fmt` | str | `"auto"` | Formatbook format name (``gwaslab list formats``), ``gsf`` or ``auto`` (``.gsf`` paths load as GSF). |
@@ -108,12 +114,12 @@ input `none`; output `sumstats`.
 | `exclude` | `--exclude` | list[str] | `null` | Drop these columns (input or reserved names). |
 | `chrom_pat` | `--chrom-pat` | str | `null` | Regular expression; load only rows whose chromosome matches (``chr@`` files). |
 | `snpid_pat` | `--snpid-pat` | str | `null` | Regular expression; load only rows whose SNPID matches. |
-| `sep` | `--sep` | str | `null` | Field separator; detected from the file when omitted. |
+| `sep` | `--sep` | str | `null` | Field separator. CSV layout defaults to a comma; other layouts use the format or file. |
 | `nrows` | `--nrows` | int | `null` | Read only the first ``nrows`` rows. |
 | `study` | `--study` | str | `"Study_1"` | Study name stored in meta. |
 | `trait` | `--trait` | str | `null` | Trait name stored in meta (``Sumstats.trait``); labels multi-study outputs. |
 | `build` | `--build` | str | `"99"` | Genome build (``19``, ``38``, or ``99`` for unknown). |
-| `species` | `--species` | str | `"homo sapiens"` | Species name. |
+| `species` | `--species` | str | `null` | Species name. If omitted, assume human and warn on evidence of non-human chromosome labels. |
 | `ancestry` | `--ancestry` | str | `null` | 1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code. |
 | `study_type` | `--study-type` | str | `null` | ``GWAS``, ``QTL``, ... (``Sumstats.study_type``); by default the format's (``QTL`` for tensorQTL, eQTL Catalogue). |
 | `tissue` | `--tissue` | str | `null` | Tissue or cell type (``Sumstats.tissue``): QTL files hold one tissue each, so it is study metadata, not a column. |
@@ -126,18 +132,20 @@ Load several studies and merge them into one SumstatsMulti (wide table, one row 
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.load_multi(paths=PATHS)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io load-multi --paths PATHS --out s.gsf
+    gwaslab io load-multi --paths PATHS --out result.gsf
     ```
 
 input `none`; output `multi`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `paths` | `--paths` | list[str] | required | Input files, one per study (glob patterns are expanded in sorted order); GSF files (``.gsf``) are read as saved. A single multi GSF (written by ``SumstatsMulti.to_gsf``) is read back as it was saved. |
 | `fmt` | `--fmt` | str | `"auto"` | Formatbook format of the non-GSF inputs (``gwaslab list formats``) or ``auto``. |
@@ -155,24 +163,35 @@ Read a BED file into a table.
     ```python
     from gwaslab import io
 
-    io.read_intervals(BED_PATH, format="bed")
+    io.read_intervals(path=PATH, format='bed')
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io read-bed --bed-path BED_PATH
+    gwaslab io read-bed --bed-path BED_PATH --out result.tsv
     ```
 
 input `none`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bed_path` | `--bed-path` | str | required | Path to the BED file (may be gzip compressed). |
 | `usecols` | `--usecols` | list[int] | `null` | 0-based column indices to load; all when None. |
 | `header` | `--header` | bool | `null` | Whether the first line is a header; detected when None. |
 | `comment` | `--comment` | str | `null` | Prefix of comment lines to skip. |
 | `verbose` | `--verbose` | bool | `false` | Write progress to the log. |
+
+### Python parameters
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `path` | any | required | Path to the BED file (may be gzip compressed). |
+| `format` | any | `null` |  |
+| `usecols` | list[int] | `null` | 0-based column indices to load; all when None. |
+| `header` | bool | `null` | Whether the first line is a header; detected when None. |
+| `comment` | str | `null` | Prefix of comment lines to skip. |
+| `verbose` | bool | `false` | Write progress to the log. |
 
 ## io.read_bedpe
 
@@ -183,24 +202,35 @@ Read a BEDPE file of paired genomic intervals into a table.
     ```python
     from gwaslab import io
 
-    io.read_intervals(BEDPE_PATH, format="bedpe")
+    io.read_intervals(path=PATH, format='bedpe')
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io read-bedpe --bedpe-path BEDPE_PATH
+    gwaslab io read-bedpe --bedpe-path BEDPE_PATH --out result.tsv
     ```
 
 input `none`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bedpe_path` | `--bedpe-path` | str | required | Path to the BEDPE file (may be gzip compressed). |
 | `usecols` | `--usecols` | list[int] | `null` | 0-based column indices to load; all when None. |
 | `header` | `--header` | bool | `null` | Whether the first line is a header; detected when None. |
 | `comment` | `--comment` | str | `null` | Prefix of comment lines to skip. |
 | `verbose` | `--verbose` | bool | `false` | Write progress to the log. |
+
+### Python parameters
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `path` | any | required | Path to the BEDPE file (may be gzip compressed). |
+| `format` | any | `null` |  |
+| `usecols` | list[int] | `null` | 0-based column indices to load; all when None. |
+| `header` | bool | `null` | Whether the first line is a header; detected when None. |
+| `comment` | str | `null` | Prefix of comment lines to skip. |
+| `verbose` | bool | `false` | Write progress to the log. |
 
 ## io.read_greml
 
@@ -211,20 +241,27 @@ Read GCTA GREML ``.hsq`` files and parse heritability estimates.
     ```python
     from gwaslab import io
 
-    io.read_table(PATHS, format="greml")
+    io.read_table(path=PATH, format='greml')
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io read-greml
+    gwaslab heritability read-greml --out result.tsv
     ```
 
 input `none`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `filelist` | `--filelist` | list[str] | `null` | GREML ``.hsq`` files to parse. |
+
+### Python parameters
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `path` | any | required | GREML ``.hsq`` files to parse. |
+| `format` | any | `null` |  |
 
 ## io.read_gtf
 
@@ -235,18 +272,19 @@ Read a GTF gene annotation file into a table.
     ```python
     from gwaslab import io
 
-    io.read_annotation(PATH, format="gtf")
+    io.read_annotation(path=PATH, format='gtf')
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io read-gtf --filepath-or-buffer FILEPATH_OR_BUFFER
+    gwaslab io read-gtf --filepath-or-buffer FILEPATH_OR_BUFFER \
+      --out result.tsv
     ```
 
 input `none`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `filepath_or_buffer` | `--filepath-or-buffer` | str | required | Path to the GTF file (may be gzip compressed) or a buffer object. |
 | `usecols` | `--usecols` | list[str] | `null` | Columns to load (for example ``seqname``, ``start``, ``end``, ``gene_name``); all when None. |
@@ -254,6 +292,18 @@ input `none`; output `table`.
 | `chromosome` | `--chromosome` | str | `null` | Load only this chromosome (``1``, ``X``, ``chrX`` or ``23``); all when None. |
 | `expand_attribute_column` | `--expand-attribute-column` | bool | `true` | Expand the ``attribute`` column into separate columns. |
 | `infer_biotype_column` | `--infer-biotype-column` | bool | `false` | Infer the biotype from the ``source`` column when biotype columns are missing. |
+
+### Python parameters
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `path` | any | required | Path to the GTF file (may be gzip compressed) or a buffer object. |
+| `format` | any | `null` |  |
+| `usecols` | list[str] | `null` | Columns to load (for example ``seqname``, ``start``, ``end``, ``gene_name``); all when None. |
+| `features` | list[str] | `null` | Keep only rows whose feature is in this set (for example ``gene``, ``exon``). |
+| `chrom` | str | `null` | Load only this chromosome (``1``, ``X``, ``chrX`` or ``23``); all when None. |
+| `expand_attribute_column` | bool | `true` | Expand the ``attribute`` column into separate columns. |
+| `infer_biotype_column` | bool | `false` | Infer the biotype from the ``source`` column when biotype columns are missing. |
 
 ## io.read_ldsc
 
@@ -264,21 +314,29 @@ Read LDSC log files and parse heritability or genetic correlation results.
     ```python
     from gwaslab import io
 
-    io.read_table(PATHS, format="ldsc", mode="h2")
+    io.read_table(path=PATH, format='ldsc')
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io read-ldsc
+    gwaslab heritability read-ldsc --out result.tsv
     ```
 
 input `none`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `filelist` | `--filelist` | list[str] | `null` | LDSC ``.log`` files to parse. |
 | `mode` | `--mode` | str | `"h2"` | ``h2`` for heritability logs or ``rg`` for genetic correlation logs. |
+
+### Python parameters
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `path` | any | required | LDSC ``.log`` files to parse. |
+| `format` | any | `null` |  |
+| `mode` | str | `"h2"` | ``h2`` for heritability logs or ``rg`` for genetic correlation logs. |
 
 ## io.read_pipcs
 
@@ -293,18 +351,21 @@ Read PIP and credible set files of this study written by a fine-mapping run.
 === "CLI"
 
     ```bash
-    gwaslab io read-pipcs --in s.gsf --prefix PREFIX --out PATH
+    gwaslab finemap read-pipcs --in s.gsf --prefix PREFIX \
+      --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `prefix` | `--prefix` | str | required | Path of the result file; ``@`` in the file name loads every matching locus file. |
 | `group` | `--group` | str | `null` | Group label stored in the GROUP column. |
 | `sep` | `--sep` | str | `","` | Field separator of the files. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## io.read_popcorn
 
@@ -315,20 +376,56 @@ Read Popcorn output files and parse cross-population genetic correlation results
     ```python
     from gwaslab import io
 
-    io.read_table(PATHS, format="popcorn")
+    io.read_table(path=PATH, format='popcorn')
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab io read-popcorn
+    gwaslab heritability read-popcorn --out result.tsv
     ```
 
 input `none`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `filelist` | `--filelist` | list[str] | `null` | Popcorn output files to parse. |
+
+### Python parameters
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `path` | any | required | Popcorn output files to parse. |
+| `format` | any | `null` |  |
+
+## io.read_prs
+
+Read individual scores or combine chromosome-specific PLINK score files.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.read_prs(path=PATH)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab prs read-prs --path PATH --out result.tsv
+    ```
+
+input `none`; output `table`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `path` | `--path` | path | required | Individual score table, PLINK 2 .sscore or PLINK 1 .profile. |
+| `chromosomes` | `--chromosomes` | list[str] | `null` | Additional chromosome files to sum by sample ID. |
+| `se` | `--se` | bool | `false` | Combine independent PLINK 2 standard errors from --score se in quadrature. |
+| `profile_no_mean_imputation` | `--profile-no-mean-imputation` | bool | `false` | Use CNT as denominator for PLINK 1 allele-based scores generated with no-mean-imputation. |
+| `profile_missing_phenotype` | `--profile-missing-phenotype` | str | `"-9"` | Missing PHENO code in PLINK 1 profiles. None keeps all values. |
+| `out` | `--out` | path | `null` | Destination TSV, CSV or Parquet table. |
 
 ## io.save
 
@@ -343,12 +440,12 @@ Write the sumstats to files in a formatbook format or as GSF.
 === "CLI"
 
     ```bash
-    gwaslab io save --in s.gsf --fmt FMT --out PATH
+    gwaslab io save --in s.gsf --fmt FMT --out result
     ```
 
 input `sumstats`; output `files`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `fmt` | `--fmt` | str | required | ``gsf`` (parquet with meta, the format the CLI passes between steps) or a formatbook format (``gwaslab``, ``ldsc``, ``ssf``, ``vcf``, ``bed``, ``vep``, ``annovar``, ...; ``gwaslab list formats``). |
 | `out` | `--out` | path | required | For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``. |
@@ -375,7 +472,35 @@ input `sumstats`; output `files`.
 | `xymt` | `--xymt` | list[str] | `null` | Labels of X, Y and MT when ``xymt_number`` is False; from the species by default. |
 | `chr_prefix` | `--chr-prefix` | str | `""` | Prefix added to chromosome names (``chr``). |
 | `ssf_meta` | `--ssf-meta` | bool | `false` | Write the GWAS-SSF metadata YAML next to an ``ssf`` output. |
-| `gwas_ssf_path` | `--gwas-ssf-path` | path | `null` | ``gwas-ssf`` executable used to validate ``ssf`` output. |
+| `gwas_ssf_path` | `--gwas-ssf-path` | path | `null` | Use this ``gwas-ssf`` executable in place of the default built-in validator. |
 | `partition_cols` | `--partition-cols` | list[str] | `null` | GSF only: write a parquet dataset partitioned by these columns. |
 | `compression` | `--compression` | str | `"zstd"` | GSF only: parquet codec (``zstd``, ``snappy``, ``gzip``, ``brotli``, ``lz4``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
+## io.validate_ssf
+
+Validate a GWAS-SSF file for GWAS Catalog submission.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.validate_ssf(path=PATH)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab io validate-ssf --path PATH
+    ```
+
+input `none`; output `value`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `path` | `--path` | path | required | The ``.tsv`` or ``.tsv.gz`` file. |
+| `minimum_rows` | `--minimum-rows` | int | `100000` | Minimum number of data rows required. |
+| `pval_zero` | `--pval-zero` | bool | `false` | Allow zero P values when their precision is documented in the submission metadata. |

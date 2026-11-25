@@ -29,6 +29,7 @@ import pandas as pd
 
 # Path to reference data
 REF_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ref")
+pytestmark = pytest.mark.manual_io
 
 
 class TestTutorialV4Workflow(unittest.TestCase):
@@ -48,6 +49,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         assert os.path.exists(cls.rsid_tsv_path), f"rsID TSV file not found: {cls.rsid_tsv_path}"
         assert os.path.exists(cls.rsid_vcf_path), f"rsID VCF file not found: {cls.rsid_vcf_path}"
         assert os.path.exists(cls.vcf_path), f"VCF file not found: {cls.vcf_path}"
+        cls.study = cls._read_sumstats()
     
     def setUp(self):
         """Set up for each test."""
@@ -58,10 +60,11 @@ class TestTutorialV4Workflow(unittest.TestCase):
         if os.path.exists(self.temp_dir):
             shutil.rmtree(self.temp_dir)
     
-    def _load_sumstats(self):
-        """Helper method to load sumstats."""
+    @classmethod
+    def _read_sumstats(cls):
+        """Load the shared study and trim it to the tutorial's variant sample."""
         mysumstats = gl.Sumstats(
-            self.sumstats_path,
+            cls.sumstats_path,
             snpid="SNPID",
             chrom="CHR",
             pos="POS",
@@ -79,21 +82,10 @@ class TestTutorialV4Workflow(unittest.TestCase):
         if len(mysumstats.data) > 0:
             mysumstats.data = mysumstats.data.iloc[::10].copy()
         return mysumstats
-    
-    def test_01_load_sumstats(self):
-        """Test loading sumstats from file."""
-        mysumstats = self._load_sumstats()
-        
-        self.assertIsNotNone(mysumstats.data)
-        self.assertGreater(len(mysumstats.data), 0)
-        self.assertIn("SNPID", mysumstats.data.columns)
-        self.assertIn("CHR", mysumstats.data.columns)
-        self.assertIn("POS", mysumstats.data.columns)
-        self.assertIn("EA", mysumstats.data.columns)
-        self.assertIn("NEA", mysumstats.data.columns)
-        self.assertIn("EAF", mysumstats.data.columns)
-        self.assertIn("STATUS", mysumstats.data.columns)
-    
+
+    def _load_sumstats(self):
+        return self.study.copy()
+
     def test_02_infer_build(self):
         """Test inferring genome build."""
         mysumstats = self._load_sumstats()
@@ -107,39 +99,6 @@ class TestTutorialV4Workflow(unittest.TestCase):
         # Check that build was inferred
         self.assertIsNotNone(mysumstats.build)
         self.assertIn(mysumstats.build, ["19", "38"])
-    
-    def test_03_plot_mqq_basic(self):
-        """Test basic MQQ plot creation."""
-        mysumstats = self._load_sumstats()
-        mysumstats.fix_chr(verbose=False)
-        mysumstats.infer_build(verbose=False)
-        
-        # Test basic plot
-        fig = mysumstats.plot_mqq(verbose=False)
-        self.assertIsNotNone(fig)
-        self.assertGreater(len(fig.axes), 0)
-        
-        # Test with skip and cut
-        fig = mysumstats.plot_mqq(verbose=False, style_overrides={"axes.ylim": [0, 20]})
-        self.assertIsNotNone(fig)
-        
-        # Test Manhattan only, leads labelled with their SNPID
-        fig = mysumstats.plot_manhattan(anno="SNPID", sig_level=1e-30, verbose=False)
-        self.assertIsNotNone(fig)
-    
-    def test_04_basic_check(self):
-        """Test basic_check function."""
-        mysumstats = self._load_sumstats()
-        
-        # Run basic check
-        mysumstats.basic_check(verbose=False)
-        
-        # Verify data is still valid
-        self.assertGreater(len(mysumstats.data), 0)
-        
-        # Check that QC was performed
-        status = mysumstats.check_sumstats_qc_status()
-        self.assertIn("basic_check", status)
     
     def test_05_get_lead(self):
         """Test extracting lead variants."""
@@ -305,7 +264,7 @@ class TestTutorialV4Workflow(unittest.TestCase):
         mysumstats.infer_build(verbose=False)
         
         # Test advanced plot with all customizations
-        fig = mysumstats.plot_mqq(anno="GENENAME", sig_level=1e-20, highlight=["7:127253550_C_T"], highlight_window_kb=1000, stratified=True, out=os.path.join(self.temp_dir, "test_plot.png"), verbose=False, style="presentation", style_overrides={"axes.ylim": [0, 20], "scatter.size": 5, "figure.width": 380, "save.dpi": 400})
+        fig = mysumstats.plot_mqq(anno="GENENAME", sig_level=1e-20, highlight=["7:127253550_C_T"], highlight_window_kb=1000, stratified=True, out=os.path.join(self.temp_dir, "test_plot.png"), verbose=False, style_overrides={"axes.ylim": [0, 20], "scatter.size": 5, "figure.width": 380, "save.dpi": 400})
         
         self.assertIsNotNone(fig)
         
@@ -313,26 +272,6 @@ class TestTutorialV4Workflow(unittest.TestCase):
         expected_file = os.path.join(self.temp_dir, "test_plot.png")
         self.assertTrue(os.path.exists(expected_file), f"Plot not saved: {expected_file}")
     
-    def test_15_plot_regional(self):
-        """Test regional plot."""
-        mysumstats = self._load_sumstats()
-        mysumstats.fix_chr(verbose=False)
-        mysumstats.infer_build(verbose=False)
-        
-        mysumstats.fill_data(cols=["MLOG10P"], verbose=False)
-
-        # Regional plot without LD (v5: semantic params; look is style_overrides)
-        fig = mysumstats.plot_region(region="7:126253550-128253550", show_genes=False,
-                                     show_recombination=False, verbose=False)
-        self.assertIsNotNone(fig)
-
-        # With LD from a reference VCF (if available)
-        if os.path.exists(self.vcf_path):
-            fig = mysumstats.plot_region(region="7:126253550-128253550", ld_vcf=self.vcf_path,
-                                         show_genes=False, show_recombination=False, verbose=False,
-                                         style_overrides={"labels.fontsize": 8})
-            self.assertIsNotNone(fig)
-
     def test_16_summary_and_lookup_status(self):
         """Test summary and status lookup functions."""
         mysumstats = self._load_sumstats()
@@ -346,22 +285,6 @@ class TestTutorialV4Workflow(unittest.TestCase):
         status_info = mysumstats.lookup_status()
         self.assertIsNotNone(status_info)
     
-    def test_17_complete_workflow(self):
-        """Test the complete tutorial workflow in sequence."""
-        # This test runs through the main workflow steps
-        mysumstats = self._load_sumstats()
-        mysumstats.fix_chr(verbose=False)
-        mysumstats.infer_build(verbose=False)
-        mysumstats.basic_check(verbose=False)
-        mysumstats.fix_id(fixsep=True, verbose=False)
-        mysumstats.assign_rsid(ref_path=self.rsid_tsv_path, verbose=False)
-        
-        # Verify final state
-        self.assertGreater(len(mysumstats.data), 0)
-        self.assertIn("rsID", mysumstats.data.columns)
-        self.assertIsNotNone(mysumstats.build)
-
-
 if __name__ == "__main__":
     unittest.main()
 

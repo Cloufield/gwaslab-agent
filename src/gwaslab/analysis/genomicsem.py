@@ -275,7 +275,7 @@ def _gwas_inputs(table: pd.DataFrame, k: int, kinds: list[str], maf_filter: floa
 
 def _run_sem_gwas(table: pd.DataFrame, *, s: np.ndarray, v: np.ndarray, i: np.ndarray, names: list[str],
                   kinds: list[str], model: str | None = None, parameter: str | None = None,
-                  fix_measurement: bool = True, std_lv: bool = False, gc: str = "standard",
+                  fix_measurement: bool = True, std_lv: bool = False, gc: str = "standard", analytic: bool = False,
                   maf_filter: float = 0.01, snp_se: float = 5e-4, batch_size: int = 20000,
                   log: Log) -> pd.DataFrame:
     """Multivariate GWAS of the studies of a wide table (GenomicSEM ``commonfactorGWAS``/``userGWAS``).
@@ -297,6 +297,8 @@ parameter : str, optional
     SNP when omitted.
 fix_measurement, std_lv, gc, snp_se, batch_size
     As :func:`gwaslab.algorithm.sem.gwas.user_gwas`.
+analytic : bool
+    Fit the measurement model once and estimate SNP effects and omnibus Q in closed form.
 maf_filter : float
     Drop variants with MAF below this.
 log : Log
@@ -306,20 +308,27 @@ Returns
 -------
 pandas.DataFrame
     One row per variant: SNPID, rsID, CHR, POS, EA, NEA, EAF, BETA, SE, Z, P, Q_SNP, Q_SNP_DF,
-    P_Q_SNP (and CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL for a user model), CONVERGED,
+    P_Q_SNP (and CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL for an iterative user model), CONVERGED,
     NEGATIVE_VARIANCE (a free variance below 0 for that SNP: a Heywood case, unstable estimates).
 """
     from scipy.stats import chi2, norm
 
-    from gwaslab.algorithm.sem.gwas import commonfactor_gwas, user_gwas
+    from gwaslab.algorithm.sem.gwas import analytic_gwas, commonfactor_gwas, user_gwas
     from gwaslab.algorithm.sem.model import ModelSyntaxError
 
+    if analytic and (not fix_measurement or gc != "standard"):
+        raise InputError("analytic GWAS requires fix_measurement=True and gc='standard'")
+    if analytic and batch_size < 1:
+        raise InputError("batch_size must be positive")
     k = len(names)
     keep, beta, se, var, eaf = _gwas_inputs(table, k, kinds, maf_filter, log)
     if len(var) == 0:
         raise InputError("no variant has all studies and MAF above the filter")
     try:
-        if model is None:
+        if analytic:
+            log.write(" -Estimator: analytic GWAS with fixed measurement and omnibus Q_SNP")
+            res = analytic_gwas(s, v, i, names, beta, se, model, std_lv=std_lv, batch_size=batch_size)
+        elif model is None:
             log.write(" -Model: common factor of all studies regressed on SNP (commonfactorGWAS)")
             res = commonfactor_gwas(s, v, i, names, beta, se, var, gc=gc, snp_se=snp_se, batch_size=batch_size)
         else:
@@ -352,7 +361,7 @@ pandas.DataFrame
     out["BETA"], out["SE"] = res.est[:, col], res.se[:, col]
     out["Z"] = out["BETA"] / out["SE"]
     out["P"] = 2 * norm.sf(np.abs(out["Z"]))
-    if model is None:
+    if analytic or model is None:
         q, qdf = res.chisq, res.df
     else:
         q, qdf = res.q_snp.get(lhs, (np.full(len(out), np.nan), np.nan))
@@ -363,5 +372,6 @@ pandas.DataFrame
     out["P_Q_SNP"] = chi2.sf(q, qdf) if np.isfinite(qdf) and qdf > 0 else np.nan
     out["CONVERGED"] = res.converged
     out["NEGATIVE_VARIANCE"] = res.negative_variance()
-    log.write(f" -{int(res.converged.sum()):,} variants fitted; {int((~res.converged).sum()):,} did not converge")
+    failed = "could not be estimated" if analytic else "did not converge"
+    log.write(f" -{int(res.converged.sum()):,} variants fitted; {int((~res.converged).sum()):,} {failed}")
     return out

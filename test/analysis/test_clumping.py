@@ -25,7 +25,7 @@ from gwaslab.common.log import Log
 
 
 
-pytestmark = pytest.mark.tool("plink2")
+pytestmark = [pytest.mark.tool("plink2"), pytest.mark.manual_io]
 
 class TestClumping(unittest.TestCase):
     """Test clumping functionality with bfile and pfile formats."""
@@ -157,7 +157,8 @@ class TestClumping(unittest.TestCase):
             # Skip tests if chromosome 7 is not available
             import unittest
             raise unittest.SkipTest("Chromosome 7 not found in sumstats data")
-        self.sumstats.filter_value(expr="CHR == 7", inplace=True, verbose=False)
+        self.sumstats.fix_chr(verbose=False)
+        self.sumstats.filter_value(expr="CHR == 7", verbose=False)
         
         # Use only 1/10 of variants to speed up tests
         if len(self.sumstats.data) > 0:
@@ -180,13 +181,8 @@ class TestClumping(unittest.TestCase):
     
     def test_clump_with_bfile(self):
         """Test clumping using PLINK bfile format."""
-        # Use relative path (clumping function strips leading slashes)
-        output_path = str(self.temp_output.relative_to(Path.cwd()))
+        output_path = self.temp_output.with_suffix(".tsv")
         
-        # The clumping function creates temp files in tmp/{output_path}_gwaslab_tmp...
-        # Create the tmp directory structure
-        tmp_base = Path("tmp")
-        tmp_base.mkdir(exist_ok=True)
         
         # Perform clumping with bfile
         self.sumstats.clump(
@@ -232,10 +228,7 @@ class TestClumping(unittest.TestCase):
     
     def test_clump_with_pfile(self):
         """Test clumping using PLINK2 pfile format."""
-        # Use relative path
-        output_path = str(self.temp_output.relative_to(Path.cwd()))
-        tmp_base = Path("tmp")
-        tmp_base.mkdir(exist_ok=True)
+        output_path = self.temp_output.with_suffix(".tsv")
         
         # Perform clumping with pfile
         self.sumstats.clump(
@@ -274,10 +267,7 @@ class TestClumping(unittest.TestCase):
     
     def test_clump_with_vcf(self):
         """Test clumping using VCF file (should be converted to bfile automatically)."""
-        # Use relative path
-        output_path = str(self.temp_output.relative_to(Path.cwd()))
-        tmp_base = Path("tmp")
-        tmp_base.mkdir(exist_ok=True)
+        output_path = self.temp_output.with_suffix(".tsv")
         
         # Perform clumping with VCF
         self.sumstats.clump(
@@ -307,10 +297,7 @@ class TestClumping(unittest.TestCase):
         if "MLOG10P" not in self.sumstats.data.columns:
             self.sumstats.data["MLOG10P"] = -np.log10(self.sumstats.data["P"])
         
-        # Use relative path
-        output_path = str(self.temp_output.relative_to(Path.cwd()))
-        tmp_base = Path("tmp")
-        tmp_base.mkdir(exist_ok=True)
+        output_path = self.temp_output.with_suffix(".tsv")
         
         # Perform clumping with scaled=True
         self.sumstats.clump(
@@ -372,7 +359,8 @@ class TestClumping(unittest.TestCase):
                 except:
                     has_chr7 = (chr_values.astype(str) == '7').any()
                 if has_chr7:
-                    sumstats_copy.filter_value(expr="CHR == 7", inplace=True, verbose=False)
+                    sumstats_copy.fix_chr(verbose=False)
+                    sumstats_copy.filter_value(expr="CHR == 7", verbose=False)
                     # Use only 1/10 of variants to speed up tests
                     if len(sumstats_copy.data) > 0:
                         sumstats_copy.data = sumstats_copy.data.iloc[::10].copy()
@@ -387,11 +375,8 @@ class TestClumping(unittest.TestCase):
                     verbose=False
                 )
                 
-                # Use relative path
-                output_path = str((self.temp_dir / f"clump_test_{self._testMethodName}_params_{i}").relative_to(Path.cwd()))
+                output_path = self.temp_dir / f"clump_test_{self._testMethodName}_params_{i}.tsv"
                 self.temp_dir.mkdir(parents=True, exist_ok=True)
-                tmp_base = Path("tmp")
-                tmp_base.mkdir(exist_ok=True)
                 
                 sumstats_copy.clump(
                     bfile=str(self.bfile_prefix),
@@ -412,10 +397,8 @@ class TestClumping(unittest.TestCase):
     
     def test_clump_no_significant_variants(self):
         """Test clumping when no variants meet significance threshold."""
-        # Use relative path
-        output_path = str(self.temp_output.relative_to(Path.cwd()))
-        tmp_base = Path("tmp")
-        tmp_base.mkdir(exist_ok=True)
+        output_path = self.temp_output.with_suffix(".tsv")
+        self.sumstats.data["P"] = 0.5
         
         # Use very strict p-value threshold
         self.sumstats.clump(
@@ -441,10 +424,7 @@ class TestClumping(unittest.TestCase):
     
     def test_clump_output_files_created(self):
         """Test that clumping creates expected output files."""
-        # Use relative path
-        output_path = str(self.temp_output.relative_to(Path.cwd()))
-        tmp_base = Path("tmp")
-        tmp_base.mkdir(exist_ok=True)
+        output_path = self.temp_output.with_suffix(".tsv")
         
         self.sumstats.clump(
             bfile=str(self.bfile_prefix),
@@ -457,25 +437,16 @@ class TestClumping(unittest.TestCase):
             verbose=False
         )
         
-        # Check that results were stored
-        results = self.sumstats.clumps.get("clumps_raw", pd.DataFrame())
-        plink_log = self.sumstats.clumps.get("plink_log", "")
-        
-        # Check that output files were created (if there are results)
-        if len(results) > 0:
-            expected_file = Path(f"{self.temp_output}.7.clumps")
-            # Note: The file might be cleaned up, so we just check the log mentions it
-            self.assertIn(".clumps", plink_log or "")
-    
+        self.assertTrue(output_path.is_file())
+        written = pd.read_csv(output_path, sep="\t")
+        self.assertEqual(len(written), len(self.sumstats.clumps["clumps"]))
+
     def test_clump_bfile_vs_pfile_consistency(self):
         """Test that bfile and pfile produce similar results."""
-        # Use relative paths
         self.temp_dir.mkdir(parents=True, exist_ok=True)
-        tmp_base = Path("tmp")
-        tmp_base.mkdir(exist_ok=True)
         
-        output_bfile = str((self.temp_dir / f"clump_test_{self._testMethodName}_bfile").relative_to(Path.cwd()))
-        output_pfile = str((self.temp_dir / f"clump_test_{self._testMethodName}_pfile").relative_to(Path.cwd()))
+        output_bfile = self.temp_dir / f"clump_test_{self._testMethodName}_bfile.tsv"
+        output_pfile = self.temp_dir / f"clump_test_{self._testMethodName}_pfile.tsv"
         
         # Run clumping with bfile
         sumstats_bfile = Sumstats(
@@ -496,7 +467,8 @@ class TestClumping(unittest.TestCase):
         except:
             has_chr7 = (chr_values_bfile.astype(str) == '7').any()
         if has_chr7:
-            sumstats_bfile.filter_value(expr="CHR == 7", inplace=True, verbose=False)
+            sumstats_bfile.fix_chr(verbose=False)
+            sumstats_bfile.filter_value(expr="CHR == 7", verbose=False)
             # Use only 1/10 of variants to speed up tests
             if len(sumstats_bfile.data) > 0:
                 sumstats_bfile.data = sumstats_bfile.data.iloc[::10].copy()
@@ -541,7 +513,8 @@ class TestClumping(unittest.TestCase):
         except:
             has_chr7 = (chr_values_pfile.astype(str) == '7').any()
         if has_chr7:
-            sumstats_pfile.filter_value(expr="CHR == 7", inplace=True, verbose=False)
+            sumstats_pfile.fix_chr(verbose=False)
+            sumstats_pfile.filter_value(expr="CHR == 7", verbose=False)
             # Use only 1/10 of variants to speed up tests
             if len(sumstats_pfile.data) > 0:
                 sumstats_pfile.data = sumstats_pfile.data.iloc[::10].copy()

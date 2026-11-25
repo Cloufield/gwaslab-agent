@@ -106,8 +106,8 @@ trait use `trait="quantitative"` with `n_samples`.
 
 ## Power of one variant
 
-`get_power` gives the power to detect one variant. The *PAX4* risk allele (C of rs2233580,
-frequency 0.91 in this study) has OR = e^0.276 = 1.32. With the full study the power is
+`get_power` gives the power to detect one variant. The *PAX4* risk allele (T of rs2233580,
+frequency 0.0919 in this study) has OR = e^0.276 = 1.32. With the full study the power is
 1.0. With 5,000 cases and 5,000 controls:
 
 ```python
@@ -115,11 +115,10 @@ frequency 0.91 in this study) has OR = e^0.276 = 1.32. With the full study the p
 ```
 
 ```text
-  Expected power: 0.24441656910275356
+  Expected power: 0.6665089292441243
 ```
 
-24 %. An East Asian GWAS of the first wave's size would most likely have missed this
-locus, though its effect is larger than that of most known loci.
+About 67 % under these assumptions. A study of this size could still miss the locus.
 
 ## Power curves for planning
 
@@ -139,8 +138,8 @@ plot: `n_case`, `n_control`, `prevalence`, `sig_level` or `power`.
 
 ## Next
 
-9. Several studies *(coming)*: compare T2D with BMI and height (Miami plot, effect
-comparison, genetic correlation).
+[9. Several studies](09-several-studies.md) compares BMI and height with a Miami
+plot, aligned effects and genetic correlation.
 
 See also: [LD score regression](../calculations/ld-score-regression.md) ·
 [Heritability scales](../calculations/heritability-scale.md) ·

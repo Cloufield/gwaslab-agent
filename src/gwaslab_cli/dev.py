@@ -26,24 +26,28 @@ def _owners() -> list[Any]:
     return owners
 
 
-def generate_manifest() -> dict[str, Any]:
+def generate_manifest(root: Path) -> dict[str, Any]:
     """Build the manifest from the live registry."""
     from gwaslab.common.registry import build_manifest
     from gwaslab.common.version import gwaslab_info
 
-    return build_manifest(_owners(), version=str(gwaslab_info()["version"]))
+    from gwaslab_cli.catalog_build import add_catalog
+    from gwaslab_cli.manifest import read_topics
+
+    manifest = build_manifest(_owners(), version=str(gwaslab_info()["version"]))
+    return add_catalog(manifest, read_topics(), root)
 
 
 def _dumps(manifest: dict[str, Any]) -> str:
     return json.dumps(manifest, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
 
 
-def cmd_manifest(check: bool) -> dict[str, Any]:
+def cmd_manifest(check: bool, root: Path = Path(".")) -> dict[str, Any]:
     """Write (or compare with) ``gwaslab/data/ops_manifest.json``."""
     from gwaslab.common.registry import check_manifest
     from gwaslab.schema.headers import REGISTRY
 
-    manifest = generate_manifest()
+    manifest = generate_manifest(root)
     text = _dumps(manifest)
     path = manifest_path()
     from gwaslab_cli.manifest import topic_ids
@@ -84,9 +88,10 @@ def render_ops_reference(manifest: dict[str, Any]) -> str:
             group = o["group"]
             lines += [f"## {group}", ""]
         n = f", n_inputs {o['n_inputs']}" if o["n_inputs"] else ""
-        lines.append(f"### `{o['command']}`")
-        lines.append("")
-        lines.append(f"{o['summary']}  ")
+        lines += [f"### `{o['command']}`", "", f"Op ID `{o['id']}` · Python `{o['python']['name']}`", ""]
+        if o["cli"]["input_options"]:
+            lines += ["Input files may be raw summary statistics or GSF.", ""]
+        lines += [o["summary"], ""]
         lines.append(f"input `{o['input']}`{n}, output `{o['output']}`"
                      + (f", needs {', '.join(o['needs'])}" if o["needs"] else "")
                      + (f", requires {', '.join(o['requires'])}" if o["requires"] else ""))
@@ -146,6 +151,7 @@ DOCS_DIR = Path("docs/reference")
 GROUP_TITLES = {
     "io": "Input and output",
     "qc": "Quality control",
+    "phenotype": "Individual-level phenotype processing",
     "harmonize": "Harmonization",
     "ops": "Operations",
     "analysis": "Analysis",
@@ -163,7 +169,7 @@ def _cell(text: Any) -> str:
 
 
 def _params_table(params: list[dict[str, Any]]) -> list[str]:
-    lines = ["| Python | CLI | Type | Default | Description |", "|---|---|---|---|---|"]
+    lines = ["| Op parameter | CLI flag | Type | Default | Description |", "|---|---|---|---|---|"]
     for p in params:
         default = "required" if p["required"] else f"`{json.dumps(p['default'])}`"
         ptype = p["type"] + (f" {p['choices']}" if p["choices"] else "")
@@ -172,49 +178,9 @@ def _params_table(params: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
-_PY_OWNER = {"sumstats": "ss", "multi": "ms"}
-_FILE_IO_CALLS = {
-    "io.read_bed": ("read_intervals", 'BED_PATH, format="bed"'),
-    "io.read_bedpe": ("read_intervals", 'BEDPE_PATH, format="bedpe"'),
-    "io.read_gtf": ("read_annotation", 'PATH, format="gtf"'),
-    "io.read_greml": ("read_table", 'PATHS, format="greml"'),
-    "io.read_ldsc": ("read_table", 'PATHS, format="ldsc", mode="h2"'),
-    "io.read_popcorn": ("read_table", 'PATHS, format="popcorn"'),
-}
-
-
-def _python_op_name(op):
-    if op["id"] in _FILE_IO_CALLS:
-        return f"io.{_FILE_IO_CALLS[op['id']][0]}"
-    return f"{_PY_OWNER.get(op['input'], 'gl')}.{op['name']}"
-
-
 def _python_usage(o: dict[str, Any]) -> str:
-    """The Python call: a ``Sumstats`` (``ss``) / ``SumstatsMulti`` (``ms``) method or ``gl.*``."""
-    from gwaslab_cli.guides import CODE_WIDTH
-
-    args = [f"{p['name']}={p['name'].upper()}" for p in o["params"] if p["required"]]
-    call = _python_op_name(o)
-    if o["id"] in _FILE_IO_CALLS:
-        return f"from gwaslab import io\n\n{call}({_FILE_IO_CALLS[o['id']][1]})"
-    one_line = f"{call}({', '.join(args)})"
-    if len(one_line) <= CODE_WIDTH:
-        return one_line
-    return f"{call}(\n" + "".join(f"    {a},\n" for a in args) + ")"
-
-
-def _usage(o: dict[str, Any]) -> str:
-    parts = [o["command"]]
-    if o["input"] == "sumstats":
-        parts.append("--in s.gsf")
-    elif o["input"] == "multi":
-        parts.append("--in a.gsf --in b.gsf")
-    parts += [f"{p['flag']} {p['name'].upper()}" for p in o["params"] if p["required"] and p["name"] != "out"]
-    if o["output"] in ("sumstats", "multi"):
-        parts.append("--out s.gsf")
-    elif any(p["name"] == "out" for p in o["params"]):
-        parts.append("--out PATH")
-    return " ".join(parts)
+    details = o["python"]
+    return details["example"] if details["owner"] else f"{details['import']}\n\n{details['example']}"
 
 
 def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
@@ -232,7 +198,7 @@ def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
              "| Op | Python | Input | Output | Summary |", "|---|---|---|---|---|"]
     for o in ops:
         anchor = o["id"].replace(".", "").lower()
-        py = _python_op_name(o)
+        py = o["python"]["call"]
         lines.append(f"| [`{o['name']}`](#{anchor}) | `{py}` | {o['input']} | {o['output']} "
                      f"| {_cell(o['summary'])} |")
     lines.append("")
@@ -240,7 +206,7 @@ def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
         lines += [f"## {o['id']}", "", o["summary"], "",
                   '=== "Python"', "", "    ```python"] + [f"    {x}" if x else "" for x in _python_usage(o).split("\n")] + [
                   "    ```", "",
-                  '=== "CLI"', "", "    ```bash"] + [f"    {x}" for x in wrap_command(_usage(o)).split("\n")] + [
+                  '=== "CLI"', "", "    ```bash"] + [f"    {x}" for x in wrap_command(o["cli"]["example"]).split("\n")] + [
                   "    ```", ""]
         facts = [f"input `{o['input']}`" + (f" (n_inputs {o['n_inputs']})" if o["n_inputs"] else ""),
                  f"output `{o['output']}`"]
@@ -250,6 +216,17 @@ def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
         lines += ["; ".join(facts) + ".", ""]
         if o["params"]:
             lines += _params_table(o["params"]) + [""]
+        if o["python"]["fixed"]:
+            lines += ["### Python parameters", "",
+                      "| Name | Type | Default | Description |", "|---|---|---|---|"]
+            for p in o["python"]["params"]:
+                if p["kind"] not in ("var_keyword", "var_positional"):
+                    default = "required" if p["required"] else f"`{json.dumps(p['default'])}`"
+                    lines.append(f"| `{p['name']}` | {_cell(p['type'])} | {default} | {_cell(p['description'])} |")
+            lines.append("")
+        if o["cli"]["input_options"]:
+            lines += ["CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see "
+                      "[input format and build flags](../CLI.md#inputs-and-outputs).", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -262,28 +239,31 @@ def _public_non_ops(obj: Any, ops: set[str]) -> list[str]:
 
 
 def render_objects_page(manifest: dict[str, Any]) -> str:
-    """The members of ``Sumstats``, ``SumstatsMulti`` and ``gwaslab`` that are not ops (mkdocstrings)."""
+    """Public object methods and package functions outside the op registry."""
     import inspect
 
     import gwaslab as gl
 
-    ops = {o["name"] for o in manifest["ops"]}
+    api_ops = {o["qualname"].split(":")[1] for o in manifest["ops"] if o["qualname"].startswith("gwaslab.api.")}
     lines = ["# Objects", "", _DOCS_NOTE.replace(" and the built-in pipelines", " and the gwaslab package"), "",
-             "Everything GWASLab does is an op, listed by group in this reference. This page has the rest: "
-             "the two objects ops work on, and the members of them and of `gwaslab` that are not ops.", "",
+             "This page lists public data objects and their methods. For individual-level data, see the "
+             "[phenotype processing guide](../phenotype/index.md).", "",
              "A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), `meta` "
              "(build, species, trait, provenance) and `log`. A `SumstatsMulti` holds several studies "
              "merged on the same variants. Ops on one study are `Sumstats` methods (`ss.op(...)`), "
              "ops on several are `SumstatsMulti` methods (`ms.op(...)`), the others are `gl.op(...)`.", ""]
-    for cls in (gl.Sumstats, gl.SumstatsMulti):
-        members = _public_non_ops(cls, ops)
+    for cls, kind in ((gl.Sumstats, "sumstats"), (gl.SumstatsMulti, "multi"), (gl.Phenotype, "phenotype"),
+                      (gl.PhenotypeStudy, "phenotype_study")):
+        methods = {name for o in manifest["ops"] if o["input"] == kind
+                   for name in (o["qualname"].rsplit(".", 1)[-1], o["python"]["name"].rsplit(".", 1)[-1])}
+        members = _public_non_ops(cls, methods)
         lines += [f"## {cls.__name__}", "", f"::: gwaslab.{cls.__name__}"] + _OBJECT_OPTIONS
         lines += ["      members:", "        - __init__"] + [f"        - {m}" for m in members] + [""]
     lines += ["## File I/O", "", "Typed file interfaces exported by `from gwaslab import io`.", ""]
     for name in gl.io.__all__:
         lines += [f"### `io.{name}`", "", f"::: gwaslab.io.{name}", "    options:",
                   "      show_root_heading: false", "      heading_level: 4", ""]
-    funcs = [n for n in _public_non_ops(gl, ops)
+    funcs = [n for n in _public_non_ops(gl, api_ops)
              if inspect.isfunction(getattr(gl, n)) and getattr(gl, n).__module__.startswith("gwaslab")]
     lines += ["## Other `gwaslab` functions", "",
               "Functions exported by `import gwaslab as gl` that are not ops.", ""]
@@ -353,7 +333,7 @@ def render_docs(root: Path) -> dict[str, str]:
     index = ["# Ops reference", "", _DOCS_NOTE, "", "Every op, for Python and the command line, by group.", "", "| Page | Contents |", "|---|---|"]
     index += [f"| [`{g}`: {GROUP_TITLES.get(g, g)}]({g}.md) | {len(ops)} ops |" for g, ops in groups.items()]
     index += [f"| [Built-in pipelines](pipelines.md) | {len(pipelines)} pipelines |",
-              "| [Objects](objects.md) | `Sumstats`, `SumstatsMulti` and other members that are not ops |",
+              "| [Objects](objects.md) | `Sumstats`, `SumstatsMulti`, `Phenotype`, `PhenotypeStudy` and public methods |",
               "| [Reserved columns](columns.md) | column names, dtypes, ranges and allele-swap rules |",
               "| [Feature explorer](explorer.md) | all ops by task, with search and filters |"]
     pages["index.md"] = "\n".join(index) + "\n"
@@ -361,14 +341,13 @@ def render_docs(root: Path) -> dict[str, str]:
     from gwaslab_cli.columns_page import render_columns_page
 
     pages["columns.md"] = render_columns_page()
-    from gwaslab_cli.explorer import explorer_data, render_explorer
-    from gwaslab_cli.manifest import read_topics
-    from gwaslab_cli.module_tree import op_modules, render_module_tree
+    from gwaslab_cli.explorer import render_explorer
+    from gwaslab_cli.module_tree import render_module_tree
 
     src = root / "src"
     manifest = read_manifest()
     pages["modules.md"] = render_module_tree(src, manifest)
-    pages.update(render_explorer(explorer_data(manifest, read_topics(), op_modules(src))))
+    pages.update(render_explorer(manifest))
     from gwaslab_cli.architecture import architecture_data, render_architecture
 
     op_topics = {o["id"]: (o["topic"], o["see_also"]) for o in manifest["ops"]}
@@ -456,7 +435,7 @@ def cmd_check(root: Path) -> dict[str, Any]:
             raise CliUsageError("skill documentation checks failed:\n  " + "\n  ".join(problems))
         return {}
 
-    steps = [("manifest", lambda: cmd_manifest(True)), ("docs", lambda: cmd_docs(True, root)),
+    steps = [("manifest", lambda: cmd_manifest(True, root)), ("docs", lambda: cmd_docs(True, root)),
              ("skill-ref", lambda: cmd_skill_ref(True, root)), ("skills", skills)]
     warnings: list[str] = []
     for name, step in steps:

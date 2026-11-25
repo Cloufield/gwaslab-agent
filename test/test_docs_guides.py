@@ -101,13 +101,14 @@ def test_step_log_check():
 
 
 def _guides_with_steps():
-    return [g for g in guides.load_guides(ROOT / "docs") if guides.step_anchors(g.body)]
+    for guide in guides.load_guides(ROOT / "docs"):
+        if guides.step_anchors(guide.body):
+            marks = pytest.mark.extra("pgenlib") if guide.slug == "cojo" else ()
+            yield pytest.param(guide, marks=marks, id=guide.slug)
 
 
-@pytest.mark.slow
-@pytest.mark.reference("test/ref/bbj_t2d_hm3_chr7_variants.txt.gz")
-@pytest.mark.parametrize("guide", _guides_with_steps(), ids=lambda g: g.slug)
-def test_how_it_works_matches_the_log(guide):
+@pytest.mark.parametrize("guide", list(_guides_with_steps()))
+def test_how_it_works_matches_the_log(guide, tmp_path):
     """Every step of a guide's How it works prints its log line, in the documented order."""
     import importlib.util
 
@@ -116,7 +117,7 @@ def test_how_it_works_matches_the_log(guide):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert hasattr(module, "steps_log"), f"{script.name} needs steps_log() for How it works"
-    assert guides.check_step_log(guides.step_anchors(guide.body), module.steps_log()) == []
+    assert guides.check_step_log(guides.step_anchors(guide.body), module.steps_log(tmp_path)) == []
 
 
 def test_new_directive_does_not_swallow_the_next_block():
@@ -125,7 +126,7 @@ def test_new_directive_does_not_swallow_the_next_block():
             "## Key options\n\n<!-- gl:options ops.get_lead sig_level -->\nSTALE\n<!-- /gl -->\n")
     out = guides.render_directives(body, {"ops": ["ops.get_lead"]}, OPS, mode="site")
     assert "1. **Step.** Text." in out and "## Key options" in out and "STALE" not in out
-    assert '<em>1</em><strong>Step</strong>' in out
+    assert '<strong class="gl-diagram-title">Step</strong>' in out
 
 
 def test_long_commands_are_wrapped_and_still_parse():
@@ -163,13 +164,17 @@ def test_skill_task_has_no_site_markup():
             assert markup not in text, (name, markup)
 
 
-@pytest.mark.reference("test/ref/bbj_t2d_hm3_chr7_variants.txt.gz")
-@pytest.mark.parametrize("script", ["basic_check", "lead_variants", "load", "save"])
-def test_guide_examples_run(script, tmp_path):
+@pytest.mark.parametrize("script", [
+    "basic_check",
+    pytest.param("lead_variants", marks=(pytest.mark.manual_io, pytest.mark.network)),
+    pytest.param("load", marks=pytest.mark.manual_io),
+    pytest.param("save", marks=pytest.mark.manual_io),
+])
+def test_guide_examples_run(script, tmp_path, *, timeout=120):
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT / "src"), os.environ.get("PYTHONPATH", "")])}
     proc = subprocess.run([sys.executable, str(ROOT / "examples/guides" / f"{script}.py")],
-                          cwd=tmp_path, env=env, capture_output=True, text=True)
-    assert proc.returncode == 0, proc.stderr[-3000:]
+                          cwd=tmp_path, env=env, capture_output=True, text=True, timeout=timeout)
+    assert proc.returncode == 0, (script, proc.stdout[-3000:], proc.stderr[-3000:])
 
 
 def test_check_rejects_v4_calls(tmp_path):
@@ -183,18 +188,21 @@ def test_check_rejects_v4_calls(tmp_path):
 
 
 @pytest.mark.slow
+@pytest.mark.manual_io
 @pytest.mark.reference("examples/0_sample_data/bbj_bmi.txt.gz", "examples/0_sample_data/bbj_height.txt.gz")
 def test_multiple_studies_example_runs(tmp_path):
     """Two 13.5 M-variant studies: about 70 s and 8 GB of memory."""
-    test_guide_examples_run("multiple_studies", tmp_path)
+    test_guide_examples_run("multiple_studies", tmp_path, timeout=900)
 
 
 @pytest.mark.slow
+@pytest.mark.manual_io
+@pytest.mark.network
 @pytest.mark.reference(*(f"examples/0_sample_data/{a}/{a}_buildGRCh37.tsv.gz"
                          for a in ("GCST90018575", "GCST90018564", "GCST90018572")))
 def test_genomic_sem_example_runs(tmp_path):
     """Three BBJ allergy GWAS (GWAS Catalog, about 530 MB each): genome-wide SEM GWAS, 15+ minutes."""
-    test_guide_examples_run("genomic_sem", tmp_path)
+    test_guide_examples_run("genomic_sem", tmp_path, timeout=1800)
 
 
 def test_skill_commands_parse():
@@ -207,7 +215,7 @@ def test_skill_check_reports_bad_commands_and_exit_codes(tmp_path):
     skill.write_text("Run `gwaslab ops get-leed` or `gwaslab ops get-lead` (a name).\n\n"
                      "```bash\ngwaslab ops get-lead --in s.gsf --windowsizekb 5\n```\n", encoding="utf-8")
     found = " | ".join(guides.check_skills(tmp_path, MANIFEST))
-    assert "unknown op ops.get_leed" in found and "--windowsizekb" in found
+    assert "unknown op ops get-leed" in found and "--windowsizekb" in found
     assert found.count("SKILL.md") == 2  # the bare name `gwaslab ops get-lead` is fine
 
 
@@ -249,7 +257,7 @@ def test_dev_check_stops_at_the_first_failure(monkeypatch):
     from gwaslab_cli.build_parser import CliUsageError
 
     ran = []
-    monkeypatch.setattr(dev, "cmd_manifest", lambda check: ran.append("manifest") or {"warnings": []})
+    monkeypatch.setattr(dev, "cmd_manifest", lambda check, root: ran.append("manifest") or {"warnings": []})
 
     def docs(check, root):
         ran.append("docs")
@@ -273,12 +281,11 @@ def test_audit_draft_without_a_run():
     assert "`_call`" not in draft  # the @op wrapper is left out
 
 
-@pytest.mark.slow
-@pytest.mark.reference("test/ref/bbj_t2d_hm3_chr7_variants.txt.gz")
-def test_audit_draft_sample_run():
+def test_audit_draft_sample_run(monkeypatch):
     from gwaslab_cli import audit
 
+    monkeypatch.setattr(audit, "SAMPLE", Path("test/raw/dirty_sumstats.tsv"))
     lines = "\n".join(audit.sample_run(OPS["qc.fix_chr"], ROOT))
-    assert "dtypes changed: CHR (string→Int64)" in lines and "STATUS: digit 4" in lines
+    assert "dtypes changed: CHR (string→Int64)" in lines and "STATUS: chr:" in lines
     lines = "\n".join(audit.sample_run(OPS["qc.remove_dup"], ROOT))
-    assert "(774 removed, 0 added); row order changed" in lines
+    assert "63 → 58 (5 removed, 0 added); row order changed" in lines

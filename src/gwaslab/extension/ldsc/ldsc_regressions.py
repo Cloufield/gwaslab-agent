@@ -8,7 +8,8 @@ Last column = intercept.
 from __future__ import division
 import numpy as np
 import pandas as pd
-from scipy.stats import norm, chi2
+from scipy.stats import chi2
+from gwaslab.algorithm.core.h2 import _liability_terms
 import gwaslab.extension.ldsc.ldsc_jackknife as jk
 from gwaslab.extension.ldsc.ldsc_irwls import IRWLS
 from scipy.stats import t as tdist
@@ -134,9 +135,7 @@ Returns
     if P <= 0 or P >= 1:
         raise ValueError('P must be in the range (0,1)')
 
-    thresh = norm.isf(K)
-    conversion_factor = K ** 2 * \
-        (1 - K) ** 2 / (P * (1 - P) * norm.pdf(thresh) ** 2)
+    _, _, conversion_factor = _liability_terms(P, K)
     return h2_obs * conversion_factor
 
 

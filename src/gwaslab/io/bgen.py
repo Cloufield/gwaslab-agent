@@ -93,7 +93,7 @@ class BgenDataset:
     @cached_property
     def _variant_table(self) -> VariantTable:
         raw = self._variant_metadata
-        contigs = raw["chrom"].astype(str)
+        contigs = raw["chrom"].astype("string")
         metadata = GenomicMetadata.from_contigs(
             contigs.unique(), self.metadata_source, contig_source=f"{self.path} contigs",
         )

@@ -78,7 +78,7 @@ def test_score_build_and_non_additive_fail_before_plink(tmp_path, target_vcf, mo
     def unexpected(*args, **kwargs):
         pytest.fail("PLINK was called before validating the model")
 
-    monkeypatch.setattr(pgs, "run_process", unexpected)
+    monkeypatch.setattr(pgs, "_score_fileset", unexpected)
     score = _catalog(tmp_path / "model.tsv", "1\t101\tG\tA\t0.5\tTrue\n", extra="\tis_dominant")
     with pytest.raises(InputError, match="conflicts"):
         gl.score_pgs(score, target_build="19", vcf=target_vcf)
@@ -142,3 +142,53 @@ def test_legacy_sumstats_prs_uses_shared_score_runner(tmp_path, target_vcf):
     )
     result = effects.calculate_prs(bfile=str(prefix), mode="no-mean-imputation")
     assert result["SCORE1_SUM"].tolist() == [-0.25, 0.375, 1.0]
+
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_truncated_catalog_rejected_before_matching(tmp_path, partial):
+    path = _catalog(tmp_path / "model.tsv", "1\t101\tG\tA\t0.5\n")
+    path.write_text(path.read_text().replace("#weight_type", "#variants_number=2\n#weight_type"))
+    with pytest.raises(InputError, match="variants_number.*1 scoring rows"):
+        gl.score_pgs(path, target_build="38", bfile=tmp_path / "unused", allow_partial=partial)
+
+
+@pytest.mark.tool("plink2")
+def test_prs_matching_ambiguity_and_id_alleles(target_vcf):
+    import pandas as pd
+
+    original = target_vcf.read_text()
+    row = next(s for s in original.splitlines() if s.startswith("chr1\t"))
+    target_vcf.write_text(original.replace(row, row + "\n" + row.replace("rs1", "alias")))
+    data = pd.DataFrame({"CHR": [1, 2], "POS": [101, 101], "EA": ["G", "T"], "NEA": ["A", "C"],
+                         "rsID": ["rs1", "rs2"], "BETA": [2., .5]})
+
+    def score(data, **opts):
+        study = gl.Sumstats(data, fmt="gwaslab", build="38", verbose=False)
+        return study.calculate_prs(vcf=str(target_vcf), **opts)["SCORE1_SUM"].tolist()
+
+    assert score(data, mode="no-mean-imputation") == [1., .5, 0.]
+    data.loc[0, "NEA"] = "T"
+    assert score(data, mode="no-mean-imputation", id_to_use="rsID") == [1., .5, 0.]
+    data.loc[0, "NEA"] = "A"
+    target_vcf.write_text(original.replace(row, row + "\n" + row.replace("101", "150")))
+    with pytest.raises(InputError, match="Duplicate target ID"):
+        score(data, mode="no-mean-imputation")
+    assert score(data, mode="ignore-dup-ids no-mean-imputation") == [1., .5, 0.]
+    with pytest.raises(InputError, match="SE"):
+        score(data, mode="se")
+
+
+
+@pytest.mark.tool("plink2")
+def test_se_only_model_with_pgen_id_match(tmp_path, target_vcf):
+    import pandas as pd
+
+    target = _target(target_vcf, tmp_path, "pfile")
+    study = gl.Sumstats(pd.DataFrame({"CHR": [1, 2], "rsID": ["rs1", "rs2"],
+                                     "EA": ["G", "T"], "SE": [.3, .4]}),
+                        fmt="gwaslab", build="38", verbose=False)
+    result = study.calculate_prs(pfile=str(target), id_to_use="rsID",
+                                 mode="se no-mean-imputation cols=scoreavgs,denom")
+    assert result.SCORE1_SUM.tolist() == pytest.approx([.8, .5, .6])
+    assert result.DENOM.tolist() == [4, 4, 4]

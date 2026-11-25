@@ -2,7 +2,7 @@
 title: SuSiE fine-mapping
 definition: Fine-map a locus with multiple single-effect components and signed LD.
 interpretation: PIP combines evidence across fitted effects, while each credible set summarizes one signal.
-ops: [analysis.run_susie_rss, analysis.run_multisusie_rss, analysis.run_mesusie, analysis.calculate_ld_matrix, analysis.calculate_ld_matrix_multi]
+ops: [analysis.run_susie_rss, analysis.run_multisusie_rss, analysis.run_mesusie, analysis.get_cs_lead, analysis.calculate_ld_matrix, analysis.calculate_ld_matrix_multi, analysis.extract_ld_matrix]
 ---
 
 **Definition** Sum of Single Effects models a locus with a sum of
@@ -41,12 +41,34 @@ targets a single component; it is defined using that component's weights.
   draws the `kriging_rss` LD-consistency plot. The default backend is a
   built-in NumPy translation of `susieR::susie_rss` (susieR 0.14.2, PIPs
   within 10⁻⁷ of susieR); `backend="R"` calls susieR through Rscript.
-- `run_multisusie_rss` calls bundled Python MultiSuSiE code with per-study
-  signed LD, BETA, SE, sample sizes and prior correlation options.
+- `run_multisusie_rss` passes validated per-study signed LD, BETA, SE, sample
+  sizes and prior correlation options to the separately installed MultiSuSiE Python package.
 - `run_mesusie` calls the R MESuSiE implementation using two studies.
 
-Align variant order and effect-allele coding between the locus table
-and every LD matrix. Sample sizes, ancestry and LD quality affect the fit.
+All three methods check the signed LD declaration, effect-allele coding, SNP
+order and matrix values before fitting. MESuSiE and MultiSuSiE also compare
+variant order and alleles across studies. SuSiE RSS's `kriging_rss` diagnostic
+then compares observed and LD-predicted z-scores. [Shared checks, legacy file lists and missing values](../GenomicIO.md#validate-ld-for-fine-mapping)
+
+## Comparison with susieR 0.14.2
+
+GWASLab and susieR fitted the same 40-SNP synthetic locus with signed LD,
+once with `n=10,000` and once with `n` omitted. The saved reference PIPs have
+eight decimal places. Values below half a unit at that precision appear as
+zero. The axes are logarithmic away from zero and linear below `10⁻⁸`. Both
+implementations returned the same two singleton credible sets in each fit.
+
+![Paired SuSiE-RSS PIPs for 40 SNPs with and without the sample size. Values track the identity line and both credible sets match.](../images/calculations/susier-agreement.png)
+
+From a source checkout with `gwaslab[viz]` installed, run
+`python scripts/plot_port_agreement.py susie`.
+[Synthetic locus and R reference PIPs](https://github.com/Cloufield/gwaslab-v5/blob/main/test/_support/susie_case.py)
+
+## Credible-set leads
+
+`get_cs_lead` selects the variant with the highest PIP within each
+`STUDY`, `LOCUS` and positive `CREDIBLE_SET_INDEX`. It uses the posterior
+values from the fitted model or supplied PIP table.
 
 ## Related operations
 

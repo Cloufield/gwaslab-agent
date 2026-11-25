@@ -331,7 +331,7 @@ numpy.ndarray
 
 
 def betase_to_or_95l(beta: np.ndarray, se: np.ndarray) -> np.ndarray:
-    """Convert BETA and SE to lower bound of 95% OR CI.
+    r"""Convert BETA and SE to lower bound of 95% OR CI.
 
 Parameters
 ----------
@@ -343,6 +343,21 @@ Returns
 -------
 numpy.ndarray
     Lower bounds of 95% odds-ratio confidence intervals.
+
+Notes
+-----
+For a log-odds effect $b$ and its SE $s$, exponentiate the estimate
+and both endpoints of the 95% Wald interval.
+
+$$
+\mathrm{OR}=e^b,\qquad
+(\mathrm{OR}_{L},\mathrm{OR}_{U})
+=\left(e^{b-\Phi^{-1}(0.975)s},\,e^{b+\Phi^{-1}(0.975)s}\right).
+$$
+
+References
+----------
+[NIST, the standard normal distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3661.htm).
 """
     beta = np.asarray(beta, dtype=np.float64)
     se = np.asarray(se, dtype=np.float64)

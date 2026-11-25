@@ -300,7 +300,7 @@ NEA against REF now; `flip_allele_stats` sets it to match and records the change
 <li><code>8</code> <code>no_ref</code></li>
 </ul>
 
-**Written by** `check_ref`, `infer_strand`, `casting`, `flip_allele_stats`
+**Written by** `check_ref`, `infer_strand`, `align_to_template`, `merge_studies`, `flip_allele_stats`
 
 </div>
 </details>
@@ -319,7 +319,7 @@ What settled `align`.
 <li><code>4</code> <code>panel_alleles</code></li>
 </ul>
 
-**Written by** `check_ref`, `infer_strand`, `casting`
+**Written by** `check_ref`, `infer_strand`, `align_to_template`, `merge_studies`
 
 </div>
 </details>

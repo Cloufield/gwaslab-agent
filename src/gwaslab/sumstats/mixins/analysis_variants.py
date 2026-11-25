@@ -15,6 +15,156 @@ from gwaslab.common.registry import op
 class VariantAnalysisMixin:
     """Variant-set ``analysis`` ops; composed into ``AnalysisMixin``."""
 
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"],
+        topic="cross_trait")
+    def run_smr(
+        self,
+        *,
+        qtl_build: str,
+        qtl: Optional[Path] = None,
+        besd: Optional[Path] = None,
+        bfile: Optional[Path] = None,
+        pfile: Optional[Path] = None,
+        ld: Optional[Path] = None,
+        heidi: bool = True,
+        cis_window_kb: int = 2000,
+        p_qtl_smr: float = 5e-8,
+        p_qtl_heidi: float = 0.0015654,
+        ld_lower_r2: float = 0.05,
+        ld_upper_r2: float = 0.9,
+        heidi_min_snps: int = 3,
+        heidi_max_snps: int = 20,
+        max_ld_snps: int = 500,
+        diff_freq: float = 0.2,
+        batch_size: int = 64,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Test cis molecular QTLs against a GWAS with single-instrument SMR and HEIDI.
+
+Parameters
+----------
+qtl_build : str
+    Genome build shared by the QTL, GWAS and LD coordinates.
+qtl : Path, optional
+    Molecular QTL long table in TSV, CSV or Parquet. Provide either qtl or besd.
+besd : Path, optional
+    Prefix of the molecular QTL .besd, .esi and .epi fileset.
+bfile : Path, optional
+    PLINK BED reference prefix. Choose one LD source when running HEIDI.
+pfile : Path, optional
+    PLINK PGEN reference prefix. Uses biallelic hardcalls.
+ld : Path, optional
+    GWASLab LD bundle with signed correlations and declared allele coding.
+heidi : bool
+    Test heterogeneity among cis-QTL instruments. Set false to run SMR alone.
+cis_window_kb : int
+    Inclusive cis window on either side of each probe position in kb.
+p_qtl_smr : float
+    Maximum two-sided QTL P value of the lead instrument.
+p_qtl_heidi : float
+    QTL P-value threshold for HEIDI candidate SNPs.
+ld_lower_r2 : float
+    Lower r-squared bound between the lead and each HEIDI candidate.
+ld_upper_r2 : float
+    Upper r-squared bound for pruning HEIDI candidates.
+heidi_min_snps : int
+    Minimum number of SNPs required for HEIDI, including its anchor.
+heidi_max_snps : int
+    Maximum number of SNPs used for HEIDI, including its anchor.
+max_ld_snps : int
+    Maximum number of candidate SNPs considered for HEIDI LD pruning.
+diff_freq : float
+    Maximum absolute difference between any pair of available effect-allele frequencies.
+batch_size : int
+    Maximum number of PLINK variants decoded per block.
+out : Path, optional
+    Write the result to TSV, CSV or Parquet.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    One row per tested probe, with BETA_SMR, SE_SMR, P_SMR and the HEIDI
+    P value, SNP count and status. Effect signs use the QTL effect allele.
+"""
+        from gwaslab.analysis.smr import SmrOptions, run_smr
+        from gwaslab.io.table import write_table
+
+        options = SmrOptions(heidi, cis_window_kb, p_qtl_smr, p_qtl_heidi, ld_lower_r2, ld_upper_r2,
+                             heidi_min_snps, heidi_max_snps, max_ld_snps, diff_freq, batch_size)
+        result = run_smr(self.data, qtl=qtl, besd=besd, qtl_build=qtl_build,
+                         bfile=bfile, pfile=pfile, ld=ld, options=options,
+                         species=self.species, build=self.build, log=self.log)
+        if out is not None:
+            write_table(result, out)
+        return result
+
+    @op(group="analysis", input="sumstats", output="table", needs=["EA", "NEA", "EAF", "BETA", "SE", "N"],
+        requires=["extra:pgenlib"], topic="select")
+    def run_cojo(
+        self,
+        *,
+        bfile: Optional[Path] = None,
+        pfile: Optional[Path] = None,
+        condition_on: Optional[list[str]] = None,
+        cojo_slct: bool = False,
+        sig_level: float = 5e-8,
+        window_kb: int = 10_000,
+        collinear: float = 0.9,
+        diff_freq: float = 0.2,
+        batch_size: int = 256,
+        out: Optional[Path] = None,
+        verbose: bool = True,
+    ) -> pd.DataFrame:
+        """Run conditional association or stepwise COJO on autosomal variants.
+
+Parameters
+----------
+bfile : Path, optional
+    PLINK BED reference prefix. Supply exactly one of bfile and pfile.
+pfile : Path, optional
+    PLINK PGEN reference prefix. Biallelic hardcalls are used for LD.
+condition_on : list of str, optional
+    PLINK reference SNP IDs to condition on. All must pass matching and filters.
+cojo_slct : bool
+    Select independent signals by stepwise conditional and joint analysis.
+    Supply either this switch or condition_on.
+sig_level : float
+    P-value threshold for entering and staying in the stepwise model.
+window_kb : int
+    LD is set to zero between chromosomes and at distances of this many kb or more.
+collinear : float
+    Maximum multiple R² between a SNP and the conditioning set.
+diff_freq : float
+    Exclude variants whose study and reference effect-allele frequencies differ by
+    this amount or more.
+batch_size : int
+    Maximum number of reference variants decoded per batch.
+out : Path, optional
+    Write the result table as TSV, compressed TSV or Parquet.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    Conditional estimates (BETA_COND, SE_COND, P_COND) for the remaining
+    variants, or joint estimates (BETA_JOINT, SE_JOINT, P_JOINT) for selected
+    variants. SNPID is the reference variant ID.
+"""
+        from gwaslab.analysis.cojo import run_cojo
+        from gwaslab.io.table import write_table
+
+        result = run_cojo(self.data, bfile=bfile, pfile=pfile, condition_on=condition_on,
+                          cojo_slct=cojo_slct, sig_level=sig_level, window_kb=window_kb,
+                          collinear=collinear, diff_freq=diff_freq, batch_size=batch_size,
+                          species=self.species, build=self.build, log=self.log)
+        if out is not None:
+            write_table(result, out)
+        return result
+
     @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["extra:allel"], topic="select")
     def get_proxy(
         self,
@@ -213,6 +363,7 @@ pandas.DataFrame
         fetch_variants: Optional[bool] = None,
         gcv2_columns: Optional[list[str]] = None,
         use_gcv2_format: bool = True,
+        alignment_evidence: Optional[Path] = None,
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
@@ -232,6 +383,9 @@ gcv2_columns : list of str, optional
     Columns kept in the GCV2 format.
 use_gcv2_format : bool
     Return the GWASLab GCV2 format.
+alignment_evidence : Path, optional
+    TSV with verified GRCh38 study-specific allele, strand and model information.
+    Aligned effects are only produced for rows that match this evidence.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -249,7 +403,8 @@ pandas.DataFrame
         associations_full, associations_summary = _extract_associations(
             self.data, fetch_metadata=fetch_metadata, fetch_traits=fetch_traits,
             fetch_studies=fetch_studies, fetch_variants=fetch_variants, gcv2_columns=gcv2_columns,
-            use_gcv2_format=use_gcv2_format, log=self.log)
+            use_gcv2_format=use_gcv2_format, alignment_evidence=alignment_evidence,
+            build=self.build, log=self.log)
         self.associations = associations_full
         if associations_summary is None:
             associations_summary = pd.DataFrame()

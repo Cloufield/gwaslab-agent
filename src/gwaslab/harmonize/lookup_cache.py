@@ -401,14 +401,9 @@ def resolve_lookup_for_vcf(
         return tsv_path, False
 
     path_to_use = vcf_path
-    if convert_to_bcf and is_vcf_file(path_to_use):
-        if len(path_to_use) < 4 or path_to_use[-4:] != ".bcf":
-            log.write(
-                f" -[Extract reference] Converting {path_to_use} to BCF (strip_info={strip_info})",
-            )
-            path_to_use = _convert_vcf_to_bcf(
-                path_to_use, threads=threads, strip=strip_info, log=log
-            )
+    if convert_to_bcf and not vcf_path.endswith(".bcf") and is_vcf_file(vcf_path):
+        log.write(f" -[Extract reference] Converting {vcf_path} to BCF (strip_info={strip_info})")
+        path_to_use = _convert_vcf_to_bcf(vcf_path, threads=threads, strip=strip_info, log=log)
 
     # Keep sumstats CHR notation; _extract_lookup_table_from_vcf_bcf converts to reference.
     work_targets = targets[["CHR", "POS"]].copy()

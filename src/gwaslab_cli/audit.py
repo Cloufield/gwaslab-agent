@@ -244,19 +244,25 @@ def param_tests(op: dict[str, Any], root: Path) -> dict[str, list[str]]:
 
 
 def _status_changes(before: Any, after: Any) -> list[str]:
-    """Rows whose STATUS digit changed, per digit, on the rows kept."""
+    """Rows whose named STATUS fields changed, on the rows kept."""
+    from gwaslab.schema.status import FIELDS, get_field
+
     common = before.index.intersection(after.index)
     if "STATUS" not in before or "STATUS" not in after or len(common) == 0:
         return []
-    b = before.loc[common, "STATUS"].astype("string").str.zfill(7)
-    a = after.loc[common, "STATUS"].astype("string").str.zfill(7)
+    b, a = before.loc[common, "STATUS"], after.loc[common, "STATUS"]
+    codes_b = b.to_numpy(dtype="uint64", na_value=0)
+    codes_a = a.to_numpy(dtype="uint64", na_value=0)
+    differences = codes_b ^ codes_a
     lines = []
-    for d in range(7):
-        changed = b.str[d] != a.str[d]
-        n = int(changed.fillna(False).sum())
+    for name, field in FIELDS.items():
+        changed = ((differences >> field.shift) & field.mask) != 0
+        n = int(changed.sum())
         if n:
-            pairs = (b[changed].str[d] + "→" + a[changed].str[d]).value_counts().head(5)
-            lines.append(f"digit {d + 1}: {n} rows ({', '.join(f'{k} ×{v}' for k, v in pairs.items())})")
+            old = get_field(b[changed], name).astype("string").fillna("missing")
+            new = get_field(a[changed], name).astype("string").fillna("missing")
+            pairs = (old + "→" + new).value_counts().head(5)
+            lines.append(f"{name}: {n} rows ({', '.join(f'{k} ×{v}' for k, v in pairs.items())})")
     return lines
 
 

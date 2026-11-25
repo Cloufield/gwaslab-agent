@@ -62,8 +62,8 @@ $$
 Let $f$ be the study allele frequency, $s=N_{\rm case}/(N_{\rm case}+N_{\rm control})$
 the study case fraction, $u=\exp(\hat\beta)$ the allelic odds ratio, and $K$ the
 population disease prevalence. The joint case/effect-allele fraction $a$
-satisfies $u=(a(1+a-f-s))/[(f-a)(s-a)]$. The implementation solves this quadratic
-and uses a root with nonnegative cells. It estimates population frequency
+satisfies $u=(a(1+a-f-s))/[(f-a)(s-a)]$. The implementation solves the scaled quadratic
+and selects a root in $[\max(0,f+s-1),\min(f,s)]$. It estimates population frequency
 $p=K(a/s)+(1-K)(f-a)/(1-s)$ for $0<s<1$.
 
 The binary R² calculation uses the TwoSampleMR logit convention. Here
@@ -115,9 +115,9 @@ denominator vanishes at $R^2=1$.
 
 ## Boundary behavior
 
-- The binary route can return NaN when `BETA=0` because the population
-  frequency calculation divides by $u-1$ at $u=1$. The null effect
-  implies zero explained variance for a valid population frequency.
+- With valid frequencies and case-control metadata, `BETA=0` gives
+  `SNPR2=0`. At an odds ratio of one, the study EAF is the population
+  EAF implied by the model.
 - In the SE-based estimate, a monomorphic allele gives zero for both
   numerator and denominator. A very low nonzero frequency is a separate
   case and ordinarily cancels from that estimate.

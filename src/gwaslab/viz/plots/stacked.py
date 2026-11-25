@@ -50,6 +50,16 @@ def _genome_items(studies, names, shared: Mapping[str, Any], per_study) -> list:
     return [{"kind": "association", "data": df, "name": name, **v} for df, name, v in zip(studies, names, values)]
 
 
+def _regional_items(studies, names, shared: Mapping[str, Any], per_study, *, genotypes, recombination) -> list:
+    """Regional panel entries with one source of genotypes per study."""
+    genotypes = list(genotypes) if genotypes is not None else [None] * len(studies)
+    if len(genotypes) != len(studies):
+        raise UsageError(f"plot_stacked: {len(genotypes)} genotype sets for {len(studies)} studies")
+    values = per_study_values(names, shared, per_study, PER_STUDY_REGIONAL, "viz.plot_stacked")
+    return [{"kind": "regional", "data": df, "name": name, "genotypes": geno, "recombination": recombination, **v}
+            for df, name, geno, v in zip(studies, names, genotypes, values, strict=True)]
+
+
 def plot_stacked(
     studies: Sequence[pd.DataFrame],
     *,
@@ -66,6 +76,7 @@ def plot_stacked(
     genes: Optional[pd.DataFrame] = None,
     recombination: Optional[pd.DataFrame] = None,
     pipcs: Optional[pd.DataFrame] = None,
+    pip_title: str | None = None,
     qq: bool = False,
     window_kb: float = 500,
     build: Optional[str] = None,
@@ -115,6 +126,8 @@ def plot_stacked(
         of every study panel.
     pipcs : DataFrame, optional
         Regional: PIP / credible-set table; draws a PIP panel under the studies.
+    pip_title : str, optional
+        Y-axis label of the PIP panel, for example the study and fine-mapping method.
     qq : bool
         Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some).
     window_kb : float
@@ -150,16 +163,10 @@ def plot_stacked(
         if qq:
             raise UsageError("plot_stacked: qq is genome-wide only (drop region= or qq=)")
         log.write(f" -Creating stacked regional plot of {len(studies)} studies...")
-        genotypes = list(genotypes) if genotypes is not None else [None] * len(studies)
-        if len(genotypes) != len(studies):
-            raise UsageError(f"plot_stacked: {len(genotypes)} genotype sets for {len(studies)} studies")
-        values = per_study_values(names, {**shared, "lead": lead}, per_study, PER_STUDY_REGIONAL,
-                                  "viz.plot_stacked")
-        items = [{"kind": "regional", "data": df, "name": name, "genotypes": geno, "recombination": recombination,
-                  **v}
-                 for df, name, geno, v in zip(studies, names, genotypes, values)]
+        items = _regional_items(studies, names, {**shared, "lead": lead}, per_study,
+                                genotypes=genotypes, recombination=recombination)
         if pipcs is not None:
-            items.append({"kind": "pip", "pipcs": pipcs})
+            items.append({"kind": "pip", "pipcs": pipcs, "title": pip_title})
         if genes is not None:
             items.append({"kind": "genes", "genes": genes})
         aspect = None

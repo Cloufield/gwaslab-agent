@@ -31,7 +31,7 @@ from gwaslab.common.package_data import DATA_DIR
 
 MANIFEST_PATH = DATA_DIR / "ops_manifest.json"
 
-GROUPS = ("io", "qc", "harmonize", "ops", "analysis", "viz", "multi", "reference", "config")
+GROUPS = ("io", "qc", "harmonize", "ops", "phenotype", "analysis", "viz", "multi", "reference", "config")
 INPUTS = ("none", "sumstats", "multi")
 OUTPUTS = ("sumstats", "multi", "table", "figure", "value", "files")
 REQUIRE_PREFIXES = ("tool:", "extra:", "ref:")
@@ -331,6 +331,8 @@ def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
     meta_dict = getattr(obj, "meta", None)
     if not isinstance(meta_dict, dict):
         return
+    from pandas import DataFrame
+
     from gwaslab.common.version import gwaslab_info
 
     resolved = {k: _record_value(v) for k, v in params.items() if k not in IMPLEMENTATION_ONLY}
@@ -355,7 +357,7 @@ def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
         "rows_out": rows_out,
         "changes": changes or {},
         "events": [_record_value(e) for e in events or []],
-        "replayable": replayable,
+        "replayable": replayable and not any(isinstance(value, DataFrame) for value in params.values()),
     }
     steps.append(record)
 
@@ -487,6 +489,8 @@ def _type_of(annotation: Any, default: Any) -> tuple[str, Optional[list[Any]]]:
                   "pathlib.Path": "path"}
         if text in simple:
             return simple[text], None
+        if set(text.split("|")) == {"Path", "pd.DataFrame"}:
+            return "path", None
         if re.match(r"^(List|list)\[(str|int|float)\]$", text):
             return "list[" + re.match(r"^(?:List|list)\[(\w+)\]$", text).group(1) + "]", None
         if re.match(r"^(Dict|dict)\[str,", text):
@@ -612,7 +616,7 @@ def iter_ops(owners: Sequence[Any]) -> list[tuple[str, Callable[..., Any]]]:
                 if klass is not object:
                     members.update(vars(klass))
             for attr, value in members.items():
-                if callable(value) and hasattr(value, OP_ATTR):
+                if callable(value) and hasattr(value, OP_ATTR) and attr == value.__name__:
                     found.append((f"{prefix}.{attr}", value))
         else:
             for attr, value in vars(owner).items():
@@ -661,7 +665,7 @@ def check_manifest(manifest: dict[str, Any], *, reserved_columns: Optional[set[s
                 issues.append(f"{oid}: parameter {pn} is not allowed")
             if pn in VOCABULARY:
                 issues.append(f"{oid}: parameter {pn} should be {VOCABULARY[pn]}")
-            if pn in COLUMN_PARAMS and oid != "io.load":  # renaming happens only in load (§5.8)
+            if pn in COLUMN_PARAMS and p["type"] != "bool" and oid != "io.load":  # column renaming (§5.8)
                 issues.append(f"{oid}: column-name parameter {pn}")
             if p["type"] == "any":
                 issues.append(f"{oid}: parameter {pn} has no supported type")

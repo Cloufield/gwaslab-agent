@@ -76,186 +76,69 @@ References
     return mapper.number_to_sumstats(sumstats_chr_num)
 
 
-def _match_sumstats_with_ref_bim(sumstats: pd.DataFrame, 
-                                 ref_bim_all: pd.DataFrame, 
-                                 has_allele_info: bool, 
-                                 log: Log) -> int:
-    """Match sumstats variants with reference BIM using CHR, POS, and optionally EA, NEA.
-    
-    Handles PLINK chromosome notation by converting PLINK chromosomes (from BIM files) 
-    to match sumstats chromosome notation using ChromosomeMapper. PLINK uses numeric codes:
-    - 1-22: Autosomes
-    - 23: X chromosome
-    - 24: Y chromosome
-    - 25: XY (pseudo-autosomal region)
-    - 26: MT (mitochondrial)
-    
-    By default, sumstats only have 1-25, and XY (PLINK 25) is treated as X (23).
-    MT (PLINK 26) maps to 25 in sumstats.
-    
-Parameters
-----------
-sumstats : pd.DataFrame
-    Summary statistics dataframe with CHR, POS, and optionally EA, NEA columns
-ref_bim_all : pd.DataFrame
-    Reference BIM dataframe with CHR_bim, POS_bim, SNPID, EA_bim, NEA_bim columns.
-    CHR_bim is typically stored as string/category in BIM files (e.g., "1", "23", "24", "25").
-has_allele_info : bool
-    Whether to use EA/NEA for matching (True) or just CHR/POS (False)
-log : Log
-    Logger instance
-Returns
--------
-int
-    Number of matched variants
-"""
-    # Initialize SNPID_bim column to store the matched BIM ID (default to original SNPID)
+def _allele_pair_keys(keys: pd.DataFrame, ea: pd.Series, nea: pd.Series) -> None:
+    """Add case-insensitive, unordered allele pairs to a table of lookup keys."""
+    a = ea.astype("string").str.upper()
+    b = nea.astype("string").str.upper()
+    ordered = a <= b
+    keys["first"] = a.where(ordered, b)
+    keys["second"] = b.where(ordered, a)
+
+
+def _match_sumstats_with_ref_bim(sumstats: pd.DataFrame, ref_bim_all: pd.DataFrame,
+                                 has_allele_info: bool, log: Log) -> int:
+    """Assign the first compatible reference ID per study row and return the match count.
+
+    Match chromosome and position, plus the unordered allele pair when available.
+    Rows without a match keep their study ID. Reference order breaks ties.
+    """
     sumstats["SNPID_bim"] = sumstats["SNPID"].copy()
-    
-    if len(ref_bim_all) == 0:
+    if ref_bim_all.empty:
         log.write(" -Warning: ref_bim is empty. Using original SNPIDs.")
         return 0
-    
-    # Initialize ChromosomeMapper and detect sumstats format
+
     mapper = ChromosomeMapper(species="homo sapiens", log=log)
-    sumstats_format = mapper.detect_sumstats_format(sumstats["CHR"])
-    log.write(" -Detected sumstats chromosome format: {}".format(sumstats_format))
-    
-    # Convert PLINK chromosomes (from BIM/PVAR) to sumstats format using mapper
-    # PLINK 25 (XY) is treated as X (23) by default, PLINK 26 (MT) maps to 25
-    ref_bim_all["_CHR_bim_sumstats"] = ref_bim_all["CHR_bim"].apply(
-        lambda x: _plink_chr_to_sumstats_chr(x, mapper)
-    )
-    
-    # Filter out unconvertible chromosomes
-    ref_bim_valid = ref_bim_all["_CHR_bim_sumstats"].notna()
-    n_invalid_bim = (~ref_bim_valid).sum()
-    
-    if n_invalid_bim > 0:
-        log.write(" -Warning: {} BIM variants have unconvertible chromosome notation.".format(n_invalid_bim))
-    
-    # Filter to only valid chromosomes
-    ref_bim_filtered = ref_bim_all[ref_bim_valid].copy()
-    
-    if len(ref_bim_filtered) == 0:
+    notation = mapper.detect_sumstats_format(sumstats["CHR"])
+    log.write(f" -Detected sumstats chromosome format: {notation}")
+    chrom = ref_bim_all["CHR_bim"]
+    codes = {c: _plink_chr_to_sumstats_chr(c, mapper) for c in chrom.dropna().unique()}
+    mapped = chrom.map(codes)
+    invalid = mapped.isna().sum()
+    if invalid:
+        log.write(f" -Warning: {invalid} BIM variants have unconvertible chromosome notation.")
+    if invalid == len(mapped):
         log.write(" -Error: No valid chromosomes found in BIM after conversion.")
         return 0
-    
-    # Convert POS to int for consistent comparison (only if not already int)
-    if not pd.api.types.is_integer_dtype(ref_bim_filtered["POS_bim"]):
-        ref_bim_filtered["POS_bim"] = ref_bim_filtered["POS_bim"].astype(int)
-    if not pd.api.types.is_integer_dtype(sumstats["POS"]):
-        sumstats["POS"] = sumstats["POS"].astype(int)
-    
-    # Detect if type conversion is needed for CHR matching
-    # Check if sumstats CHR and converted BIM CHR have compatible types
-    sumstats_chr_sample = sumstats["CHR"].dropna().head(10)
-    bim_chr_sample = ref_bim_filtered["_CHR_bim_sumstats"].dropna().head(10)
-    
-    if len(sumstats_chr_sample) > 0 and len(bim_chr_sample) > 0:
-        sumstats_chr_type = type(sumstats_chr_sample.iloc[0])
-        bim_chr_type = type(bim_chr_sample.iloc[0])
-        needs_conversion = sumstats_chr_type != bim_chr_type
-    else:
-        needs_conversion = False
-    
-    # Convert BIM CHR to match sumstats CHR type if needed
-    if needs_conversion:
-        if pd.api.types.is_integer_dtype(sumstats["CHR"]):
-            # Sumstats uses int, convert BIM CHR to int
-            ref_bim_filtered["_CHR_bim_sumstats"] = pd.to_numeric(
-                ref_bim_filtered["_CHR_bim_sumstats"], errors='coerce'
-            )
-        else:
-            # Sumstats uses string, convert BIM CHR to string
-            ref_bim_filtered["_CHR_bim_sumstats"] = ref_bim_filtered["_CHR_bim_sumstats"].astype("string")
-    
-    # Create set of (CHR, POS) tuples from sumstats for fast lookup
-    # Sumstats CHR is already standardized, so use it directly
-    sumstats_chr_pos = set(zip(sumstats["CHR"], sumstats["POS"]))
-    
-    # Create a boolean mask for filtering - more efficient than apply
-    ref_bim_filtered["_chr_pos_tuple"] = list(zip(ref_bim_filtered["_CHR_bim_sumstats"], ref_bim_filtered["POS_bim"]))
-    mask = ref_bim_filtered["_chr_pos_tuple"].isin(sumstats_chr_pos)
-    ref_bim_matched = ref_bim_filtered[mask].drop(columns=["_chr_pos_tuple"]).copy()
-    
-    log.write(" -Filtered reference BIM from {} to {} variants matching sumstats CHR/POS...".format(
-        len(ref_bim_all), len(ref_bim_matched)))
-    
-    if len(ref_bim_matched) == 0:
-        log.write(" -No matching CHR/POS found in reference BIM.")
-        return 0
-    
-    # Create mapping dictionary for efficient lookup
-    # Map (CHR, POS) -> list of variant dicts with SNPID, EA, NEA
-    pos_to_variants = {}
-    for _, row in ref_bim_matched.iterrows():
-        key = (row["_CHR_bim_sumstats"], int(row["POS_bim"]))
-        if key not in pos_to_variants:
-            pos_to_variants[key] = []
-        pos_to_variants[key].append({
-            "SNPID": row["SNPID"],
-            "EA": str(row["EA_bim"]).upper() if pd.notna(row["EA_bim"]) else None,
-            "NEA": str(row["NEA_bim"]).upper() if pd.notna(row["NEA_bim"]) else None
-        })
-    
-    # Match variants using dictionary lookup
-    n_matched = 0
-    
-    if has_allele_info:
-        log.write(" -Matching sumstats with reference BIM using CHR, POS, EA, NEA...")
-        
-        for idx in sumstats.index:
-            chr_val = sumstats.loc[idx, "CHR"]
-            if pd.isna(chr_val):
-                continue
-            chr_pos = (chr_val, int(sumstats.loc[idx, "POS"]))
-            
-            if chr_pos not in pos_to_variants:
-                continue
-            
-            # Get sumstats alleles
-            ea_sum = str(sumstats.loc[idx, "EA"]).upper() if pd.notna(sumstats.loc[idx, "EA"]) else None
-            nea_sum = str(sumstats.loc[idx, "NEA"]).upper() if pd.notna(sumstats.loc[idx, "NEA"]) else None
-            
-            if ea_sum == "nan" or nea_sum == "nan" or ea_sum is None or nea_sum is None:
-                continue
-            
-            # Try to find match with same or swapped alleles
-            for variant in pos_to_variants[chr_pos]:
-                ea_bim = variant["EA"]
-                nea_bim = variant["NEA"]
-                
-                if ea_bim is None or nea_bim is None:
-                    continue
-                
-                # Check same allele order
-                if ea_sum == ea_bim and nea_sum == nea_bim:
-                    sumstats.loc[idx, "SNPID_bim"] = variant["SNPID"]
-                    n_matched += 1
-                    break
-                # Check swapped allele order
-                elif ea_sum == nea_bim and nea_sum == ea_bim:
-                    sumstats.loc[idx, "SNPID_bim"] = variant["SNPID"]
-                    n_matched += 1
-                    break
-        
-        log.write(" -Matched {} variants using CHR, POS, EA, NEA...".format(n_matched))
-    else:
-        log.write(" -Warning: EA/NEA columns not found in sumstats. Using CHR, POS only for matching...")
-        # CHR, POS only matching - use first match if multiple variants at same position
-        for idx in sumstats.index:
-            chr_val = sumstats.loc[idx, "CHR"]
-            if pd.isna(chr_val):
-                continue
-            chr_pos = (chr_val, int(sumstats.loc[idx, "POS"]))
-            
-            if chr_pos in pos_to_variants:
-                # Use first variant at this position
-                sumstats.loc[idx, "SNPID_bim"] = pos_to_variants[chr_pos][0]["SNPID"]
-                n_matched += 1
-        
-        log.write(" -Matched {} variants using CHR, POS only...".format(n_matched))
-    
-    return n_matched
 
+    study_chr = sumstats["CHR"].dropna()
+    if not study_chr.empty and isinstance(study_chr.iloc[0], str):
+        # A study may store numeric chromosome codes as strings.
+        mapped = chrom.map({code: str(value) for code, value in codes.items() if value is not None})
+    if not pd.api.types.is_integer_dtype(sumstats["POS"]):
+        sumstats["POS"] = sumstats["POS"].astype("Int64" if sumstats["POS"].hasnans else int)
+    query = sumstats[["CHR", "POS"]].copy()
+    ref_pos = pd.to_numeric(ref_bim_all["POS_bim"])
+    # A small study may overlap only a tiny fraction of a whole-genome panel.
+    candidate = mapped.notna() & ref_pos.isin(query["POS"].dropna())
+    ref = ref_bim_all.loc[candidate]
+    reference = pd.DataFrame({"CHR": mapped[candidate], "POS": ref_pos[candidate]})
+    if has_allele_info:
+        _allele_pair_keys(query, sumstats["EA"], sumstats["NEA"])
+        _allele_pair_keys(reference, ref["EA_bim"], ref["NEA_bim"])
+
+    # Deduplicate before lookup so repeated study rows cannot multiply reference hits.
+    reference["SNPID"] = ref["SNPID"]
+    keys = list(query.columns)
+    unique = reference.dropna(subset=keys).drop_duplicates(keys, keep="first").set_index(keys)
+    positions = unique.index.get_indexer(pd.MultiIndex.from_frame(query))
+    matched = positions >= 0
+    count = int(matched.sum())
+    if count:
+        ids = sumstats["SNPID"].array.copy()
+        ids[matched] = unique["SNPID"].array.take(positions[matched])
+        sumstats["SNPID_bim"] = ids
+    elif not has_allele_info:
+        log.write(" -No matching CHR/POS found in reference BIM.")
+    fields = "CHR, POS, EA, NEA" if has_allele_info else "CHR, POS"
+    log.write(f" -Matched {count} variants using {fields}.")
+    return count

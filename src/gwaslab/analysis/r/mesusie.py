@@ -1,7 +1,17 @@
 from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional, Tuple, List, Dict
+import json
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import pandas as pd
+from gwaslab.analysis.ld_validation import (
+    iter_study_ld,
+    order_ld_studies,
+    read_ld_filelist,
+)
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.analysis.runners.r import RScriptRunner, RExecutionResult
 from gwaslab.analysis.runners.result_manager import ResultManager
@@ -144,7 +154,6 @@ Returns
 def _build_r_script(
     filelist: pd.DataFrame,
     ns: List[int],
-    fillldna: bool,
     paths: Dict[str, str],
     L: int = 10,
     mesusie_kwargs: str = ""
@@ -154,7 +163,6 @@ def _build_r_script(
 Parameters
         filelist: DataFrame with study information
         ns: List of sample sizes for each study
-        fillldna: Fill NA values in LD matrix with 0
         paths: Path dictionary from _prepare_paths
         L: Number of effects (default: 10)
         mesusie_kwargs: Additional kwargs for meSuSie_core
@@ -195,34 +203,35 @@ summ_stat_list <- list()
         if index == 0:
             study0 = row["STUDY"]
         
-        study = row["STUDY"]
+        study = json.dumps(row["STUDY"])
         ld_r_matrix = row["LD_R_MATRIX"]
         sumstats = row["LOCUS_SUMSTATS"]
-        n = ns[index] if index < len(ns) else ns[0]  # Fallback to first n if index out of range
+        n = ns[index]
         diagnostic_basename = diagnostic_basenames[index] if index < len(diagnostic_basenames) else f"diagnostic_{group}_{locus}_{index}.png"
         
         rscript = '''
-sum{index} <- read.csv("{sumstats}", sep="\\t")
-sum{index}$Z <- sum{index}$Beta/sum{index}$Se
+sum{index} <- read.csv({sumstats}, sep="\t", colClasses=c(SNPID="character"))
+sum{index}$SNP <- sum{index}$SNPID
+sum{index}$Beta <- sum{index}$BETA
+sum{index}$Se <- sum{index}$SE
+sum{index}$Z <- sum{index}$BETA/sum{index}$SE
 sum{index}$N <- {n}
-ld{index} <- read.csv("{ld_r_matrix}", sep="\\t", header=FALSE)
-{fill_na}
-names(ld{index}) <- sum{index}$SNP
-ld_list${study} <- as.matrix(ld{index})
-summ_stat_list${study} <- sum{index}
+ld{index} <- as.matrix(read.csv({ld_r_matrix}, sep="\t", header=FALSE))
+rownames(ld{index}) <- colnames(ld{index}) <- sum{index}$SNPID
+ld_list[[{study}]] <- ld{index}
+summ_stat_list[[{study}]] <- sum{index}
 
-png(filename="{diagnostic_basename}")
-diagnostic <- kriging_rss(summ_stat_list${study}$Z, ld_list${study})
+png(filename={diagnostic_basename})
+diagnostic <- kriging_rss(summ_stat_list[[{study}]]$Z, ld_list[[{study}]])
 diagnostic$plot
 dev.off()
         '''.format(
             index=index,
             study=study,
             n=n,
-            sumstats=sumstats,
-            ld_r_matrix=ld_r_matrix,
-            fill_na="ld{index}[is.na(ld{index})] <- 0".format(index=index) if fillldna else "",
-            diagnostic_basename=diagnostic_basename
+            sumstats=json.dumps(sumstats),
+            ld_r_matrix=json.dumps(ld_r_matrix),
+            diagnostic_basename=json.dumps(diagnostic_basename)
         )
         r_scripts_for_loading.append(rscript)
     
@@ -236,7 +245,7 @@ MESuSiE_res <- {mesusie_call}
     # Build output section
     rscript_output = '''
 saveRDS(MESuSiE_res, file = "{rds_basename}")
-pips <- cbind(summ_stat_list${study0}$SNP, summ_stat_list${study0}$CHR, summ_stat_list${study0}$POS, MESuSiE_res$pip_config)
+pips <- cbind(summ_stat_list[[{study0}]]$SNP, summ_stat_list[[{study0}]]$CHR, summ_stat_list[[{study0}]]$POS, MESuSiE_res$pip_config)
 colnames(pips)[1] <- "SNPID"
 colnames(pips)[2] <- "CHR"
 colnames(pips)[3] <- "POS"
@@ -255,11 +264,11 @@ write.csv(MESuSiE_res$cs$cs_category, "{cscs_category_basename}", row.names = FA
 
 for (p in MESuSiE_res$cs$cs) {{
   write(p, "{cscs_i_basename}", append=TRUE, sep="\\t", ncolumns=10000000)
-  write(summ_stat_list${study0}$SNP[p], "{cscs_snpid_basename}", append=TRUE, sep="\\t", ncolumns=10000000)
+  write(summ_stat_list[[{study0}]]$SNP[p], "{cscs_snpid_basename}", append=TRUE, sep="\\t", ncolumns=10000000)
 }}
     '''.format(
         rds_basename=rds_basename,
-        study0=study0,
+        study0=json.dumps(study0),
         pipcs_basename=pipcs_basename,
         cscs_index_basename=cscs_index_basename,
         cspurity_basename=cspurity_basename,
@@ -314,7 +323,7 @@ Returns
         return None
     
     pipcs_path = result.output_files[pipcs_file]
-    pip_cs = read_delimited(pipcs_path, sep=",")
+    pip_cs = read_delimited(pipcs_path, sep=",", dtype={"SNPID": "string"})
     
     # Add locus information from first row
     pip_cs["LOCUS"] = filelist.iloc[0]["LOCUS"]
@@ -325,8 +334,8 @@ Returns
     
     # Handle file deletion
     if delete:
-        os.remove(pipcs_file)
-        log.write("  -Removed output file: {}".format(pipcs_file))
+        os.remove(pipcs_path)
+        log.write("  -Removed output file: {}".format(pipcs_path))
     else:
         log.write("  -MESuSiE result summary to: {}".format(pipcs_file))
     
@@ -403,14 +412,28 @@ Parameters
         log.warning("  -Could not save R log to file: {}".format(str(e)))
 
 
+def _mesusie_ld_inputs(locus, rows, filepath, *, study_names, sizes, fillldna, log):
+    rows = order_ld_studies(locus, rows, study_names, allow_study_labels=True)
+    if "SUBSTUDY" not in rows:
+        log.warning(f"Locus {locus}: inferred input study order from legacy STUDY labels")
+    checked, locus_ns = [], []
+    studies = iter_study_ld(locus, rows, filepath, sizes=sizes, fillldna=fillldna, log=log)
+    for index, (inputs, _, _, n) in enumerate(studies):
+        checked.append(inputs)
+        locus_ns.append(n)
+        rows.loc[index, ["LOCUS_SUMSTATS", "LD_R_MATRIX"]] = str(inputs.sumstats_path), str(inputs.matrix_path)
+    return rows, checked, locus_ns
+
+
 def _run_mesusie(
     filepath: Optional[str],
     r: str = "Rscript",
     ns: Optional[List[int]] = None,
-    fillldna: bool = True,
+    fillldna: bool = False,
     delete: bool = False,
     ncols: Optional[List[int]] = None,
     *, log: Log,
+    study_names: List[str],
     timeout: Optional[float] = None,
     show_diagnostic: bool = True,
     L: int = 10,
@@ -426,9 +449,10 @@ Parameters
         filepath: Path to filelist containing study information
         r: Path to Rscript executable (default: "Rscript")
         ns: List of sample sizes for each study (default: None, uses ncols if provided)
-        fillldna: Fill NA values in LD matrix with 0 (default: True)
+        fillldna: Fill symmetric, off-diagonal LD NaN pairs with zero.
         delete: Delete output files after reading (default: False)
         ncols: List of sample sizes (alternative to ns, kept for compatibility)
+        study_names: Study labels in input order
         log: Log instance (default: new Log)
         timeout: Timeout for R script execution in seconds (default: None)
         show_diagnostic: Show diagnostic images inline (IPython) or log their paths (default: True)
@@ -450,26 +474,16 @@ Returns
         log.write(" -File path is None.")
         return pd.DataFrame()
     
-    filelist = read_delimited(filepath, sep="\t")
-    
-    if len(filelist) == 0:
-        log.write(" -Filelist is empty")
+    filelist = read_ld_filelist(filepath)
+    if filelist.empty:
         return pd.DataFrame()
-    
-    # Get unique loci
-    unique_loci = filelist["LOCUS"].unique() if "LOCUS" in filelist.columns else filelist["SNPID"].unique()
-    log.write(" -Found {} unique locus/loci".format(len(unique_loci)))
-    
-    # Get number of studies
-    if "STUDY" in filelist.columns:
-        nstudy = len(filelist["STUDY"].unique())
-    elif "SUBSTUDY" in filelist.columns:
-        nstudy = filelist["SUBSTUDY"].max()
-    else:
-        raise ValueError("Cannot determine number of studies from filelist")
-    
-    log.write(" -Number of studies: {}".format(nstudy))
-    
+    if "GROUP" not in filelist:
+        filelist["GROUP"] = group_name or "_".join(study_names)
+    sizes = ns if ns is not None else ncols
+    if sizes is not None and len(sizes) != len(study_names):
+        raise InputError(f"Expected {len(study_names)} sample sizes, one per input study")
+    by_locus = filelist.groupby("LOCUS", sort=False)
+
     # Initialize runners and managers (reused for all loci)
     runner = RScriptRunner(
         r=r,
@@ -482,52 +496,11 @@ Returns
     
     all_results = []
     
-    # Process each locus
-    for locus_idx, locus in enumerate(unique_loci):
-        log.write(" -Processing locus {} ({}/{})...".format(locus, locus_idx + 1, len(unique_loci)))
-        
-        # Get rows for this locus
-        if "LOCUS" in filelist.columns:
-            locus_rows = filelist[filelist["LOCUS"] == locus]
-        else:
-            locus_rows = filelist[filelist["SNPID"] == locus]
-        
-        if len(locus_rows) != nstudy:
-            log.warning("  -Locus {} has {} rows, expected {}. Skipping...".format(
-                locus, len(locus_rows), nstudy
-            ))
-            continue
-        
-        # Sort by SUBSTUDY or STUDY to ensure consistent order
-        if "SUBSTUDY" in locus_rows.columns:
-            locus_rows = locus_rows.sort_values("SUBSTUDY")
-        elif "STUDY" in locus_rows.columns:
-            locus_rows = locus_rows.sort_values("STUDY")
-        
-        # Reset index for consistent indexing
-        locus_rows = locus_rows.reset_index(drop=True)
-        
-        # Determine sample sizes for this locus
-        locus_ns = ns
-        if locus_ns is None:
-            if ncols is not None:
-                locus_ns = ncols
-            else:
-                log.warning("  -No sample sizes provided (ns or ncols), using default values")
-                locus_ns = [10000] * len(locus_rows)  # Default fallback
-        
-        # Ensure ns matches number of studies
-        if len(locus_ns) != len(locus_rows):
-            if len(locus_ns) == 1:
-                locus_ns = locus_ns * len(locus_rows)
-            else:
-                log.warning("  -Sample sizes length ({}) doesn't match number of studies ({}). Using first {} values...".format(
-                    len(locus_ns), len(locus_rows), len(locus_rows)
-                ))
-                locus_ns = locus_ns[:len(locus_rows)] if len(locus_ns) >= len(locus_rows) else locus_ns + [locus_ns[0]] * (len(locus_rows) - len(locus_ns))
-        
-        log.write("  -Ns: {}".format(", ".join(map(str, locus_ns))))
-        
+    for locus, locus_rows in by_locus:
+        locus_rows, checked, locus_ns = _mesusie_ld_inputs(
+            locus, locus_rows, filepath, study_names=study_names, sizes=sizes, fillldna=fillldna, log=log)
+        log.write(f" -Locus {locus}, sample sizes: {locus_ns}")
+
         # Prepare paths for this locus
         paths = _prepare_paths(locus_rows, out, log)
         
@@ -540,42 +513,45 @@ Returns
         
         log.write("  -Output prefix: {}".format(paths["output_prefix"]))
         
-        # Build R script for this locus
-        rscript, mesusie_call = _build_r_script(
-            filelist=locus_rows,
-            ns=locus_ns,
-            fillldna=fillldna,
-            paths=paths,
-            L=L,
-            mesusie_kwargs=mesusie_kwargs
-        )
-        
-        log.write("  -MESuSiE script: {}".format(mesusie_call))
-        
-        # Collect all expected output files
-        expected_outputs = [
-            paths["pipcs_file"],
-            paths["rds_file"],
-            paths["stacked_plot_file"],
-            paths["cscs_index_file"],
-            paths["cspurity_file"],
-            paths["cscs_category_file"],
-            paths["cscs_i_file"],
-            paths["cscs_snpid_file"]
-        ] + paths["diagnostic_files"]
-        
-        # Execute R script
-        log.write("  -Running MESuSiE from command line...")
-        with log.muted():  # the R runner's own lines stay in the log, not on screen
-            result = runner.execute(
-                script_content=rscript,
-                expected_outputs=expected_outputs,
-                temp_prefix=f"mesusie_{paths['group']}_{paths['locus']}",
-                temp_suffix=".R",
-                timeout=timeout,
-                working_dir=paths["working_dir"]
+        with TemporaryDirectory(prefix="gwaslab-mesusie-ld-") as directory:
+            r_rows = locus_rows.copy()
+            for index, data in enumerate(checked):
+                r_rows.loc[index, ["LOCUS_SUMSTATS", "LD_R_MATRIX"]] = data.stage_for_r(Path(directory), f"study{index}")
+            # Build R script for this locus
+            rscript, mesusie_call = _build_r_script(
+                filelist=r_rows,
+                ns=locus_ns,
+                paths=paths,
+                L=L,
+                mesusie_kwargs=mesusie_kwargs
             )
-        
+
+            log.write("  -MESuSiE script: {}".format(mesusie_call))
+
+            # Collect all expected output files
+            expected_outputs = [
+                paths["pipcs_file"],
+                paths["rds_file"],
+                paths["stacked_plot_file"],
+                paths["cscs_index_file"],
+                paths["cspurity_file"],
+                paths["cscs_category_file"],
+                paths["cscs_i_file"],
+                paths["cscs_snpid_file"]
+            ] + paths["diagnostic_files"]
+
+            # Execute R script
+            log.write("  -Running MESuSiE from command line...")
+            with log.muted():  # the R runner's own lines stay in the log, not on screen
+                result = runner.execute(
+                    script_content=rscript,
+                    expected_outputs=expected_outputs,
+                    temp_prefix=f"mesusie_{paths['group']}_{paths['locus']}",
+                    temp_suffix=".R",
+                    timeout=timeout,
+                    working_dir=paths["working_dir"]
+                )
+
         # Trace result
         result_manager.trace(
             result=result,

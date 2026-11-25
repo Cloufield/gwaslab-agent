@@ -17,7 +17,21 @@ MAF_BINS: Tuple[Tuple[float, float], ...] = ((0.0, 0.01), (0.01, 0.05), (0.05, 0
 
 
 def _expected(n: int) -> np.ndarray:
-    """-log10 of uniform plotting positions, largest first."""
+    r"""Minus log10 of uniform plotting positions, largest first.
+
+    Notes
+    -----
+    Pair the $i$th smallest P value of a group of $n$ observed
+    variants with the expected position
+
+    $$
+    x_i=-\log_{10}\!\left(\frac{i-0.5}{n}\right).
+    $$
+
+    References
+    ----------
+    [R stats, plotting positions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ppoints.html).
+    """
     return -np.log10((np.arange(1, n + 1) - 0.5) / n)
 
 

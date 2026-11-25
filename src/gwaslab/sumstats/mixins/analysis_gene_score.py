@@ -163,13 +163,14 @@ dict of str to Path
                            out_dir="./" if out is None else str(out), log=self.log)
         return {key: Path(value) for key, value in files.items() if value is not None}
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA", "BETA"], requires=["tool:plink2"], topic="prs")
+    @op(group="analysis", input="sumstats", output="table", requires=["tool:plink2"], topic="prs")
     def calculate_prs(
         self,
         *,
         bfile: Optional[str] = None,
         pfile: Optional[str] = None,
         vcf: Optional[str] = None,
+        weights: Path | pd.DataFrame | None = None,
         id_to_use: Optional[str] = None,
         mode: Optional[str] = None,
         threads: int = 1,
@@ -191,18 +192,22 @@ pfile : str, optional
     Target genotypes in PLINK2 format.
 vcf : str, optional
     Target genotypes in VCF format.
+weights : Path or pandas.DataFrame, optional
+    Score weights in GWASLab columns, such as the lead table from clump.
+    Uses all rows of the study when omitted.
 id_to_use : str, optional
     Variant ID column matched to the target IDs; CHR, POS and alleles when omitted.
 mode : str, optional
-    Extra ``--score`` modifiers (for example ``center``).
+    PLINK 2 scoring modifiers. The default uses BETA and mean imputation.
+    Use ``se`` to propagate independent per-variant SE values.
 threads : int
     PLINK threads.
 memory : int, optional
     PLINK memory limit (MB).
 overwrite : bool
-    Overwrite converted target files.
+    Legacy option. VCF conversion uses a fresh temporary PGEN fileset.
 plink : str
-    PLINK 1.9 executable.
+    Legacy option. PLINK 2 reads both BED and PGEN inputs.
 plink2 : str
     PLINK 2 executable.
 out : Path, optional
@@ -217,14 +222,18 @@ pandas.DataFrame
 """
         import tempfile
 
-        from gwaslab.io.table import write_table
         from gwaslab.analysis.prs import _calculate_prs
+        from gwaslab.io.table import _read_table_with_ids, write_table
 
+        if weights is None:
+            weights = self.data
+        elif not isinstance(weights, pd.DataFrame):
+            ids = (id_to_use,) if id_to_use is not None else ()
+            weights = _read_table_with_ids(weights, *ids)
         with tempfile.TemporaryDirectory() as tmp:
-            scores = _calculate_prs(self.data, bfile=bfile, pfile=pfile, vcf=vcf,
-                                    study=self.meta["gwaslab"]["study_name"], out=tmp, id_to_use=id_to_use,
-                                    threads=threads, memory=memory, overwrite=overwrite, mode=mode,
-                                    delete=True, plink=plink, plink2=plink2, log=self.log)
+            scores = _calculate_prs(weights, bfile=bfile, pfile=pfile, vcf=vcf,
+                                    species=self.species, build=self.build, out=tmp, id_to_use=id_to_use,
+                                    threads=threads, memory=memory, mode=mode, plink2=plink2, log=self.log)
         if out is not None:
             write_table(scores, out)
         return scores

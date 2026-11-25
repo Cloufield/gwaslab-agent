@@ -1,11 +1,12 @@
 # Install
 
-GWASLab supports Python 3.9–3.12; 3.12 is recommended.
+GWASLab v5 requires Python 3.12 or newer.
 
 ## Published release
 
-The package-index commands below install a published release. For a 4.x release,
-see the [published GWASLab documentation](https://cloufield.github.io/gwaslab/).
+The package-index commands below install the latest published release. The v5
+examples on this site require GWASLab 5.0.0 or newer. While the v5 release is
+pending on the index, use the development checkout below.
 
 === "pip"
 
@@ -42,9 +43,8 @@ cd gwaslab-v5
 python -m pip install -e .
 ```
 
-Development builds can still report a 4.x version while release metadata is being
-prepared. Use `gwaslab list ops` to verify that the op-based CLI is available in
-your environment.
+Use `gwaslab version` and `gwaslab list ops` to verify the installed version and
+that the op-based CLI is available in your environment.
 
 ## Optional extras
 
@@ -55,12 +55,33 @@ extras; an op that needs a missing package exits with code 4 and names the extra
 |---|---|---|
 | `viz` | all plots | `pip install "gwaslab[viz]"` |
 | `ref` | VCF/FASTA references, rsID assignment, liftover, downloads | `pip install "gwaslab[ref]"` |
-| `analysis` | fine-mapping and other numerical analyses | `pip install "gwaslab[analysis]"` |
+| `plink` | PLINK BED/PGEN genotype IO | `pip install "gwaslab[plink]"` |
+| `prs` | individual PRS regression and discrimination metrics | `pip install "gwaslab[prs]"` |
+| `bgen` | BGEN genotype IO | `pip install "gwaslab[bgen]"` |
+
+Install `gwaslab[all]` for the tutorial. Chapter 3 uses `bcftools` and `tabix`
+for VCF access. Chapter 7 uses PLINK 1.9 and PLINK 2 for LD-based fine-mapping.
+The optional comparison with the R backend requires `Rscript` and `susieR`.
+The sample download script for chapter 9 uses `curl`.
+
+For MultiSuSiE fine-mapping, install the optional official Python package in the
+same environment as GWASLab. This command pins the tested commit.
+
+```bash
+python -m pip install "MultiSuSiE @ git+https://github.com/jordanero/MultiSuSiE.git@a89e091d45297d983118438f116c3eb5bc1219ed"
+```
+
+[Prepare LD and run MultiSuSiE](../GenomicIO.md#prepare-ld-for-multisusie)
+
+[Python dependency licenses](../LICENSE.md#direct-python-dependencies) ·
+[External tool licenses](../LICENSE.md#external-programs-and-r-packages) ·
+[How to cite GWASLab](../PaperReference.md#gwaslab)
 
 ## Check the install
 
 ```bash
 gwaslab version
+gwaslab list ops
 gwaslab config get-default-directory
 ```
 

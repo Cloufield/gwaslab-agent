@@ -80,6 +80,11 @@ class Log:
         self._muted = 0
         self._last_shape: Optional[tuple] = None
 
+    @property
+    def stream(self) -> TextIO:
+        """The effective destination for this log in the current context."""
+        return self.sink or _SINK.get() or sys.stdout
+
     # ------------------------------------------------------------------ records
     def _emit(self, level: str, message: tuple, end: str, show_time: bool, verbose: bool) -> None:
         record = {
@@ -93,8 +98,7 @@ class Log:
         }
         self.records.append(record)
         if level != "info" or (verbose and self.shows_info):
-            stream = self.sink or _SINK.get() or sys.stdout
-            stream.write(_render(record))
+            self.stream.write(_render(record))
 
     def write(self, *message: Any, end: str = "\n", show_time: bool = True, verbose: bool = True) -> None:
         """Record an ``info`` line; shown when ``verbose`` and the log is verbose and not muted."""

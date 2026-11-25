@@ -41,7 +41,7 @@ def test_plot_op_docs_are_v5(method):
 def test_plot_stacked_signature_semantic_only():
     own = set(inspect.signature(SumstatsMulti.plot_stacked).parameters) - {"self"}
     assert own == {"region", "sig_level", "anno", "anno_set", "anno_alias", "highlight", "per_study", "lead", "ld_vcf", "ld_vcfs", "gtf",
-                   "build", "show_genes", "show_recombination", "pipcs", "qq", "title", "xlabel", "ylabel",
+                   "build", "show_genes", "show_recombination", "pipcs", "pip_title", "qq", "title", "xlabel", "ylabel",
                    "style", "style_overrides", "out", "verbose"}
 
 

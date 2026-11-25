@@ -53,6 +53,50 @@ variants: `"q"` at `het_level`, `"fdr"` or `"bonferroni"` after correction.
 
 ![Effect size comparison with heterogeneity test](images/viz/compare_effect_het.png)
 
+## Full multiple-study example { #full-multiple-study-example }
+
+Use the BMI and height studies in the [Miami guide](MiamiPlot.md). Select the six strongest BMI
+leads with effects in both studies. Compute quantitative per-variant R² assuming unit phenotype
+variance, then assemble the smaller comparison. Both studies contribute effects, EAF and R².
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:effect_multi_full"
+```
+
+![Multiple-study effects with EAF and R²](images/viz/effect_multi_full.png)
+
+[Gallery figure](Gallery.md#effect_multi_full) · Rebuild with
+`python examples/7_visualization/render_all.py two_studies` from the repository root.
+
+## Full single-study example { #full-single-study-example }
+
+Use the six strongest BBJ type 2 diabetes leads with known rsID, effect, standard error and
+frequency. Compute liability-scale per-variant R² using the study case and control counts and an
+illustrative prevalence of 0.1.
+
+```python
+--8<-- "examples/7_visualization/effects.py:effect_full"
+```
+
+![Single-study effects with EAF and R²](images/viz/effect_full.png)
+
+[Gallery figure](Gallery.md#effect_full) · Rebuild with
+`python examples/7_visualization/render_all.py effects` from the repository root.
+
+## Full effect comparison { #full-effect-comparison }
+
+Use the same BMI and height comparison. Enable winner’s curse correction and FDR-adjusted
+Cochran’s Q. Label up to three heterogeneous variants ranked by effect difference.
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:compare_effect_full"
+```
+
+![Effect comparison with heterogeneity](images/viz/compare_effect_full.png)
+
+[Gallery figure](Gallery.md#compare_effect_full) · Rebuild with
+`python examples/7_visualization/render_all.py two_studies` from the repository root.
+
 ## Command line
 
 ```bash

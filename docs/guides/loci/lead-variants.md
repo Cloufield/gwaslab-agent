@@ -14,7 +14,7 @@ variant of each locus, one row per locus.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab ops get-lead</code><code>Sumstats.get_lead()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab loci lead</code><code>ss.lead_variants()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS</span></div>
 
 [All parameters →](../../reference/ops.md#opsget_lead){ .gl-opcard__link }
@@ -26,16 +26,16 @@ variant of each locus, one row per locus.
 - List the independent-by-distance loci of a GWAS for a results table.
 - Pick regions for [regional plots](../plot/regional-plot.md) or fine-mapping.
 - Need LD-based independence instead of distance? Use [clumping](../../Clumping.md)
-  (`analysis.clump`, needs PLINK and a reference panel).
+  (`analysis.clump`, with a reference panel and a choice of built-in or PLINK 2 backend).
 - Need to know which loci are new? Use [novel loci](../../ExtractNovel.md) on the leads.
-- Several studies: `SumstatsMulti.get_lead_multi()`.
+- Several studies: `SumstatsMulti.lead_variants()`.
 
 ## Quick start
 
 === "CLI"
 
     ```bash
-    gwaslab ops get-lead --in t2d.gsf --out leads.tsv
+    gwaslab loci lead --in t2d.gsf --out leads.tsv
     ```
 
 === "Python"
@@ -57,7 +57,7 @@ All input columns are kept.
 ## Before you start
 
 <!-- gl:requirements ops.get_lead -->
-- Sumstats loaded and checked: `basic_check` (CLI `gwaslab qc basic-check`).
+- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
 - Columns `CHR`, `POS`.
 <!-- /gl -->
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);

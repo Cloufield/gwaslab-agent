@@ -8,21 +8,31 @@ from gwaslab.common.settings import options
 from gwaslab.common.settings import update_description
 import re
 from pathlib import Path
+from contextlib import ExitStack
+from tempfile import TemporaryDirectory
 
-_GCST_KEYWORD_RE = re.compile(r"^GCST\d+$", re.IGNORECASE)
-
+from gwaslab.common.errors import InputError
+from gwaslab.common.settings import registry_transaction
+from gwaslab.reference.catalog_data import (
+    GCST_ID, KINDS, PGS_ID, catalog_lookup_keys, find_catalog_entry, identify_catalog_file, record_paths,
+)
 
 def infer_registry_kind(keyword: str, meta: Optional[Dict[str, Any]] = None) -> str:
-    """Classify a registry entry as catalog reference or GWAS Catalog sumstats.
+    """Classify a registry entry as reference data, sumstats or a PGS scoring file.
 """
     if isinstance(meta, dict):
         kind = meta.get("kind")
-        if kind in ("ref", "sumstats"):
+        if kind in KINDS:
             return kind
         if meta.get("source") == "gwas_catalog":
             return "sumstats"
-    if _GCST_KEYWORD_RE.match(keyword or ""):
+        if meta.get("source") == "pgs_catalog":
+            return "pgs"
+    accession = (keyword or "").split(":", 1)[0]
+    if GCST_ID.fullmatch(accession):
         return "sumstats"
+    if PGS_ID.fullmatch(accession):
+        return "pgs"
     return "ref"
 
 
@@ -31,7 +41,13 @@ def backfill_registry_kinds(cfg: Dict[str, Any]) -> bool:
 """
     changed = False
     for key, meta in cfg.get("downloaded", {}).items():
-        if isinstance(meta, dict) and not meta.get("kind"):
+        if not isinstance(meta, dict):
+            continue
+        source = {"GWAS Catalog": "gwas_catalog", "PGS Catalog": "pgs_catalog"}.get(meta.get("source"))
+        if source is not None:
+            meta["source"] = source
+            changed = True
+        if not meta.get("kind"):
             meta["kind"] = infer_registry_kind(key, meta)
             changed = True
     return changed
@@ -45,6 +61,8 @@ def filter_downloaded_registry(
 ) -> Dict[str, Any]:
     """Filter registry entries by ``source`` and/or ``kind`` metadata.
 """
+    if kind is not None and kind not in KINDS:
+        raise InputError(f"Invalid data kind {kind!r}; expected one of {', '.join(KINDS)}")
     filtered: Dict[str, Any] = {}
     for key, meta in entries.items():
         if not isinstance(meta, dict):
@@ -57,105 +75,24 @@ def filter_downloaded_registry(
         filtered[key] = meta
     return filtered
 
-"""
-Update configuration by deep-merging metadata into config["downloaded"][key].
-
-FUNCTION CORRELATION:
-add_local_data() → update_description() → _deep_merge() → config.json
-download_ref() → update_record() → config.json
-remove_local_record() → direct config deletion
-
-Key workflow:
-1. add_local_data() prepares metadata → passes to update_description()
-2. update_description() uses _deep_merge() to safely update config
-3. download_ref() uses update_record() for atomic path registration
-4. remove_local_record() directly manipulates config structure
-5. All operations maintain consistent config.json structure
-
-This creates a cohesive reference management system where:
-- Configuration updates flow through standardized pathways
-- Path handling is consistent across all operations
-- Metadata integrity is maintained through deep merging
-- Local and downloaded resources share the same configuration schema
-"""
-#### config ##############################################################################################
-# config.json
-# {
-#  "downloaded":{}
-#}
-############################################################################################################
-
 def initiate_config(log: Optional[Log] = None) -> None:
-    '''Create an empty configuration file for managing downloaded reference data records.
+    """Ensure the downloaded data registry exists."""
+    with registry_transaction() as config:
+        config.setdefault("downloaded", {})
 
-    This function initializes a new configuration file with an empty "downloaded" dictionary
-    structure to track reference data records. The configuration file is created at the
-    default configuration path specified in the options.
-'''
-    if log is None:
-        log = Log()
-    config_path = options.paths["config"]
-    log.write(" -Creating an empty config file... ")
-    with open(config_path, 'w') as f:
-        dict={'downloaded':{}}
-        json.dump(dict,f,indent=4) 
-        log.write(" -Config file path:",config_path)
 
 def update_config(log: Optional[Log] = None, show_all: bool = False) -> Dict[str, Any]:
-    '''Update the configuration file or create a new one if missing.
+    """Ensure the registry exists, prune missing local files and backfill kinds."""
+    with registry_transaction() as config:
+        entries = config.setdefault("downloaded", {})
+        for key, record in list(entries.items()):
+            if not isinstance(record, dict) or not record.get("local_path") or not path.exists(record["local_path"]):
+                del entries[key]
+        backfill_registry_kinds(config)
+        if log is not None:
+            log.write(" - Local file keywords: ", " ".join(entries))
+    return entries
 
-    This function ensures the configuration file exists and contains valid data,
-    creating a new one if necessary. It also cleans up invalid entries by removing
-    references to non-existent files.
-
-Returns
--------
-dict
-    Dictionary of currently recorded downloaded files with their metadata. The keys
-    are reference identifiers and values contain metadata including local paths.
-'''
-    if log is None:
-        log = Log()
-    config_path = options.paths["config"]
-    log.write(" -Updating config.json...")
-    try:
-        # if config exists
-        dicts = json.load(open(config_path))
-    except (OSError, ValueError):
-        # if config not exists
-        if not path.exists(config_path):
-            initiate_config()
-            dicts = json.load(open(config_path))
-    
-    # check if the ref file exists. If not, remove it from dicts.
-    to_remove=[]
-
-    key_list = []
-    filtered_dicts = {}
-
-    for key, value in dicts["downloaded"].items():
-        if type(value) is not dict:
-            to_remove.append(key)
-            continue
-        local_path = value.get("local_path")
-        if not local_path or not path.exists(local_path):
-            to_remove.append(key)
-        else:
-            if not value.get("kind"):
-                value["kind"] = infer_registry_kind(key, value)
-            key_list.append(key)
-            filtered_dicts[key] = value
-
-    log.write(" - Local file keywords: ", " ".join(key_list))
-
-    for i in to_remove:
-        dicts["downloaded"].pop(i, None)
-
-    backfill_registry_kinds(dicts)
-
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(dicts, f, indent=4)
-    return filtered_dicts if not show_all else dicts["downloaded"]
 
 def set_default_directory(dir_path: str, persist: bool = True) -> None:
     '''Set the default directory for reference data downloads.
@@ -230,72 +167,54 @@ def update_available_ref(log: Optional[Log] = None) -> None:
 
 ##################################################################################
 
-def check_downloaded_ref(log: Optional[Log] = None) -> Dict[str, Any]:
-    '''Verify and return records of local reference files that are already downloaded or manually added by user.
+def check_downloaded_ref(
+    log: Optional[Log] = None, *, kind: Optional[str] = None, source: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Return locally present data records, optionally filtered by kind and source."""
+    entries = update_config(log)
+    return filter_downloaded_registry(entries, kind=kind, source=source)
 
-Returns
--------
-dict
-    Dictionary mapping reference keywords to local file paths
-'''
-    if log is None:
-        log = Log()
-    log.write(" -Checking downloaded reference files...")
-    config_path = options.paths["config"]
-    log.write(" -Checking the config file:{}".format(config_path))
-    if not path.exists(config_path):
-        log.write(" -Config file is missing.")
-        initiate_config()
-        dicts = update_config(log)
-        return dicts
-    log.write(" -Config file exists.")
-    dicts = update_config(log)
-    return dicts
 
-##################################################################################
+def _find_local_record(entries, name, *, include_missing=False):
+    for key in catalog_lookup_keys(name):
+        record = entries.get(key)
+        if isinstance(record, dict) and (include_missing or (
+            record.get("local_path") and path.exists(record["local_path"])
+        )):
+            return key, record
+        found = find_catalog_entry(entries, key)
+        if found is not None:
+            return found
+    return None
+
 
 def get_path(
     name: str,
     log: Optional[Log] = None,
     raise_on_missing: bool = False,
 ) -> Union[str, bool]:
-    '''Retrieve the local file path for a specified reference file using keywords.
-
-    Returns the file path if found, otherwise False (or raises if raise_on_missing).
-'''
-    if log is None:
-        log = Log()
-    config_path = options.paths["config"]
-    if not path.exists(config_path):
-        log.write("Config file not exists...")
-        log.write("Created new config file...")
-        initiate_config()
-
+    """Return an existing registry path, or False when missing."""
+    log = log if log is not None else Log()
     try:
-        with open(config_path, "r", encoding="utf-8") as handle:
-            registry = json.load(handle)
-        entry = registry["downloaded"][name]
-        if not isinstance(entry, dict):
-            raise KeyError(name)
-        local_path = entry.get("local_path")
-        if not local_path:
-            raise KeyError(f"missing local_path for '{name}'")
-        if path.exists(local_path):
-            return local_path
-        log.write(f"File not found on disk: {local_path}")
-    except KeyError as exc:
-        log.write(
-            f"No registry record for '{name}'. Please download or add_local_data first.",
-        )
-        if raise_on_missing:
-            raise KeyError(str(exc)) from exc
-    except (OSError, json.JSONDecodeError) as exc:
+        with registry_transaction() as config:
+            entries = config.setdefault("downloaded", {})
+            found = _find_local_record(entries, name)
+            if found is not None:
+                return found[1]["local_path"]
+            registered = _find_local_record(entries, name, include_missing=True)
+            if registered is not None and registered[1].get("local_path"):
+                log.write(f"File not found on disk: {registered[1]['local_path']}")
+                return False
+    except (OSError, ValueError) as exc:
         log.write(f"Failed to read config: {exc}")
         if raise_on_missing:
             raise
+    log.write(f"No local file found for '{name}'. Please download or add_local_data first.")
+    if raise_on_missing:
+        raise KeyError(name)
     return False
 
-##################################################################################
+
 def download_ref(
     name: str,
     directory: Optional[str] = None,
@@ -342,9 +261,9 @@ str or None
             log.write(" -File {} exists.".format(local_path))
             if overwrite == True:
                 log.write(" -Overwriting the existing file.")
-                download_file(url,local_path)
+                download_file(url, local_path, log=log)
         else:
-            download_file(url,local_path)
+            download_file(url, local_path, log=log)
         
         # update record in config json
         expected_md5 = dicts[name].get("md5sum") or dicts[name].get("md5")
@@ -365,9 +284,9 @@ str or None
                         log.write(" -File {} exists.".format(tbi_path))
                         if overwrite == True:
                             log.write(" -Overwriting the existing file.")
-                            download_file(tbi_url, tbi_path)
+                            download_file(tbi_url, tbi_path, log=log)
                     else:
-                        download_file(tbi_url, tbi_path)
+                        download_file(tbi_url, tbi_path, log=log)
 
                     update_record("downloaded", name, "tbi", "local_path", value=tbi_path)
                 except OSError:  # network/disk errors (requests errors are OSError): the index is optional
@@ -402,73 +321,16 @@ def remove_file(name: str, log: Optional[Log] = None) -> None:
 
 #### helper #############################################################################################
 def update_record(*keys: str, value: Any, log: Optional[Log] = None) -> None:
-    """Update configuration with a value at a nested key path.
-    Automatically creates intermediate levels if they do not exist.
-    
-    Example 1:
-    {
-    "downloaded": {
-        "<resource_key>": {
-        "local_path": "<absolute/path/to/local/file>",
-        "url": "<download_URL or empty>",
-        "description": "<short human description>",
-        "suggested_use": "<what this file is typically used for>",
-        "related_files": "<comma-separated keys or empty>",
-        "tbi": {
-            "local_path": "<absolute/path/to/local/file.tbi>",
-            "url": "<download_url_for_tbi_or_empty>"
-        },
-        "md5sum": "<expected_md5_or_empty>"
-        }
-    }
-    }
-    
-    Example 2:
-    {
-    "downloaded": {
-        "<resource_key>": {
-        "local_path": "<absolute/path/to/local/file>"}
-        }
-    }
-
-Parameters
-----------
-    *keys : str
-    One or more hierarchical keys. For example:
-    update_record("1kg_eas_hg19", "tbi", value="/path/to/file")
-value : any
-    Value to be stored at that nested path.
-"""
-    if log is None:
-        log = Log()
+    """Set a nested registry value, creating any missing intermediate mappings."""
     if log is not None:
         log.write(" - Updating record in config file...")
+    with registry_transaction(recover_invalid=True) as node:
+        for key in keys[:-1]:
+            if not isinstance(node.get(key), dict):
+                node[key] = {}
+            node = node[key]
+        node[keys[-1]] = value
 
-    config_path = Path(options.paths["config"])
-
-    # Load config or initialize
-    if config_path.exists():
-        with open(config_path, "r", encoding="utf-8") as f:
-            try:
-                cfg = json.load(f)
-            except ValueError:
-                cfg = {}
-    else:
-        cfg = {}
-
-    # Navigate and build nested dict
-    node = cfg
-    for k in keys[:-1]:
-        if k not in node or not isinstance(node[k], dict):
-            node[k] = {}
-        node = node[k]
-
-    # Assign the final value
-    node[keys[-1]] = value
-
-    # Write back
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=4, ensure_ascii=False)
 
 def add_local_data(
     keyword: str,
@@ -542,46 +404,36 @@ def remove_local_record(
     delete_file: bool = False,
     log: Optional[Log] = None,
 ) -> bool:
-    """Remove a registry entry. Optionally delete the main file and .tbi sidecar.
-"""
-    if log is None:
-        log = Log()
-    config_path = options.paths["config"]
-
+    """Remove a record and optionally delete its unshared data and sidecar files."""
+    log = log if log is not None else Log()
+    rollback = ExitStack()
     try:
-        with open(config_path, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-    except (OSError, ValueError):
-        log.write("Error: Could not load config file.")
+        with ExitStack() as temporary:
+            with registry_transaction(rollback=rollback) as config:
+                entries = config.setdefault("downloaded", {})
+                found = _find_local_record(entries, keyword) or _find_local_record(entries, keyword, include_missing=True)
+                if found is None:
+                    log.write(f"Error: No record found for '{keyword}' in configuration.")
+                    return False
+                key, record = found
+                if delete_file:
+                    shared = {file.resolve() for other, entry in entries.items()
+                              if other != key and isinstance(entry, dict) for file in record_paths(entry)}
+                    for file in dict.fromkeys(record_paths(record)):
+                        if file.resolve() in shared or not (file.is_file() or file.is_symlink()):
+                            continue
+                        backup_dir = Path(temporary.enter_context(TemporaryDirectory(prefix=".download-", dir=file.parent)))
+                        backup = backup_dir / file.name
+                        os.replace(file, backup)
+                        rollback.callback(os.replace, backup, file)
+                del entries[key]
+    except (OSError, TypeError, ValueError) as exc:
+        log.write(f"Error: Failed to update local data: {exc}")
         return False
 
-    if "downloaded" not in cfg or keyword not in cfg["downloaded"]:
-        log.write(f"Error: No record found for '{keyword}' in configuration.")
-        return False
+    log.write(f"Successfully removed record '{key}' from configuration")
+    return True
 
-    meta = cfg["downloaded"][keyword]
-    if delete_file and isinstance(meta, dict):
-        local_path = meta.get("local_path")
-        if local_path and os.path.exists(local_path):
-            os.remove(local_path)
-            log.write(f"Removed file: {local_path}")
-        tbi_meta = meta.get("tbi")
-        if isinstance(tbi_meta, dict):
-            tbi_path = tbi_meta.get("local_path")
-            if tbi_path and os.path.exists(tbi_path):
-                os.remove(tbi_path)
-                log.write(f"Removed index: {tbi_path}")
-
-    del cfg["downloaded"][keyword]
-
-    try:
-        with open(config_path, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=4, ensure_ascii=False)
-        log.write(f"Successfully removed record '{keyword}' from configuration")
-        return True
-    except (OSError, TypeError, ValueError) as e:
-        log.write(f"Error: Failed to update config file - {str(e)}")
-        return False
 
 def _iter_scan_files(data_dir: str, recursive: bool) -> List[Tuple[str, str]]:
     """Return (basename, absolute_path) pairs under data_dir.
@@ -593,7 +445,8 @@ def _iter_scan_files(data_dir: str, recursive: bool) -> List[Tuple[str, str]]:
             if os.path.isfile(fp):
                 pairs.append((name, fp))
         return pairs
-    for root, _dirs, files in os.walk(data_dir):
+    for root, dirs, files in os.walk(data_dir):
+        dirs[:] = [name for name in dirs if not name.startswith(".download-")]
         for name in files:
             fp = os.path.join(root, name)
             pairs.append((name, fp))
@@ -633,9 +486,11 @@ def scan_downloaded_files(
     downloaded = check_downloaded_ref(log) or {}
 
     registered_basenames = set()
+    registered_paths = set()
     for _key, meta in downloaded.items():
         if isinstance(meta, dict) and meta.get("local_path"):
             registered_basenames.add(os.path.basename(meta["local_path"]))
+            registered_paths.add(Path(meta["local_path"]).resolve())
         if isinstance(meta, dict) and isinstance(meta.get("tbi"), dict):
             tbi_path = meta["tbi"].get("local_path")
             if tbi_path:
@@ -644,7 +499,29 @@ def scan_downloaded_files(
     with log.muted():
         available = check_available_ref(log, show_all=True)
 
-    for filename, local_path in file_pairs:
+    for filename, local_path in sorted(file_pairs):
+        candidate_path = Path(local_path).resolve()
+        if candidate_path in registered_paths:
+            continue
+        try:
+            catalog_file = identify_catalog_file(candidate_path)
+            if catalog_file is not None:
+                key, record = catalog_file
+                with registry_transaction() as config:
+                    entries = config.setdefault("downloaded", {})
+                    used_paths = {file.resolve() for entry in entries.values() if isinstance(entry, dict)
+                                  for file in record_paths(entry)}
+                    if find_catalog_entry(entries, key) is not None or candidate_path in used_paths:
+                        log.write(f"  -Skipping {local_path}: its path or key {key} is already registered")
+                        continue
+                    if not candidate_path.is_file():
+                        continue
+                    entries[key] = {**record, "local_path": str(candidate_path)}
+                log.write(f"  -Registered {key} with path: {candidate_path}")
+                continue
+        except (InputError, OSError, ValueError) as exc:
+            log.warning(f"  -Skipping {local_path}: {exc}")
+            continue
         if filename in registered_basenames:
             continue
 
@@ -681,13 +558,14 @@ def scan_downloaded_files(
     log.write("Completed scanning data directory")
     return True
 
-def download_file(url: str, file_path: Optional[str] = None, overwrite: bool = True) -> Optional[str]:
+def download_file(url: str, file_path: Optional[str] = None, overwrite: bool = True,
+                  *, log: Optional[Log] = None) -> Optional[str]:
     '''Low-level file download utility with streaming support.
 
     Returns the path where the file was saved.
 '''
     if file_path is not None:
-        stream_download(url, file_path, timeout=20, overwrite=overwrite)
+        stream_download(url, file_path, timeout=20, overwrite=overwrite, progress_log=log)
         return file_path
     return None
 

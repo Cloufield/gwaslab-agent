@@ -9,6 +9,8 @@ import pandas as pd
 pd.set_option("mode.copy_on_write", True)
 
 from gwaslab import io as io
+from gwaslab import catalog as catalog
+from gwaslab.phenotype import Phenotype, PhenotypeStudy
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.sumstats.multi import SumstatsMulti
 from gwaslab.common.version import _show_version as show_version
@@ -47,8 +49,10 @@ from gwaslab.common.settings import ensure_user_layout
 from gwaslab.common.log import Log
 from gwaslab.sumstats.report import generate_qc_report
 
+from gwaslab.api.io import read_prs
 from gwaslab.api.io import load
 from gwaslab.api.io import load_multi
+from gwaslab.api.io import validate_ssf
 from gwaslab.api.reference import download_ref
 from gwaslab.api.reference import check_available_ref
 from gwaslab.api.reference import check_downloaded_ref
@@ -61,6 +65,7 @@ from gwaslab.api.reference import add_local_data
 from gwaslab.api.reference import remove_local_record
 from gwaslab.api.reference import scan_downloaded_files
 from gwaslab.api.reference import download_sumstats
+from gwaslab.api.reference import download_pgs, download_datasets
 from gwaslab.api.config import set_default_directory
 from gwaslab.api.config import get_default_directory
 from gwaslab.api.ops import get_power
@@ -69,8 +74,13 @@ from gwaslab.api.ops import h2_obs_to_liab
 from gwaslab.api.ops import h2_se_to_p
 from gwaslab.api.ops import simulate_sumstats_region
 from gwaslab.api.ops import simulate_sumstats_global
+from gwaslab.api.phenotype import (
+    assemble_phenotype, phenotype_pca, plot_ancestry_pcs, plot_covariates, plot_phenotype_pcs, prepare_gwas, summarize_phenotypes,
+)
+from gwaslab.api.analysis import evaluate_prs
 from gwaslab.api.analysis import gwascatalog_trait
 from gwaslab.api.analysis import process_vcf_to_hfd5, score_pgs
+from gwaslab.api.viz import plot_prs_comparison, plot_prs_distribution, plot_prs_quantiles, plot_prs_roc
 from gwaslab.api.viz import plot_forest
 from gwaslab.api.viz import plot_power
 from gwaslab.api.viz import plot_power_x
@@ -89,8 +99,18 @@ run_susie_rss.__doc__ = _run_susie_rss_impl.__doc__
 
 __all__ = [
     "__version__",
+    "catalog",
     "io",
     "Log",
+    "Phenotype",
+    "PhenotypeStudy",
+    "assemble_phenotype",
+    "phenotype_pca",
+    "plot_ancestry_pcs",
+    "plot_phenotype_pcs",
+    "plot_covariates",
+    "prepare_gwas",
+    "summarize_phenotypes",
     "Sumstats",
     "SumstatsMulti",
     "add_local_data",
@@ -100,6 +120,8 @@ __all__ = [
     "check_format",
     "download_ref",
     "download_sumstats",
+    "download_pgs",
+    "download_datasets",
     "dump_pickle",
     "ensure_user_layout",
     "filter_downloaded_registry",
@@ -144,6 +166,12 @@ __all__ = [
     "remove_file",
     "remove_local_record",
     "run_susie_rss",
+    "evaluate_prs",
+    "read_prs",
+    "plot_prs_comparison",
+    "plot_prs_distribution",
+    "plot_prs_quantiles",
+    "plot_prs_roc",
     "score_pgs",
     "scan_downloaded_files",
     "set_default_directory",
@@ -153,5 +181,6 @@ __all__ = [
     "update_available_ref",
     "update_formatbook",
     "update_record",
+    "validate_ssf",
 ]
 

@@ -9,7 +9,7 @@ import pytest
 from scipy import optimize, special, stats
 
 from gwaslab.algorithm.core import power as ap
-from gwaslab.common.errors import InputError
+from gwaslab.algorithm.core.power import PowerInputError
 from gwaslab.common.log import Log
 from gwaslab.ops.power import get_beta, get_beta_binary, get_power
 
@@ -144,7 +144,7 @@ def test_power_grid_binary_matches_scalar_power_binary(approximation):
     for i, daf in enumerate(eafs):
         for j, beta in enumerate(betas):
             if np.isnan(grid[i, j]):
-                with pytest.raises(InputError, match="outside"):
+                with pytest.raises(PowerInputError, match="outside"):
                     ap.power_binary(beta=beta, daf=daf, **params)
             else:
                 assert grid[i, j] == pytest.approx(ap.power_binary(beta=beta, daf=daf, **params))
@@ -201,14 +201,14 @@ def test_binary_log_odds_large_effect_still_calibrates_prevalence(beta):
 def test_binary_rejects_invalid_parameters(param, value):
     params = dict(beta=0.2, daf=0.1, ncase=1000, ncontrol=2000, prevalence=0.3)
     params[param] = value
-    with pytest.raises(InputError, match=param if param != "genotype_rr" else "outside"):
+    with pytest.raises(PowerInputError, match=param if param != "genotype_rr" else "outside"):
         ap.power_binary(**params)
 
 
 def test_binary_rr_takes_precedence():
     params = dict(daf=0.1, ncase=1000, ncontrol=2000, prevalence=0.3)
     assert ap.power_binary(genotype_rr=1.2, genotype_or=0, **params) == ap.power_binary(1.2, **params)
-    with pytest.raises(InputError, match="outside"):
+    with pytest.raises(PowerInputError, match="outside"):
         ap.power_binary(genotype_rr=2.0, **dict(params, prevalence=0.6))
 
 
@@ -219,13 +219,13 @@ def test_binary_rr_takes_precedence():
 def test_quantitative_grid_validation(param, value):
     params = dict(eaf_range=(0.01, 0.5), beta_range=(-1.0, 1.0), n=1000)
     params[param] = value
-    with pytest.raises(InputError, match=param):
+    with pytest.raises(PowerInputError, match=param):
         ap.power_grid_quantitative(**params)
 
 
 @pytest.mark.parametrize("target", [0, 1, np.nan])
 def test_target_power_validation(target):
-    with pytest.raises(InputError, match="target_power"):
+    with pytest.raises(PowerInputError, match="target_power"):
         ap.power_contour_at_target(np.ones((2, 2)), np.array([0.5, 0.1]), np.array([0, 1]), target)
 
 

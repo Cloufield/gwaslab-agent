@@ -1,5 +1,6 @@
 """L2 harmonize: match sumstats against a lookup table (allele-aware, multiallelic expansion) and assign its fields."""
 
+import os
 from time import perf_counter
 
 import pandas as pd
@@ -58,6 +59,31 @@ def _lookup_chromosome_series_to_middle(
     return series.map(_one).astype("Int64")
 
 
+def _lookup_table_exists(lookup_table, log):
+    from gwaslab.harmonize.lookup_cache import is_lookup_bundle
+
+    if not isinstance(lookup_table, str):
+        return True
+    if is_lookup_bundle(lookup_table):
+        if os.path.isdir(lookup_table):
+            return True
+        log.warning(f"Lookup bundle not found: {lookup_table}, skipping assignment...")
+        return False
+    if not os.path.exists(lookup_table):
+        log.warning(f"Lookup table not found: {lookup_table}, skipping assignment...")
+        return False
+    return True
+
+
+def _log_lookup_summary(log, started, batch, filled, flipped):
+    log.write(
+        f" -[Match and fill] Finished (batches: {batch:,}, unique variants filled: {filled:,}, "
+        f"with swapped alleles: {flipped:,}, {format_duration(perf_counter() - started)} elapsed)"
+    )
+    if not filled:
+        log.write(" -[Match and fill] No matching variants with annotations to fill")
+
+
 def _assign_from_lookup(
     sumstats: pd.DataFrame,
     lookup_table,
@@ -84,22 +110,8 @@ def _assign_from_lookup(
     source = "in-memory lookup table" if isinstance(lookup_table, pd.DataFrame) else lookup_table
     log.write(f" -[Match and fill] Starting with {source}")
 
-    # ============================================================================
-    # Step 1: Validate lookup table file exists
-    # ============================================================================
-    import os
-    from gwaslab.harmonize.lookup_cache import is_lookup_bundle
-
-    if isinstance(lookup_table, str):
-        if is_lookup_bundle(lookup_table):
-            if not os.path.isdir(lookup_table):
-                log.warning(
-                    f"Lookup bundle not found: {lookup_table}, skipping assignment...",
-                )
-                return sumstats
-        elif not os.path.exists(lookup_table):
-            log.warning(f"Lookup table not found: {lookup_table}, skipping assignment...")
-            return sumstats
+    if not _lookup_table_exists(lookup_table, log):
+        return sumstats
 
     # ============================================================================
     # Step 2: Read lookup table header to understand structure
@@ -516,19 +528,7 @@ def _assign_from_lookup(
         # ========================================================================
         finish_batch(batch, len(new_rows))
 
-    # ============================================================================
-    # Step 15: Final statistics and reporting
-    # ============================================================================
-    # Count unique rows that were annotated and had allele flips
-    processed_variants = len(updated_rows)
-    flipped_count = len(flipped_rows)
-
-    log.write(
-        f" -[Match and fill] Finished (batches: {batch:,}, unique variants filled: {processed_variants:,}, "
-        f"with swapped alleles: {flipped_count:,}, {format_duration(perf_counter() - started)} elapsed)"
-    )
-    if not processed_variants:
-        log.write(" -[Match and fill] No matching variants with annotations to fill")
+    _log_lookup_summary(log, started, batch, len(updated_rows), len(flipped_rows))
 
     # ============================================================================
     # Step 16: Cleanup temporary lookup file if requested

@@ -46,12 +46,14 @@ class LdscMixin:
             return None, None
         return values[0], values[1]
 
-    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["extra:h5py"], topic="prs")
+    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["tool:prscs"], topic="prs")
     def run_prscs(
         self,
         *,
         ref_dir: Path,
         bim_prefix: str,
+        prscs: Optional[Path] = None,
+        python: Optional[str] = None,
         n_gwas: Optional[int] = None,
         a: float = 1,
         b: float = 0.5,
@@ -70,7 +72,7 @@ class LdscMixin:
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> dict[str, Path]:
-        """Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats.
+        """Run external PRS-CS to estimate posterior effects from HapMap3 variants.
 
 Parameters
 ----------
@@ -78,8 +80,12 @@ ref_dir : Path
     PRS-CS LD reference directory.
 bim_prefix : str
     Prefix of the target PLINK ``.bim`` file.
+prscs : Path, optional
+    Path to the external ``PRScs.py`` script. Defaults to the ``prscs`` executable on PATH.
+python : str, optional
+    Python executable for ``PRScs.py``. Defaults to the current Python interpreter.
 n_gwas : int, optional
-    GWAS sample size; median N when omitted.
+    GWAS sample size, or the rounded median N when omitted.
 a : float
     Gamma-gamma prior parameter a.
 b : float
@@ -101,7 +107,7 @@ write_psi : bool
 write_pst : bool
     Write the posterior samples.
 seed : int, optional
-    Random seed.
+    Random seed, 123 when omitted.
 threads : int
     Chromosomes run in parallel, one worker process each.
 build : str, optional
@@ -119,19 +125,18 @@ Returns
 -------
 dict of str to Path
     Posterior effect files by chromosome (``chr1`` ...): CHR, rsID, POS, A1, A2 and the
-    posterior effect of A1, without a header, as PRS-CS writes them.
+    posterior effect of A1, without a header, as PRS-CS writes them. With
+    ``write_pst=True``, the last columns contain posterior samples.
 """
         from gwaslab.analysis.prscs import _run_prscs
         from gwaslab.schema.chromosomes import require_human
         require_human(self.species, "PRS-CS")
 
         insumstats = self._hapmap3_rows(build=build, match_allele=match_allele, verbose=verbose)
-        files = _run_prscs(insumstats, ref_dir=str(ref_dir), bim_prefix=bim_prefix, a=a, b=b, phi=phi,
-                           n_gwas=n_gwas, n_iter=n_iter, n_burnin=n_burnin, thin=thin,
-                           out_dir="prscs" if out is None else str(out), chrom=chromosomes, beta_std=beta_std,
-                           write_psi=write_psi, write_pst=write_pst, seed=seed,
-                           threads=threads, log=self.log)
-        return {key: Path(value) for key, value in files.items()}
+        return _run_prscs(insumstats, ref_dir=ref_dir, bim_prefix=bim_prefix, prscs=prscs, python=python,
+                          a=a, b=b, phi=phi, n_gwas=n_gwas, n_iter=n_iter, n_burnin=n_burnin, thin=thin,
+                          out=Path("prscs") if out is None else out, chromosomes=chromosomes, beta_std=beta_std,
+                          write_psi=write_psi, write_pst=write_pst, seed=seed, threads=threads, log=self.log)
 
     @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
     def estimate_h2_by_ldsc(

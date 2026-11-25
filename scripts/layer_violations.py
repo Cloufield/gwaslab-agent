@@ -11,7 +11,7 @@ import grimp
 g = grimp.build_graph("gwaslab", cache_dir=None)
 ORDER = ["gwaslab.algorithm","gwaslab.common","gwaslab.schema","gwaslab.io","gwaslab.reference",
  "gwaslab.qc","gwaslab.harmonize","gwaslab.ops","gwaslab.extension",
- "gwaslab.analysis","gwaslab.viz","gwaslab.sumstats","gwaslab.api","gwaslab.pipeline"]
+ "gwaslab.analysis","gwaslab.viz","gwaslab.sumstats","gwaslab.phenotype","gwaslab.api","gwaslab.pipeline"]
 ALLOW = {
  "gwaslab.algorithm": set(),
  "gwaslab.common": set(),
@@ -28,7 +28,8 @@ ALLOW["gwaslab.extension"] = {"gwaslab.common","gwaslab.algorithm","gwaslab.sche
 ALLOW["gwaslab.analysis"] = L2 | {"gwaslab.extension"}
 ALLOW["gwaslab.viz"] = L2
 ALLOW["gwaslab.sumstats"] = L2 | {"gwaslab.extension","gwaslab.analysis","gwaslab.viz"}
-L4 = ALLOW["gwaslab.sumstats"] | {"gwaslab.sumstats"}
+ALLOW["gwaslab.phenotype"] = ALLOW["gwaslab.sumstats"]
+L4 = ALLOW["gwaslab.sumstats"] | {"gwaslab.sumstats", "gwaslab.phenotype"}
 ALLOW["gwaslab.api"] = L4
 ALLOW["gwaslab.pipeline"] = L4 | {"gwaslab.api"}
 def pkg(m):

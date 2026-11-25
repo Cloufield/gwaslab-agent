@@ -21,7 +21,7 @@ SIZE_STEPS = 3
 @register_layer("scatter")
 def scatter(ax, data: pd.DataFrame, style_section: dict, *, colors: Sequence[str], x: str = "x",
             y: str = "y", hue: Optional[str] = None, label: Optional[str] = None,
-            zorder: float = 2, sizes: Optional[str] = None) -> None:
+            zorder: float = 2, sizes: Optional[str] = None, keep_empty: bool = False) -> None:
     """Draw ``data[x]`` against ``data[y]``.
 
     Parameters
@@ -43,8 +43,10 @@ def scatter(ax, data: pd.DataFrame, style_section: dict, *, colors: Sequence[str
         Drawing order.
     sizes : str, optional
         Column of per-row marker diameters (pt); ``size`` for every row when omitted.
+    keep_empty : bool, optional
+        Create an empty collection when a group needs a legend entry but has no points.
     """
-    if len(data) == 0:
+    if len(data) == 0 and not keep_empty:
         return
     colors = list(colors)
     if hue is not None:

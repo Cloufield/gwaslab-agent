@@ -96,8 +96,6 @@ pd.DataFrame
             log.write(" -A look at the non-ATCG {}:".format(label), examples, "...")
 
     good = ~pl.col("_bad_ea") & ~pl.col("_bad_nea")
-    fixed = ~pl.col("_bad_ea") | ~pl.col("_bad_nea")
-    invalid = pl.col("_bad_ea") | pl.col("_bad_nea") | pl.col("_same")
     keep = None
     if remove == True:
         good_eanea_num = int(frame.select(good.sum()).item())

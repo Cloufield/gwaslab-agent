@@ -7,30 +7,31 @@ from typing import Optional, Tuple
 import numpy as np
 from scipy import special, stats
 
-from gwaslab.common.errors import InputError
+class PowerInputError(ValueError):
+    """An input is outside the domain of a statistical power calculation."""
 
 
 def _finite(name, value):
     try:
         value = np.asarray(value, dtype=float)
     except (TypeError, ValueError, OverflowError) as exc:
-        raise InputError(f"{name} must be numeric") from exc
+        raise PowerInputError(f"{name} must be numeric") from exc
     if not np.all(np.isfinite(value)):
-        raise InputError(f"{name} must be finite")
+        raise PowerInputError(f"{name} must be finite")
     return value
 
 
 def _positive(name, value):
     value = _finite(name, value)
     if np.any(value <= 0):
-        raise InputError(f"{name} must be positive")
+        raise PowerInputError(f"{name} must be positive")
     return value
 
 
 def _probability(name, value):
     value = _finite(name, value)
     if np.any((value <= 0) | (value >= 1)):
-        raise InputError(f"{name} must be strictly between 0 and 1")
+        raise PowerInputError(f"{name} must be strictly between 0 and 1")
     return value
 
 
@@ -89,17 +90,34 @@ def genotype_disease_probabilities(
     daf: float,
     prevalence: float,
 ) -> Tuple[float, float, float, float, float, float]:
-    """Return AA, AB, BB frequencies followed by their additive-risk penetrances."""
+    """Return AA, AB, BB frequencies followed by their additive-risk penetrances.
+
+Parameters
+----------
+genotype_rr : float or array-like
+    Heterozygote relative risk for the additive risk model.
+daf : float or array-like
+    Frequency of the modeled allele.
+prevalence : float or array-like
+    Disease prevalence in the source population.
+    """
     frequencies = _genotype_frequencies(_probability("daf", daf))
     rr = _positive("genotype_rr", genotype_rr)
     penetrances = _risk_probabilities(rr, _probability("prevalence", prevalence), frequencies)
     if not np.isfinite(penetrances[0]):
-        raise InputError("additive risk yields genotype disease probabilities outside [0, 1]")
+        raise PowerInputError("additive risk yields genotype disease probabilities outside [0, 1]")
     return tuple(float(x) for x in (*frequencies, *penetrances))
 
 
 def or_to_rr(genotype_or: float, prevalence: float) -> float:
     r"""Approximate RR using Zhang & Yu (1998).
+
+Parameters
+----------
+genotype_or : float or array-like
+    Heterozygote odds ratio.
+prevalence : float or array-like
+    Disease prevalence in the source population.
 
 Notes
 -----
@@ -127,7 +145,21 @@ def resolve_genotype_rr(
     prevalence: float = 0.15,
     use_or_to_rr: bool = False,
 ) -> float:
-    """Resolve an explicitly requested historical additive-risk approximation."""
+    """Resolve an explicitly requested historical additive-risk approximation.
+
+Parameters
+----------
+genotype_rr : float or array-like
+    Heterozygote relative risk for the additive risk model.
+genotype_or : float or array-like
+    Heterozygote odds ratio.
+beta : float or array-like
+    Per-allele effect or log odds ratio, depending on the trait.
+prevalence : float or array-like
+    Disease prevalence in the source population.
+use_or_to_rr : bool or None
+    Apply the Zhang–Yu conversion to the odds ratio.
+    """
     if genotype_rr is not None:
         return float(_positive("genotype_rr", genotype_rr))
     if genotype_or is None:
@@ -138,7 +170,21 @@ def resolve_genotype_rr(
 
 
 def power_quantitative_values(beta, eaf, n, sig_level=5e-8, phenotypic_variance=1.0):
-    """Compute quantitative power for broadcastable inputs."""
+    """Compute quantitative power for broadcastable inputs.
+
+Parameters
+----------
+beta : float or array-like
+    Per-allele effect or log odds ratio, depending on the trait.
+eaf : float or array-like
+    Effect allele frequency.
+n : int or array-like
+    Quantitative study sample size.
+sig_level : float or array-like
+    Two-sided significance cutoff.
+phenotypic_variance : float or array-like
+    Phenotypic variance on the scale of beta.
+    """
     beta = _finite("beta", beta)
     eaf = _probability("eaf", eaf)
     n = _positive("n", n)
@@ -165,6 +211,19 @@ def power_quantitative(
     phenotypic_variance: float = 1.0,
 ) -> float:
     r"""Compute power using a noncentral chi-square with one degree of freedom.
+
+Parameters
+----------
+beta : float or array-like
+    Per-allele effect or log odds ratio, depending on the trait.
+eaf : float or array-like
+    Effect allele frequency.
+n : int or array-like
+    Quantitative study sample size.
+sig_level : float or array-like
+    Two-sided significance cutoff.
+phenotypic_variance : float or array-like
+    Phenotypic variance on the scale of beta.
 
 Notes
 -----
@@ -219,7 +278,7 @@ def power_binary_values(
     else:
         affected = _risk_probabilities(rr, prevalence, frequencies)
         if not mask_invalid_risk and not np.all(np.isfinite(affected[0])):
-            raise InputError("additive risk yields genotype disease probabilities outside [0, 1]")
+            raise PowerInputError("additive risk yields genotype disease probabilities outside [0, 1]")
         unaffected = tuple(1 - x for x in affected)
 
     aa, ab, bb = frequencies
@@ -252,6 +311,27 @@ def power_binary(
     use_or_to_rr: Optional[bool] = None,
 ) -> float:
     r"""Compute case-control power from RR, OR, or log-OR.
+
+Parameters
+----------
+genotype_rr : float or array-like
+    Heterozygote relative risk for the additive risk model.
+daf : float or array-like
+    Frequency of the modeled allele.
+ncase : int
+    Number of cases.
+ncontrol : int
+    Number of controls.
+prevalence : float or array-like
+    Disease prevalence in the source population.
+sig_level : float or array-like
+    Two-sided significance cutoff.
+genotype_or : float or array-like
+    Heterozygote odds ratio.
+beta : float or array-like
+    Per-allele effect or log odds ratio, depending on the trait.
+use_or_to_rr : bool or None
+    Select the historical odds-to-risk approximation. None uses log odds.
 
 Notes
 -----
@@ -294,21 +374,21 @@ def _grid_axes(eaf_range, beta_range, n_matrix, scale):
     """Return descending EAF and ascending beta coordinates."""
     n_matrix = _finite("n_matrix", n_matrix)
     if n_matrix.ndim != 0 or n_matrix < 2 or n_matrix != int(n_matrix):
-        raise InputError("n_matrix must be an integer of at least 2")
+        raise PowerInputError("n_matrix must be an integer of at least 2")
     eafs = _probability("eaf_range", eaf_range)
     betas = _finite("beta_range", beta_range)
     if eafs.shape != (2,) or eafs[0] >= eafs[1]:
-        raise InputError("eaf_range must contain two increasing frequencies")
+        raise PowerInputError("eaf_range must contain two increasing frequencies")
     if betas.shape != (2,) or betas[0] >= betas[1]:
-        raise InputError("beta_range must contain two increasing effects")
+        raise PowerInputError("beta_range must contain two increasing effects")
     if scale == "linear":
         space = np.linspace
     elif scale == "log":
         if not ((betas[0] > 0) or (betas[1] < 0)):
-            raise InputError("log-spaced beta_range must have two effects of the same nonzero sign")
+            raise PowerInputError("log-spaced beta_range must have two effects of the same nonzero sign")
         space = np.geomspace
     else:
-        raise InputError(f"scale must be 'linear' or 'log', got {scale!r}")
+        raise PowerInputError(f"scale must be 'linear' or 'log', got {scale!r}")
     return space(*eafs[::-1], int(n_matrix)), space(*betas, int(n_matrix))
 
 
@@ -321,7 +401,25 @@ def power_grid_quantitative(
     n_matrix: int = 500,
     scale: str = "linear",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return the quantitative power grid, EAF row coordinates and beta columns."""
+    """Return the quantitative power grid, EAF row coordinates and beta columns.
+
+Parameters
+----------
+eaf_range : tuple of float
+    Lower and upper effect allele frequencies.
+beta_range : tuple of float
+    Lower and upper effects on the modeled scale.
+n : int or array-like
+    Quantitative study sample size.
+sig_level : float or array-like
+    Two-sided significance cutoff.
+phenotypic_variance : float or array-like
+    Phenotypic variance on the scale of beta.
+n_matrix : int
+    Number of grid points per axis.
+scale : str
+    Spacing of the effect axis, linear or log.
+    """
     eafs, betas = _grid_axes(eaf_range, beta_range, n_matrix, scale)
     grid = power_quantitative_values(betas[None, :], eafs[:, None], n, sig_level, phenotypic_variance)
     return grid, eafs, betas
@@ -338,7 +436,29 @@ def power_grid_binary(
     use_or_to_rr: Optional[bool] = None,
     scale: str = "linear",
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return the binary power grid, EAF row coordinates and log-OR columns."""
+    """Return the binary power grid, EAF row coordinates and log-OR columns.
+
+Parameters
+----------
+eaf_range : tuple of float
+    Lower and upper effect allele frequencies.
+beta_range : tuple of float
+    Lower and upper effects on the modeled scale.
+ncase : int
+    Number of cases.
+ncontrol : int
+    Number of controls.
+prevalence : float or array-like
+    Disease prevalence in the source population.
+sig_level : float or array-like
+    Two-sided significance cutoff.
+n_matrix : int
+    Number of grid points per axis.
+use_or_to_rr : bool or None
+    Select the historical odds-to-risk approximation. None uses log odds.
+scale : str
+    Spacing of the effect axis, linear or log.
+    """
     eafs, betas = _grid_axes(eaf_range, beta_range, n_matrix, scale)
     grid = power_binary_values(
         daf=eafs[:, None], beta=betas[None, :], ncase=ncase, ncontrol=ncontrol,
@@ -349,10 +469,22 @@ def power_grid_binary(
 
 
 def power_contour_effects(grid, beta_values, target_power, *, interpolate=False):
-    """Find the smallest qualifying effect per row, using NaN for unreachable rows."""
+    """Find the smallest qualifying effect per row, using NaN for unreachable rows.
+
+Parameters
+----------
+grid : numpy.ndarray
+    Power values with one row per allele frequency.
+beta_values : numpy.ndarray
+    Effect sizes in grid column order.
+target_power : float
+    Minimum qualifying power.
+interpolate : bool
+    Interpolate between qualifying effects and their adjacent grid point.
+    """
     target = _probability("target_power", target_power)
     if target.ndim != 0:
-        raise InputError("target_power must be scalar")
+        raise PowerInputError("target_power must be scalar")
 
     order = np.argsort(np.abs(beta_values), kind="stable")
     eligible = np.isfinite(grid) & (grid >= target)
@@ -377,7 +509,19 @@ def power_contour_effects(grid, beta_values, target_power, *, interpolate=False)
 
 
 def power_contour_at_target(grid, eaf_values, beta_values, target_power) -> list[Tuple[float, float]]:
-    """Return only EAF/effect pairs that reach the target on the supplied grid."""
+    """Return only EAF/effect pairs that reach the target on the supplied grid.
+
+Parameters
+----------
+grid : numpy.ndarray
+    Power values with one row per allele frequency.
+eaf_values : numpy.ndarray
+    Allele frequencies in grid row order.
+beta_values : numpy.ndarray
+    Effect sizes in grid column order.
+target_power : float
+    Minimum qualifying power.
+    """
     effects = power_contour_effects(grid, beta_values, target_power)
     return [(float(eaf), float(effect)) for eaf, effect in zip(eaf_values, effects) if np.isfinite(effect)]
 

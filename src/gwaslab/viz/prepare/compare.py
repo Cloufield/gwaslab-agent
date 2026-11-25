@@ -188,8 +188,8 @@ def compare_effect_table(df1: pd.DataFrame, df2: pd.DataFrame, *, sig_level: flo
         log.warning(f"Dropping {int(bad.sum())} variants whose alleles differ between the studies")
         m = m.loc[~bad]
         flip = flip.loc[m.index]
-    m["EA"] = first(m["EA_1"], m["EA_2"].where(~flip, m["NEA_2"]))
-    m["NEA"] = first(m["NEA_1"], m["NEA_2"].where(~flip, m["EA_2"]))
+    m["EA"] = first(ea1, ea2.where(~flip, nea2))
+    m["NEA"] = first(nea1, nea2.where(~flip, ea2))
     m["BETA_2"] = m["BETA_2"].where(~flip, -m["BETA_2"])
     if "EAF_2" in m.columns:
         m["EAF_2"] = m["EAF_2"].where(~flip, 1 - m["EAF_2"])

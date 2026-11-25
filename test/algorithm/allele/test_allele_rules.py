@@ -13,13 +13,15 @@ import pandas as pd
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from _support.hypothesis_budget import examples
+
 from gwaslab.algorithm.allele.complement import _maketrans, reverse_complement
 from gwaslab.algorithm.allele.palindrome import is_indel_pair, is_palindromic_alleles, is_palindromic_pair
 
 PAIRING = {"A": "T", "T": "A", "C": "G", "G": "C"}
 BASES = "ACGT"
 dna = st.text(alphabet=BASES, min_size=1, max_size=30)
-PROPS = settings(max_examples=200, deadline=None)
+PROPS = settings(max_examples=examples(200), deadline=None)
 
 
 def rc_oracle(seq: str) -> str:

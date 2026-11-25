@@ -10,7 +10,7 @@ The function compares the effective allele frequencies from your sumstats agains
 
 1. **Loads 1000 Genomes reference data** (Hapmap3 SNPs) for the specified genome build
 2. **Matches CHR:POS coordinates** between your sumstats and reference data
-3. **Aligns alleles** (EA/NEA) with reference ALT/REF alleles
+3. **Aligns alleles** with matching REF/ALT pairs in either order. Reference frequencies count REF.
 4. **Calculates Fst values** for each variant against all 26 populations
 5. **Identifies closest ancestry** based on minimum average Fst
 6. **Updates metadata** in the Sumstats object
@@ -77,7 +77,7 @@ Tab-separated values with `CHR`, `POS`, `REF`, `ALT`, 26 subpopulation AF column
 
 You can provide a custom allele frequency file using the `ancestry_af` parameter. The custom file should:
 - Be in TSV format (tab-separated)
-- Contain columns: `CHR`, `POS`, `REF`, `ALT`, and population-specific allele frequency columns
+- Contain `CHR`, `POS`, `REF`, `ALT`, and population-specific frequencies for REF
 - Match the genome build of your sumstats
 
 ## Supported Ancestry Populations

@@ -14,6 +14,7 @@ import pytest
 
 import gwaslab.reference.gwascatalog.client as cm
 from gwaslab.common.download import NetworkError
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.reference.gwascatalog.client import (
     GWASCatalogClient,
@@ -28,11 +29,12 @@ BASE = "https://www.ebi.ac.uk/gwas/rest/api"
 
 # ----------------------------------------------------------------------------- fakes
 class FakeResponse:
-    def __init__(self, payload=None, status_code=200, url="", text=""):
+    def __init__(self, payload=None, status_code=200, url="", text="", headers=None):
         self.payload = payload
         self.status_code = status_code
         self.url = url
         self.text = text
+        self.headers = headers or {}
 
     def json(self):
         return self.payload
@@ -70,22 +72,6 @@ def _no_network(monkeypatch):
     monkeypatch.setattr(requests, "get", boom)
     monkeypatch.setattr(requests.Session, "get", boom)
     monkeypatch.setattr(cm.time, "sleep", lambda s: None)
-
-
-@pytest.fixture
-def py_to_json(monkeypatch):
-    """Write the cache with the json module instead of pandas' ujson.
-
-    Under pytest-cov in this environment ``DataFrame.to_json`` raises
-    ``OverflowError('Maximum recursion level reached')``; the file it writes is the same
-    ``orient="split"`` layout, so ``pd.read_json`` reads it back unchanged.
-    """
-    def to_json(self, path, orient="split", **kw):
-        assert orient == "split"
-        with open(path, "w") as f:
-            json.dump(self.to_dict(orient="split"), f, default=str)
-
-    monkeypatch.setattr(pd.DataFrame, "to_json", to_json)
 
 
 def install(monkeypatch, answers):
@@ -234,16 +220,44 @@ def test_get_all_pages_follows_total_pages_and_stops(monkeypatch):
     assert any("Found 5 total items across 3 pages" in r["message"] for r in c.log.records)
 
 
-def test_get_all_pages_stops_on_error_mid_way(monkeypatch):
+def test_get_all_pages_raises_after_retrying_failed_page(monkeypatch):
     fake = install(monkeypatch, [
         page("snps", [{"rs_id": "rs1"}], 0, 4, 4),
-        FakeResponse(None, status_code=500, text="boom"),
+        *[FakeResponse(status_code=500, text="boom") for _ in range(3)],
     ])
-    c = client()
-    items = c._get_all_pages("/v2/single-nucleotide-polymorphisms", delay=0)
-    assert items == [{"rs_id": "rs1"}]
-    assert len(fake.calls) == 2
-    assert any("Stopping" in r["message"] for r in c.log.records if r["level"] == "warning")
+    with pytest.raises(NetworkError, match="HTTP 500"):
+        client()._get_all_pages("/v2/single-nucleotide-polymorphisms", delay=0)
+    assert [call["params"]["page"] for call in fake.calls] == [0, 1, 1, 1]
+
+
+def test_get_all_pages_follows_next_link_and_retry_after(monkeypatch):
+    first = page("associations", [{"association_id": 1}], 0, 2, 2)
+    next_url = BASE + "/v2/associations?rs_id=rs10&page=1&size=1"
+    first["_links"]["next"] = {"href": next_url}
+    fake = install(monkeypatch, [
+        first, FakeResponse(status_code=429, headers={"Retry-After": "3"}),
+        page("associations", [{"association_id": 2}], 1, 2, 2),
+    ])
+    slept = []
+    monkeypatch.setattr(cm.time, "sleep", slept.append)
+    items = client()._get_all_pages("/v2/associations", params={"rs_id": "rs10"}, delay=0)
+    assert [item["association_id"] for item in items] == [1, 2]
+    assert [call["url"] for call in fake.calls[1:]] == [next_url, next_url]
+    assert slept == [3.0]
+
+
+@pytest.mark.parametrize("second_ids, total, message", [
+    ([1, 1], 3, "duplicate association IDs"),
+    ([2], 3, "expected 3, got 2"),
+    ([2], 4, "result count changed"),
+])
+def test_get_all_pages_rejects_unverified_results(monkeypatch, second_ids, total, message):
+    install(monkeypatch, [
+        page("associations", [{"association_id": 1}], 0, 2, 3),
+        page("associations", [{"association_id": key} for key in second_ids], 1, 2, total),
+    ])
+    with pytest.raises(NetworkError, match=message):
+        client().get_associations(get_all=True)
 
 
 def test_get_all_pages_no_embedded_returns_empty(monkeypatch):
@@ -296,7 +310,7 @@ def test_get_studies_filters_to_params_and_dataframe(monkeypatch):
     assert fake.calls[0]["url"] == BASE + "/v2/studies"
     assert fake.calls[0]["params"] == {
         "efo_trait": "type 2 diabetes mellitus", "disease_trait": "T2D", "cohort": "UKB",
-        "full_pvalue_set": True, "gxe": False, "show_child_traits": False, "page": 2, "size": 20,
+        "full_pvalue_set": True, "gxe": False, "show_child_trait": False, "page": 2, "size": 20,
     }
     assert isinstance(df, pd.DataFrame)
     assert list(df["accession_id"]) == ["GCST1", "GCST2"]
@@ -324,9 +338,8 @@ def test_get_studies_get_all(monkeypatch):
 
 
 def test_get_studies_get_all_nothing(monkeypatch):
-    install(monkeypatch, [FakeResponse(None, status_code=503)])
-    out = client().get_studies(get_all=True)
-    assert isinstance(out, pd.DataFrame) and out.empty
+    install(monkeypatch, [page("studies", [])])
+    assert client().get_studies(get_all=True).empty
 
 
 # ----------------------------------------------------------------------------- associations
@@ -343,7 +356,7 @@ def test_get_associations_params_and_allele_split(monkeypatch):
     assert fake.calls[0]["url"] == BASE + "/v2/associations"
     assert fake.calls[0]["params"] == {
         "efo_trait": "t2d", "efo_id": "EFO_0001360", "rs_id": "rs1050316", "accession_id": "GCST1",
-        "sort": "p_value", "direction": "asc", "show_child_traits": True, "extended_geneset": False,
+        "sort": "p_value", "direction": "asc", "show_child_trait": True, "extended_geneset": False,
         "pvalue_max": 1e-8, "page": 0, "size": 10,
     }
     assert list(df["variant_rsID"]) == ["rs1050316", "rs7903146"]
@@ -360,11 +373,13 @@ def test_get_associations_get_all_uses_size_as_page_size(monkeypatch):
 
 
 def test_get_associations_empty_results(monkeypatch):
-    install(monkeypatch, [page("associations", []), FakeResponse(None, status_code=400), None])
+    install(monkeypatch, [page("associations", []), FakeResponse(status_code=400), None])
     c = client()
     assert c.get_associations(rs_id="rs0").empty
-    assert c.get_associations(rs_id="rs0") == {}
-    assert c.get_associations(get_all=True).empty
+    with pytest.raises(NetworkError, match="HTTP 400"):
+        c.get_associations(rs_id="rs0")
+    with pytest.raises(NetworkError, match="Unexpected GWAS Catalog response"):
+        c.get_associations(get_all=True)
 
 
 def test_associations_to_dataframe_allele_without_dash():
@@ -399,35 +414,35 @@ def test_get_variants_errors(monkeypatch):
     install(monkeypatch, [FakeResponse(None, 404), FakeResponse(None, 404)])
     c = client()
     assert c.get_variants(rs_id="rsX") == {}
-    assert c.get_variants(get_all=True).empty
+    with pytest.raises(NetworkError, match="HTTP 404"):
+        c.get_variants(get_all=True)
 
 
 def test_search_traits(monkeypatch):
     fake = install(monkeypatch, [
-        page("efoTraits", [{"trait": "COVID-19", "shortForm": "MONDO_0100096"}]),
-        page("efoTraits", [{"trait": "a"}], 0, 2, 2),
-        page("efoTraits", [{"trait": "b"}], 1, 2, 2),
-        page("efoTraits", []),
-        FakeResponse(None, 500),
-        FakeResponse(None, 500),
+        page("efo_traits", [{"efo_trait": "COVID-19", "efo_id": "MONDO_0100096"}]),
+        page("efo_traits", [{"efo_trait": "a"}], 0, 2, 2),
+        page("efo_traits", [{"efo_trait": "b"}], 1, 2, 2),
+        {"page": {"totalPages": 0, "totalElements": 0}},
+        FakeResponse(status_code=400),
     ])
     c = client()
     df = c.search_traits("COVID-19", page=0, size=10)
-    assert fake.calls[0]["url"] == BASE + "/v2/efoTraits"
-    assert fake.calls[0]["params"] == {"query": "COVID-19", "page": 0, "size": 10}
-    assert list(df["shortForm"]) == ["MONDO_0100096"]
-    assert list(c.search_traits("x", get_all=True)["trait"]) == ["a", "b"]
+    assert fake.calls[0]["url"] == BASE + "/v2/efo-traits"
+    assert fake.calls[0]["params"] == {"efo_trait": "COVID-19", "page": 0, "size": 10}
+    assert list(df["efo_id"]) == ["MONDO_0100096"]
+    assert list(c.search_traits("x", get_all=True)["efo_trait"]) == ["a", "b"]
     assert c.search_traits("none").empty
-    assert c.search_traits("err") == {}
-    assert c.search_traits("err", get_all=True).empty
+    with pytest.raises(NetworkError, match="HTTP 400"):
+        c.search_traits("err")
 
 
 def test_get_trait(monkeypatch):
-    fake = install(monkeypatch, [{"shortForm": "EFO_0001360", "trait": "type 2 diabetes mellitus"},
-                                 FakeResponse(None, 404)])
+    fake = install(monkeypatch, [{"efo_id": "MONDO_0005148", "efo_trait": "type 2 diabetes mellitus"},
+                                 FakeResponse(status_code=404)])
     c = client()
-    assert c.get_trait("EFO_0001360")["trait"] == "type 2 diabetes mellitus"
-    assert fake.calls[0]["url"] == BASE + "/v2/efoTraits/EFO_0001360"
+    assert c.get_trait("MONDO_0005148")["efo_trait"] == "type 2 diabetes mellitus"
+    assert fake.calls[0]["url"] == BASE + "/v2/efo-traits/MONDO_0005148"
     assert c.get_trait("EFO_missing") == {}
 
 
@@ -458,7 +473,7 @@ def test_get_all_variants_for_trait_from_list(monkeypatch):
 
 
 def test_get_all_variants_for_trait_no_results(monkeypatch):
-    install(monkeypatch, [FakeResponse(None, 500)])
+    install(monkeypatch, [page("associations", [])])
     assert client().get_all_variants_for_trait("none") == set()
 
 
@@ -540,7 +555,8 @@ def test_extract_chr_pos_from_locations(loc, expected):
 
 # ----------------------------------------------------------------------------- get_known_variants_for_trait
 EXPECTED_COLS = ["SNPID", "CHR", "POS", "P", "BETA", "SE", "OR", "TRAIT",
-                 "REPORT_GENENAME", "PUBMEDID", "AUTHOR", "STUDY"]
+                 "REPORT_GENENAME", "PUBMEDID", "AUTHOR", "STUDY", "CATALOG_EA", "OR_TEXT",
+                 "OR_PER_COPY_NUM", "CI_LOWER", "CI_UPPER", "CI_TEXT", "RAF_TEXT"]
 
 
 def test_known_variants_efo_id_filter_and_columns(monkeypatch, tmp_path):
@@ -553,7 +569,7 @@ def test_known_variants_efo_id_filter_and_columns(monkeypatch, tmp_path):
     c = client()
     df = c.get_known_variants_for_trait("EFO_0004339", use_cache=False, cache_dir=str(tmp_path))
     assert fake.calls[0]["url"] == BASE + "/v2/associations"
-    assert fake.calls[0]["params"] == {"efo_id": "EFO_0004339", "show_child_traits": True, "size": 200, "page": 0}
+    assert fake.calls[0]["params"] == {"efo_id": "EFO_0004339", "show_child_trait": True, "size": 200, "page": 0}
     assert list(df.columns) == EXPECTED_COLS
     # sorted by p locally: rs2 (1e-12) before rs1 (1e-9); rs3/rs4 dropped
     assert list(df["SNPID"]) == ["rs2", "rs1"]
@@ -581,13 +597,14 @@ def test_known_variants_joins_all_genes_and_traits(monkeypatch):
 
 
 def test_known_variants_cache_write_failure_keeps_result(monkeypatch, tmp_path):
-    def to_json(self, *a, **k):
-        raise OverflowError("Maximum recursion level reached")
+    def failed_write(*args, **kwargs):
+        raise OSError("simulated write error")
 
-    monkeypatch.setattr(pd.DataFrame, "to_json", to_json)
+    monkeypatch.setattr(cm.json, "dump", failed_write)
     install(monkeypatch, [page("associations", [assoc(1, "rs1", "A", 1e-9, "1:1000")])])
     df = client().get_known_variants_for_trait("EFO_1", cache_dir=str(tmp_path))
     assert list(df["SNPID"]) == ["rs1"]
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_known_variants_unwritable_cache_keeps_result(monkeypatch, tmp_path):
@@ -604,9 +621,33 @@ def test_known_variants_trait_name_uses_efo_trait(monkeypatch, tmp_path):
     df = client().get_known_variants_for_trait("body height", show_child_traits=False, size=50,
                                                use_cache=False, catalog_kwargs={"extended_geneset": True,
                                                                                 "pvalue_max": 1e-6})
-    assert fake.calls[0]["params"] == {"efo_trait": "body height", "show_child_traits": False,
+    assert fake.calls[0]["params"] == {"efo_trait": "body height", "show_child_trait": False,
                                        "extended_geneset": True, "pvalue_max": 1e-6, "size": 50, "page": 0}
     assert list(df["SNPID"]) == ["rs1"]
+
+
+def test_known_variants_child_flag_and_alphanumeric_trait_id_have_separate_caches(monkeypatch, tmp_path):
+    fake = install(monkeypatch, [
+        page("associations", [assoc(1, "rs1", "A", 1e-9, "1:1000")]),
+        page("associations", [assoc(1, "rs1", "A", 1e-9, "1:1000"),
+                              assoc(2, "rs2", "C", 1e-8, "1:3000")]),
+    ])
+    c = client()
+    for _ in range(2):
+        for children, expected in ((False, ["rs1"]), (True, ["rs1", "rs2"])):
+            result = c.get_known_variants_for_trait("OBA_VT0001253", show_child_traits=children, cache_dir=tmp_path)
+            assert result["SNPID"].tolist() == expected
+    assert [call["params"] for call in fake.calls] == [
+        {"efo_id": "OBA_VT0001253", "show_child_trait": children, "page": 0, "size": 200}
+        for children in (False, True)
+    ]
+    assert len(list(tmp_path.glob("*.json"))) == 2
+
+
+@pytest.mark.parametrize("key", ["show_child_trait", "show_child_traits"])
+def test_known_variants_requires_child_policy_in_named_argument(key):
+    with pytest.raises(ValueError, match=key):
+        client().get_known_variants_for_trait("MONDO_0004979", catalog_kwargs={key: False})
 
 
 def test_known_variants_api_sort_warns_and_keeps_order(monkeypatch):
@@ -620,8 +661,9 @@ def test_known_variants_api_sort_warns_and_keeps_order(monkeypatch):
     assert any("may drop or duplicate" in r["message"] for r in c.log.records if r["level"] == "warning")
 
 
-def test_known_variants_writes_and_reads_cache(monkeypatch, tmp_path, py_to_json):
-    fake = install(monkeypatch, [page("associations", [assoc(1, "rs1", "A", 1e-9, "1:1000")])])
+def test_known_variants_writes_and_reads_cache(monkeypatch, tmp_path):
+    fake = install(monkeypatch, [page("associations", [
+        assoc(1, "rs1", "A", 9.123456789876543e-11, "1:1000")])])
     c = client()
     df1 = c.get_known_variants_for_trait("EFO_1", cache_dir=str(tmp_path))
     files = os.listdir(tmp_path)
@@ -631,11 +673,11 @@ def test_known_variants_writes_and_reads_cache(monkeypatch, tmp_path, py_to_json
     assert len(fake.calls) == 1  # second call served from the cache
     assert list(df2["SNPID"]) == ["rs1"]
     assert list(df2["POS"]) == [1000]
-    assert list(df2.columns) == list(df1.columns)
+    pd.testing.assert_frame_equal(df2, df1, check_exact=True)
     assert any("Loaded 1 variants from cache" in r["message"] for r in c.log.records)
 
 
-def test_known_variants_cache_keeps_chr_type(monkeypatch, tmp_path, py_to_json):
+def test_known_variants_cache_keeps_chr_type(monkeypatch, tmp_path):
     install(monkeypatch, [page("associations", [assoc(1, "rs1", "A", 1e-9, "1:1000")])])
     c = client()
     fresh = c.get_known_variants_for_trait("EFO_1", cache_dir=str(tmp_path))
@@ -643,7 +685,7 @@ def test_known_variants_cache_keeps_chr_type(monkeypatch, tmp_path, py_to_json):
     assert list(cached["CHR"]) == list(fresh["CHR"]) == ["1"]
 
 
-def test_known_variants_corrupt_cache_is_ignored(monkeypatch, tmp_path, py_to_json):
+def test_known_variants_corrupt_cache_is_ignored(monkeypatch, tmp_path):
     p = _v2_cache_path(str(tmp_path), "EFO_1", 5e-8, True)
     with open(p, "w") as f:
         f.write("{not json")
@@ -653,41 +695,43 @@ def test_known_variants_corrupt_cache_is_ignored(monkeypatch, tmp_path, py_to_js
     assert list(df["SNPID"]) == ["rs1"]
 
 
-def test_known_variants_empty_retry_then_cache_empty(monkeypatch, tmp_path, py_to_json):
-    # bulk returns nothing, the single-page retry also returns nothing -> empty, cached as empty
-    fake = install(monkeypatch, [page("associations", []), page("associations", [])])
+def test_known_variants_caches_only_confirmed_empty(monkeypatch, tmp_path):
+    fake = install(monkeypatch, [page("associations", []), {"efo_id": "EFO_9"}])
     c = client()
-    df = c.get_known_variants_for_trait("EFO_9", cache_dir=str(tmp_path))
-    assert df.empty
-    assert fake.calls[1]["params"] == {"efo_id": "EFO_9", "show_child_traits": True}
+    assert c.get_known_variants_for_trait("EFO_9", cache_dir=str(tmp_path)).empty
+    assert fake.calls[1]["url"] == BASE + "/v2/efo-traits/EFO_9"
     assert len(os.listdir(tmp_path)) == 1
-    # the empty result is served from the cache next time
     assert c.get_known_variants_for_trait("EFO_9", cache_dir=str(tmp_path)).empty
     assert len(fake.calls) == 2
 
 
-def test_known_variants_retry_first_page_succeeds(monkeypatch):
+def test_known_variants_retries_with_original_filters(monkeypatch):
     fake = install(monkeypatch, [
-        FakeResponse(None, 500),  # bulk fails
+        FakeResponse(status_code=500),
         page("associations", [assoc(1, "rs1", "A", 1e-9, "1:1000"), assoc(2, "rs2", "A", 1e-11, "1:5")]),
     ])
-    df = client().get_known_variants_for_trait("Height trait", use_cache=False)
-    assert fake.calls[1]["params"] == {"efo_trait": "Height trait", "show_child_traits": True}
+    df = client().get_known_variants_for_trait(
+        "Height trait", use_cache=False, size=2, catalog_kwargs={"extended_geneset": True},
+    )
+    assert fake.calls[0]["params"] == fake.calls[1]["params"] == {
+        "efo_trait": "Height trait", "show_child_trait": True, "size": 2,
+        "page": 0, "extended_geneset": True,
+    }
     assert list(df["SNPID"]) == ["rs2", "rs1"]
 
 
-def test_known_variants_all_above_threshold(monkeypatch, tmp_path, py_to_json):
+def test_known_variants_all_above_threshold(monkeypatch, tmp_path):
     install(monkeypatch, [page("associations", [assoc(1, "rs1", "A", 0.01, "1:1000")])])
     df = client().get_known_variants_for_trait("EFO_1", cache_dir=str(tmp_path))
     assert df.empty
     assert len(os.listdir(tmp_path)) == 1
 
 
-def test_known_variants_no_usable_rows(monkeypatch, tmp_path, py_to_json):
+def test_known_variants_no_usable_rows(monkeypatch, tmp_path):
     install(monkeypatch, [page("associations", [assoc(1, "rs1", "A", 1e-9, None)])])
-    df = client().get_known_variants_for_trait("EFO_1", cache_dir=str(tmp_path))
-    assert df.empty
-    assert len(os.listdir(tmp_path)) == 1
+    with pytest.raises(InputError, match="without usable locations"):
+        client().get_known_variants_for_trait("EFO_1", cache_dir=str(tmp_path))
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_known_variants_no_pvalue_column_and_alt_columns(monkeypatch):
@@ -717,62 +761,23 @@ def test_known_variants_skips_rows_without_rsid(monkeypatch):
     assert list(df["POS"]) == [5, 9]
 
 
-def test_known_variants_mondo_falls_back_to_legacy(monkeypatch, tmp_path):
-    install(monkeypatch, [page("associations", []), page("associations", [])])
-    legacy_df = pd.DataFrame({"SNPID": ["rs9"], "CHR": [1], "POS": [9]})
-    seen = {}
-
-    def legacy(efo, **kw):
-        seen["efo"] = efo
-        seen.update(kw)
-        return legacy_df
-
-    df = client().get_known_variants_for_trait("MONDO_0005148", sig_level=1e-6, show_child_traits=False,
-                                               cache_dir=str(tmp_path), legacy_fallback=legacy)
-    assert df is legacy_df
-    assert seen["efo"] == "MONDO_0005148"
-    assert seen["source"] == "NCBI" and seen["sig_level"] == 1e-6 and seen["show_child_traits"] is False
-    assert seen["cache_dir"] == str(tmp_path) and seen["use_cache"] is True
+def test_known_variants_outdated_id_raises_without_cache(monkeypatch, tmp_path):
+    fake = install(monkeypatch, [page("associations", []), FakeResponse(status_code=404)])
+    with pytest.raises(InputError, match="EFO_0001360"):
+        client().get_known_variants_for_trait("EFO_0001360", cache_dir=str(tmp_path))
+    assert fake.calls[1]["url"] == BASE + "/v2/efo-traits/EFO_0001360"
+    assert list(tmp_path.iterdir()) == []
 
 
-def test_known_variants_mondo_without_legacy(monkeypatch):
-    install(monkeypatch, [page("associations", []), page("associations", [])])
-    c = client()
-    assert c.get_known_variants_for_trait("MONDO_1", use_cache=False).empty
-    assert any("Fallback to old API also failed" in r["message"] for r in c.log.records)
-
-
-def test_known_variants_unexpected_error_without_legacy(monkeypatch):
+def test_known_variants_unexpected_error_propagates(monkeypatch):
     c = client()
 
     def broken(**kw):
         raise RuntimeError("kaboom")
 
     monkeypatch.setattr(c, "get_associations", broken)
-    assert c.get_known_variants_for_trait("EFO_1", use_cache=False).empty
-    msgs = [r["message"] for r in c.log.records]
-    assert any("kaboom" in m for m in msgs)
-    assert any("Fallback to old API also failed" in m for m in msgs)
-
-
-def test_known_variants_unexpected_error_legacy_object_with_data(monkeypatch):
-    c = client()
-    monkeypatch.setattr(c, "get_associations", lambda **kw: (_ for _ in ()).throw(RuntimeError("x")))
-
-    class Legacy:
-        data = pd.DataFrame({"SNPID": ["rs1"]})
-
-    out = c.get_known_variants_for_trait("EFO_1", use_cache=False, legacy_fallback=lambda efo, **kw: Legacy())
-    assert list(out["SNPID"]) == ["rs1"]
-    assert out is not Legacy.data
-
-
-def test_known_variants_unexpected_error_legacy_dataframe(monkeypatch):
-    c = client()
-    monkeypatch.setattr(c, "get_associations", lambda **kw: (_ for _ in ()).throw(RuntimeError("x")))
-    legacy_df = pd.DataFrame({"SNPID": ["rs1"], "CHR": [1], "POS": [5]})
-    out = c.get_known_variants_for_trait("EFO_1", use_cache=False, legacy_fallback=lambda efo, **kw: legacy_df)
-    assert list(out["SNPID"]) == ["rs1"]
+    with pytest.raises(RuntimeError, match="kaboom"):
+        c.get_known_variants_for_trait("EFO_1", use_cache=False)
 
 
 # ----------------------------------------------------------------------------- v1 legacy API

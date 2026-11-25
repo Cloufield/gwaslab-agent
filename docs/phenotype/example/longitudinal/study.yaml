@@ -1,0 +1,38 @@
+roster:
+  source: roster.tsv
+participant_tables:
+  enrollment:
+    source: enrollment.tsv
+    rename: {sample: IID}
+    covariates: {population: categorical, age: quantitative}
+    dates: [enrolled, event_date, censor_date]
+  ancestry:
+    source: ancestry.tsv
+    covariates: {PC1: quantitative, PC2: quantitative}
+measurements:
+  source: measurements.tsv
+  rename: {visit_id: VISIT}
+  dates: [visit_date]
+  traits: {SBP: quantitative, DBP: quantitative}
+visit_tables:
+  treatment:
+    source: medication.tsv
+    rename: {visit_id: VISIT}
+    covariates: {bp_drug: categorical}
+    missing: {bp_drug: [unknown]}
+adjustments:
+  SBP_adj: {field: SBP, medication: bp_drug, labels: ["no", "yes"], method: add, value: 15}
+  DBP_adj: {field: DBP, medication: bp_drug, labels: ["no", "yes"], method: add, value: 10}
+derivations:
+  baseline:
+    rule: baseline
+    baseline: V0
+    fields: [SBP_adj, DBP_adj, bp_drug]
+  latest:
+    rule: latest_complete
+    fields: [SBP_adj, DBP_adj, bp_drug]
+    complete: [SBP_adj, DBP_adj]
+    tie_break: VISIT
+  mean:
+    rule: mean
+    fields: [SBP_adj, DBP_adj]

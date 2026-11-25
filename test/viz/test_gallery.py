@@ -6,6 +6,7 @@ docs/Gallery.md from it.
 
 import importlib.util
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -37,9 +38,18 @@ def test_every_figure_op_is_shown(figures):
     from gwaslab_cli.dev import _owners
 
     ops = {fn.__name__ for _, fn in iter_ops(_owners()) if getattr(getattr(fn, OP_ATTR), "output", None) == "figure"}
-    shown = {f["op"] for f in figures}
+    shown = {f["op"] for f in figures if "op" in f}
+    assert all(f.get("op") or f.get("layers") for f in figures)
     assert not ops - shown, f"figure ops missing from gallery.yaml: {sorted(ops - shown)}"
     assert not shown - ops, f"unknown ops in gallery.yaml: {sorted(shown - ops)}"
+    full = [f for f in figures if f.get("full_example")]
+    assert Counter(f["op"] for f in full) == {name: 1 for name in ops}
+    for f in full:
+        assert not f.get("hidden"), f["image"]
+        guide = ROOT / "docs" / f["guide"].split("#", 1)[0]
+        content = guide.read_text()
+        assert f'{f["image"]}.png' in content, guide
+        assert f["code"] in content, guide
 
 
 def test_every_panel_kind_and_layer_is_shown(figures):
@@ -62,14 +72,19 @@ def test_images_and_code_exist(figures):
     names = [f["image"] for f in figures]
     assert len(names) == len(set(names)), "an image is listed twice"
     on_disk = {p.stem for p in IMAGES.glob("*.png")}
-    assert not set(names) - on_disk, f"not rendered: {sorted(set(names) - on_disk)}"
+    gallery = _gallery()
+    for f in figures:
+        assert (ROOT / "docs" / gallery.image_path(f)).is_file(), f["image"]
     assert not on_disk - set(names), f"rendered but not in the gallery: {sorted(on_disk - set(names))}"
     for f in figures:
         assert f.get("about") and f.get("method"), f"{f['image']}: needs about and method"
-        script, snippet = f["code"].split(":")
-        text = (EXAMPLES / script).read_text()
+        script, snippet = gallery.snippet_path(f["code"]).split(":")
+        text = (ROOT / script).read_text()
         assert f"# --8<-- [start:{snippet}]" in text, f"{f['image']}: no snippet {f['code']}"
-        assert re.search(rf"\bdef \w+|\b{f['op']}\b", text)
+        assert re.search(r"\bdef \w+", text) or ("op" in f and f["op"] in text)
+        for ref in f.get("setup", []):
+            setup_script, setup_snippet = ref.split(":")
+            assert f"# --8<-- [start:{setup_snippet}]" in (EXAMPLES / setup_script).read_text(), ref
 
 
 def test_gallery_page_is_up_to_date(manifest):

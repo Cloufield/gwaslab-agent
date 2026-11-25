@@ -22,14 +22,15 @@ def gwascatalog_trait(
     cache_dir: str = "./",
     verbose: bool = True,
 ) -> "Sumstats":
-    """Fetch the associations reported in the GWAS Catalog for an EFO trait.
+    """Fetch curated GWAS Catalog associations for a trait via REST API v2.
 
 Parameters
 ----------
 efo : str
-    EFO trait identifier (for example ``EFO_0001360``).
+    Current ontology identifier (for example ``MONDO_0005148``) or trait name.
 source : str
-    Source of the genomic contexts used for gene names (``NCBI`` or ``Ensembl``).
+    Legacy genomic-context argument. REST API v2 association records provide Catalog
+    mapped genes without source-specific genomic contexts.
 sig_level : float
     Keep associations with P below this level.
 show_child_traits : bool
@@ -44,20 +45,20 @@ verbose : bool
 Returns
 -------
 Sumstats
-    Reported associations (empty when the GWAS Catalog request fails).
+    Reported GRCh38 associations. An invalid trait or failed request raises an error.
 """
     from gwaslab.analysis.gwascatalog import GWASCATALOG_OTHER_COLUMNS
     from gwaslab.analysis.gwascatalog import gwascatalog_trait as _gwascatalog_trait
     from gwaslab.common.log import Log
     from gwaslab.sumstats.sumstats import Sumstats
 
-    log = Log()
+    log = Log(verbose=verbose)
     known = _gwascatalog_trait(
         efo, source=source, sig_level=sig_level, show_child_traits=show_child_traits,
         use_cache=use_cache, cache_dir=cache_dir, log=log,
     )
     log.write(" -Loading retrieved data into gwaslab Sumstats object ...", verbose=verbose)
-    sigs = Sumstats(known, fmt="gwaslab", other=GWASCATALOG_OTHER_COLUMNS, verbose=False)
+    sigs = Sumstats(known, fmt="gwaslab", build="38", other=GWASCATALOG_OTHER_COLUMNS, verbose=False)
     sigs.log = log
     return sigs
 
@@ -161,3 +162,76 @@ def score_pgs(
     if out is not None:
         write_table(result, out)
     return result
+
+
+@op(group="analysis", input="none", output="files", requires=["extra:statsmodels"], topic="prs")
+def evaluate_prs(data: Path, *, scores: list[str], traits: dict[str, str],
+                 phenotypes: Optional[Path] = None, covariates: Optional[Path] = None,
+                 covars: Optional[list[str]] = None, cases: Optional[dict[str, str]] = None,
+                 id_map: Optional[Path] = None, prevalence: Optional[dict[str, float]] = None,
+                 standardize: bool = True, groups: Optional[int] = None,
+                 probabilities: Optional[list[float]] = None, reference_group: int = 1,
+                 out: Optional[Path] = None):
+    """Evaluate individual polygenic scores against quantitative or binary traits.
+
+    Parameters
+    ----------
+    data : Path
+        Score file or joined sample table. Python also accepts a DataFrame.
+    scores : list of str
+        Score columns to compare on the same sample.
+    traits : dict
+        Phenotype names mapped to quantitative or binary.
+    phenotypes : Path, optional
+        Separate phenotype table keyed by IID and optional FID, or DataFrame in Python.
+    covariates : Path, optional
+        Separate covariate table with sample IDs, or DataFrame in Python.
+    covars : list of str, optional
+        Numeric adjustment columns. Omit for an intercept-only baseline.
+    cases : dict, optional
+        Case label per binary phenotype. Default encoding is 1 for cases and 0 for controls.
+    id_map : Path, optional
+        Score IDs mapped to TARGET_IID and optional TARGET_FID in the trait tables.
+    prevalence : dict, optional
+        Population prevalence per binary trait for liability-scale R².
+    standardize : bool
+        Express continuous score effects per population SD within the analysis sample.
+    groups : int, optional
+        Number of equal-frequency score groups.
+    probabilities : list of float, optional
+        Custom quantile boundaries including 0 and 1.
+    reference_group : int
+        One-based reference group for adjusted categorical contrasts.
+    out : Path, optional
+        Output directory for metrics.tsv, quantiles.tsv and roc.tsv. Required for file input.
+
+    Returns
+    -------
+    PRSEvaluation or dict
+        Named DataFrames in memory, or a mapping of table names to published paths when out is given.
+    """
+    from pandas import DataFrame
+
+    from gwaslab.analysis.prs_evaluation import evaluate_prs as evaluate
+    from gwaslab.common.errors import UsageError
+    from gwaslab.io.prs import write_prs_evaluation
+
+    from gwaslab.phenotype import Phenotype
+
+    if isinstance(phenotypes, Phenotype):
+        if any(phenotypes.traits.get(name) != kind for name, kind in traits.items()):
+            raise UsageError("PRS trait types must agree with the Phenotype declarations")
+        if cases and any(str(label) != "1" for label in cases.values()):
+            raise UsageError("Phenotype objects already encode cases as 1")
+        if covariates is None and covars and set(covars) <= phenotypes.covariates.keys():
+            covariates = phenotypes.data
+        phenotypes = phenotypes.data
+    if isinstance(covariates, Phenotype):
+        covariates = covariates.data
+    if out is None and not isinstance(data, DataFrame):
+        raise UsageError("Supply out for file input, or pass a DataFrame for in-memory evaluation")
+    result = evaluate(data, scores=scores, traits=traits, covars=covars, phenotypes=phenotypes,
+                      covariates=covariates, cases=cases, id_map=id_map, prevalence=prevalence,
+                      standardize=standardize, groups=groups, probabilities=probabilities,
+                      reference_group=reference_group)
+    return result if out is None else write_prs_evaluation(result._asdict(), out)

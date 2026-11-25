@@ -16,9 +16,9 @@ def main():
     path = T2D
     # --8<-- [start:quick]
     s = gl.load(path, fmt="gwaslab", build="19")
-    s.basic_check()
+    s.qc()
     # P < 5e-8, loci 500 kb apart
-    leads = s.get_lead()
+    leads = s.lead_variants()
     # --8<-- [end:quick]
     assert len(leads) == 75, len(leads)
 
@@ -40,11 +40,11 @@ def main():
     Path("leads.tsv").unlink()
 
 
-def steps_log() -> str:
+def steps_log(_directory: Path) -> str:
     """Log of one run, checked against the page's How it works (test/test_docs_guides.py)."""
     import gwaslab as gl
 
-    s = gl.load(T2D, fmt="gwaslab", build="19", verbose=False)
+    s = gl.load(REPO / "test" / "raw" / "realistic_sumstats.tsv", fmt="gwaslab", build="19", verbose=False)
     s.basic_check(verbose=False)
     start = len(s.log.log_text)
     s.get_lead(wc_correction=True)

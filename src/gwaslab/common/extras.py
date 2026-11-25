@@ -13,17 +13,15 @@ from gwaslab.common.errors import DependencyError
 
 #: import name -> (distribution name, extra)
 EXTRAS: dict[str, tuple[str, str]] = {
+    "statsmodels": ("statsmodels", "prs"),
     "matplotlib": ("matplotlib", "viz"),
     "seaborn": ("seaborn", "viz"),
     "adjustText": ("adjustText", "viz"),
     "matplotlib_venn": ("matplotlib-venn", "viz"),
     "pysam": ("pysam", "ref"),
     "allel": ("scikit-allel", "ref"),
-    "h5py": ("h5py", "ref"),
     "tables": ("tables", "ref"),
     "requests": ("requests", "ref"),
-    "numba": ("numba", "analysis"),
-    "tqdm": ("tqdm", "analysis"),
     "pgenlib": ("pgenlib", "plink"),
     "bgen_reader": ("bgen-reader", "bgen"),
     "zstandard": ("zstandard", "plink"),

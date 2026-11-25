@@ -1,6 +1,6 @@
 # Guides
 
-Choose the task you need for your summary statistics. For a first run from sample
+Choose a task for individual-level phenotypes or GWAS summary statistics. For a first run from sample
 data, run the [quick start](../index.md#quick-start) or follow the [v5 tutorial](../tutorial/index.md).
 For complete Python and command-line runs, browse the [workflow examples](../examples/index.md).
 
@@ -9,6 +9,12 @@ For complete Python and command-line runs, browse the [workflow examples](../exa
 [Load sumstats](load-save/load.md), [save and export](load-save/save.md), or
 [work with multiple studies](load-save/multiple-studies.md). See [VCF I/O](../VCF.md)
 for variant files.
+
+## Phenotype processing
+
+Prepare individual-level measurements, covariates and repeated visits for GWAS.
+Start with the [phenotype processing guide](../phenotype/index.md) or run the
+[504-person blood pressure example](../phenotype/worked-example.md).
 
 ## QC
 
@@ -24,11 +30,15 @@ For individual steps, see [genome build inference](../InferBuild.md), [study anc
 
 ## Loci and LD
 
-[Find lead variants](loci/lead-variants.md), [find novel loci](../ExtractNovel.md),
+[Find lead variants](loci/lead-variants.md), [run COJO](loci/cojo.md), [find novel loci](../ExtractNovel.md),
 [clump variants](../Clumping.md), or [find LD proxies](../LDProxy.md).
+For fine-mapping, see [how to prepare and validate signed LD](../GenomicIO.md#validate-ld-for-fine-mapping).
 
 ## Analysis
 
+Run [Mendelian randomization](analysis/mendelian-randomization.md) and prepare STROBE-MR evidence.
+Test molecular QTLs against a GWAS with [SMR and HEIDI](analysis/smr.md) and see the
+[numerical and performance comparison with official SMR](analysis/smr.md#compare-with-official-smr-143).
 Run [LDSC](../examples/ldsc.md) or [meta-analysis](../examples/meta-analysis.md) on
 sample data. See the [Genomic SEM](analysis/genomic-sem.md) and [PRS-CS](analysis/prs.md)
 guides for those workflows, or [Calculations](../calculations/index.md) for formulas and assumptions.

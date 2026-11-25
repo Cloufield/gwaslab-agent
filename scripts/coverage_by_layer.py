@@ -1,7 +1,8 @@
 """Line coverage per layer and package (ARCHITECTURE.md §2, §5.7 "Test strength").
 
-    python scripts/coverage_by_layer.py                     # run the fast tier with coverage
-    python scripts/coverage_by_layer.py -- -m "slow or not slow"   # extra pytest arguments
+    python scripts/coverage_by_layer.py                     # use pytest's default selection
+    python scripts/coverage_by_layer.py --check -- -m "not network and not manual_io"  # CI
+    python scripts/coverage_by_layer.py -- -m "not manual_io"  # include slow tests
     python scripts/coverage_by_layer.py --json coverage.json       # report an existing run
     python scripts/coverage_by_layer.py --check                    # fail below a floor
     python scripts/coverage_by_layer.py --raise-floors             # lift floors to the run
@@ -9,7 +10,7 @@
 L0–L2 have a line-coverage floor per layer in ``test/coverage_floors.json`` (§5.7 "Test
 strength"). ``--check`` exits 1 when a layer falls below its floor; ``--raise-floors`` sets
 each floor to the run's coverage rounded down, minus a 1-point margin for machines that skip
-tool-dependent tests, and never lowers one. Floors are measured on the fast tier.
+tool-dependent tests, and never lowers one. Floors are measured with the CI selection.
 """
 
 from __future__ import annotations
@@ -124,7 +125,8 @@ def main() -> int:
         if args.raise_floors:
             raise_floors(pct)
         if args.check:
-            code = code or check(pct)
+            floor_result = check(pct)
+            code = code or floor_result
         return code
 
     if args.json:

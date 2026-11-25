@@ -36,6 +36,24 @@ def main():
     s.plot_qq(stratified=True, out="qq_stratified.png")
     # --8<-- [end:stratified]
 
+    # --8<-- [start:genome_highlights]
+    loci = {"7:127253550_C_T": "PAX4", "10:114758349_C_T": "TCF7L2"}
+    annotation = dict(anno="CHR:POS", anno_set=list(loci), anno_alias=loci,
+                      highlight=list(loci), highlight_window_kb=500,
+                      sig_level=5e-8, suggestive_level=1e-6)
+    wide = {"figure.width": "double", "axes.skip": 2}
+    # --8<-- [end:genome_highlights]
+
+    # --8<-- [start:manhattan_full]
+    s.plot_manhattan(**annotation, style_overrides=wide,
+                     title="Type 2 diabetes in BioBank Japan", out="manhattan_full.png")
+    # --8<-- [end:manhattan_full]
+
+    # --8<-- [start:mqq_full]
+    s.plot_mqq(**annotation, stratified=True, style_overrides=wide,
+               title="Type 2 diabetes in BioBank Japan", out="mqq_full.png")
+    # --8<-- [end:mqq_full]
+
 
 if __name__ == "__main__":
     main()

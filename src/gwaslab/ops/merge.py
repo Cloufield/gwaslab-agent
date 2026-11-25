@@ -9,15 +9,23 @@ variant; the statistics of the other studies are aligned to them.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, List, Optional, Sequence
+from collections.abc import Iterator, Sequence
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
 from gwaslab.common.errors import InputError, UsageError
+from gwaslab.common.frames import to_pandas, to_polars
 from gwaslab.common.log import Log
-from gwaslab.schema.headers import shared_columns
-from gwaslab.schema.status import unchecked_status
+from gwaslab.harmonize.casting import study_to_polars
+from gwaslab.schema.headers import flip_plan, shared_columns
+from gwaslab.schema.status import (
+    FIELDS,
+    status_columns,
+    unchecked_status,
+)
+from gwaslab.schema.status.code import status_field_expr, update_status_field_expr
 
 if TYPE_CHECKING:
     import polars as pl
@@ -30,109 +38,145 @@ _SUFFIX = re.compile(r"^(.+)_(\d+)$")
 _MISSING_ALLELES = frozenset({"", "nan", "NaN", "<NA>", "None", "NA"})
 
 
-def _alleles(df: pd.DataFrame, col: str) -> pd.Series:
-    """Allele column as plain strings with None for missing (categorical-safe)."""
-    if col not in df.columns:
-        return pd.Series([None] * len(df), index=df.index, dtype=object)
-    values = df[col]
-    if isinstance(values.dtype, pd.CategoricalDtype):
-        # each category once, then by code (-1 = missing): no per-row Python work
-        cats = np.array([None if str(c) in _MISSING_ALLELES else str(c) for c in values.cat.categories] + [None],
-                        dtype=object)
-        codes = values.cat.codes.to_numpy()
-        return pd.Series(cats[np.where(codes < 0, len(cats) - 1, codes)], index=df.index, dtype=object)
-    text = values.astype("string")
-    missing = (text.isna() | text.isin(_MISSING_ALLELES)).to_numpy()
-    out = text.astype(object).to_numpy(copy=True)
-    out[missing] = None
-    return pd.Series(out, index=df.index, dtype=object)
+_MERGE_PARTITION_ROWS = 500_000
+_MATCH_COLUMNS = ("CHR", "POS", "EA", "NEA")
+_KEY_COLUMNS = (*_MATCH_COLUMNS, "SNPID", "rsID")
+_TEMPLATE_ALLELES = {"EA": "EA_MOLD", "NEA": "NEA_MOLD"}
+_FILLABLE = frozenset({"OR", "OR_95L", "OR_95U", "BETA", "SE", "P", "Z", "CHISQ", "MLOG10P", "MAF"})
 
 
-def _int_or_na(values: pd.Series) -> np.ndarray:
-    """Integer values as Int64; non-numeric and non-integral values become NA."""
-    if pd.api.types.is_integer_dtype(values.dtype):  # already integers (CHR, POS, STATUS)
-        return values.astype("Int64").to_numpy()
-    num = pd.to_numeric(values, errors="coerce").astype(float)
-    num = num.where(num == np.floor(num))
-    return num.astype("Int64").to_numpy()
-
-
-def _id_strings(df: pd.DataFrame, col: str):
-    """An ID column for polars: arrow strings as they are (no per-row Python objects)."""
-    if col not in df.columns:
-        return None
-    values = df[col]
-    if isinstance(values.dtype, pd.StringDtype):
-        return values.to_numpy() if values.dtype.storage == "python" else values.array
-    return values.astype(object).where(values.notna(), None).to_numpy()
-
-
-def _key_frame(df: pd.DataFrame, study: int) -> "pl.DataFrame":
-    """CHR/POS/allele-set key of every row of one study, as polars."""
+def _key_frame(frame: pl.DataFrame, study: int) -> pl.DataFrame:
+    """View the normalized keys of a study, with a distinct key for incomplete rows."""
     import polars as pl
 
-    from gwaslab.common.frames import to_polars
-
-    keys = pd.DataFrame({
-        "CHR": _int_or_na(df["CHR"]),
-        "POS": _int_or_na(df["POS"]),
-        "EA": _alleles(df, "EA").to_numpy(),
-        "NEA": _alleles(df, "NEA").to_numpy(),
-        "SNPID": _id_strings(df, "SNPID"),
-        "rsID": _id_strings(df, "rsID"),
-        "STATUS": (_int_or_na(df["STATUS"])
-                   if "STATUS" in df.columns else pd.array([pd.NA] * len(df), dtype="Int64")),
-    })
-    pk = to_polars(keys).with_columns(
-        pl.col("CHR").cast(pl.Int64), pl.col("POS").cast(pl.Int64),
-        pl.col("EA").cast(pl.Utf8), pl.col("NEA").cast(pl.Utf8),
-        pl.col("SNPID").cast(pl.Utf8), pl.col("rsID").cast(pl.Utf8), pl.col("STATUS").cast(pl.Int64),
-        pl.lit(study, dtype=pl.Int64).alias("_STUDY"),
-        pl.int_range(pl.len(), dtype=pl.Int64).alias("_ROW"),
-    )
+    dtypes = {col: pl.Int64 if col in ("CHR", "POS") else pl.String for col in _KEY_COLUMNS}
+    keys = frame.select(
+        (pl.col(col).cast(dtype) if col in frame.columns else pl.lit(None, dtype=dtype)).alias(col)
+        for col, dtype in dtypes.items()
+    ).with_columns(
+        pl.when(~pl.col(col).is_in(_MISSING_ALLELES)).then(pl.col(col)).alias(col) for col in ("EA", "NEA")
+    ).with_row_index("_ROW")
     ea, nea = pl.col("EA"), pl.col("NEA")
-    matchable = (ea.is_not_null() & nea.is_not_null() & pl.col("CHR").is_not_null()
-                 & pl.col("POS").is_not_null())
-    allele_set = pl.when(ea <= nea).then(pl.concat_str([ea, nea], separator=":")) \
-        .otherwise(pl.concat_str([nea, ea], separator=":"))
-    key = pl.when(matchable).then(
-        pl.concat_str([pl.col("CHR").cast(pl.Utf8), pl.col("POS").cast(pl.Utf8), allele_set], separator=":")
-    ).otherwise(pl.format("?{}:{}", pl.col("_STUDY"), pl.col("_ROW")))
-    return pk.with_columns(key.alias("_K"))
+    first = pl.when(ea <= nea).then(ea).otherwise(nea)
+    second = pl.when(ea <= nea).then(nea).otherwise(ea)
+    key = pl.concat_str(pl.col("CHR"), pl.col("POS"), first, second, separator=":")
+    return keys.with_columns(
+        pl.lit(study, dtype=pl.Int64).alias("_STUDY"),
+        key.fill_null(pl.format("?{}:{}", pl.lit(study), pl.col("_ROW"))).alias("_K"),
+    )
 
 
-def _study_columns(df: pd.DataFrame) -> List[str]:
-    """Columns of a study that become suffixed in the wide table."""
-    return [c for c in df.columns if c not in SHARED_COLUMNS]
+def _swap_mask(match: pl.DataFrame) -> pl.Series:
+    """Identify complete allele pairs in reverse order relative to the template."""
+    import polars as pl
+
+    return match.select(
+        (
+            (pl.col("EA") == pl.col("NEA_MOLD"))
+            & (pl.col("NEA") == pl.col("EA_MOLD"))
+            & (pl.col("EA") != pl.col("NEA"))
+        ).fill_null(False)
+    ).to_series()
 
 
-def _align_study(sub: pd.DataFrame, *, ref_cols: Sequence[str], fill_cols: Sequence[str], log: Log) -> pd.DataFrame:
-    """Align the alleles of one study to the reference alleles of its keys (``*_MOLD``)."""
-    from gwaslab.harmonize.casting import _align_with_mold, _fill_missing_columns
-    from gwaslab.qc.flip import flip_allele_stats
+def _align_study(frame: pl.DataFrame, swapped: pl.Series) -> pl.DataFrame:
+    """Orient study statistics and STATUS to the template alleles selected for output."""
+    import polars as pl
 
-    is_ref = sub["_IS_REF"].to_numpy()
-    parts = [sub.loc[is_ref]]
-    other = sub.loc[~is_ref]
-    if len(other) > 0:
-        other = other.assign(
-            EA=_alleles(other, "EA"), NEA=_alleles(other, "NEA"),
-            STATUS_MOLD=other["STATUS_MOLD"].fillna(unchecked_status()).astype("Int64"),
+    if not swapped.any():
+        return frame
+    mutations = {
+        "negate": lambda value: -value,
+        "invert": lambda value: 1 / value,
+        "complement": lambda value: 1 - value,
+        "reverse": lambda value: value.cast(pl.String).str.replace_many(["+", "-"], ["-", "+"]),
+        "unknown": lambda value: pl.lit(None),
+        "swap": lambda value: value,
+    }
+    updates = [
+        pl.when(swapped).then(mutations[op](pl.col(source or col))).otherwise(pl.col(col)).alias(col)
+        for col, op, source in flip_plan(frame.columns)
+        if col not in SHARED_COLUMNS
+    ]
+    if "STATUS" in frame.columns:
+        code = pl.col("STATUS").fill_null(unchecked_status())
+        allele = FIELDS["allele"].values
+        kind = status_field_expr(code, "allele")
+        new_kind = (
+            pl.when(kind == allele["insertion"]).then(allele["deletion"])
+            .when(kind == allele["deletion"]).then(allele["insertion"])
+            .otherwise(kind)
         )
-        other = _align_with_mold(other, log=log, suffixes=("_MOLD", ""), keep_all_variants=True)
-        other = flip_allele_stats(other, log=log)
-        parts.append(other)
-    sub = pd.concat(parts).sort_values("_ROW", kind="stable") if len(parts) > 1 else parts[0]
-    missing = [c for c in ref_cols if c not in sub.columns and c in fill_cols]
-    if missing:
-        sub = _fill_missing_columns(sub, missing, log=log)
-    return sub
+        code = update_status_field_expr(code, "allele", new_kind)
+        code = update_status_field_expr(code, "align", "match")
+        code = update_status_field_expr(code, "source", "ref_sumstats")
+        code = update_status_field_expr(code, "strand", "unchecked")
+        code = update_status_field_expr(code, "fixed", "swapped")
+        updates.append(pl.when(swapped).then(code).otherwise(pl.col("STATUS")).alias("STATUS"))
+    return frame.with_columns(updates)
+
+
+def _to_study_pandas(frame: pl.DataFrame) -> pd.DataFrame:
+    """Keep STATUS out of the conversion through nullable floating-point values."""
+    status = status_columns(frame)
+    ids = [col for col in ("SNPID", "rsID") if col in frame.columns]
+    result = to_pandas(frame.drop(status + ids), split_blocks=True)
+    if status:
+        codes = to_pandas(frame.select(status), nullable_int=True, split_blocks=True)
+        for col in status:
+            result[col] = codes[col]
+    for col in ids:
+        result[col] = pd.array(frame[col].to_arrow(), dtype="string[pyarrow]")
+    return _restore_dtypes(result)
+
+
+def align_study_to_template(sumstats: pd.DataFrame, *, template: pd.DataFrame, log: Log) -> pd.DataFrame:
+    """Orient matching rows to the first template row for each variant."""
+    import polars as pl
+
+    for label, frame in (("study", sumstats), ("template", template)):
+        missing = [col for col in _MATCH_COLUMNS if col not in frame.columns]
+        if missing:
+            raise InputError(f"{label} lacks column(s) {', '.join(missing)}", hint_op="qc.basic_check")
+
+    shared = [col for col in SHARED_COLUMNS if col in template.columns]
+    mold = _key_frame(study_to_polars(template[shared]), 0).select("_K", "_ROW", *shared)
+    mold = mold.unique(subset="_K", keep="first", maintain_order=True).rename(
+        {"_ROW": "_TEMPLATE_ROW", **_TEMPLATE_ALLELES}
+    )
+    study = study_to_polars(sumstats)
+    keys = _key_frame(study, 1)
+    match = keys.select("_ROW", "_K", "EA", "NEA").join(mold, on="_K", how="inner")
+    match = match.sort(["_TEMPLATE_ROW", "_ROW"])
+    swapped = _swap_mask(match)
+    aligned = _align_study(study[match["_ROW"]], swapped)
+    alleles_and_ids = match.select(pl.col(_TEMPLATE_ALLELES.get(col, col)).alias(col) for col in shared)
+    result = _to_study_pandas(
+        alleles_and_ids.hstack([aligned[col] for col in aligned.columns if col not in SHARED_COLUMNS])
+    )
+    log.write(f" -Aligned {len(result):,} variants to the template, {swapped.sum():,} with swapped alleles")
+    return result[[*shared, *(col for col in sumstats.columns if col not in SHARED_COLUMNS)]]
+
+
+def _fill_study(frame: pl.DataFrame, missing: list[str], log: Log) -> pl.DataFrame:
+    """Use the shared numeric derivations only for studies missing requested fields."""
+    from gwaslab.qc.fill import fill_data
+
+    inputs = [c for c in frame.columns if c in _FILLABLE or c in ("EAF", "DOF", "P_MANTISSA", "P_EXPONENT")]
+    if not inputs:
+        return frame
+    original = to_pandas(frame.select(inputs))
+    filled = fill_data(original, cols=missing, log=log)
+    removed = [c for c in inputs if c not in filled.columns]
+    changed = [c for c in filled.columns if c not in original.columns or not filled[c].equals(original[c])]
+    frame = frame.drop(removed)
+    return frame.with_columns(to_polars(filled[changed]).get_columns()) if changed else frame
 
 
 def merge_studies(
     frames: Sequence[pd.DataFrame],
     *,
-    names: Optional[Sequence[str]] = None,
+    names: Sequence[str] | None = None,
     keep_all_variants: bool = True,
     log: Log,
 ) -> pd.DataFrame:
@@ -141,12 +185,11 @@ def merge_studies(
     Variants are matched by CHR, POS and allele set (EA/NEA in either order), so variants at
     the same position with different alleles stay separate rows. The key set is built once
     from all studies: the union (``keep_all_variants``) or the variants present in every
-    study. The alleles of a variant are those of the first study that has it; every other
-    study is aligned to them with ``harmonize.casting`` (STATUS copy for perfect matches,
-    allele flip and ``flip_allele_stats`` for swapped alleles). Statistics a study lacks
+    study. Each variant uses the current alleles of the first study that has it; rows in
+    reverse order are flipped using the header-schema rules. Statistics a study lacks
     relative to the first study are filled where derivable (``qc.fill``). Rows with a missing
     CHR, POS, EA or NEA never match another study and are kept as their own variant.
-    The final join is one polars query over all studies.
+    Each partition joins all studies in one Polars query.
 
 Parameters
 ----------
@@ -168,7 +211,6 @@ pd.DataFrame
 """
     import polars as pl
 
-    from gwaslab.common.frames import to_pandas, to_polars
     from gwaslab.harmonize.casting import _sort_pair_cols
 
     n = len(frames)
@@ -181,72 +223,108 @@ pd.DataFrame
             raise InputError(f"study {names[i]} lacks column(s) {', '.join(missing)}", hint_op="qc.basic_check")
     log.write(f" -Merging {n} studies ({'union' if keep_all_variants else 'intersection'} of variants)...")
 
-    # 1. variant keys of all studies, reference alleles from the first study with the key
-    keys = [_key_frame(df, i) for i, df in enumerate(frames)]
-    ref = (
-        pl.concat(keys, how="vertical")
-        .group_by("_K", maintain_order=True)
-        .agg(
-            pl.col("CHR", "POS", "EA", "NEA", "SNPID", "rsID", "STATUS").first(),
-            pl.col("_STUDY").first().alias("_REF_STUDY"),
-            pl.col("_STUDY").n_unique().alias("_N_STUDIES"),
-        )
-    )
-    for i, k in enumerate(keys):
-        log.write(f" -Study {i + 1} ({names[i]}): {k.height:,} variants")
-    if not keep_all_variants:
-        ref = ref.filter(pl.col("_N_STUDIES") == n)
-    ref = ref.sort(["CHR", "POS"], nulls_last=True, maintain_order=True).with_row_index("_KID")
-    log.write(f" -Variants in the merged table: {ref.height:,} "
-              f"(in all studies: {int((ref['_N_STUDIES'] == n).sum()):,})")
+    studies = [study_to_polars(df) for df in frames]
+    ref_stats = [c for c in frames[0].columns if c in _FILLABLE]
+    for i, (name, frame) in enumerate(zip(names, studies), 1):
+        log.write(f" -Study {i} ({name}): {frame.height:,} variants")
 
-    # 2. align every study to the reference alleles
-    # statistics of the first study that fill_data can derive for the others
-    fill_cols = {"OR", "OR_95L", "OR_95U", "BETA", "SE", "P", "Z", "CHISQ", "MLOG10P", "MAF"}
-    ref_stats = [c for c in frames[0].columns if c in fill_cols]
-    joined = ref.select("_K", "_KID", "EA", "NEA", "STATUS", "_REF_STUDY").rename(
-        {"EA": "EA_MOLD", "NEA": "NEA_MOLD", "STATUS": "STATUS_MOLD"})
-    aligned: List[pl.LazyFrame] = []
-    for i, (df, k) in enumerate(zip(frames, keys)):
-        match = k.select("_ROW", "_K").join(joined, on="_K", how="inner").sort("_ROW", maintain_order=True)
-        rows = match["_ROW"].to_numpy()
-        sub = df.iloc[rows].reset_index(drop=True)
-        added_status = "STATUS" not in sub.columns
-        sub = sub.assign(
-            _ROW=rows,
-            _KID=match["_KID"].to_numpy(),
-            _IS_REF=(match["_REF_STUDY"].to_numpy() == i),
-            EA_MOLD=match["EA_MOLD"].to_numpy(),
-            NEA_MOLD=match["NEA_MOLD"].to_numpy(),
-            STATUS_MOLD=match["STATUS_MOLD"].to_pandas().astype("Int64").array,
-        )
-        if added_status:
-            sub["STATUS"] = pd.array([unchecked_status()] * len(sub), dtype="Int64")
-        n_flip = int(((~sub["_IS_REF"]) & (_alleles(sub, "EA") != sub["EA_MOLD"])).sum())
-        log.write(f" -Aligning study {i + 1}: {len(sub):,} variants matched, {n_flip:,} with swapped alleles")
-        with log.muted():
-            sub = _align_study(sub, ref_cols=ref_stats if i > 0 else [], fill_cols=fill_cols, log=log)
-        drop = [c for c in SHARED_COLUMNS if c in sub.columns]
-        drop += ["_ROW", "_IS_REF", "EA_MOLD", "NEA_MOLD", "STATUS_MOLD"]
-        drop += ["STATUS"] * added_status
-        sub = sub.drop(columns=drop)
-        sub = sub.rename(columns={c: f"{c}_{i + 1}" for c in sub.columns if c != "_KID"})
-        sub = sub.astype({c: object for c in sub.columns if isinstance(sub[c].dtype, pd.CategoricalDtype)})
-        aligned.append(to_polars(sub).lazy())
+    # Fill derived columns on a whole study so the existing derivation logic sees
+    # the same data. Otherwise chromosome partitions bound the working join size.
+    needs_fill = any(not set(ref_stats) <= set(frame.columns) for frame in studies[1:])
+    partitions = [studies] if needs_fill else _study_partitions(studies)
+    parts = []
+    in_every_study = 0
+    matches = [0] * n
+    flips = [0] * n
+    for partition in partitions:
+        part, common, counts = _merge_frames(partition, ref_stats, keep_all_variants, log)
+        parts.append(part)
+        in_every_study += common
+        for i, (matched, flipped) in enumerate(counts):
+            matches[i] += matched
+            flips[i] += flipped
+    wide = parts[0] if len(parts) == 1 else pl.concat(parts, how="vertical_relaxed")
+    log.write(f" -Variants in the merged table: {wide.height:,} (in all studies: {in_every_study:,})")
+    for i, (matched, flipped) in enumerate(zip(matches, flips), 1):
+        log.write(f" -Aligning study {i}: {matched:,} variants matched, {flipped:,} with swapped alleles")
+    del parts, studies
 
-    # 3. one join of all studies on the variant key
-    lf = ref.select("_KID", "SNPID", "rsID", "CHR", "POS", "EA", "NEA").lazy()
-    for part in aligned:
-        lf = lf.join(part, on="_KID", how="left")
-    merged = to_pandas(lf.sort("_KID", maintain_order=True).drop("_KID"))
-    merged = _restore_dtypes(merged)
+    merged = _to_study_pandas(wide)
     for col in ("SNPID", "rsID"):
-        if col in merged.columns and merged[col].isna().all():
+        if col in merged.columns and merged[col].isna().all() and (
+            not merged.empty or all(col not in frame.columns for frame in frames)
+        ):
             merged = merged.drop(columns=[col])
     with log.muted():
         merged = _sort_pair_cols(merged, log=log, suffixes=[f"_{i + 1}" for i in range(n)])
     log.write(f" -Merged {n} studies: {len(merged):,} variants, {merged.shape[1]} columns.")
     return merged
+
+
+def _study_partitions(studies: list[pl.DataFrame]) -> Iterator[list[pl.DataFrame]]:
+    """Yield chromosome slices for large merges in the same order as the output."""
+    import polars as pl
+
+    if max(frame.height for frame in studies) <= _MERGE_PARTITION_ROWS:
+        yield studies
+        return
+
+    indices = []
+    for frame in studies:
+        groups = frame.select("CHR").with_row_index("_ROW").group_by("CHR").agg(pl.col("_ROW"))
+        indices.append({chrom: groups["_ROW"][i] for i, chrom in enumerate(groups["CHR"])})
+    chromosomes = sorted(set().union(*indices), key=lambda chrom: (chrom is None, chrom))
+    for chrom in chromosomes:
+        parts = []
+        for frame, groups in zip(studies, indices):
+            rows = groups.get(chrom)
+            if rows is None:
+                parts.append(frame.clear())
+            elif len(rows) == rows[-1] - rows[0] + 1:
+                parts.append(frame.slice(rows[0], len(rows)))
+            else:
+                parts.append(frame[rows])
+        yield parts
+
+
+def _merge_frames(
+    studies: list[pl.DataFrame], ref_stats: list[str], keep_all_variants: bool, log: Log
+) -> tuple[pl.DataFrame, int, list[tuple[int, int]]]:
+    """Match and align one partition and return its wide table and counts."""
+    import polars as pl
+
+    keys = [_key_frame(frame, i) for i, frame in enumerate(studies)]
+    ref = (
+        pl.concat(keys, how="vertical")
+        .group_by("_K", maintain_order=True)
+        .agg(
+            pl.col(*_KEY_COLUMNS).first(),
+            pl.col("_STUDY").n_unique().alias("_N_STUDIES"),
+        )
+    )
+    if not keep_all_variants:
+        ref = ref.filter(pl.col("_N_STUDIES") == len(studies))
+    ref = ref.sort(["CHR", "POS"], nulls_last=True, maintain_order=True).with_row_index("_KID")
+    in_every_study = int((ref["_N_STUDIES"] == len(studies)).sum())
+
+    mold = ref.select("_K", "_KID", "EA", "NEA").rename(_TEMPLATE_ALLELES)
+    lf = ref.select("_KID", "SNPID", "rsID", "CHR", "POS", "EA", "NEA").lazy()
+    counts = []
+    for i, (frame, key) in enumerate(zip(studies, keys)):
+        match = key.select("_ROW", "_K", "EA", "NEA").join(mold, on="_K", how="inner", maintain_order="left")
+        sub = frame if keep_all_variants else frame[match["_ROW"]]
+        swapped = _swap_mask(match)
+        counts.append((len(sub), swapped.sum()))
+        sub = _align_study(sub, swapped)
+        missing = [c for c in ref_stats if c not in sub.columns] if i else []
+        if missing:
+            with log.muted():
+                sub = _fill_study(sub, missing, log)
+        payload = sub.select(pl.col(c).alias(f"{c}_{i + 1}") for c in sub.columns if c not in SHARED_COLUMNS)
+        payload = payload.with_columns(match["_KID"])
+        lf = lf.join(payload.lazy(), on="_KID", how="left", maintain_order="left_right")
+
+    return lf.drop("_KID").collect(), in_every_study, counts
 
 
 def _restore_dtypes(merged: pd.DataFrame) -> pd.DataFrame:
@@ -269,7 +347,7 @@ def _restore_dtypes(merged: pd.DataFrame) -> pd.DataFrame:
     return merged
 
 
-def study_column(col: str) -> tuple[str, Optional[int]]:
+def study_column(col: str) -> tuple[str, int | None]:
     """Split a wide-table column into (base name, 1-based study index); index None if shared."""
     if col in SHARED_COLUMNS:
         return col, None

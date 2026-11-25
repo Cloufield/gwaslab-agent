@@ -99,6 +99,7 @@ def _score_metadata(path, header, data, build):
     return {
         "format_version": fields.get("format_version", "1.0"),
         "pgs_id": fields.get("pgs_id"),
+        "variants_number": fields.get("variants_number"),
         "weight_type": weight_type,
         "original_build": original,
         "harmonized_build": hm_build,

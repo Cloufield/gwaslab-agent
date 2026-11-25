@@ -5,9 +5,13 @@
 Writes the sumstats with the column names and layout another tool expects, or as GSF to
 continue in GWASLab later. A `.log` file with the full GWASLab log goes next to the output.
 
-- Op `io.save`: CLI `gwaslab io save`, Python `Sumstats.save()`
+- Op `io.save`: CLI `gwaslab io save`, Python `ss.save()`
 - Input sumstats → output files; needs —
 - All parameters: `gwaslab describe io.save`
+
+- Op `io.validate_ssf`: CLI `gwaslab io validate-ssf`, Python `gl.validate_ssf()`
+- Input none → output value; needs —
+- All parameters: `gwaslab describe io.validate_ssf`
 
 ## When to use
 
@@ -35,7 +39,7 @@ s.save(fmt="ldsc", out="t2d")
 
 ```text
 CHR  POS     A1  A2  Frq     Beta     P           N       SNP
-1    752566  G   A   0.1578  -0.0155  2.3500e-01  166718  rs3094315
+1    752566  A   G   0.8422  -0.0155  2.3500e-01  166718  rs3094315
 ```
 
 ## Before you start
@@ -47,6 +51,30 @@ CHR  POS     A1  A2  Frq     Beta     P           N       SNP
   assign rsIDs first.
 
 ## Recipes
+
+### Prepare a GWAS-SSF file for the GWAS Catalog
+
+```python
+files = s.save(fmt="ssf", out="t2d", ssf_meta=True, md5sum=True)
+gl.validate_ssf(files["sumstats"])
+```
+
+```bash
+gwaslab io validate-ssf --path t2d.ssf.tsv.gz
+```
+
+GWASLab checks the exported TSV against GWAS-SSF v1.1.0 using its built-in validator.
+After the check, `save()` reports problems in the current session and returns the output paths. Use
+`validate_ssf()` or the dedicated CLI command to stop a workflow when the file
+fails validation. The default check requires at least 100,000 data rows and
+expects all autosomes or an X-only file.
+
+For a smaller approved submission, pass `minimum_rows` in Python or
+`--minimum-rows` on the CLI. Use `pval_zero=True` or `--pval-zero` when the
+precision of literal zero P values is documented in the submission metadata.
+To use an installed official executable during export, pass `gwas_ssf_path`
+in Python or `--gwas-ssf-path` on the CLI.
+See the [GWAS Catalog submission requirements](https://www.ebi.ac.uk/gwas/docs/summary-statistics-format/).
 
 ### Pick the target format
 

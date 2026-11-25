@@ -11,8 +11,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from _support import edge_cases
@@ -49,15 +47,16 @@ def _edge_cases():
 
 
 @pytest.fixture(scope="module")
-def gsfs(tmp_path_factory) -> dict[str, Path]:
-    return build_inputs(tmp_path_factory.mktemp("dtype"))
+def studies(tmp_path_factory):
+    from gwaslab.sumstats.sumstats import load_gsf
+
+    paths = build_inputs(tmp_path_factory.mktemp("dtype"))
+    return {key: load_gsf(path, verbose=False) for key, path in paths.items()}
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
-def test_canonical_input_keeps_dtypes(case, gsfs):
-    from gwaslab.sumstats.sumstats import load_gsf
-
-    s = load_gsf(str(gsfs["checked"]), verbose=False)
+def test_canonical_input_keeps_dtypes(case, studies):
+    s = studies["checked"].copy()
     before = {c: str(s.data[c].dtype) for c in s.data.columns}
     out = _call(s, case, CASES[case][1]).data
     changed = {c: (before[c], str(out[c].dtype)) for c in out.columns if c in before and before[c] != str(out[c].dtype)}
@@ -72,10 +71,8 @@ def test_canonical_input_keeps_dtypes(case, gsfs):
     ("qc.fix_pos", ["POS"]),
     ("qc.check_sanity", ["N", "N_CASE", "N_CONTROL", "EAF", "BETA", "SE", "P", "MLOG10P", "Z", "CHISQ"]),
 ])
-def test_fixing_ops_make_their_columns_canonical(case, fixed, gsfs):
-    from gwaslab.sumstats.sumstats import load_gsf
-
-    s = load_gsf(str(gsfs["raw"]), verbose=False)  # dirty input: CHR string, POS object, N float
+def test_fixing_ops_make_their_columns_canonical(case, fixed, studies):
+    s = studies["raw"].copy()  # dirty input: CHR string, POS object, N float
     out = _call(s, case, {}).data
     cols = [c for c in (fixed or out.columns) if c in out.columns and get(c)]
     invalid = {c: str(out[c].dtype) for c in cols if not is_valid_dtype(c, out[c].dtype)}

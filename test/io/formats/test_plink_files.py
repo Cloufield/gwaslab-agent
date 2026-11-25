@@ -381,7 +381,7 @@ def test_check_file_type(kwargs, expected):
 
 @pytest.mark.parametrize("kwargs", [dict(), dict(bgen="d.bgen"), dict(sample="s")])
 def test_check_file_type_requires_input(kwargs):
-    with pytest.raises(ValueError, match="sample file is required"):
+    with pytest.raises(UsageError, match="BGEN also requires a sample file"):
         P._check_file_type(**kwargs)
 
 
@@ -411,29 +411,6 @@ def test_load_single_pvar_zst(tmp_path, log):
     bim = P._load_single_pvar_to_ref_bims(str(tmp_path / "p"), [pd.DataFrame()], log)[1]
     assert bim["SNPID"].tolist() == ["rs1", "rs3"]
     assert bim["POS_bim"].tolist() == [100, 300]
-
-
-def test_load_bim_single_filters_chrom_and_placeholder(tmp_path, log):
-    Path(tmp_path / "ref.chr1.bim").write_text(BIM_TEXT)
-    bim = P._load_bim_single(1, str(tmp_path / "ref.chr@"), log)
-    assert bim["SNPID_bim"].tolist() == ["rs1", "rs2"]
-    assert bim["NEA_bim"].tolist() == ["A", "C"] and bim["EA_bim"].tolist() == ["G", "T"]
-    Path(tmp_path / "all.bim").write_text(BIM_TEXT)
-    assert P._load_bim_single(2, str(tmp_path / "all"), log)["SNPID_bim"].tolist() == ["rs3"]
-
-
-def test_load_pvar_single_plain_and_placeholder(tmp_path, log):
-    Path(tmp_path / "all.pvar").write_text(PVAR_TEXT)
-    pvar = P._load_pvar_single(2, str(tmp_path / "all"), log)
-    assert pvar["SNPID_bim"].tolist() == ["rs3"]
-    assert (pvar.iloc[0]["NEA_bim"], pvar.iloc[0]["EA_bim"]) == ("A", "G")
-    Path(tmp_path / "ref.1.pvar").write_text(PVAR_TEXT)
-    assert P._load_pvar_single(1, str(tmp_path / "ref.@"), log)["SNPID_bim"].tolist() == ["rs1"]
-
-
-def test_load_pvar_single_finds_pvar_zst(tmp_path, log):
-    write_zst(tmp_path / "ref.pvar.zst", PVAR_TEXT)
-    assert P._load_pvar_single(1, str(tmp_path / "ref"), log)["SNPID_bim"].tolist() == ["rs1"]
 
 
 # ---------------------------------------------------------------------------
@@ -684,5 +661,20 @@ def test_dispatch_vcf_and_bgen_report_converted_type(monkeypatch, tmp_path, no_t
 
 
 def test_dispatch_requires_input():
-    with pytest.raises(ValueError):
+    with pytest.raises(UsageError, match="Provide a bfile"):
         P._process_plink_input_files([1], log=Log(verbose=False))
+
+
+@pytest.mark.extra("pgenlib")
+@pytest.mark.parametrize("last_dosage", [False, True])
+def test_pgen_dosage_header_across_index_blocks(tmp_path, last_dosage):
+    import pgenlib
+
+    path = tmp_path / "tracks.pgen"
+    with pgenlib.PgenWriter(bytes(path), 4, variant_ct=65537, dosage_present=True) as writer:
+        writer.append_biallelic_batch(np.zeros((65536, 4), dtype=np.int8))
+        if last_dosage:
+            writer.append_dosages(np.array([0.25, 0.75, 1.25, -9], dtype=np.float32))
+        else:
+            writer.append_biallelic(np.zeros(4, dtype=np.int8))
+    assert P.pgen_may_have_dosages(path) is last_dosage

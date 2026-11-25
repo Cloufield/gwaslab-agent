@@ -190,10 +190,12 @@ class TestMetaAnalyzeMetal(unittest.TestCase):
         metal_df.to_csv(filepath, sep="\t", index=False, na_rep="NA")
         return filepath
     
-    def create_metal_script(self, study1_file, study2_file, output_prefix):
+    def create_metal_script(self, study1_file, study2_file, output_prefix, *, heterogeneity=False, frequency=False):
         """Create a METAL script file"""
         script_path = os.path.join(self.temp_dir, "metal_script.txt")
         
+        analyze = "ANALYZE HETEROGENEITY" if heterogeneity else "ANALYZE"
+        average_freq = "AVERAGEFREQ ON\n" if frequency else ""
         script_content = f"""SCHEME STDERR
 MARKER MarkerName
 ALLELE Allele1 Allele2
@@ -201,9 +203,9 @@ FREQ Freq1
 EFFECT Effect
 STDERR StdErr
 PVAL P-value
-PROCESS {study1_file}
+{average_freq}PROCESS {study1_file}
 PROCESS {study2_file}
-ANALYZE
+{analyze}
 """
         
         with open(script_path, "w") as f:
@@ -215,7 +217,10 @@ ANALYZE
         """Run METAL and return output file path"""
         output_file = os.path.join(self.temp_dir, f"{output_prefix}.txt")
         
-        # METAL writes to METAANALYSIS1.TBL by default, but we can specify output
+        # Require fresh output from this invocation.
+        metal_output = os.path.join(self.temp_dir, "METAANALYSIS1.TBL")
+        if os.path.exists(metal_output):
+            os.unlink(metal_output)
         try:
             result = subprocess.run(
                 [self.metal_path, script_path],
@@ -229,7 +234,6 @@ ANALYZE
                 raise RuntimeError(f"METAL failed with return code {result.returncode}:\n{result.stderr}")
             
             # METAL outputs to METAANALYSIS1.TBL in the current directory
-            metal_output = os.path.join(self.temp_dir, "METAANALYSIS1.TBL")
             if os.path.exists(metal_output):
                 # Copy to our desired output file
                 shutil.copy(metal_output, output_file)
@@ -690,57 +694,51 @@ ANALYZE
     
     def test_heterogeneity_statistics_metal_comparison(self):
         """Test heterogeneity statistics (Q, I2, P_HET) against METAL"""
+        second = self.study2_data.copy()
+        second.loc[second["SNPID"].eq("rs1"), "BETA"] = 0.5
+        second.loc[second["SNPID"].eq("rs2"), "BETA"] = -0.19998
+        second_study = gl.Sumstats(second, fmt="gwaslab", verbose=False)
         # Create METAL input files
         study1_file = self.create_metal_input_file(self.study1_data, "study1_het.txt")
-        study2_file = self.create_metal_input_file(self.study2_data, "study2_het.txt")
+        study2_file = self.create_metal_input_file(second, "study2_het.txt")
         
         # Create METAL script
-        script_path = self.create_metal_script(study1_file, study2_file, "metal_het")
+        script_path = self.create_metal_script(
+            study1_file, study2_file, "metal_het", heterogeneity=True, frequency=True
+        )
         
         # Run METAL
         metal_output_file = self.run_metal(script_path, "metal_het")
         metal_result = self.parse_metal_output(metal_output_file)
         
         # Run GWASLab meta-analysis
-        pair = SumstatsMulti([self.study1, self.study2], keep_all_variants=False, verbose=False)
+        pair = SumstatsMulti([self.study1, second_study], verbose=False)
         gwaslab_result = pair.run_meta_analysis(random_effects=False)
-        
-        # Compare heterogeneity statistics for variants in both studies
-        # Get available columns
-        het_cols = ["SNPID"]
-        for col in ["Q_HET", "I2_HET", "P_HET", "DOF"]:
-            if col in gwaslab_result.data.columns and col in metal_result.columns:
-                het_cols.append(col)
-        
-        if len(het_cols) == 1:  # Only SNPID
-            self.skipTest("Heterogeneity statistics not available in results")
-        
-        comparison = pd.merge(
-            gwaslab_result.data[het_cols],
-            metal_result[het_cols],
-            on="SNPID",
-            suffixes=("_gwaslab", "_metal")
-        )
-        
-        # Only compare variants present in both studies (DOF > 0)
-        both_studies = comparison[comparison["DOF_gwaslab"] > 0]
-        
-        if len(both_studies) > 0:
-            # Compare Q
-            q_diff = np.abs(both_studies["Q_gwaslab"] - both_studies["Q_metal"])
-            max_q_diff = q_diff.max()
-            self.assertLess(max_q_diff, 0.1,
-                           f"Q values differ by more than 0.1: max absolute difference = {max_q_diff:.4f}")
-            
-            # Compare I2 (where both are not NaN)
-            i2_both = both_studies[both_studies["I2_gwaslab"].notna() & both_studies["I2_metal"].notna()]
-            if len(i2_both) > 0:
-                i2_diff = np.abs(i2_both["I2_gwaslab"] - i2_both["I2_metal"])
-                max_i2_diff = i2_diff.max()
-                self.assertLess(max_i2_diff, 0.05,
-                               f"I2 values differ by more than 0.05: max absolute difference = {max_i2_diff:.4f}")
-            
-            print(f"\nCompared heterogeneity statistics for {len(both_studies)} variants")
+        gw = gwaslab_result.data.set_index("SNPID").sort_index()
+        metal = metal_result.set_index("SNPID").sort_index()
+        np.testing.assert_array_equal(gw.index.to_numpy(), metal.index.to_numpy())
+        np.testing.assert_array_equal(gw["DOF"], metal["DOF"])
+        # METAL prints Q to 3 decimals and I² as a percentage to 1 decimal.
+        np.testing.assert_allclose(gw["Q_HET"], metal["Q_HET"], atol=5.01e-4, rtol=0)
+        np.testing.assert_allclose(gw["I2_HET"], metal["I2_HET"] / 100, atol=5.01e-4, rtol=0)
+
+        joint = gw["DOF"] > 0
+        self.assertTrue(joint.any())
+        self.assertTrue((~joint).any())
+        self.assertGreater(gw.loc["rs1", "I2_HET"], 0)
+        self.assertTrue(0 < gw.loc["rs2", "Q_HET"] < 1e-7)
+        expected_p = gw.loc[joint, "P_HET"].where(gw.loc[joint, "Q_HET"] >= 1e-7, 1.0)
+        np.testing.assert_allclose(expected_p, metal.loc[joint, "P_HET"], atol=5.01e-5, rtol=0)
+        self.assertTrue(gw.loc[~joint, "P_HET"].isna().all())
+        self.assertTrue(metal.loc[~joint, "P_HET"].eq(1).all())
+
+        self.assertAlmostEqual(gw.loc["rs1", "EAF"], (1_000 * 0.30 + 2_000 * 0.32) / 3_000)
+        freq = metal.loc["rs1", "EAF"]
+        # rs1 uses A as its effect allele, possibly reported on the complementary strand.
+        if metal.loc["rs1", "EA"].upper() not in {"A", "T"}:
+            freq = 1 - freq
+        expected_freq = np.average([0.30, 0.32], weights=[1 / 0.05**2, 1 / 0.06**2])
+        self.assertAlmostEqual(freq, expected_freq, delta=5.01e-5)
 
 
 if __name__ == "__main__":

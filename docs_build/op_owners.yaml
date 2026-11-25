@@ -52,10 +52,8 @@ planned:
      analysis.run_mesusie, ops.run_abf_finemapping, analysis.get_cs_lead, ops.check_cs_overlap,
      io.read_pipcs]
   guides/analysis/colocalization.md: [analysis.run_coloc_abf, analysis.run_coloc_susie, analysis.run_hyprcoloc]
-  guides/analysis/mendelian-randomization.md: [analysis.run_two_sample_mr]
   guides/analysis/cross-trait.md: [analysis.run_mtag, analysis.run_ccgwas]
   guides/analysis/gene-and-cell-type.md: [analysis.run_magma, analysis.run_scdrs]
-  guides/analysis/prs.md: [analysis.calculate_prs, analysis.score_pgs]
   guides/analysis/simulation.md: [ops.simulate_sumstats_global, ops.simulate_sumstats_region]
 
   guides/plot/manhattan-qq.md: [viz.plot_manhattan, viz.plot_qq, viz.plot_mqq]
@@ -80,7 +78,7 @@ planned:
      reference.get_path]
   guides/reference-data/formats.md:
     [reference.list_formats, reference.check_format, reference.update_formatbook]
-  guides/reference-data/sample-data.md: [reference.download_sumstats]
+  Download.md: [reference.download_sumstats, reference.download_pgs, reference.download_datasets]
 
   pipelines.md: [io.history]
 

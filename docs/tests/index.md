@@ -11,6 +11,8 @@ and the [harmonization decision tree](../HarmonizationDecisionTree.md). A passin
 test can confirm that QC correctly removed a row or that a reference comparison
 correctly left a variant unresolved.
 
+To publish an example in this catalog, follow [Add a documented test case](../dev/documented-test-case.md).
+
 <div id="test-catalog" data-index="../reference/test-catalog.json" data-evidence="evidence.json">
   <p><a href="../reference/test-catalog.json">Download the test catalog as JSON</a>.</p>
 </div>

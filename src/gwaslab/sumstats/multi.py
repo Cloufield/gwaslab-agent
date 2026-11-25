@@ -80,6 +80,10 @@ verbose : bool
     Write progress to the log.
 """
 
+    lead_variants = MultiOpsMixin.get_lead_multi
+    meta_analysis = MultiOpsMixin.run_meta_analysis
+    two_sample_mr = MultiAnalysisMixin.run_two_sample_mr
+
     def __init__(
         self,
         studies: Sequence["Sumstats"],

@@ -1,354 +1,83 @@
-from gwaslab.io.formats.tabular import write_delimited
+"""TwoSampleMR adapter for the explicit R backend."""
+
+from __future__ import annotations
+
+import json
 import os
+from pathlib import Path
+
 import pandas as pd
-from typing import Optional, List, Tuple, Dict
 
-from gwaslab.common.log import Log
-from gwaslab.common.tools import require_tool
-from gwaslab.ops.h2 import get_per_snp_r2
 from gwaslab.analysis.runners.r import RScriptRunner
-from gwaslab.analysis.runners.result_manager import ResultManager
+from gwaslab.common.errors import OpError
+from gwaslab.common.log import Log
+from gwaslab.common.tools import require_r_package
+from gwaslab.io.formats.tabular import write_delimited
 
 
-def _run_two_sample_mr(
-    sumstatspair: pd.DataFrame,
-    *,
-    r: str = "Rscript",
-    out: str = "./",
-    f_check: float = 10,
-    exposure1: str = "Trait1",
-    outcome2: str = "Trait2",
-    n1: Optional[int] = None,
-    n2: Optional[int] = None,
-    binary1: bool = False,
-    cck1: Optional[Tuple[int, int, float]] = None,
-    cck2: Optional[Tuple[int, int, float]] = None,
-    ncase1: Optional[int] = None,
-    ncontrol1: Optional[int] = None,
-    prevalence1: Optional[float] = None,
-    binary2: bool = False,
-    ncase2: Optional[int] = None,
-    ncontrol2: Optional[int] = None,
-    prevalence2: Optional[float] = None,
-    methods: Optional[List[str]] = None,
-    log: Log
-) -> Dict[str, str]:
-    """Run TwoSampleMR (R) on a wide two-study table (study 1 exposure, study 2 outcome).
+def _r_string(value: Path | str) -> str:
+    """Quote an R string literal, including Windows paths and study names."""
+    return json.dumps(str(value), ensure_ascii=False)
 
-Parameters
-----------
-sumstatspair : pandas.DataFrame
-    Instruments: wide table with SNPID, CHR, POS, EA, NEA and BETA/SE/P/EAF/N with
-    suffixes ``_1`` (exposure) and ``_2`` (outcome).
-r : str
-    Rscript executable.
-out : str
-    Output directory.
-f_check : float
-    Minimum F statistic of an instrument.
-exposure1, outcome2 : str
-    Names of the exposure and outcome.
-n1, n2 : int, optional
-    Sample sizes overriding N_1 / N_2.
-binary1, binary2 : bool
-    Whether the exposure / outcome is binary.
-cck1, cck2 : tuple, optional
-    (cases, controls, prevalence) of a binary exposure / outcome.
-ncase1, ncontrol1, prevalence1, ncase2, ncontrol2, prevalence2 : optional
-    Cases, controls and prevalence of a binary exposure / outcome.
-methods : list of str, optional
-    TwoSampleMR method names; IVW, simple mode, weighted median, Egger, IVW-MRE and
-    weighted mode when None.
-log : Log
-    Logger.
 
-Returns
--------
-dict of str to str
-    Result file of each table (``mr``, ``heterogeneity``, ``pleiotropy``, ``singlesnp``,
-    ``leaveoneout``, ``directionality``) that was written.
-"""
-    sumstatspair = sumstatspair.copy(deep=False)  # N columns may be overwritten below
-    outputs: Dict[str, str] = {}
-    if methods is None:
-        methods = ["mr_ivw","mr_simple_mode","mr_weighted_median","mr_egger_regression","mr_ivw_mre", "mr_weighted_mode"]
-    methods_string = '"{}"'.format('","'.join(methods))
-    
-    if cck1 is not None:
-        log.write(" - ncase1, ncontrol1, prevalence1:{}".format(cck1))
-        binary1 = True
-        ncase1 = cck1[0]
-        ncontrol1 = cck1[1]
-        prevalence1 =  cck1[2]
-        n1 = ncase1 + ncontrol1
-    if cck2 is not None:
-        log.write(" - ncase2, ncontrol2, prevalence2:{}".format(cck2))
-        binary2 = True
-        ncase2 = cck2[0]
-        ncontrol2 = cck2[1]
-        prevalence2 =  cck2[2]
-        n2 = ncase2 + ncontrol2
-
-    if n1 is not None:
-        sumstatspair["N_1"] = n1
-    if n2 is not None:
-        sumstatspair["N_2"] = n2
-    
-    sumstatspair = _filter_by_f(sumstatspair, f_check, n1, binary1, ncase1, prevalence1, log=log)
-
-    require_tool(r, "R", log=log)
-
-    cols_for_trait1, cols_for_trait2 = _sort_columns_to_load(sumstatspair)
-    cols_for_trait1_script = _cols_list_to_r_script(cols_for_trait1)
-    cols_for_trait2_script = _cols_list_to_r_script(cols_for_trait2)
-    
-    # Initialize runners and managers
-    runner = RScriptRunner(
-        r=r,
-        log=log,
-        timeout=None,
-        temp_dir=out,
-        cleanup=True
-    )
-    result_manager = ResultManager(log=log)
-
-    # Prepare output paths
-    memory_id = id(sumstatspair)
-    prefix = "{exposure}_{outcome}_{memory_id}".format(exposure=exposure1, outcome=outcome2, memory_id=memory_id)
-    prefix = "{}{}".format(out.rstrip('/') + "/", prefix)
-    temp_sumstats_path = "{out}twosample_mr_{exposure}_{outcome}_{memory_id}.csv.gz".format(
-        out=out.rstrip('/') + "/",
-        exposure=exposure1, 
-        outcome=outcome2, 
-        memory_id=memory_id
-    )
-    
-    if len(sumstatspair) > 0:
-        write_delimited(sumstatspair, temp_sumstats_path, index=None, sep=",")
-    else:
-        log.write(" -No instruments left; TwoSampleMR was not run.")
-        return outputs
-    ###
-    calculate_r_script = ""
-    
-    if binary1==True:
-        calculate_r_script+= _make_script_for_calculating_r("exposure", ncase1, ncontrol1, prevalence1)
-    else:
-        calculate_r_script+= _make_script_for_calculating_r_quant("exposure")
-    
-    if binary2==True:
-        calculate_r_script+= _make_script_for_calculating_r("outcome", ncase2, ncontrol2, prevalence2)
-    else:
-        calculate_r_script+= _make_script_for_calculating_r_quant("outcome")
-    
-    # create scripts
-    directionality_test_script='''
-    results_directionality <- directionality_test(harmonized_data)
-    write.csv(results_directionality, "{prefix}.directionality", row.names = FALSE)
-    '''.format(prefix = prefix)
-    
-    # Two Sample MR
-    # Tests
-    ## Pleiotropy
-    ## Heterogeneity
-    ## Reverse causality
-    rscript='''
+def _mr_r_script(
+    input_path: Path, *, exposure: str, outcome: str, methods: list[str], paths: dict[str, Path],
+) -> str:
+    arguments = ", ".join(_r_string(method) for method in methods)
+    summaries = {
+        "mr": f"mr(dat, method_list = c({arguments}))",
+        "heterogeneity": "mr_heterogeneity(dat)",
+        "pleiotropy": "mr_pleiotropy_test(dat)",
+        "singlesnp": "mr_singlesnp(dat)",
+        "leaveoneout": "mr_leaveoneout(dat)",
+    }
+    script = f"""
     library(TwoSampleMR)
-    sumstats <- read.csv("{temp_sumstats_path}")
-
-    {pheno1}
-    {pheno2}
-
-    exp_raw <-sumstats[,c({cols_for_trait1})]
-
-    out_raw <-sumstats[,c({cols_for_trait2})] 
-
-    exp_dat <- format_data( exp_raw,
-                  type = "exposure",
-                  snp_col = "SNPID",
-                  beta_col = "BETA_1",
-                  se_col = "SE_1",
-                  effect_allele_col = "EA",
-                  other_allele_col = "NEA",
-                  eaf_col = "EAF_1",
-                  pval_col = "P_1",
-                  phenotype_col = "PHENO_1",
-                  samplesize_col= "N_1"
-                 )
-    
-    out_dat <- format_data( out_raw,
-                  type = "outcome",
-                  snp_col = "SNPID",
-                  beta_col = "BETA_2",
-                  se_col = "SE_2",
-                  effect_allele_col = "EA",
-                  other_allele_col = "NEA",
-                  eaf_col = "EAF_2",
-                  pval_col = "P_2",
-                  phenotype_col = "PHENO_2",
-                  samplesize_col= "N_2"
-                  )
-    
-    harmonized_data <- harmonise_data(exp_dat,out_dat,action=1)
-    
-    results_mr <- mr(harmonized_data, method_list = c({methods_string}))
-    write.csv(results_mr, "{prefix}.mr", row.names = FALSE)
-
-    results_heterogeneity <- mr_heterogeneity(harmonized_data)
-    write.csv(results_heterogeneity, "{prefix}.heterogeneity", row.names = FALSE)
-
-    results_pleiotropy <- mr_pleiotropy_test(harmonized_data)
-    write.csv(results_pleiotropy, "{prefix}.pleiotropy", row.names = FALSE)
-    
-    results_single <- mr_singlesnp(harmonized_data)
-    write.csv(results_single, "{prefix}.singlesnp", row.names = FALSE)
-    
-    results_loo <- mr_leaveoneout(harmonized_data)
-    write.csv(results_loo, "{prefix}.leaveoneout", row.names = FALSE)
-    
-    {calculate_r}
-    {directionality_test}
-
-    '''.format(
-        temp_sumstats_path = temp_sumstats_path,
-        pheno1 = 'sumstats$PHENO_1 <- "{}"'.format(exposure1) if exposure1 is not None else "", 
-        pheno2 = 'sumstats$PHENO_2 <- "{}"'.format(outcome2) if outcome2 is not None else "", 
-        cols_for_trait1 = cols_for_trait1_script,
-        cols_for_trait2 = cols_for_trait2_script,
-        methods_string=methods_string,
-        prefix=prefix,
-        calculate_r = calculate_r_script,
-        directionality_test = directionality_test_script
-    )
-        
-    # Prepare expected output files
-    expected_outputs = [
-        "{}.mr".format(prefix),
-        "{}.pleiotropy".format(prefix),
-        "{}.heterogeneity".format(prefix),
-        "{}.singlesnp".format(prefix),
-        "{}.leaveoneout".format(prefix),
-        "{}.directionality".format(prefix)
-    ]
-    
-    # Execute R script
-    log.write(" Running TwoSampleMR from command line...")
-    result = runner.execute(
-        script_content=rscript,
-        expected_outputs=expected_outputs,
-        temp_prefix=f"twosamplemr_{exposure1}_{outcome2}",
-        temp_suffix=".R",
-        timeout=None,
-        working_dir=out.rstrip('/') + "/"
-    )
-    
-    # Trace result
-    result_manager.trace(
-        result=result,
-        identifier=f"{exposure1}_{outcome2}",
-        parameters={
-            "exposure": exposure1,
-            "outcome": outcome2,
-            "methods": methods,
-            "f_check": f_check
-        }
-    )
-    
-    # Process results
-    if result.success:
-        # Read output files from result
-        for suffix in ["mr", "pleiotropy", "heterogeneity", "singlesnp", "leaveoneout", "directionality"]:
-            expected_file = "{}.{}".format(prefix, suffix)
-            if expected_file in result.output_files:
-                outputs[suffix] = str(result.output_files[expected_file])
-            elif os.path.exists(expected_file):
-                outputs[suffix] = expected_file
-    else:
-        log.write(" Error during TwoSampleMR execution!")
-        if result.errors:
-            for error in result.errors:
-                log.warning(f"  - {error}")
-        log.write(" R script content:")
-        log.write(rscript)
-        if result.output:
-            log.write(" R output:")
-            log.write(result.output)
-    return outputs
-
-
-def _sort_columns_to_load(sumstatspair: pd.DataFrame) -> Tuple[List[str], List[str]]:
-    cols_for_trait1=["SNPID","CHR","POS","EA","NEA","PHENO_1","N_1"]
-    cols_for_trait2=["SNPID","CHR","POS","EA","NEA","PHENO_2","N_2"]
-    for i in ["EAF","BETA","SE","P"]:
-        if i+"_1" not in cols_for_trait1 and i+"_1" in sumstatspair.columns:
-            cols_for_trait1.append(i+"_1")
-        if i+"_2" not in cols_for_trait2 and i+"_2" in sumstatspair.columns:
-            cols_for_trait2.append(i+"_2")
-    return cols_for_trait1, cols_for_trait2
-
-
-
-
-def _cols_list_to_r_script(cols_for_trait1: List[str]) -> str:
-    script = '"{}"'.format('","'.join(cols_for_trait1))
+    pair <- read.csv({_r_string(input_path)}, colClasses = c(SNPID = "character", EA = "character", NEA = "character"))
+    format_study <- function(i, name, type) {{
+        cols <- c("SNPID", "EA", "NEA", paste0(c("BETA", "SE", "EAF", "N"), "_", i))
+        study <- pair[, cols]
+        study$PHENO <- study$STUDY_ID <- name
+        format_data(study, type = type, snp_col = "SNPID", beta_col = paste0("BETA_", i),
+                    se_col = paste0("SE_", i), effect_allele_col = "EA", other_allele_col = "NEA",
+                    eaf_col = paste0("EAF_", i), samplesize_col = paste0("N_", i),
+                    phenotype_col = "PHENO", id_col = "STUDY_ID")
+    }}
+    dat <- harmonise_data(
+        format_study(1, {_r_string(exposure)}, "exposure"),
+        format_study(2, {_r_string(outcome)}, "outcome"), action = 1)
+    """
+    for key, expression in summaries.items():
+        script += f"\n    write.csv({expression}, {_r_string(paths[key])}, row.names = FALSE)"
     return script
 
-def _make_script_for_calculating_r(
-    exposure_or_outcome: str, 
-    ncase: int, 
-    ncontrol: int, 
-    prevalence: float
-) -> str:
-        
-        script = """
-        harmonized_data$"r.{exposure_or_outcome}" <- get_r_from_lor(  harmonized_data$"beta.{exposure_or_outcome}",
-                                                        harmonized_data$"eaf.{exposure_or_outcome}",
-                                                        {ncase},
-                                                        {ncontrol},
-                                                        {prevalence},
-                                                        model = "logit",
-                                                        correction = FALSE
-                                                        )
-        """.format(
-             exposure_or_outcome = exposure_or_outcome,
-             ncase = ncase,
-             ncontrol = ncontrol,
-             prevalence = prevalence
-        )
-        return script
 
-
-def _make_script_for_calculating_r_quant(exposure_or_outcome: str) -> str:
-        script = """
-        harmonized_data$"r.{exposure_or_outcome}" <- get_r_from_bsen(  harmonized_data$"beta.{exposure_or_outcome}",
-                                                        harmonized_data$"se.{exposure_or_outcome}",
-                                                        harmonized_data$"samplesize.{exposure_or_outcome}"
-                                                        )
-        """.format(
-             exposure_or_outcome = exposure_or_outcome
-        )
-        return script
-
-
-def _filter_by_f(
-    sumstatspair: pd.DataFrame, 
-    f_check: float, 
-    n1: Optional[int], 
-    binary1: Optional[bool] = None, 
-    ncase1: Optional[int] = None, 
-    ncontrol1: Optional[int] = None, 
-    prevalence1: Optional[float] = None, 
-    *, log: Log
-) -> pd.DataFrame:
-
-    exposure = sumstatspair[[c for c in ("BETA_1", "EAF_1", "N_1", "SE_1") if c in sumstatspair.columns]]
-    exposure = exposure.rename(columns=lambda c: c[:-2])
-    with log.muted():
-        exposure = get_per_snp_r2(exposure, mode="b" if binary1 else "q", var_y=1, n_case=ncase1,
-                                  n_control=ncontrol1, prevalence=prevalence1, k=1, log=log)
-    sumstatspair = sumstatspair.assign(**{c: exposure[c] for c in ("SNPR2", "F") if c in exposure.columns})
-
-    log.write("Filtered out {} variants with F < {}".format(len(sumstatspair) - sum(sumstatspair["F"]>f_check),f_check))
-    sumstatspair = sumstatspair.loc[sumstatspair["F"]>f_check,:]
-
-    return sumstatspair
+def _run_two_sample_mr_r(
+    pair: pd.DataFrame, *, exposure: str, outcome: str, methods: list[str], r: str,
+    paths: dict[str, Path], columns: dict[str, tuple[str, ...]], log: Log, report_versions: bool = False,
+) -> dict[str, str | None]:
+    r = os.fspath(r)
+    if os.sep in r or (os.altsep and os.altsep in r):
+        r = str(Path(r).expanduser().resolve())
+    version = require_r_package("TwoSampleMR", r=r, log=log)
+    work = next(iter(paths.values())).parent
+    input_path = work / "instruments.csv"
+    write_delimited(pair, input_path, index=False, sep=",")
+    script = _mr_r_script(input_path, exposure=exposure, outcome=outcome, methods=methods, paths=paths)
+    outputs = [str(path) for path in paths.values()]
+    runtime = work / "r-version.txt"
+    if report_versions:
+        script += f'\n    writeLines(paste(R.version$major, R.version$minor, sep = "."), {_r_string(runtime)})'
+        outputs.append(str(runtime))
+    runner = RScriptRunner(r=r, log=log, timeout=None, temp_dir=str(work))
+    result = runner.execute(script, expected_outputs=outputs,
+                            temp_prefix="twosamplemr", working_dir=str(work))
+    if not result.success:
+        raise OpError("TwoSampleMR failed: " + "\n".join([*result.errors, result.output.strip()]).strip())
+    # Some upstream functions return a data frame with no schema for insufficient SNPs.
+    for key, path in paths.items():
+        with path.open(encoding="utf-8") as file:
+            empty_schema = file.readline().strip() in ("", '""')
+        if empty_schema:
+            write_delimited(pd.DataFrame(columns=columns[key]), path, index=False, sep=",")
+    return {"TwoSampleMR": version, "R": runtime.read_text(encoding="utf-8").strip()} if report_versions else {}

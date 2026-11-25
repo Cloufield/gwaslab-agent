@@ -96,19 +96,22 @@ def plot_miami(
         top, bottom = (manhattan_panel(p, sig_level=v["sig_level"], suggestive_level=v["suggestive_level"],
                                        ylim=ylim, ylabel=f"{name}\n{MLOG10P_LABEL}", invert=i == 1)
                        for i, (p, v, name) in enumerate(zip(panels, values, names)))
-        bottom.draw = _hang_from_top(bottom.draw)
-        # chromosome names sit between the panels (on the top panel), no x title
-        fig, _ = compose(Stack([top, bottom], coord, aspect=ASPECT, hspace=HSPACE, xaxis_panel=0, xlabel=False),
-                         st)
+        fig, (upper, lower) = compose(
+            Stack([top, bottom], coord, aspect=ASPECT, hspace=HSPACE, xaxis_panel=0, xlabel=False), st)
+        _center_chromosome_labels(upper, lower)
     return fig
 
 
-def _hang_from_top(draw):
-    """Study 2 hangs down from its top spine: no bottom ticks or spine."""
-    def wrapped(ax, style):
-        draw(ax, style)
-        ax.tick_params(axis="x", bottom=False, top=False, labeltop=False, labelbottom=False)
-        ax.spines["bottom"].set_visible(False)
-        ax.spines["top"].set_visible(True)
+def _center_chromosome_labels(upper, lower):
+    """Mirror the chromosome ticks and center one row of labels between them."""
+    upper.tick_params(axis="x", which="both", bottom=True, top=False, labelbottom=True, labeltop=False)
+    lower.tick_params(axis="x", which="both", bottom=False, top=True, labelbottom=False, labeltop=False)
+    lower.spines["bottom"].set_visible(False)
+    lower.spines["top"].set_visible(True)
 
-    return wrapped
+    # Both panels have equal heights, so the gap is HSPACE in upper axes units.
+    for label in upper.get_xticklabels():
+        label.set_transform(upper.get_xaxis_transform())
+        label.set_y(-HSPACE / 2)
+        label.set_horizontalalignment("center")
+        label.set_verticalalignment("center")

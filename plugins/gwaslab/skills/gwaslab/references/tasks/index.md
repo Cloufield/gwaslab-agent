@@ -10,7 +10,7 @@ One file per task: when to use it, commands, prerequisites, options, and fixes f
 |---|---|---|
 | [load.md](load.md) | `io.load` | Read a sumstats file (text, gzip, parquet or GSF) into GWASLab with standard column names. |
 | [multiple-studies.md](multiple-studies.md) | `io.load_multi`, `multi.merge`, `multi.to_long` | Merge two or more studies into one table with aligned alleles, for comparison, meta-analysis, colocalization and MR. |
-| [save.md](save.md) | `io.save` | Write the sumstats in another tool's format (LDSC, GWAS-SSF, METAL, VCF, ...) or as GSF. |
+| [save.md](save.md) | `io.save`, `io.validate_ssf` | Write the sumstats in another tool's format (LDSC, GWAS-SSF, METAL, VCF, ...) or as GSF. |
 
 ## Quality control
 
@@ -29,7 +29,9 @@ One file per task: when to use it, commands, prerequisites, options, and fixes f
 | File | Ops | Task |
 |---|---|---|
 | [genomic-sem.md](genomic-sem.md) | `analysis.estimate_gcov_by_ldsc`, `analysis.fit_sem`, `analysis.run_sem_gwas` | Model the genetic covariance of several traits with latent factors, and run a GWAS of a factor. |
-| [prs.md](prs.md) | `analysis.run_prscs` | Estimate polygenic score weights from summary statistics and an LD reference with PRS-CS continuous shrinkage priors. |
+| [mendelian-randomization.md](mendelian-randomization.md) | `analysis.run_two_sample_mr` | Run two-sample MR, export STROBE-MR evidence, and assess the interpretation of the estimates. |
+| [prs.md](prs.md) | `analysis.run_prscs`, `analysis.calculate_prs`, `analysis.score_pgs`, `io.read_prs`, `analysis.evaluate_prs`, `viz.plot_prs_distribution`, `viz.plot_prs_roc`, `viz.plot_prs_quantiles`, `viz.plot_prs_comparison` | Estimate weights with PRS-CS, score genotypes, and evaluate individual scores against observed phenotypes. |
+| [smr.md](smr.md) | `analysis.run_smr` | Run cis-SMR and HEIDI with molecular QTL summary statistics and signed LD. |
 
 ## Plotting
 

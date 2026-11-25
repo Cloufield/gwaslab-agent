@@ -461,9 +461,6 @@ tsv_path : str
         else:
             log.write(" -All annotation columns already present, but checking for allele flips...")
             # Continue to matching logic to set ALLELE_FLIPPED
-            # We'll skip annotation updates but still do matching
-            # Set a flag to indicate we only need to update ALLELE_FLIPPED, not annotation columns
-            only_update_flip = True
 
     # ----------------------------------------------
     # Step 1 — reuse or extract lookup table

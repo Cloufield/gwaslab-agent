@@ -142,6 +142,19 @@
       "flip": "none",
       "description": "frequency that does not depend on the EA/NEA order"
     },
+    "allele_freq_difference": {
+      "dtype": "float64",
+      "polars": "Float64",
+      "accept": [
+        "float"
+      ],
+      "range": [
+        -1,
+        1
+      ],
+      "flip": "negate",
+      "description": "signed difference in frequencies for the effect allele"
+    },
     "effect_additive": {
       "dtype": "float64",
       "polars": "Float64",

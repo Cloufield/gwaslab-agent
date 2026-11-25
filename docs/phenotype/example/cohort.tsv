@@ -1,0 +1,13 @@
+IID	SBP	DBP	bp_drug	age	site	PC1	PC2
+001	128	81	no	46	North	-0.02	0.013
+002	121	77	yes	59	North	-0.013	-0.018
+003	134	84	no	62	South	0.016	0.005
+004	117	76	yes	54	South	0.009	-0.017
+005	111	71	no	35	North	-0.005	0.023
+006	143	91	yes	66	South	0.022	0.011
+007	126	80	unknown	48	North	-0.011	0.007
+008	132	83	yes	NA	South	0.032	-0.004
+009	119	75	no	41	South	0.007	0.019
+010	137	85	no	68	North	-0.025	-0.009
+011	123	79	yes	51	North	NA	NA
+012	130	82	no	57	South	0.014	-0.008

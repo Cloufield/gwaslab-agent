@@ -107,6 +107,8 @@ class VariantCall:
     alt1_dosage: float | None = None
     ploidy: int | None = None
     haplotype_probs: tuple[tuple[float, ...], ...] | None = None
+    phase_set: int | str | None = None
+    haplotype_dosages: tuple[float | None, ...] | None = None
 
 
 @dataclass(frozen=True)

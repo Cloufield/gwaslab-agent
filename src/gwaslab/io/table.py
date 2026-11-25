@@ -33,6 +33,13 @@ def read_table(path, *, format=None, **options):
     return read_delimited(path, **options)
 
 
+def _read_table_with_ids(path, *columns):
+    """Preserve the literal spelling of identifier columns in text tables."""
+    format = resolve_format(path, "table")
+    options = {"converters": dict.fromkeys(columns, str)} if format in ("csv", "tsv") else {}
+    return read_table(path, format=format, **options)
+
+
 def write_table(data, path, *, format=None, log=None, **options):
     """Publish a CSV, TSV or Parquet file after encoding succeeds."""
     if path is None:

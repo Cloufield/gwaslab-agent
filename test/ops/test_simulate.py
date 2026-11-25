@@ -16,7 +16,6 @@ from gwaslab.ops.simulate import (
     simulate_sumstats_global,
 )
 from gwaslab.ops.simulate_ld import (
-    _accumulate_V_g_raw_for_chromosomes,
     _accumulate_V_g_from_causal_snps,
     _merge_causal_ld_windows,
     _build_panel_mask,
@@ -422,40 +421,6 @@ class TestSimulateSumstats(unittest.TestCase):
         ratio = z_high / z_low
         self.assertGreater(ratio, 1.5)
         self.assertLess(ratio, 2.5)
-
-    def test_accumulate_V_g_raw_helper(self):
-        """Helper sums blocks across chromosomes (regression for multi-chr bug)."""
-        import polars as pl
-        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-
-        df = pl.DataFrame({
-            "CHR": ["7", "7", "7"],
-            "POS": [100, 200, 300],
-            "EA": ["A", "C", "G"],
-            "NEA": ["G", "T", "A"],
-            "EAF": [0.3, 0.4, 0.5],
-        })
-        pos = df["POS"].to_numpy()
-        chr_to_indices = {"7": [0, 1, 2]}
-        beta_raw = np.array([0.1, 0.0, 0.2])
-        mapper = ChromosomeMapper(log=self.log)
-
-        # With real VCF this integrates genotypes; here we only test API returns counts
-        V_g, n_blocks = _accumulate_V_g_raw_for_chromosomes(
-            vcf_path=self.vcf_path,
-            df=df,
-            beta_raw=beta_raw,
-            chromosomes=["7"],
-            chr_to_indices=chr_to_indices,
-            pos=pos,
-            window_bp=500,
-            vcf_chr_dict=None,
-            tabix=None,
-            mapper=mapper,
-            log=self.log,
-        )
-        self.assertGreaterEqual(n_blocks, 0)
-        self.assertGreaterEqual(V_g, 0.0)
 
     def test_polygenic_bernoulli_sampling(self):
         """Polygenic mode uses Bernoulli(pi) with variable causal counts."""

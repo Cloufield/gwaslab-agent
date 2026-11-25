@@ -2,8 +2,8 @@
   "source": {
     "tool": "gwaslab",
     "command": "pipeline.runner.run on test/raw (see the test)",
-    "version": "4.2.3",
-    "commit": "b4638e85"
+    "version": "5.0.0",
+    "commit": "08f0f736"
   },
   "n_rows": 21,
   "columns": [
@@ -12,10 +12,11 @@
     "effect_allele",
     "other_allele",
     "beta",
-    "odds_ratio",
     "standard_error",
     "effect_allele_frequency",
     "p_value",
+    "odds_ratio",
+    "z-score",
     "neg_log_10_p_value",
     "ci_upper",
     "ci_lower",
@@ -28,10 +29,11 @@
     "effect_allele": "object",
     "other_allele": "object",
     "beta": "float64",
-    "odds_ratio": "float64",
     "standard_error": "float64",
     "effect_allele_frequency": "float64",
     "p_value": "float64",
+    "odds_ratio": "float64",
+    "z-score": "float64",
     "neg_log_10_p_value": "float64",
     "ci_upper": "float64",
     "ci_lower": "float64",

@@ -1,4 +1,4 @@
-"""L2 ops: LD for regional plots: r² from a VCF panel or from a precomputed LD matrix, joined to sumstats."""
+"""L2 ops: VCF LD for regional plots and precomputed LD input readers."""
 from __future__ import annotations
 
 from gwaslab.io.formats.tabular import read_delimited, write_delimited
@@ -11,12 +11,58 @@ import re
 import numpy as np
 import pandas as pd
 from gwaslab.common.log import Log
-from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
-from gwaslab.io.formats.matrix import matrix_row, read_matrix, write_matrix
+from gwaslab.io.formats.matrix import read_matrix, write_matrix
 from gwaslab.ops.filter import filter_region
 from gwaslab.schema.region import parse_region
+
+def _vcf_allele_index(genotypes):
+    """Index REF/ALT pairs in either orientation, keeping VCF order for duplicates."""
+    lookup = {}
+    if genotypes is None:
+        return lookup
+    rows = zip(genotypes["variants/POS"], genotypes["variants/REF"], genotypes["variants/ALT"])
+    for row, (pos, ref, alts) in enumerate(rows):
+        for alt_index, alt in enumerate(np.atleast_1d(alts), start=1):
+            if alt in ("", ".", ref):
+                continue
+            lookup.setdefault((pos, ref, alt), (row, alt_index))
+            lookup.setdefault((pos, alt, ref), (row, alt_index))
+    return lookup
+
+
+def _vcf_ld_dosage(genotypes, matches):
+    """Count the matched ALT, coding incomplete or other-ALT calls as missing."""
+    rows, alt_indices = np.asarray(matches, dtype=int).T
+    calls = genotypes["calldata/GT"][rows]
+    target = calls == alt_indices[:, None, None]
+    missing = np.any((calls != 0) & ~target, axis=2)
+    return np.where(missing, -1, target.sum(axis=2)).astype(np.int8)
+
+
+def _dosage_r(left, right):
+    """Signed dosage correlation over the samples called for both variants."""
+    from allel import rogers_huff_r_between
+
+    shape = (len(left), len(right))
+    if not all(shape):
+        return np.empty(shape, dtype=np.float32)
+    r = np.asarray(rogers_huff_r_between(left, right)).reshape(shape)
+    return np.clip(r, -1, 1)
+
+
+def _dosage_r2(left, right):
+    """Squared dosage correlation over the samples called for both variants."""
+    return np.square(_dosage_r(left, right))
+
+
+def _matched_vcf_rows(sumstats, lookup, pos="POS", nea="NEA", ea="EA"):
+    matches = [lookup.get(key) for key in sumstats[[pos, nea, ea]].itertuples(index=False, name=None)]
+    matched = np.array([match is not None for match in matches], dtype=bool)
+    ref_indices = [None if match is None else match[0] for match in matches]
+    return sumstats.assign(REFINDEX=ref_indices), matched, [match for match in matches if match is not None]
+
 
 def _get_lead_id(sumstats=None, region_ref=None, log=None):
     """Retrieve the lead variant index from sumstats based on rsID/SNPID/CHR:POS:NEA:EA in region_ref.
@@ -106,48 +152,16 @@ def process_vcf(sumstats,
                 region_ld_threshold,
                 vcf_chr_dict,
                 tabix):
-    from allel import GenotypeArray
     from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
-    from allel import rogers_huff_r_between
+
     log.write(" -Loading reference genotype...")
     log.write(" -reference vcf path : "+ vcf_path)
 
     # load genotype data of the targeted region
     ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
-    if ref_genotype is None:
-        log.warning("No data was retrieved. Skipping ...")
-        ref_genotype=dict()
-        ref_genotype["variants/POS"]=np.array([],dtype="int64")
-    log.write(" -Retrieving index...")
-    log.write(" -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])))
-    # match sumstats pos and ref pos:
-    # get ref index for its first appearance of sumstats pos
-     #######################################################################################
-    def match_varaint(x):
-        # x: "POS,NEA,EA"
-        if np.any(ref_genotype["variants/POS"] == x.iloc[0]):
-            # position match
-            if len(np.where(ref_genotype["variants/POS"] == x.iloc[0] )[0])>1:
-            # multiple position matches
-                for j in np.where(ref_genotype["variants/POS"] == x.iloc[0])[0]:
-                # for each possible match, compare ref and alt
-                    if x.iloc[1] == ref_genotype["variants/REF"][j]:
-                        if x.iloc[2] in ref_genotype["variants/ALT"][j]:
-                            return j
-                    elif x.iloc[1] in ref_genotype["variants/ALT"][j]:
-                        if x.iloc[2] == ref_genotype["variants/REF"][j]:
-                            return j
-                return None
-            else:
-                # single match
-                return np.where(ref_genotype["variants/POS"] == x.iloc[0] )[0][0]
-        else:
-            # no position match
-            return None
-    log.write(" -Matching variants using POS, NEA, EA ...")
-    #############################################################################################
-    sumstats = sumstats.assign(REFINDEX=sumstats[[pos, nea, ea]].apply(match_varaint, axis=1))
-    #############################################################################################
+    lookup = _vcf_allele_index(ref_genotype)
+    sumstats, matched, matches = _matched_vcf_rows(sumstats, lookup, pos, nea, ea)
+    other_dosages = _vcf_ld_dosage(ref_genotype, matches) if matches else None
 
     #for loop to add LD information
     #############################################################################################
@@ -166,62 +180,21 @@ def process_vcf(sumstats,
             # figure out lead variant
             lead_id = _get_lead_id(sumstats, region_ref_single, log)
 
-        lead_series = None
-        if lead_id is None:
-
-            matched_snpid = re.match("(chr)?[0-9]+:[0-9]+:[ATCG]+:[ATCG]+",region_ref_single,  re.IGNORECASE)
-
-            if matched_snpid is None:
-                sumstats[rsq] = None
-                sumstats[rsq] = sumstats[rsq].astype("float")
-                sumstats[ld_single] = 0
-                continue
-            else:
-
-                lead_snpid = matched_snpid.group(0).split(":")[1:]
-                lead_pos = int(lead_snpid[0])
-                lead_snpid[0]= int(lead_snpid[0])
-                lead_series = pd.Series(lead_snpid)
+        if lead_id is not None:
+            lead_key = tuple(sumstats.loc[lead_id, [pos, nea, ea]])
         else:
-            lead_pos = sumstats.loc[lead_id,pos]
+            variant_id = re.fullmatch(r"(?:chr)?[0-9]+:([0-9]+):([ATCG]+):([ATCG]+)", str(region_ref_single), re.I)
+            lead_key = (int(variant_id[1]), variant_id[2].upper(), variant_id[3].upper()) if variant_id else None
 
-
-        # if lead pos is available:
-        if lead_pos in ref_genotype["variants/POS"]:
-
-            # get ref index for lead snp
-            if lead_series is None:
-                lead_snp_ref_index = match_varaint(sumstats.loc[lead_id,[pos,nea,ea]])
-                #lead_snp_ref_index = np.where(ref_genotype["variants/POS"] == lead_pos)[0][0]
-            else:
-                log.warning("Computing LD: {} not found in sumstats but found in reference...Still Computing...".format(region_ref_single))
-                lead_snp_ref_index = match_varaint(lead_series)
-
-            # non-na other snp index
-            other_snps_ref_index = sumstats["REFINDEX"].dropna().astype("int").values
-            # get genotype
-
-            lead_snp_genotype = GenotypeArray([ref_genotype["calldata/GT"][lead_snp_ref_index]]).to_n_alt()
-            if len(lead_snp_genotype) > 0 and len(set(lead_snp_genotype[0])) == 1:
-                log.warning("The variant is mono-allelic in reference VCF. LD can not be calculated.")
-            other_snp_genotype = GenotypeArray(ref_genotype["calldata/GT"][other_snps_ref_index]).to_n_alt()
-
+        lead_match = lookup.get(lead_key)
+        sumstats[rsq] = np.nan
+        if lead_match is not None and other_dosages is not None:
+            lead_dosage = _vcf_ld_dosage(ref_genotype, [lead_match])
             log.write(" -Calculating Rsq...")
-
-            if len(other_snp_genotype)>1:
-                valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype)[0],2)
-            else:
-                valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype),2)
-            sumstats.loc[~sumstats["REFINDEX"].isna(),rsq] = valid_r2
-        else:
+            sumstats.loc[matched, rsq] = _dosage_r2(lead_dosage, other_dosages)[0]
+        elif lead_id is not None:
             log.write(" -Lead SNP not found in reference...")
-            sumstats[rsq]=None
-
-            #
-            try:
-                sumstats.loc[lead_id,rsq]=1
-            except KeyError:
-                pass
+            sumstats.loc[lead_id, rsq] = 1
 
         sumstats[rsq] = sumstats[rsq].astype("float")
         sumstats[ld_single] = 0
@@ -241,7 +214,7 @@ def process_vcf(sumstats,
             to_change_color = sumstats[rsq]>ld_threshold
             sumstats.loc[to_change_color,ld_single] = index+2
 
-        if lead_series is None:
+        if lead_id is not None:
             sumstats.loc[lead_id,ld_single] = len(region_ld_threshold)+2
             sumstats.loc[lead_id,lead] = 1
 
@@ -286,173 +259,12 @@ def prepare_vcf_context(vcf_path, vcf_chr_dict, log):
     vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, vcf_chr_dict, log)
     return vcf_chr_dict, tabix
 
-def process_ld(
-    sumstats: pd.DataFrame,
-    *,
-    ld_path: str,
-    ld_map_path: str,
-    region: Tuple[int, int, int],
-    region_ref: List[Optional[str]],
-    log: Log,
-    pos: str,
-    nea: str,
-    ea: str,
-    region_ld_threshold: float,
-    ld_fmt: str = "npz",
-    ld_if_square: bool = False,
-    ld_if_add_T: bool = False,
-    ld_map_rename_dic: Optional[Union[Dict[str, str], List[str]]] = None,
-    ld_map_kwargs: Optional[Dict[str, Any]] = None
-) -> pd.DataFrame:
-    log.write(" -Loading reference genotype...")
-    log.write(" -reference ld matrix path : "+ ld_path)
-
-    # load genotype data of the targeted region
-
-
-    log.write(" -Retrieving index...")
-
-    # match sumstats pos and ref pos:
-    # get ref index for its first appearance of sumstats pos
-     #######################################################################################
-    if ld_map_kwargs is None:
-        ld_map_kwargs={}
-
-    ld_map = _load_ld_map(ld_map_path,
-                          ld_map_rename_dic = ld_map_rename_dic,
-                          **ld_map_kwargs )
-
-    log.write(" -Ref variants: {}".format( len(ld_map) ))
-
-    ## check available snps with reference file
-    sumstats = _merge_ld_map_with_sumstats_for_regional(
-                                           locus_sumstats=sumstats,
-                                           ld_map=ld_map,
-                                           log=log,
-                                           suffixes=None)
-    sumstats["REFINDEX"] = sumstats["_INDEX_BIM"]
-
-    #############################################################################################
-
-    r_matrix = _load_ld_matrix(ld_path,
-                               fmt=ld_fmt,
-                               if_square=ld_if_square,
-                               if_add_T=ld_if_add_T,
-                               preserve_sparse=True, log=log)
-
-    #for loop to add LD information
-    #############################################################################################
-    for ref_n, region_ref_single in enumerate(region_ref):
-
-        rsq = "RSQ_{}".format(ref_n)
-        ld_single = "LD_{}".format(ref_n)
-        lead = "LEAD_{}".format(ref_n)
-        sumstats[lead]= 0
-
-        # get lead variant id and pos
-        if region_ref_single is None:
-            # if not specified, use lead variant
-            lead_id = sumstats["scaled_P"].idxmax()
-        else:
-            # figure out lead variant
-            lead_id = _get_lead_id(sumstats, region_ref_single, log)
-
-        lead_series = None
-        if lead_id is None:
-
-            matched_snpid = re.match("(chr)?[0-9]+:[0-9]+:[ATCG]+:[ATCG]+",region_ref_single,  re.IGNORECASE)
-
-            if matched_snpid is None:
-                sumstats[rsq] = None
-                sumstats[rsq] = sumstats[rsq].astype("float")
-                sumstats[ld_single] = 0
-                continue
-            else:
-
-                lead_snpid = matched_snpid.group(0).split(":")[1:]
-                lead_snpid[0]= int(lead_snpid[0])
-                lead_series = pd.Series(lead_snpid)
-
-        # if lead pos is available (and lead SNP is in reference; REFINDEX can be NaN if not matched):
-        lead_snp_ref_index = sumstats.loc[lead_id, "REFINDEX"] if lead_id is not None else np.nan
-        if pd.notna(lead_snp_ref_index):
-            is_matched = ~sumstats["REFINDEX"].isna()
-
-            ref_index = sumstats.loc[is_matched,"REFINDEX"].astype("Int64")
-
-            sumstats.loc[is_matched, rsq] = matrix_row(r_matrix, int(lead_snp_ref_index), list(ref_index.values))
-
-        else:
-            log.write(" -Lead SNP not found in reference...")
-            sumstats[rsq]=None
-            #
-            try:
-                sumstats.loc[lead_id,rsq]=1
-            except KeyError:
-                pass
-
-        sumstats[rsq] = sumstats[rsq].astype("float")
-        sumstats[ld_single] = 0
-
-        for index,ld_threshold in enumerate(region_ld_threshold):
-            # No data,LD = 0
-            # 0, 0.2  LD = 1
-            # 1, 0.4  LD = 2
-            # 2, 0.6  LD = 3
-            # 3, 0.8  LD = 4
-            # 4, 1.0  LD = 5
-            # lead    LD = 6
-
-            if index==0:
-                to_change_color = sumstats[rsq]>-1
-                sumstats.loc[to_change_color,ld_single] = 1
-            to_change_color = sumstats[rsq]>ld_threshold
-            sumstats.loc[to_change_color,ld_single] = index+2
-
-        if lead_series is None:
-            sumstats.loc[lead_id,ld_single] = len(region_ld_threshold)+2
-            sumstats.loc[lead_id,lead] = 1
-
-    ####################################################################################################
-    final_shape_col = "SHAPE"
-    final_ld_col = "LD"
-    final_rsq_col = "RSQ"
-
-    sumstats[final_ld_col]  = 0
-    sumstats[final_shape_col] = 1
-    sumstats[final_rsq_col] = 0.0
-
-    if len(region_ref)==1:
-        if lead_id is not None:
-            sumstats.loc[lead_id, final_shape_col] +=1
-
-    # Update SHAPE for variants with LD
-    for i in range(len(region_ref)):
-        ld_single = "LD_{}".format(i)
-        current_rsq = "RSQ_{}".format(i)
-        a_ngt_b = sumstats[final_rsq_col] < sumstats[current_rsq]
-        #set levels with interval=100
-        sumstats.loc[a_ngt_b, final_ld_col] = 100 * (i+1) + sumstats.loc[a_ngt_b, ld_single]
-        sumstats.loc[a_ngt_b, final_rsq_col] = sumstats.loc[a_ngt_b, current_rsq]
-        sumstats.loc[a_ngt_b, final_shape_col] = i + 1
-
-    sumstats = sumstats.dropna(subset=[pos,nea,ea])
-
-    # Set SHAPE=0 for variants with missing LD (no valid RSQ data)
-    missing_ld_mask = (sumstats[final_rsq_col] == 0.0) & (sumstats[final_shape_col] == 1)
-    sumstats.loc[missing_ld_mask, final_shape_col] = 0
-
-    ####################################################################################################
-    return sumstats
-
 def _load_ld_matrix(
     path: str,
     fmt: str = "npz",
     if_square: bool = False,
-    if_add_T: bool = False,
     *,
     log: Log,
-    preserve_sparse: bool = False,
 ):
 
     from scipy.sparse import issparse
@@ -460,12 +272,8 @@ def _load_ld_matrix(
     log.write(f"   -Loading LD matrix from {fmt} file...")
     r_matrix = read_matrix(path, fmt=fmt, delimiter="\t" if fmt == "txt" else None)
     if issparse(r_matrix):
-        r_matrix = r_matrix.tocsr() if preserve_sparse else r_matrix.toarray()
-
-    if if_add_T==True:
-        log.write("   -Transforming LD matrix by adding its transpose...")
-        r_matrix = r_matrix + r_matrix.T
-    if if_square==True:
+        r_matrix = r_matrix.tocsr()
+    if if_square:
         log.write("   -Transforming LD matrix by squaring all elements...")
         r_matrix = r_matrix.power(2) if issparse(r_matrix) else np.square(r_matrix)
     return r_matrix
@@ -560,12 +368,11 @@ Matching with Summary Statistics:
 Variants are matched between the LD map and summary statistics by:
 1. **CHR and POS**: Exact match on chromosome and position
 2. **Alleles**: Either perfect match (EA==EA_bim & NEA==NEA_bim) or flipped match (EA==NEA_bim & NEA==EA_bim)
-3. Flipped variants are marked with `_FLIPPED=True` and their LD values are negated
+3. Signed correlations are aligned to the summary-statistics effect alleles.
 
 See Also:
 ---------
 - `_load_ld_matrix`: Loads the corresponding LD matrix file
-- `_merge_ld_map_with_sumstats`: Matches LD map with summary statistics
 """
 
 def _load_ld_map(
@@ -652,49 +459,6 @@ Notes
     # "SNPID",0:"CHR_bim",3:"POS_bim",4:"EA_bim",5:"NEA_bim"
     return ld_map
 
-def _merge_ld_map_with_sumstats_for_regional(
-    locus_sumstats: pd.DataFrame,
-    ld_map: pd.DataFrame,
-    *,
-    log: Log,
-    suffixes: Optional[List[str]] = None
-) -> pd.DataFrame:
-    '''align sumstats with bim
-'''
-
-    index1= "_INDEX_SUMSTATS"
-    index2= "_INDEX_BIM"
-    locus_sumstats = locus_sumstats.assign(**{
-        index1: locus_sumstats.index,
-        "EA": categorical_safe_str(locus_sumstats["EA"]),
-        "NEA": categorical_safe_str(locus_sumstats["NEA"]),
-    })
-    ld_map = ld_map.assign(**{index2: ld_map.index})
-
-    if suffixes is None:
-            suffixes=[""]
-
-    # matching by SNPID
-    # preserve bim keys (use intersection of keys from both frames, similar to a SQL inner join; preserve the order of the left keys.)
-    combined_df = pd.merge(locus_sumstats, ld_map, on=["CHR","POS"],how="left")
-    combined_df[["EA_bim","NEA_bim"]] = combined_df[["EA_bim","NEA_bim"]].fillna("N")
-    # match allele
-    perfect_match =  ((combined_df["EA"] == combined_df["EA_bim"]) & (combined_df["NEA"] == combined_df["NEA_bim"]) )
-
-    # fliipped allele
-    #ea_mis_match = combined_df["EA"] != combined_df["EA_bim"]
-    flipped_match = ((combined_df["EA"] == combined_df["NEA_bim"])& (combined_df["NEA"] == combined_df["EA_bim"]))
-
-    not_matched = combined_df[index2].isna()
-
-    allele_match = perfect_match | flipped_match
-
-    log.write("   -Total Variants matched:{}".format( sum(allele_match) ))
-    log.write("   -Total Variants not in reference:{}".format(sum(not_matched)))
-
-    return combined_df.loc[allele_match | not_matched,:]
-
-
 def get_ld_matrix_from_vcf(sumstats: pd.DataFrame,
                 *,
                 vcf_path: Path,
@@ -726,12 +490,10 @@ log : Log
 Returns
 -------
 tuple of (pd.DataFrame, np.ndarray)
-    The region's variants found in the VCF (in matrix order) and their r² matrix.
+    The region's allele-matched variants in matrix order and their r² matrix.
+    Each pair uses the samples with complete genotypes for its REF/ALT alleles.
 """
-    from allel import GenotypeArray
     from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
-    from allel import rogers_huff_r_between
-    pos, nea, ea = "POS", "NEA", "EA"
     if vcf_path is None:
         raise TypeError("get_ld_matrix_from_vcf needs vcf_path")
     vcf_path = str(vcf_path)
@@ -754,84 +516,16 @@ tuple of (pd.DataFrame, np.ndarray)
     # load genotype data of the targeted region
     region_str = f"{region_chr_ref}:{region[1]}-{region[2]}"
     ref_genotype = read_vcf(vcf_path,region=region_str,tabix=tabix)
-    if ref_genotype is None:
-        log.warning("No data was retrieved. Skipping ...")
-        ref_genotype=dict()
-        ref_genotype["variants/POS"]=np.array([],dtype="int64")
-    n_ref_variants = len(ref_genotype["variants/POS"])
-    log.write(" -Loading VCF region {}:{} ({} variants)...".format(region_chr_ref, f"{region[1]}-{region[2]}", n_ref_variants))
-    # match sumstats pos and ref pos:
-    # get ref index for its first appearance of sumstats pos
-     #######################################################################################
-    def match_variant(x):
-        # x: "POS,NEA,EA"
-        if np.any(ref_genotype["variants/POS"] == x.iloc[0]):
-            # position match
-            matches = np.where(ref_genotype["variants/POS"] == x.iloc[0])[0]
-            if len(matches) > 1:
-                # multiple position matches
-                for j in matches:
-                    # for each possible match, compare ref and alt
-                    if x.iloc[1] == ref_genotype["variants/REF"][j]:
-                        if x.iloc[2] in ref_genotype["variants/ALT"][j]:
-                            return j
-                    elif x.iloc[1] in ref_genotype["variants/ALT"][j]:
-                        if x.iloc[2] == ref_genotype["variants/REF"][j]:
-                            return j
-                return None
-            else:
-                # single match
-                #log.write("  -Single match found for position {}".format(x.iloc[0]), verbose=verbose)
-                return matches[0]
-        else:
-            # no position match
-            return None
-    #############################################################################################
-    sumstats = sumstats.assign(REFINDEX=sumstats[[pos, nea, ea]].apply(match_variant, axis=1))
-    #############################################################################################
-
-    # Report matching results
-    matched_count = sumstats["REFINDEX"].notna().sum()
-    unmatched_count = len(sumstats) - matched_count
-
-    # Get non-na SNP indices for LD calculation
-    valid_indices = sumstats["REFINDEX"].dropna().astype("int").values
-
-    # Calculate full LD matrix using allel's standard method
-    if len(valid_indices) > 0:
-        # Get genotypes for all valid SNPs
-        all_snp_genotypes = GenotypeArray(ref_genotype["calldata/GT"][valid_indices]).to_n_alt()
-
-        # Calculate pairwise LD matrix using allel's rogers_huff_r function
-        log.write(" -Computing LD matrix for {} variants (matched: {}, unmatched: {})...".format(
-            len(valid_indices), matched_count, unmatched_count))
-        r_values = rogers_huff_r_between(all_snp_genotypes, all_snp_genotypes)
-        ld_matrix = np.power(r_values, 2)  # Convert r to r^2
-
-        # Create a subset of sumstats that matches the order of the LD matrix
-        # First get the indices of non-na entries
-        non_na_indices = sumstats.index[sumstats["REFINDEX"].notna()]
-        matched_sumstats = sumstats.loc[non_na_indices]
-
-        # Remove rows with missing pos, nea, or ea values while preserving order
-        # We need to do this carefully to maintain the correspondence with ld_matrix
-        na_mask = matched_sumstats[[pos, nea, ea]].isna().any(axis=1)
-        clean_indices = matched_sumstats.index[~na_mask]
-        matched_sumstats = matched_sumstats.loc[clean_indices]
-
-        # Also need to filter ld_matrix and valid_indices to match
-        clean_original_indices = np.where(~na_mask)[0]
-        if len(clean_original_indices) > 0:
-            ld_matrix = ld_matrix[np.ix_(clean_original_indices, clean_original_indices)]
-            # Update valid_indices to match the cleaned data
-            valid_indices = valid_indices[clean_original_indices]
-        else:
-            ld_matrix = np.array([]).reshape(0, 0)
-            log.warning(" -No valid variants after cleaning, LD matrix is empty")
+    annotated, matched, matches = _matched_vcf_rows(sumstats, _vcf_allele_index(ref_genotype))
+    matched_sumstats = annotated.iloc[matched]
+    ld_matrix = np.empty((0, 0), dtype=np.float32)
+    if matches:
+        dosages = _vcf_ld_dosage(ref_genotype, matches)
+        log.write(f" -Computing LD matrix for {len(matches)} variants "
+                  f"(matched: {len(matches)}, unmatched: {len(sumstats) - len(matches)})...")
+        ld_matrix = _dosage_r2(dosages, dosages)
     else:
-        log.warning(" -No valid indices found for LD calculation, returning empty results")
-        ld_matrix = np.array([]).reshape(0, 0)
-        matched_sumstats = sumstats.iloc[[]]  # Empty DataFrame with same structure
+        log.warning(" -No matching VCF variants, returning an empty LD matrix")
 
     # Export results if export_path is provided
     if export_path is not None:

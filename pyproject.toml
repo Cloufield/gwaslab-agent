@@ -1,14 +1,15 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "gwaslab"
-version = "4.2.3"
+version = "5.0.0"
 description = "Python toolkit for handling GWAS summary statistics"
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "GPL-3.0-only" }
+requires-python = ">=3.12"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 authors = [ { name = "Yunye He", email = "gwaslab@gmail.com" } ]
 dependencies = [
   "pandas>=2.2,<=2.3.3",
@@ -17,6 +18,7 @@ dependencies = [
   "pyarrow",
   "polars>=1.27.0",
   "pyyaml",
+  "filelock",
 ]
 
 # ARCHITECTURE.md §7.2. Import names and extras are mapped in gwaslab/common/extras.py; an op
@@ -31,37 +33,31 @@ viz = [
 ref = [
   "pysam==0.22.1",
   "scikit-allel>=1.3.5",
-  "h5py>=3.10.0",
   "tables",
   "requests",
 ]
-analysis = [
-  "numba",
-  "tqdm",
-]
 plink = [
-  "pgenlib>=0.93.0",
+  "pgenlib>=0.95.2",
   "zstandard>=0.19",
 ]
-bgen = ["bgen-reader>=4.0.9; python_version >= '3.10'"]
+prs = ["statsmodels>=0.14"]
+bgen = ["bgen-reader>=4.0.9"]
 all = [
+  "statsmodels>=0.14",
   "matplotlib<3.9,>=3.8",
   "seaborn>=0.12",
   "adjustText>=0.7.3,<=0.8",
   "matplotlib-venn",
   "pysam==0.22.1",
   "scikit-allel>=1.3.5",
-  "h5py>=3.10.0",
   "tables",
   "requests",
-  "numba",
-  "tqdm",
-  "pgenlib>=0.93.0",
-  "bgen-reader>=4.0.9; python_version >= '3.10'",
+  "pgenlib>=0.95.2",
+  "bgen-reader>=4.0.9",
   "zstandard>=0.19",
 ]
 docs = ["mkdocstrings-python>=1.0"]
-dev = ["pytest>=7", "pytest-xdist>=3", "pytest-cov>=5", "hypothesis>=6"]
+dev = ["pytest>=7", "pytest-xdist>=3", "pytest-cov>=5", "hypothesis>=6", "ruff", "import-linter"]
 
 [project.urls]
 Homepage = "https://cloufield.github.io/gwaslab/"
@@ -72,6 +68,10 @@ gwaslab = "gwaslab_cli.main:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+ext-modules = [
+  {name = "gwaslab.algorithm.population._clump_kernel", sources = ["src/gwaslab/algorithm/population/_clump_kernel.cpp"], language = "c++"},
+  {name = "gwaslab.io.formats._packed_bed", sources = ["src/gwaslab/io/formats/_packed_bed.cpp"], language = "c++"},
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -103,14 +103,15 @@ omit = [
 markers = [
   "docs_case(module, *branches): offline documentation evidence for optional workflow branches",
   "network: needs internet access",
+  "manual_io: full-size data or exhaustive examples, selected explicitly with -m manual_io",
   "tool(*names): needs external binaries on PATH; skipped when any is missing",
   "extra(*modules): needs optional Python packages; skipped when any is missing",
   "reference(*paths): needs downloaded reference files; skipped when any is missing",
   "slow: listed in test/slow_tests.txt (> 2 s); skip with -m \"not slow\" for a quick run",
   "snapshot: image snapshot comparison",
-  "perf: per-op time and memory budgets on 1M rows; skipped unless GWASLAB_PERF=1 (nightly)",
+  "perf: start-up timing and per-op time and memory budgets; skipped unless GWASLAB_PERF=1 (nightly)",
 ]
-addopts = "--strict-markers --dist worksteal -m 'not slow'"  # full run: -m "slow or not slow"
+addopts = "--strict-markers --dist worksteal -m 'not slow and not manual_io'"
 testpaths = ["test"]
 
 [tool.coverage.report]
@@ -152,7 +153,7 @@ layers = [
   "gwaslab_cli",
   "(gwaslab.pipeline)",
   "(gwaslab.api)",
-  "gwaslab.sumstats",
+  "gwaslab.sumstats | gwaslab.phenotype",
   "gwaslab.analysis | gwaslab.viz",
   "gwaslab.extension",
   "gwaslab.ops",
@@ -240,7 +241,6 @@ forbidden_modules = ["matplotlib", "seaborn"]
 "src/gwaslab/pipeline/outputs.py" = ["TID251"]
 "src/gwaslab/viz/plots/track.py" = ["TID251"]
 "src/gwaslab/viz/themes/__init__.py" = ["TID251"]
-# Vendored third-party code (LDSC, MultiSuSiE susiepy): only real bugs are fixed there, so the
+# Vendored third-party code (LDSC): only real bugs are fixed there, so the
 # §6 rules it predates (prints, blind/bare excepts, unused imports) are ignored per file.
 "src/gwaslab/extension/ldsc/*.py" = ["BLE001", "T201", "F401"]
-"src/gwaslab/extension/multisusie/susiepy*.py" = ["E722", "T201", "F401"]

@@ -1,0 +1,76 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "threads": 1,
+  "repeats": 3,
+  "results": [
+    {
+      "scale": "medium",
+      "mode": "cond",
+      "variants": 100000,
+      "reference_samples": 10000,
+      "parity": {
+        "rows": 99980,
+        "max_abs_errors": {
+          "bC": 3.543989390841773e-08,
+          "bC_se": 4.999536392519266e-09,
+          "pC": 1.321869167014711e-06
+        },
+        "six_digit_mismatches": {
+          "bC": 0,
+          "bC_se": 0,
+          "pC": 0
+        }
+      },
+      "generation_seconds": 0.49426929210312665,
+      "speed_ratio": 4.134829973294975,
+      "rss_ratio": 1.6606622719607542,
+      "gcta": {
+        "median_seconds": 15.937501250067726,
+        "peak_rss_bytes": 354959360
+      },
+      "gwaslab": {
+        "median_seconds": 3.8544514171080664,
+        "peak_rss_bytes": 213745664
+      }
+    },
+    {
+      "scale": "medium",
+      "mode": "slct",
+      "variants": 100000,
+      "reference_samples": 10000,
+      "parity": {
+        "rows": 8,
+        "max_abs_errors": {
+          "bJ": 4.931076976466553e-07,
+          "bJ_se": 4.449341638179671e-09,
+          "pJ": 1.7090343433778798e-06
+        },
+        "six_digit_mismatches": {
+          "bJ": 0,
+          "bJ_se": 0,
+          "pJ": 0
+        }
+      },
+      "generation_seconds": 0.49426929210312665,
+      "speed_ratio": 9.825820930938011,
+      "rss_ratio": 1.6724657852006495,
+      "gcta": {
+        "median_seconds": 39.12880620802753,
+        "peak_rss_bytes": 354385920
+      },
+      "gwaslab": {
+        "median_seconds": 3.9822429579216987,
+        "peak_rss_bytes": 211894272
+      }
+    }
+  ],
+  "reference_version": "GCTA 1.95.3",
+  "hardware": "Apple M5 MacBook Air, 32 GB",
+  "real_data_parity": {
+    "study": "BBJ type 2 diabetes",
+    "reference": "1000 Genomes EAS, chr7, GRCh37",
+    "conditional_rows": 7326,
+    "stepwise_selected": 4,
+    "six_digit_mismatches": 0
+  }
+}

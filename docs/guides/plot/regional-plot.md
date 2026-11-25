@@ -14,7 +14,7 @@ on the right axis, and a gene track below.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab viz plot-region</code><code>Sumstats.plot_region()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab plot region</code><code>ss.plot_region()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill">needs · CHR, POS</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
 
 [All parameters →](../../reference/viz.md#vizplot_region){ .gl-opcard__link }
@@ -33,7 +33,7 @@ on the right axis, and a gene track below.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-region --in t2d.gsf \
+    gwaslab plot region --in t2d.gsf \
       --region 7:126753550-127753550 --out region.png
     ```
 
@@ -51,7 +51,7 @@ lead variant is highlighted.
 ## Before you start
 
 <!-- gl:requirements viz.plot_region -->
-- Sumstats loaded and checked: `basic_check` (CLI `gwaslab qc basic-check`).
+- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
 - Columns `CHR`, `POS`.
 - Python package `matplotlib` (`pip install "gwaslab[viz]"`).
 <!-- /gl -->
@@ -71,11 +71,13 @@ chr7:126,253,550–128,253,550, both in `test/ref/`.
 --8<-- "examples/7_visualization/region.py:ld"
 ```
 
-![Regional plot with LD](../../images/viz/region_ld.png)
+[![Regional plot with LD relative to the PAX4 lead variant](../../images/viz/region_ld.png)](../../images/viz/region_ld.png)
 
 r² is the squared correlation of alternative-allele counts between each variant and the
 lead. The five r² bins and their colours are the same in every plot (style section `ld`).
-Variants missing from the VCF are grey.
+The colour bar names the reference variant. In the scatter plot, a red triangle
+marks its position. A grey X labelled **NA** in the legend identifies
+variants without an r² estimate, including variants missing from the VCF.
 
 ### Fix the lead variant, drop the recombination track
 
@@ -83,7 +85,7 @@ Variants missing from the VCF are grey.
 --8<-- "examples/7_visualization/region.py:lead"
 ```
 
-![Regional plot with a fixed lead variant](../../images/viz/region_lead.png)
+[![Regional plot with a fixed lead variant at PAX4](../../images/viz/region_lead.png)](../../images/viz/region_lead.png)
 
 `lead` takes a `SNPID` or `rsID`; by default the lead is the most significant variant in
 the region. `figure.width: double` makes a two-column figure (183 mm).
@@ -97,6 +99,22 @@ gwaslab viz plot-region --in t2d.gsf \
 ```
 
 Only protein-coding genes are drawn when the GTF has `gene_biotype`.
+
+## Two LD leads, genes and recombination { #two-ld-leads-genes-and-recombination }
+
+Use the BBJ T2D study, the 1000 Genomes EAS VCF and the Ensembl PAX4 GTF subset. The script
+selects the strongest variant at least 150 kb from the PAX4 lead as the second LD reference for
+illustration. Red circles and blue triangles group variants by the reference with the
+higher r². A grey X (NA) marks variants with no r² estimate for either reference.
+
+```python
+--8<-- "examples/7_visualization/region.py:region_full"
+```
+
+![Two LD leads at PAX4](../../images/viz/region_full.png)
+
+[Gallery figure](../../Gallery.md#region_full) · Rebuild with
+`python examples/7_visualization/render_all.py region` from the repository root.
 
 ## Key options
 

@@ -11,9 +11,9 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
 
 ## 1. Design goals
 
-1. **CLI first.** Every capability is an *op*. Every op runs from the command line; the
-   Python API calls the same ops in-process with the same names and parameters. Fixed
-   workflows are declarative pipelines run by the same CLI ([§4](#4-interfaces-cli-first)).
+1. **CLI first.** Every capability is an *op*. The operation catalog gives its stable ID
+   and the corresponding CLI and Python calls. Fixed workflows are declarative pipelines
+   run by the same CLI ([§4](#4-interfaces-cli-first)).
 2. **One declaration per op.** An op is declared once; the CLI parser, the pipeline schema,
    `describe` output, the manifest, the reference docs and the skill references are
    generated from it.
@@ -24,8 +24,8 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
 5. **Dependencies point down only.** No import cycles. Enforced by `import-linter`.
 6. **One syntax per construct.** One import form, one function signature shape per layer,
    one logging path, one error path, one way to locate package data.
-7. **Cheap to start, load and test.** `gwaslab --help`, `list` and `describe` import no
-   `gwaslab` module. `import gwaslab` loads class definitions only; implementations load
+7. **Cheap to start, load and test.** Help and operation catalog queries import no
+   `gwaslab` module. `import gwaslab` loads class definitions; implementations load
    when an op runs ([§7.4](#74-budgets)).
 8. **pandas at boundaries, polars inside hot paths.** Every function takes and returns
    pandas DataFrames; functions on the measured hot path use polars internally. One
@@ -57,8 +57,8 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
 ## 2. Layers
 
 ```
-L5  entry       gwaslab_cli/  (generated CLI)          gwaslab/__init__.py  (public API)
-L4  facade      sumstats/  ->  api/  ->  pipeline/
+L5  entry       _gwaslab_catalog/  ->  (gwaslab_cli/ | gwaslab/__init__.py)
+L4  facade      (sumstats/ | phenotype/)  ->  api/  ->  pipeline/
 L3  features    extension/  ->  analysis/        viz/
 L2  pipeline    qc/  ->  harmonize/  ->  ops/
 L1  resources   io/  ->  reference/
@@ -81,19 +81,25 @@ own layer (respecting that order) or lower layers. Anything not listed is forbid
 | L3 | `extension/` | L0 only (vendored code stays close to upstream) |
 | L3 | `analysis/` | L0–L2, `extension/` |
 | L3 | `viz/` | L0–L2 |
-| L4 | `sumstats/` | L0–L3 |
-| L4 | `api/` | L0–L3, `sumstats/` |
-| L4 | `pipeline/` | L0–L3, `sumstats/`, `api/` |
-| L5 | `gwaslab/__init__.py` | L4 and the public `io` facade |
-| L5 | `gwaslab_cli/` | no `gwaslab` module at startup; `gwaslab.common.registry` and L4 only when executing an op |
+| L4 | `sumstats/`, `phenotype/` | L0–L3 |
+| L4 | `api/` | L0–L3, `sumstats/`, `phenotype/` |
+| L4 | `pipeline/` | L0–L3, `sumstats/`, `phenotype/`, `api/` |
+| L5 | `_gwaslab_catalog/` | Reads installed catalog data without importing the execution package |
+| L5 | `gwaslab/__init__.py` | L4, the public `io` facade and `_gwaslab_catalog` through `gwaslab.catalog` |
+| L5 | `gwaslab_cli/` | `_gwaslab_catalog` at startup, plus `gwaslab.common.registry` and L4 when executing an op |
 
 `Sumstats` and `SumstatsMulti` exist only in L4. Code below L4 never imports them, not
 even under `TYPE_CHECKING`. Ops are declared only in L4.
 
 ## 3. Package map
 
-Each entry: what belongs there, and the test for deciding. The full module tree (every module,
-its public functions and ops) is generated into `docs/reference/modules.md` by `gwaslab dev docs`.
+Individual-level phenotypes have a separate L4 facade, `phenotype/`, alongside
+`sumstats/`. Both depend on lower layers independently. The sample key, analysis
+population and ownership of each operation are specified in the
+[phenotype architecture](docs/phenotype/architecture.md).
+
+Each entry describes what belongs there. `gwaslab dev docs` generates the source file tree,
+public definitions, explicit re-exports and operation IDs in `docs/reference/modules.md`.
 
 ### Ownership: one home per capability
 
@@ -129,11 +135,14 @@ Rules:
 
 | Capability | Owner | Notes / debt (to be merged into the owner) |
 |---|---|---|
+| Individual scores and chromosome totals | `io/prs` | PLINK sample IDs, sums and denominators |
+| Individual PRS evaluation | `algorithm/core/prs`, `analysis/prs_evaluation` | Array models and common-sample comparisons |
+| PRS evaluation figures | `viz/plots/prs` | Distributions, discrimination, group contrasts and comparisons |
 | Run an external program (PLINK, bcftools, MAGMA, R, ...) | `common/process` | |
 | Find external binaries and R packages, their versions | `common/tools` | |
 | Run an R script with expected outputs and a run log | `analysis/runners` | `analysis/r/coloc`, `ccgwas` build their own `Rscript` command lines |
 | HTTP requests and downloads, md5 | `common/download` (`http_get`, `get_json`, `stream_download`; `NetworkError`) | |
-| GWAS Catalog API and summary-statistics downloads | `reference/gwascatalog` (`client`, `sumstats_download`) | v1 endpoints answer 410 Gone (`fetch_trait_associations_v1`, used by `gl.gwascatalog_trait` and the `get_novel` fallback); `analysis/gwascatalog_api` and `analysis/gwascatalog` only turn responses into tables |
+| GWAS Catalog API and summary-statistics downloads | `reference/gwascatalog` (`client`, `sumstats_download`) | REST API v2 provides association and trait queries. The client validates complete pagination before caching known loci, and the downloader resolves study directories to files. Analysis modules turn responses into tables |
 | Write a result table to `out` | `io/formats/tabular` | |
 | Write a figure | `viz/layout/save` | `pipeline/outputs` saves figures itself |
 | Allele complement, palindromes | `algorithm/allele` | |
@@ -145,10 +154,12 @@ Rules:
 | Read genotypes / LD from VCF, PLINK, matrix files | `io/formats/genotypes`, `matrix`, `ld` | LD consumers retain their analysis-specific selection and effects alignment |
 | SuSiE-RSS fine-mapping | `algorithm/finemapping/susie` (maths), `analysis/susie` (per-locus run) | `analysis/r/susie` runs susieR itself (`backend="R"`) |
 | Colocalisation (coloc.abf, coloc.susie) | `algorithm/finemapping/coloc` (maths), `analysis/coloc` (per-locus run) | `analysis/r/coloc` runs coloc itself (`backend="R"`) |
+| Two-sample Mendelian randomization and Steiger directionality | `algorithm/core/two_sample_mr` (numerical methods), `analysis/two_sample_mr` (instrument and result tables) | `analysis/r/twosample_mr` adapts TwoSampleMR for the R backend. Both backends use the same Steiger calculation. |
 | Genomic SEM (multivariable LDSC S/V, SEM fit) | `algorithm/sem` (maths: `ldsc_multi`, `model` lavaan syntax, `fit` DWLS/sandwich, `nearpd`, `gwas` batched per-SNP fits), `analysis/genomicsem` (LD scores, wide table, gcov file, result table, SEM GWAS → `Sumstats` via `run_sem_gwas`) | `extension/ldsc` is the LDSC program (pairwise h2/rg), not GenomicSEM's LDSC |
 | r² from genotypes | `algorithm` (target `algorithm/ld`) | computed in `ops/ld` and `analysis/ld_matrix` |
-| Match LD to sumstats variants | `ops/ld` | second copy in `analysis/match_ldmatrix` |
-| Fine-mapping inputs per locus (N studies) | target `analysis/finemap_inputs` | single-study `ld_matrix`/`ld_load` and multi-study `ld_sources`/`match_ldmatrix` |
+| LD clumping | `algorithm/population/clumping`, `analysis/clumping` | Native kernel consumes packed founder calls from the shared genotype readers. `analysis/clumping_native` owns panel alignment and report assembly. |
+| Match ordered LD to sumstats variants | `analysis/ld_sources` | Shared by single- and multi-study fine-mapping |
+| Fine-mapping inputs per locus (N studies) | `analysis/finemap_inputs` | Single-study `ld_matrix`/`ld_load` and multi-study `match_ldmatrix` share locus slicing and filelist publication |
 | Op registry, manifest schema | `common/registry` | |
 | Logging (records, levels, sink, verbosity) | `common/log` | free `print`/`redirect_stdout` in the CLI; throwaway `Log()` below L4 (81 sites); ~25 unused `log_*` helpers |
 | Step start/finish lines, timing, step records | `@op` in `common/registry` | `with_logging`, `harmonize_step`, manual "Start to"/"Finished" lines (90 sites) |
@@ -163,10 +174,10 @@ Rules:
 ### L0 `algorithm/`
 Pure numerical functions on scalars and numpy arrays: statistic conversions (P, MLOG10P,
 Z, BETA/SE, OR), lambda GC, power, HWE, h2 conversion, meta-analysis maths, ABF, SuSiE-RSS,
-coloc, Genomic SEM, PRS-CS, winner's curse, allele complement and palindromes, lead windows, signal density, F_ST. Test:
+coloc, Genomic SEM, winner's curse, allele complement and palindromes, lead windows, signal density, F_ST. Test:
 *would this function make sense in a paper's supplementary code, with no DataFrame column names?*
 `algorithm/STYLE.md` remains valid. Subpackages: `core/`, `heterogeneity/`,
-`finemapping/`, `allele/`, `leads/`, `density/`, `population/`, `sem/`, `prs/`.
+`finemapping/`, `allele/`, `leads/`, `density/`, `population/`, `sem/`.
 
 A third-party method rewritten for GWASLab (not copied) lives here, not in `extension/`, and
 meets every L0 rule: STYLE.md, tests, and checks against the original's outputs (reference
@@ -174,8 +185,7 @@ values in the tests, so they run without the original). The module docstring nam
 source and version and carries the original's copyright notice and licence when its
 licence requires one (BSD and MIT do). Examples: `finemapping/susie` (susieR 0.14.2, BSD-3),
 `finemapping/coloc` (coloc 5.2.3, GPL-3, the licence of GWASLab), `sem/` (GenomicSEM 0.0.5, GPL-3; lavaan 0.6-19 parameter tables and Matrix 1.6-5
-`nearPD`, both GPL ≥ 2, reproduced from their behaviour), `prs/prscs` (PRS-CS, MIT; vectorized
-sampler, checked against the original's posterior means).
+`nearPD`, both GPL ≥ 2, reproduced from their behaviour).
 Upstream code copied with few changes goes to `extension/` instead.
 
 ### L0 `common/`
@@ -510,9 +520,9 @@ same contig discovery primitive.
 
 Reference resource lookup and downloading supply paths to IO. Panel selection
 uses the L0 build and population rules. `io/formatbook` owns local formatbook
-decoding. The PLINK/BGEN sidecars, per-chromosome rsID stores and PRS-CS HDF5
-blocks are decoded by `io/formats`. Coordinate matching and allele alignment
-remain in harmonization and analysis.
+decoding. The PLINK/BGEN sidecars and per-chromosome rsID stores are decoded by
+`io/formats`. Coordinate matching and allele alignment remain in harmonization
+and analysis. The external PRS-CS process reads its LD reference directly.
 
 The [genomic data I/O guide](docs/GenomicIO.md) documents the Python entry points.
 Raw study tables and their metadata can be read without constructing a
@@ -545,7 +555,7 @@ regional plots: r² from a VCF panel or an LD matrix + map; matrix/map loaders s
 `analysis/`).
 Maths goes to `algorithm/`; `ops/` maps columns to arrays and back.
 
-### L2 `io/sumstats/`
+### L1 `io/sumstats/`
 Summary-statistics I/O: `load` (formatbook-driven reading, returns DataFrame + meta),
 `export` (writing formatbook formats), `gsf` (`read_gsf`/`write_gsf`: DataFrame + meta),
 `pipcs` (fine-mapping PIP/credible-set tables). No `Sumstats` objects here.
@@ -573,7 +583,7 @@ The CLI (`--in`) accepts one multi GSF or `n` single-study GSFs for `input="mult
 multi GSF given to a single-study op is a `UsageError`.
 
 ### L3 `extension/`
-Vendored ports of third-party methods: `ldsc/`, `mrmega/`, `multisusie/`,
+Vendored ports of third-party methods: `ldsc/`, `mrmega/`,
 `gwas_sumstats_tools/` (the GWAS Catalog client, GWASLab's own, is `reference/gwascatalog`). Imports only L0. In v4 several import higher
 modules (`bd_download`, `qc_check_datatype`, `util_ex_gwascatalog`, Multi `engine`); those
 calls are replaced by L0 helpers or the glue moves to `analysis/` (§8 step 3).
@@ -587,7 +597,7 @@ Everything that runs or adapts an external method or service.
 - top level: one module per method (`ldsc`, `prscs`, `magma`, `mtag`, `scdrs`, `clumping`,
   `ld_matrix`, `ld_load` (LD matrices for fine-mapping), `match_ldmatrix`, `ld_proxy`, `prs`,
   `phewas`, `validate_ssf` (SSF output validation), `novel` (known-loci
-  lookup via GWAS Catalog), `infer_ancestry`, `multisusie`, `susie` (built-in SuSiE-RSS
+  lookup via GWAS Catalog), `infer_ancestry`, `multisusie` (validated LD and optional Python backend), `susie` (built-in SuSiE-RSS
   backend), `coloc` (built-in coloc.abf / coloc.susie backend), `genomicsem` (Genomic SEM
   on the wide table), `gwascatalog`, `plink_filter`,
   `process_h5`).
@@ -806,12 +816,15 @@ Public API: `Sumstats`, `SumstatsMulti`, every function in `api/`, `run` from
 ### L5 `gwaslab_cli/`
 | Module | Content |
 |---|---|
-| `main.py` | root dispatcher; `--help`, `list`, `describe`, `version` read the manifest located with `importlib.util.find_spec("gwaslab").submodule_search_locations[0] + "/data/ops_manifest.json"`, which does not execute `gwaslab/__init__.py` |
+| `v5.py` | command dispatcher and JSON query commands |
+| `catalog_build.py` | generates and validates public calls, execution names and search data for the manifest |
 | `build_parser.py` | builds the argparse parser for one op from its manifest entry |
 | `execute.py` | sets `POLARS_MAX_THREADS`, then imports `gwaslab`, loads inputs, calls the op through the registry, saves outputs |
 | `result.py` | stdout JSON result and exit codes |
 
-No per-op code. Adding an op never touches `gwaslab_cli/`.
+The lightweight `_gwaslab_catalog` reader serves the CLI and `gwaslab.catalog` without
+loading the execution package. The website renders the same manifest. Operation bodies live
+in the Python API or its objects.
 
 ## 4. Interfaces: CLI first
 
@@ -848,7 +861,7 @@ times the call and appends the step record to meta (§4.9).
 
 | Field | Values | Meaning |
 |---|---|---|
-| `group` | `io`, `qc`, `harmonize`, `ops`, `analysis`, `viz`, `multi`, `reference`, `config` | CLI group: the package the op delegates to; `multi` only for building and reshaping `SumstatsMulti` (`merge`, `to_long`) |
+| `group` | `io`, `qc`, `harmonize`, `ops`, `analysis`, `viz`, `multi`, `reference`, `config`, `phenotype` | registry namespace used in stable op IDs |
 | `name` | default: function name | op name; never differs from the Python name |
 | `input` | `none`, `sumstats`, `multi` | what the op acts on |
 | `n_inputs` | `2` or `">=2"`, only with `input="multi"` | number of studies accepted |
@@ -885,38 +898,39 @@ Output kinds:
 `io.load(path: Path, fmt: str)` has `input="none"`, `output="sumstats"`.
 `io.save(fmt: str, out: Path)` has `input="sumstats"`, `output="files"`.
 
-### 4.2 One name everywhere
+### 4.2 Stable op IDs
 
 | Concept | Python | CLI | Pipeline YAML |
 |---|---|---|---|
-| op | `ss.fix_chr(...)` | `gwaslab qc fix-chr` | `- op: qc.fix_chr` |
+| op | `ss.lead_variants(...)` | `gwaslab loci lead` | `- op: ops.get_lead` |
 | parameter | `ref_seq="hg19.fa"` | `--ref-seq hg19.fa` | `ref_seq: hg19.fa` |
 | bool | `remove=True` / `False` | `--remove` / `--no-remove` | `remove: true` |
 | list | `cols=["P", "BETA"]` | `--cols P BETA` | `cols: [P, BETA]` |
 | dict | `style_overrides={"labels.fontsize": 9}` | `--style-overrides '{"labels.fontsize": 9}'` (JSON) | mapping |
 | path | `Path` or `str` | path | path |
 
-Conversion is mechanical: CLI names are Python names with `_` → `-`. No aliases, short
-flags or abbreviations. CLI-only flags: `--in`, `--out` for `sumstats`/`multi` outputs,
-and the global flags (§4.3); everything else maps 1:1.
+The manifest assigns CLI groups by task and records the public Python entry point. Existing
+v5 command spellings resolve to the same ID. CLI parameter flags use `-` for `_`, and each
+record describes any Python adapter with a different signature.
 
 ### 4.3 CLI grammar
 
 ```
 gwaslab <group> <op> [--in PATH]... [--out PATH] [op params] [global]
 gwaslab run <pipeline.yaml|builtin> [--in NAME=PATH]... [--out-dir DIR] [--set KEY=VALUE]... [--resume] [global]
-gwaslab list ops|pipelines|formats|refs|styles
-gwaslab describe <group>.<op> | <pipeline>
+gwaslab list ops|topics|pipelines|formats|refs|styles
+gwaslab search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]
+gwaslab describe <op-id> | <group> <op> | <pipeline>
 gwaslab version
 gwaslab dev manifest [--check]
 gwaslab dev skill-ref [--check]
 gwaslab dev docs [--check]
 ```
 
-- `--in` takes GSF files only (single-study or multi). Other formats enter through
-  `gwaslab io load --path FILE --fmt NAME --out s.gsf` (or a pipeline input, §4.4). The
-  number of `--in` is fixed by the input kind: `none` 0, `sumstats` 1, `multi` one multi
-  GSF or `n_inputs` single-study GSFs (merged with default settings first).
+- Single-study ops take one raw summary-statistics file or GSF through `--in`. Specify
+  raw input format, build and layout with `--input-format`, `--input-build`, and
+  `--input-table-format`. Use `io load` for custom mappings and split files. Multi-study
+  ops take one multi GSF or the required number of single-study GSFs.
 - `--out` is required for `sumstats`/`multi` outputs. For other outputs `--out` is the op's
   `out` parameter.
 - Global flags: `--quiet` (no log on stderr), `--log PATH`, `--threads N`, `--dry-run`
@@ -971,7 +985,9 @@ Rules:
 - Step keys are the op's parameters plus `op`, `checkpoint` (bool) and, for multi-input
   pipelines, `on` (input name or list of names).
 - Standalone ops that return a value, table or figure can run without an input binding.
-  A pipeline with only standalone steps can omit `inputs`.
+  File-producing ops can run this way when the op declares an output path and the step
+  supplies it. Phenotype workflows pass cohort paths as step parameters and return named
+  files. A pipeline with only standalone steps can omit `inputs`.
 - Steps run in order on in-memory objects; no intermediate files unless a step writes one.
 - Substitution is `${name}` from `params`, `inputs` and `out_dir` only. No conditionals,
   loops or expressions; branching belongs in a shell script or Python.
@@ -1015,11 +1031,12 @@ Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
   | 4 | `DependencyError` | missing tool, extra, reference file or network |
   | 5 | `OpError` | the op failed on valid input (e.g. no variants left) |
 
-- `gwaslab describe <group>.<op>` prints the op schema as JSON: name, group, summary,
+- `gwaslab describe <op-id>` prints the op schema as JSON: public calls, summary,
   input/output kinds, `n_inputs`, `needs`, `produces`, `requires`, style keys (plots), and
   for each parameter: name, CLI flag, type, default, required, choices, description.
-  `describe <pipeline>` prints params, inputs and steps. Agents read `describe`, not
-  `--help`.
+  `describe <pipeline>` prints params, inputs and steps. Python's `gwaslab.catalog`
+  returns the same query result payload. The website and bundled skill use the same
+  catalog records.
 
 ### 4.6 Python API (same ops)
 
@@ -1174,8 +1191,8 @@ prose. Both come from the same calls, so they cannot disagree.
 - Below L4 functions never receive a `Sumstats` object and never mutate their input.
 - All parameters after the first are keyword-only (`*`). `log` has no default.
 - Below L4 there is no `verbose` parameter: verbosity is a property of the `Log` (§5.4).
-  Exceptions: `Log` itself, `@op`'s `_call`, the vendored `extension/multisusie` port and
-  the `pipeline/` runner. Worker task tuples sent to other processes still carry the flag,
+  Exceptions: `Log` itself, `@op`'s `_call` and the `pipeline/` runner.
+  Worker task tuples sent to other processes still carry the flag,
   since muting does not cross a process boundary.
 
 ### 5.4 Errors, logging and checks
@@ -1351,7 +1368,7 @@ properties are tested instead, §3 viz rule 10).
   Each golden records its source (tool, version, command; gwaslab version and commit when
   gwaslab produced it).
 - **Test strength.** Coverage is reported per layer (`scripts/coverage_by_layer.py`); L0–L2 have a line-coverage floor that
-  only rises (`test/coverage_floors.json`, measured on the fast tier; `--check` fails below
+  only rises (`test/coverage_floors.json`, measured on the CI coverage tier; `--check` fails below
   it, `--raise-floors` lifts it). L0 is also checked by mutation testing (`mutmut`, configured in `pyproject.toml` for
   `algorithm/` and `schema/`) nightly and before releases: surviving mutants are missing
   assertions.
@@ -1370,6 +1387,7 @@ Markers (registered in `pyproject.toml`; unregistered markers fail):
 | Marker | Meaning |
 |---|---|
 | `network` | needs internet |
+| `manual_io` | large inputs or exhaustive examples selected explicitly for a local run |
 | `tool` | `@pytest.mark.tool("plink2")`: skips when `common/tools.py` cannot find it |
 | `extra` | `@pytest.mark.extra("matplotlib_venn")`: skips when the optional package is missing |
 | `reference` | `@pytest.mark.reference("test/ref/x.vcf.gz")`: skips when the file is absent |
@@ -1380,9 +1398,11 @@ Markers (registered in `pyproject.toml`; unregistered markers fail):
 | Tier | Command | When |
 |---|---|---|
 | package | `pytest test/<package> -n 8` | while editing that package |
-| fast | `pytest test -n 8 -m "not slow and not network and not reference"` | before every commit; < 90 s (§7.4) |
-| full | `pytest test -n 8 -m "slow or not slow"` | merges and releases |
-| nightly | full + `network`, random order, performance, mutation (L0) | scheduled (`.github/workflows/tests.yml`) |
+| local offline fast | `pytest test -n 8 -m "not slow and not network and not reference and not manual_io"` | before every commit |
+| CI coverage | `python scripts/coverage_by_layer.py --check -- -m "not network and not manual_io"` | pushes and pull requests, including slow tests and small local reference tests |
+| full automatic | `pytest test -n 8 -m "not manual_io"` | merges and releases |
+| nightly | full automatic in random order, plus performance and mutation (L0) | scheduled (`.github/workflows/tests.yml`) |
+| manual data workflows | `pytest test -m manual_io` | locally on demand with the required data |
 
 - Environment problems are skips, never errors or failures. `reference` tests must also
   run against the miniature set in `test/ref/` (documented in its README, pinned by
@@ -1457,8 +1477,8 @@ Additional rules:
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
   `src/gwaslab`; budgets of §7.4.
-- Test runs: `pytest test -n 8` is the quick run (default `-m "not slow"`, xdist
-  `--dist worksteal`); `pytest test -n 8 -m "slow or not slow"` is the full run, used at
+- Test runs: `pytest test -n 8` is the quick run (default `-m "not slow and not manual_io"`, xdist
+  `--dist worksteal`). `pytest test -n 8 -m "not manual_io"` is the full automatic run, used at
   merges and releases. `slow` comes from
   `test/slow_tests.txt` (tests ≥ 2 s), regenerated from `test/test_timings.log` with
   `scripts/update_slow_tests.py` after a full run on an idle machine. Tests read shared
@@ -1529,9 +1549,9 @@ Threads: polars sizes its pool at import. The CLI sets `POLARS_MAX_THREADS` from
   large inputs.
 - Packaging extras (`pyproject.toml`; import name → extra in `common/extras.py`):
   `gwaslab[viz]` (matplotlib, seaborn, adjustText, matplotlib-venn), `gwaslab[ref]`
-  (pysam, scikit-allel, h5py, tables, requests: VCF/FASTA/tabix, LD from
-  VCF, HDF5 rsID tables and PRS-CS LD panels and reference downloads), `gwaslab[analysis]`
-  (numba, tqdm: MultiSuSiE), `gwaslab[all]`. Core: pandas ≥ 2.2, numpy, scipy, pyarrow,
+  (pysam, scikit-allel, tables, requests: VCF/FASTA/tabix, LD from
+  VCF, HDF5 rsID tables and reference downloads), `gwaslab[all]`.
+  MultiSuSiE uses a separately installed Python backend. Core: pandas ≥ 2.2, numpy, scipy, pyarrow,
   polars, pyyaml (scipy and polars are core but still imported inside functions, §7.4).
   Optional packages are imported inside the function that needs them; the `@op` wrapper
   turns a `ModuleNotFoundError` for one of them into `DependencyError` (exit 4) naming the
@@ -1601,8 +1621,8 @@ Each step is a separate commit series with descriptive messages; tests are compa
 6. Split `Sumstats` into mixins. Duplicates keep the newer implementation under the
    unsuffixed name: `assign_rsid2`, `check_af2`, `infer_af2`, `infer_strand2`,
    `rsid_to_chrpos2`, `run_susie_rss2` (→ `analysis/r/susie`), `mesusie2`
-   (→ `analysis/r/mesusie`); the older versions are deleted. The vendored `extension/prscs/` is replaced by
-   `algorithm/prs/prscs`.
+   (→ `analysis/r/mesusie`); the older versions are deleted. The `analysis/prscs`
+   adapter runs an external PRS-CS installation.
 7. One multi-study class: `ops/merge` N-way merge, `SumstatsMulti` mixins with `n_inputs`,
    `to_long`, `load_multi`, multi GSF. Delete `SumstatsPair`, `SumstatsSet`, `SumstatsT`,
    `Sumstatsp`, `_retired/` and every `engine=` parameter.
@@ -1826,7 +1846,7 @@ are resolved per symbol to the defining module.
 | `gwaslab.bd.bd_sex_chromosomes` | `gwaslab.schema.chromosomes` |
 | `gwaslab.bd.bd_sumstats_formats` | `gwaslab.reference.sumstats_formats` |
 | `gwaslab.extension.extension_version` | `gwaslab.common.tools` |
-| `gwaslab.extension.prscs.precs_mcmc_gtb2` | `gwaslab.algorithm.prs.prscs` |
+| `gwaslab.extension.prscs.precs_mcmc_gtb2` | External PRS-CS, called by `gwaslab.analysis.prscs` |
 | `gwaslab.g_Sumstats` | `gwaslab.sumstats.sumstats` |
 | `gwaslab.g_SumstatsMulti` | `gwaslab.sumstats.multi` |
 | `gwaslab.g_SumstatsPair` | removed; use `gwaslab.sumstats.multi` (`SumstatsMulti`, N = 2) |

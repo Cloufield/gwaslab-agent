@@ -13,7 +13,6 @@ Pure calculation layer for GWAS summary-statistics math. No `Sumstats`, no loggi
 | `leads/` | Distance-window lead clustering |
 | `density/` | Brisbane / signal density |
 | `population/` | F_ST and related population metrics |
-| `prs/` | PRS-CS continuous-shrinkage sampler (numpy rewrite) |
 
 ## Boundaries
 

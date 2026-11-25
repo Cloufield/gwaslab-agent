@@ -46,9 +46,8 @@ examples/_development/sankey/sankey_demo_fixtures.py
 examples/_development/panels/
 examples/bug/
 
-# Test outputs (keep fixed_id.tsv)
-test/output/*
-!test/output/fixed_id.tsv
+# Test outputs
+test/output/
 
 # PLINK clumping intermediates
 test/ref/*.pgen

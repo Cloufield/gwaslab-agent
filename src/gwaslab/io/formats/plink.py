@@ -4,6 +4,7 @@ import os
 from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from mmap import ACCESS_READ, mmap
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import List, Literal, Optional, Tuple
@@ -11,7 +12,7 @@ from typing import List, Literal, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.errors import InputError, OpError, UsageError
+from gwaslab.common.errors import DependencyError, InputError, OpError, UsageError
 from gwaslab.common.extras import missing_extra
 from gwaslab.common.log import Log
 from gwaslab.io.files import publish_new_files
@@ -98,6 +99,89 @@ def _plink_indices(indices: Sequence[int] | None, count: int, axis: str, *, allo
     return values.astype(np.uint32)
 
 
+@dataclass(frozen=True)
+class _PackedBedReader:
+    mapping: mmap
+    variant_count: int
+    sample_count: int
+    subset: np.ndarray | None
+
+    @property
+    def stride(self) -> int:
+        count = self.sample_count if self.subset is None else len(self.subset)
+        return 3 * ((count + 63) // 64)
+
+    def read(self, variant_indices, *, out=None):
+        """Return variant-major uint64 words, with called, heterozygous and A1-homozygous masks per 64 samples."""
+        from gwaslab.io.formats import _packed_bed
+
+        indices = _plink_indices(variant_indices, self.variant_count, "Variant", allow_empty=True)
+        if indices is None:
+            indices = np.arange(self.variant_count, dtype=np.uint32)
+        if out is None:
+            out = np.empty((len(indices), self.stride), dtype=np.uint64)
+        elif not isinstance(out, np.ndarray) or out.dtype != np.uint64:
+            raise UsageError("Packed BED output must be a uint64 NumPy array")
+        _packed_bed.unpack(self.mapping, indices, self.subset, out, self.sample_count)
+        return out
+
+
+@contextmanager
+def open_packed_bed_reader(files, *, sample_count, variant_count, sample_indices=None):
+    """Map a validated variant-major BED once for repeated packed reads."""
+    if files.fmt != "bfile":
+        raise UsageError("Packed BED reads require a BED fileset")
+    if sample_count < 1:
+        raise InputError("Packed BED reads require at least one reference sample")
+    samples = _plink_indices(sample_indices, sample_count, "Sample", allow_empty=True)
+    if samples is not None and len(samples) == sample_count:
+        samples = None
+    expected_bytes = 3 + variant_count * ((sample_count + 3) // 4)
+    with files.genotypes.open("rb") as stream:
+        if stream.read(3) != b"\x6c\x1b\x01":
+            raise InputError(f"Expected a variant-major PLINK BED file: {files.genotypes}")
+        if os.fstat(stream.fileno()).st_size != expected_bytes:
+            raise InputError(f"BED file size disagrees with its BIM/FAM dimensions: {files.genotypes}")
+        with mmap(stream.fileno(), 0, access=ACCESS_READ) as mapping:
+            yield _PackedBedReader(mapping, variant_count, sample_count, samples)
+
+
+def pgen_may_have_dosages(path: Path) -> bool:
+    """Check the PGEN index for stored dosage tracks, conservatively handling other layouts."""
+    with path.open("rb") as stream:
+        header = stream.read(12)
+        if len(header) < 3 or header[:2] != b"\x6c\x1b":
+            return True  # The main reader validates the file.
+        mode = header[2]
+        if mode in (0x01, 0x02):
+            return False
+        if len(header) != 12 or mode not in (0x10, 0x11):
+            return True
+        control = header[11]
+        record_types = control & 15
+        if record_types < 4:
+            return False  # Four-bit record types have no dosage bits.
+        if record_types >= 8:
+            return True
+
+        # Standard byte-wide record types precede the lengths, allele counts
+        # and optional provisional-reference flags in each index block.
+        count = int.from_bytes(header[3:7], "little")
+        block_size = 1 << 16
+        blocks = (count + block_size - 1) // block_size
+        stream.seek(12 + blocks * 8)
+        record_length_bytes = 1 + (record_types & 3)
+        allele_count_bytes = (control >> 4) & 3
+        for start in range(0, count, block_size):
+            size = min(block_size, count - start)
+            types = stream.read(size)
+            if len(types) != size or (np.frombuffer(types, dtype=np.uint8) & 0x60).any():
+                return True
+            flags_bytes = (size + 7) // 8 if control >> 6 == 3 else 0
+            stream.seek(size * (record_length_bytes + allele_count_bytes) + flags_bytes, os.SEEK_CUR)
+        return False
+
+
 @contextmanager
 def _open_plink_genotypes(files, sample_count, sample_subset):
     try:
@@ -123,19 +207,76 @@ def read_plink_genotypes(
     dosage: bool,
 ) -> np.ndarray:
     """Read A1/ALT1 counts or dosages in variant-major order through pgenlib."""
+    with open_plink_genotype_reader(files, sample_count=sample_count, sample_indices=sample_indices) as reader:
+        return reader.read(variant_indices, dosage=dosage)
+
+
+@dataclass(frozen=True)
+class _PlinkGenotypeReader:
+    reader: object
+    variant_count: int
+    sample_count: int
+
+    def read(self, variant_indices, *, dosage=False):
+        variants = _plink_indices(variant_indices, self.variant_count, "Variant")
+        dtype = np.float32 if dosage else np.int8
+        result = np.empty((self.variant_count if variants is None else len(variants), self.sample_count), dtype=dtype)
+        if variants is None:
+            read_range = self.reader.read_dosages_range if dosage else self.reader.read_range
+            read_range(0, self.variant_count, result)
+        else:
+            read_list = self.reader.read_dosages_list if dosage else self.reader.read_list
+            read_list(variants, result)
+        return result
+
+    def count(self, variant_indices):
+        """Count 0, 1, 2 and missing hardcalls without decoding a sample matrix."""
+        variants = _plink_indices(variant_indices, self.variant_count, "Variant")
+        result = np.empty((len(variants), 4), dtype=np.uint32)
+        count = self.reader.count
+        for variant, row in zip(variants, result, strict=True):
+            count(variant, row)
+        return result
+
+    def allele_pairs(self, indices):
+        indices = _plink_indices(indices, self.variant_count, "Variant")
+        alleles = np.empty((len(indices), self.sample_count * 2), dtype=np.int32)
+        phase = np.empty((len(indices), self.sample_count), dtype=np.uint8)
+        self.reader.read_alleles_and_phasepresent_list(indices, alleles, phase)
+        return alleles.reshape(len(indices), self.sample_count, 2), phase
+
+    def haplotype_dosages(self, indices, *, required=False):
+        method = getattr(self.reader, "read_phased_dosages_list", None)
+        if method is None:
+            if required:
+                raise DependencyError("PGEN haplotype dosage reads require pgenlib>=0.95.2 (gwaslab[plink])")
+            return None
+        indices = _plink_indices(indices, self.variant_count, "Variant")
+        values = np.empty((len(indices), self.sample_count * 2), dtype=np.float32)
+        method(indices, values)
+        return values.reshape(len(indices), self.sample_count, 2)
+
+    def diploid_hardcalls(self, indices):
+        """Return ALT1 counts and signed heterozygote phase for biallelic variants."""
+        if not self.has_hardcall_phase:
+            return self.read(indices), None
+        alleles, known = self.allele_pairs(indices)
+        first, second = alleles[:, :, 0], alleles[:, :, 1]
+        counts = np.where(first >= 0, first + second, -9).astype(np.int8)
+        phase = np.where((known != 0) & (counts == 1), first - second, 0).astype(np.int8)
+        return counts, phase
+
+    @property
+    def has_hardcall_phase(self) -> bool:
+        return self.reader.hardcall_phase_present()
+
+
+@contextmanager
+def open_plink_genotype_reader(files, *, sample_count, sample_indices=None):
+    """Keep the fileset open while reading or counting successive variant selections."""
     samples = _plink_indices(sample_indices, sample_count, "Sample")
     with _open_plink_genotypes(files, sample_count, samples) as (reader, variant_count):
-        variants = _plink_indices(variant_indices, variant_count, "Variant")
-        shape = (variant_count if variants is None else len(variants),
-                 sample_count if samples is None else len(samples))
-        result = np.empty(shape, dtype=np.float32 if dosage else np.int8)
-        if variants is None:
-            read_range = reader.read_dosages_range if dosage else reader.read_range
-            read_range(0, variant_count, result)
-        else:
-            read_list = reader.read_dosages_list if dosage else reader.read_list
-            read_list(variants, result)
-    return result
+        yield _PlinkGenotypeReader(reader, variant_count, sample_count if samples is None else len(samples))
 
 
 def plink_input_args(files: PlinkFiles) -> list[str]:
@@ -144,7 +285,6 @@ def plink_input_args(files: PlinkFiles) -> list[str]:
     if files.variants.name.endswith(".pvar.zst"):
         args.append("vzs")
     return args
-
 
 
 def write_plink_files(
@@ -329,7 +469,7 @@ def _check_file_type(bfile: Optional[str] = None,
         if pfile is None:
             if vcf is None:
                 if (bgen is None) or (sample is None):
-                    raise ValueError("You need to provide one from bfile, pfile, bgen, vcf; for bgen, sample file is required.")
+                    raise UsageError("Provide a bfile, pfile, VCF or BGEN reference. BGEN also requires a sample file.")
                 else:
                     if "@" in bgen:
                         is_wild_card = True
@@ -639,35 +779,3 @@ def _process_bgen(
                 else:
                     log.write("  -Warning: PVAR file not found for CHR {}: {}.pvar. Skipping load.".format(i, bpfile_prefix))
     return ref_file_prefix_converted, plink_log, ref_bims
-
-def _load_bim_single(chrom: int, bfile_prefix: str, log: Log) -> pd.DataFrame:
-    if "@" in bfile_prefix:
-        bim_path = bfile_prefix.replace("@",str(chrom)) +".bim"
-    else:
-        bim_path = bfile_prefix+".bim"
-    single_bim = pd.read_csv(bim_path,
-                             sep=r"\s+",
-                             usecols=[0, 1,3,4,5],
-                             header=None,
-                             dtype={1:"string",0:"category", 3:"int", 4:"string", 5:"string"}).rename(columns={1:"SNPID_bim",0:"CHR_bim",3:"POS_bim",4:"NEA_bim",5:"EA_bim"})
-    single_bim = single_bim.loc[single_bim["CHR_bim"]==str(chrom),:]
-    log.write("   -#variants in ref file: {}".format(len(single_bim))) 
-    return single_bim
-
-def _load_pvar_single(chrom: int, bpfile_prefix: str, log: Log) -> pd.DataFrame:
-    prefix = bpfile_prefix.replace("@", str(chrom))
-    bim_path = prefix + ".pvar"
-    if os.path.isfile(prefix):  # a full path to the PVAR file itself
-        bim_path = prefix
-    elif not os.path.exists(bim_path) and os.path.exists(bim_path + ".zst"):
-        bim_path = bim_path + ".zst"
-    
-    single_bim = pd.read_csv(bim_path,
-                             sep=r"\s+",
-                             usecols=[0,1,2,3,4],
-                             header=None,
-                             comment="#",
-                             dtype={2:"string",0:"category", 1:"int", 3:"string", 4:"string"}).rename(columns={2:"SNPID_bim",0:"CHR_bim",1:"POS_bim",3:"NEA_bim",4:"EA_bim"})
-    single_bim = single_bim.loc[single_bim["CHR_bim"]==str(chrom),:]
-    log.write("   -#variants in ref file: {}".format(len(single_bim))) 
-    return single_bim

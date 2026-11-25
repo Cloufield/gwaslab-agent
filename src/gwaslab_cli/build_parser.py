@@ -55,8 +55,14 @@ _SCALAR = {"int": int, "float": float, "str": str, "path": str}
 def add_global_flags(parser: argparse.ArgumentParser, *, entry: dict[str, Any] | None) -> None:
     """Add the flags shared by every op command."""
     if entry is None or entry["input"] != "none":
+        input_options = entry["cli"]["input_options"] if entry else []
         parser.add_argument("--in", dest="g_in", action="append", default=[], metavar="PATH",
-                            help="input GSF file (repeat for multi-study ops)")
+                            help="input raw summary statistics or GSF" if input_options else
+                            "input GSF file (repeat for multi-study ops)")
+        for option in input_options:
+            flag = option["flag"]
+            parser.add_argument(flag, dest="g_" + flag[2:].replace("-", "_"), choices=option["choices"],
+                                help=f"{option['description']} Default: {option['default']}.")
     has_out_param = entry is not None and any(p["name"] == "out" for p in entry["params"])
     if not has_out_param:
         parser.add_argument("--out", dest="g_out", default=None, metavar="PATH", help="output path")

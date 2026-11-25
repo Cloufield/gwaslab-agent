@@ -6,6 +6,9 @@ output.
 
 | Workflow | What you produce |
 |---|---|
+| [End-to-end GWASLab v5](end-to-end.md) | Real BioBank Japan analysis through regional PRS, plus a five-source summary statistics audit |
+| [Non-human GWAS](non-human.md) | Chicken chromosome Z associations with a gene track and Arabidopsis Manhattan and QQ plots |
+| [Prepare blood pressure for GWAS](../phenotype/worked-example.md) | 504 participants, repeated blood pressure and medication records, PLINK 2 inputs and PC plots |
 | [Quality control](quality-control.md) | Checked summary statistics and a STATUS summary |
 | [Harmonization and Liftover](harmonization-liftover.md) | Reference-aligned GRCh37 and lifted GRCh38 checkpoints |
 | [Lead variants and plots](lead-variants-plots.md) | A lead-variant table, a Manhattan and QQ plot, and a regional plot |

@@ -1,0 +1,59 @@
+#!genome-build GRCg6a
+#!genome-version GRCg6a
+#!genome-date 2018-03
+#!genome-build-accession GCA_000002315.5
+#!genebuild-last-updated 2018-03
+Z	ensembl	gene	10035819	10086725	.	-	.	gene_id "ENSGALG00000017405"; gene_version "6"; gene_name "NPR3"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10102092	10116802	.	+	.	gene_id "ENSGALG00000003288"; gene_version "6"; gene_name "TARS"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10140727	10313424	.	-	.	gene_id "ENSGALG00000003295"; gene_version "6"; gene_name "ADAMTS12"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10315034	10316374	.	+	.	gene_id "ENSGALG00000017411"; gene_version "6"; gene_name "RXFP4"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10331208	10346031	.	-	.	gene_id "ENSGALG00000003310"; gene_version "6"; gene_name "SLC45A2"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10347410	10368350	.	-	.	gene_id "ENSGALG00000003326"; gene_version "6"; gene_name "AMACR"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10370855	10387436	.	-	.	gene_id "ENSGALG00000027887"; gene_version "4"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10460141	10544706	.	+	.	gene_id "ENSGALG00000003353"; gene_version "6"; gene_name "RAI14"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10557632	10563411	.	-	.	gene_id "ENSGALG00000003365"; gene_version "7"; gene_name "RAD1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10563505	10567859	.	+	.	gene_id "ENSGALG00000003373"; gene_version "3"; gene_name "BRIX1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10575852	10577897	.	+	.	gene_id "ENSGALG00000003387"; gene_version "7"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10578267	10583818	.	+	.	gene_id "ENSGALG00000052991"; gene_version "1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10583389	10597099	.	-	.	gene_id "ENSGALG00000003432"; gene_version "5"; gene_name "AGXT2"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10605917	10606026	.	-	.	gene_id "ENSGALG00000026625"; gene_version "2"; gene_name "gga-mir-6613"; gene_source "ensembl"; gene_biotype "miRNA";
+Z	ensembl	gene	10610212	10705011	.	-	.	gene_id "ENSGALG00000003446"; gene_version "7"; gene_name "PRLR"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10794665	10840965	.	+	.	gene_id "ENSGALG00000023552"; gene_version "4"; gene_name "SPEF2"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10852950	10864256	.	+	.	gene_id "ENSGALG00000051958"; gene_version "1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10886978	10900701	.	+	.	gene_id "ENSGALG00000013372"; gene_version "6"; gene_name "IL7R"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10904777	10916949	.	-	.	gene_id "ENSGALG00000013376"; gene_version "6"; gene_name "CAPSL"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10937257	10979460	.	-	.	gene_id "ENSGALG00000013377"; gene_version "5"; gene_name "LMBRD2"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10978967	10990022	.	+	.	gene_id "ENSGALG00000003547"; gene_version "6"; gene_name "SKP2"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10992888	11023261	.	-	.	gene_id "ENSGALG00000003558"; gene_version "6"; gene_name "NADK2"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11028611	11066332	.	-	.	gene_id "ENSGALG00000021304"; gene_version "5"; gene_name "RANBP3L"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11170515	11234911	.	+	.	gene_id "ENSGALG00000003582"; gene_version "6"; gene_name "SLC1A3"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11258541	11258703	.	-	.	gene_id "ENSGALG00000017953"; gene_version "3"; gene_name "U1"; gene_source "ensembl"; gene_biotype "snRNA";
+Z	ensembl	gene	11358146	11454064	.	+	.	gene_id "ENSGALG00000003605"; gene_version "6"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11468109	11532281	.	-	.	gene_id "ENSGALG00000003631"; gene_version "6"; gene_name "CPLANE1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11533783	11564661	.	-	.	gene_id "ENSGALG00000003688"; gene_version "6"; gene_name "NUP155"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11566273	11702158	.	+	.	gene_id "ENSGALG00000003708"; gene_version "4"; gene_name "WDR70"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11726876	11742913	.	-	.	gene_id "ENSGALG00000003716"; gene_version "5"; gene_name "GDNF"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	11920848	11993157	.	+	.	gene_id "ENSGALG00000003726"; gene_version "6"; gene_name "EGFLAM"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12007437	12057034	.	-	.	gene_id "ENSGALG00000003733"; gene_version "6"; gene_name "LIFR"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12105313	12105345	.	-	.	gene_id "ENSGALG00000054200"; gene_version "1"; gene_source "ensembl"; gene_biotype "miRNA";
+Z	ensembl	gene	12151363	12167569	.	+	.	gene_id "ENSGALG00000048563"; gene_version "1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12167208	12182395	.	+	.	gene_id "ENSGALG00000003747"; gene_version "6"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12187279	12262599	.	-	.	gene_id "ENSGALG00000003775"; gene_version "5"; gene_name "RICTOR"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12272880	12313334	.	-	.	gene_id "ENSGALG00000003792"; gene_version "6"; gene_name "FYB"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12347586	12371157	.	-	.	gene_id "ENSGALG00000003803"; gene_version "7"; gene_name "DAB2"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12811438	12813012	.	-	.	gene_id "ENSGALG00000049152"; gene_version "1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12839346	12850017	.	+	.	gene_id "ENSGALG00000014824"; gene_version "6"; gene_name "PTGER4"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12854252	12891679	.	-	.	gene_id "ENSGALG00000014826"; gene_version "5"; gene_name "TTC33"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12893076	12913153	.	-	.	gene_id "ENSGALG00000014832"; gene_version "7"; gene_name "PRKAA1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12908352	12956390	.	+	.	gene_id "ENSGALG00000014835"; gene_version "6"; gene_name "C7"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12917710	12920908	.	-	.	gene_id "ENSGALG00000014833"; gene_version "7"; gene_name "RPL37"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	12918615	12918694	.	-	.	gene_id "ENSGALG00000024621"; gene_version "2"; gene_source "ensembl"; gene_biotype "snoRNA";
+Z	ensembl	gene	12966092	12991491	.	-	.	gene_id "ENSGALG00000014840"; gene_version "5"; gene_name "C6"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	13020833	13110955	.	-	.	gene_id "ENSGALG00000014845"; gene_version "7"; gene_name "PLCXD3"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	13176241	13262529	.	-	.	gene_id "ENSGALG00000014846"; gene_version "6"; gene_name "OXCT1"; gene_source "ensembl"; gene_biotype "protein_coding";
+Z	ensembl	gene	10437313	10453493	.	-	.	gene_id "ENSGALG00000049211"; gene_version "1"; gene_source "ensembl"; gene_biotype "lncRNA";
+Z	ensembl	gene	10790751	10793249	.	-	.	gene_id "ENSGALG00000055119"; gene_version "1"; gene_source "ensembl"; gene_biotype "lncRNA";
+Z	ensembl	gene	12394168	12400255	.	+	.	gene_id "ENSGALG00000047185"; gene_version "1"; gene_source "ensembl"; gene_biotype "lncRNA";
+Z	ensembl	gene	12604723	12609161	.	-	.	gene_id "ENSGALG00000048297"; gene_version "1"; gene_source "ensembl"; gene_biotype "lncRNA";
+Z	ensembl	gene	12604957	12609045	.	+	.	gene_id "ENSGALG00000053899"; gene_version "1"; gene_source "ensembl"; gene_biotype "lncRNA";
+Z	ensembl	gene	12650784	12730717	.	-	.	gene_id "ENSGALG00000045612"; gene_version "2"; gene_source "ensembl"; gene_biotype "lncRNA";

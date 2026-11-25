@@ -63,14 +63,14 @@ Existing ones are kept.
 **1. Compare the alleles with the reference base at each position.**
 
 ```text
- -Variants allele on given reference sequence :  32527
- -Variants flipped :  34784
+ -Variants allele on given reference sequence :  34784
+ -Variants flipped :  32527
   -Raw Matching rate :  98.99%
  -Both allele on genome + unable to distinguish :  690
  -Variants not on given reference sequence :  0
 ```
 
-For 32,527 chr7 variants NEA already is the reference base. For 34,784 it is EA: the
+For 34,784 chr7 variants NEA already is the reference base. For 32,527 it is EA: the
 study counted the other allele. None needed the reverse complement, so the study reports
 the forward strand. For 690 indels both alleles fit the genome sequence, so the reference
 alone cannot tell which allele is which. No variant fits neither allele. A low matching
@@ -79,7 +79,7 @@ rate here usually means a wrong build or wrong allele columns.
 **2. Flip the statistics of swapped variants.**
 
 ```text
- -Flipping 34,784 variants...
+ -Flipping 32,527 variants...
  -Swapping column: EA <=> NEA...
  -Flipping column: EAF = 1 - EAF...
  -Flipping column: BETA = - BETA...
@@ -106,7 +106,7 @@ ambiguous         70
 no_ref       1034245
 ```
 
-- `match`: NEA is the reference base, 35,132 of them after a swap (`fixed = swapped`).
+- `match`: NEA is the reference base, 32,799 of them after a swap (`fixed = swapped`).
   The panel frequencies resolved 620 of the 690 ambiguous indels.
 - `ambiguous`: 70 indels still undecided. For 68 the frequency is too close to 0.5 to
   tell the alleles apart (`strand = maf_too_high`), and 2 are not in the panel.
@@ -154,7 +154,7 @@ The mean DAF is −0.004 and the largest |DAF| 0.13 (`s.data["DAF"].describe()`)
 [4. Genome-wide view](04-genome-wide.md): Manhattan and QQ plots.
 
 See also: [Harmonization](../Harmonization.md) · [Infer genome build](../InferBuild.md) ·
-[Allele frequency](../InferAF.md) · [Status codes](../StatusCode.md)
+[Allele frequency](../calculations/allele-frequency.md) · [Status codes](../StatusCode.md)
 
 !!! note "External tool"
     Reading the VCF needs [bcftools](https://samtools.github.io/bcftools/) on `PATH`

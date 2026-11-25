@@ -21,6 +21,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  wheel:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install and exercise the built wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir "$RUNNER_TEMP/wheels"
+          python -m venv "$RUNNER_TEMP/wheel-smoke"
+          . "$RUNNER_TEMP/wheel-smoke/bin/activate"
+          python -m pip install "$RUNNER_TEMP"/wheels/*.whl
+          export GWASLAB_DATA_DIR="$RUNNER_TEMP/gwaslab-data"
+          cd "$RUNNER_TEMP"
+          gwaslab version
+          gwaslab list ops > ops.json
+          python - <<'PY'
+          from importlib.metadata import metadata
+          from pathlib import Path
+          import json
+          import os
+
+          import gwaslab as gl
+          from gwaslab.pipeline.outputs import table_checksum
+
+          assert gl.__version__ == metadata("gwaslab")["Version"]
+          assert metadata("gwaslab")["Requires-Python"] == ">=3.12"
+          assert json.loads(Path("ops.json").read_text())["status"] == "ok"
+          raw = Path(os.environ["GITHUB_WORKSPACE"]) / "test/raw/dirty_sumstats.tsv"
+          study = gl.load(raw, fmt="gwaslab", build="19", verbose=False)
+          study.basic_check(remove=True, remove_dup=True, verbose=False)
+          assert len(study.data) > 0
+          study.save(fmt="gsf", out="smoke.gsf", verbose=False)
+          assert table_checksum(gl.load("smoke.gsf", verbose=False)) == table_checksum(study)
+          PY
+
   fast:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
@@ -34,10 +74,11 @@ jobs:
       - name: External tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bcftools tabix
       - name: Install
-        run: python -m pip install -e ".[dev]"
-      - name: Fast tier with coverage floors
-        # the floors were measured on this selection; network tests run nightly
-        run: python scripts/coverage_by_layer.py --check -- -m "not network"
+        run: python -m pip install -e ".[all,dev]"
+      - name: Offline suite with coverage floors
+        env:
+          HYPOTHESIS_PROFILE: full  # property tests at their own max_examples (test/_support/hypothesis_budget.py)
+        run: python scripts/coverage_by_layer.py --check -- -m "not network and not manual_io"
 
   nightly:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -52,10 +93,12 @@ jobs:
       - name: External tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bcftools tabix
       - name: Install
-        run: python -m pip install -e ".[dev]" pytest-randomly mutmut
+        run: python -m pip install -e ".[all,dev]" pytest-randomly mutmut
       - name: Full tier, network included, random order
         # pytest-randomly shuffles and prints the seed; rerun with --randomly-seed=<seed>
-        run: python -m pytest test -n 8 -m "slow or not slow" -p no:cacheprovider
+        env:
+          HYPOTHESIS_PROFILE: full
+        run: python -m pytest test -n 8 -m "not manual_io" -p no:cacheprovider
       - name: Per-op budgets on 1M rows
         if: always()
         env:
@@ -63,6 +106,13 @@ jobs:
           # budgets.json was measured on a developer machine; CI runners are slower
           GWASLAB_BUDGET_FACTOR: "3"
         run: python -m pytest test/perf -p no:randomly -p no:cacheprovider -q
+      - name: Start-up budgets
+        if: always()
+        env:
+          GWASLAB_PERF: "1"
+          # Keep the same thresholds as the previous parallel CI suite.
+          GWASLAB_BUDGET_FACTOR: "2"
+        run: python -m pytest test/contract/test_budgets.py -m perf -p no:randomly -p no:cacheprovider -q
       - name: Mutation testing of L0 (report only)
         if: always()
         continue-on-error: true

@@ -21,8 +21,8 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`get_ess`](#opsget_ess) | `ss.get_ess` | sumstats | sumstats | Add the effective sample size N_EFF of a case-control study. |
 | [`get_gc`](#opsget_gc) | `ss.get_gc` | sumstats | value | Return the genomic inflation factor lambda GC (also stored in ``meta``). |
 | [`get_ld_matrix_from_vcf`](#opsget_ld_matrix_from_vcf) | `ss.get_ld_matrix_from_vcf` | sumstats | files | Compute the r² matrix of the variants of a region from a VCF reference panel. |
-| [`get_lead`](#opsget_lead) | `ss.get_lead` | sumstats | table | Return the lead variants of the significant loci. |
-| [`get_lead_multi`](#opsget_lead_multi) | `ms.get_lead_multi` | multi | table | Extract joint lead variants across studies, using the smallest P of each variant over all studies. |
+| [`get_lead`](#opsget_lead) | `ss.lead_variants` | sumstats | table | Return the lead variants of the significant loci. |
+| [`get_lead_multi`](#opsget_lead_multi) | `ms.lead_variants` | multi | table | Extract joint lead variants across studies, using the smallest P of each variant over all studies. |
 | [`get_per_snp_r2`](#opsget_per_snp_r2) | `ss.get_per_snp_r2` | sumstats | sumstats | Add per-variant variance explained (SNPR2) and the F statistic (F). |
 | [`get_power`](#opsget_power) | `gl.get_power` | none | value | Calculate the statistical power of a genetic association test. |
 | [`get_top`](#opsget_top) | `ss.get_top` | sumstats | table | Return the top variant of each locus ranked by a numeric score (signal density by default). |
@@ -31,7 +31,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`infer_build`](#opsinfer_build) | `ss.infer_build` | sumstats | sumstats | Infer the genome build (19 or 38) from the positions of HapMap3 variants. |
 | [`random_variants`](#opsrandom_variants) | `ss.random_variants` | sumstats | sumstats | Keep a random sample of variants. |
 | [`run_abf_finemapping`](#opsrun_abf_finemapping) | `ss.run_abf_finemapping` | sumstats | table | Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causal variant. |
-| [`run_meta_analysis`](#opsrun_meta_analysis) | `ms.run_meta_analysis` | multi | sumstats | Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects). |
+| [`run_meta_analysis`](#opsrun_meta_analysis) | `ms.meta_analysis` | multi | sumstats | Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects). |
 | [`search`](#opssearch) | `ss.search` | sumstats | sumstats | Keep the variants matching the given ids. |
 | [`simulate_sumstats_global`](#opssimulate_sumstats_global) | `gl.simulate_sumstats_global` | none | sumstats | Simulate genome-wide summary statistics from a reference panel LD model. |
 | [`simulate_sumstats_region`](#opssimulate_sumstats_region) | `gl.simulate_sumstats_region` | none | sumstats | Simulate summary statistics for one region from a reference panel LD model. |
@@ -49,18 +49,20 @@ Return the variants annotated with their nearest gene (LOCATION, GENE).
 === "CLI"
 
     ```bash
-    gwaslab ops annotate-genes --in s.gsf --out PATH
+    gwaslab annotation annotate-genes --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `build` | `--build` | str | `null` | Genome build; defaults to the build of the sumstats. |
 | `source` | `--source` | str ['ensembl', 'refseq'] | `"ensembl"` | Gene annotation source. |
 | `gtf_path` | `--gtf-path` | path | `null` | Custom GTF instead of the built-in annotation. |
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.check_cis
 
@@ -75,19 +77,21 @@ Label variants as cis or trans relative to the gene region of their group.
 === "CLI"
 
     ```bash
-    gwaslab ops check-cis --in s.gsf --known KNOWN \
-      --group-key GROUP_KEY --out PATH
+    gwaslab annotation check-cis --in s.gsf --known KNOWN \
+      --group-key GROUP_KEY --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `known` | `--known` | path | required | Table with ``group_key``, CHR, START and END (one region per group). |
 | `group_key` | `--group-key` | str | required | Column present in both tables that links a variant to its gene (e.g. GENE). |
 | `window_kb` | `--window-kb` | int | `500` | Window in kb added to START and END. |
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.check_cs_overlap
 
@@ -102,19 +106,21 @@ Mark whether each credible set (``self.pipcs``) overlaps a known variant set.
 === "CLI"
 
     ```bash
-    gwaslab ops check-cs-overlap --in s.gsf --known KNOWN \
-      --group-key GROUP_KEY --out PATH
+    gwaslab finemap check-cs-overlap --in s.gsf --known KNOWN \
+      --group-key GROUP_KEY --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `known` | `--known` | path | required | Table with SNPID (or rsID), ``group_key`` and ``set_key``. |
 | `group_key` | `--group-key` | str | required | Column shared by the credible sets and ``known`` that defines the groups. |
 | `set_key` | `--set-key` | str | `"SNPSET"` | Column holding the variant-set label. |
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.check_novel_set
 
@@ -129,19 +135,21 @@ Mark whether each variant set overlaps a known variant set of the same group.
 === "CLI"
 
     ```bash
-    gwaslab ops check-novel-set --in s.gsf --known KNOWN \
-      --group-key GROUP_KEY --out PATH
+    gwaslab annotation check-novel-set --in s.gsf --known KNOWN \
+      --group-key GROUP_KEY --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `known` | `--known` | path | required | Table with SNPID (or rsID), ``group_key`` and ``set_key``. |
 | `group_key` | `--group-key` | str | required | Column shared by the sumstats and ``known`` that defines the groups. |
 | `set_key` | `--set-key` | str | `"SNPSET"` | Column holding the variant-set label. |
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.filter_flanking
 
@@ -156,17 +164,19 @@ Keep the variants within ``window_kb`` of the given variants.
 === "CLI"
 
     ```bash
-    gwaslab ops filter-flanking --in s.gsf --variant-ids VARIANT_IDS \
-      --out s.gsf
+    gwaslab loci filter-flanking --in s.gsf --variant-ids VARIANT_IDS \
+      --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | required | Variant ids (SNPID or rsID) defining the window centres; a missing id is an error. |
 | `window_kb` | `--window-kb` | int | `500` | Half-width of each window in kb. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.filter_region
 
@@ -181,17 +191,19 @@ Keep (or drop) the variants inside a region or the intervals of a BED file.
 === "CLI"
 
     ```bash
-    gwaslab ops filter-region --in s.gsf --out s.gsf
+    gwaslab loci filter-region --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `region` | `--region` | str | `null` | ``CHR:START-END`` (1-based, inclusive), e.g. ``6:25000000-34000000``. |
 | `bed` | `--bed` | path | `null` | BED file of intervals (0-based, half-open). Give exactly one of ``region`` and ``bed``. |
 | `keep` | `--keep` | bool | `true` | Keep the variants inside (``True``) or drop them (``False``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.filter_status
 
@@ -206,17 +218,19 @@ Keep (or drop) the variants whose STATUS matches a preset and field conditions.
 === "CLI"
 
     ```bash
-    gwaslab ops filter-status --in s.gsf --out s.gsf
+    gwaslab loci filter-status --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `STATUS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `preset` | `--preset` | str | `null` | STATUS preset that must hold: ``coords_ok``, ``alleles_ok``, ``harmonised``, ``switched`` (docs/StatusCode.md); several joined by ``,`` must all hold. |
 | `fields` | `--fields` | dict | `null` | ``field -> value`` conditions that must all hold, e.g. ``{"align": "match"}``; a value may be a list of names or names joined by ``\|`` (``"match\|flip"``). |
 | `keep` | `--keep` | bool | `true` | Keep the matching variants (``True``) or drop them (``False``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.filter_value
 
@@ -231,15 +245,17 @@ Keep the variants for which a SQL boolean expression is true.
 === "CLI"
 
     ```bash
-    gwaslab ops filter-value --in s.gsf --expr EXPR --out s.gsf
+    gwaslab loci filter-value --in s.gsf --expr EXPR --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `expr` | `--expr` | str | required | SQL WHERE-clause expression over column names, e.g. ``P < 5e-8 AND EAF > 0.01``. Use ``NOT (...)`` to exclude; rows where the expression is NULL are dropped. ``status_<field>`` reads a STATUS field as value names (``status_align = 'match'``; bit fields joined by ``\|``: ``status_fixed LIKE '%swapped%'``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.filter_value_multi
 
@@ -254,13 +270,13 @@ Keep the rows of the wide table that satisfy a SQL boolean expression over its c
 === "CLI"
 
     ```bash
-    gwaslab ops filter-value-multi --in a.gsf --in b.gsf --expr EXPR \
-      --out s.gsf
+    gwaslab loci filter-value-multi --in a.gsf --in b.gsf --expr EXPR \
+      --out result.gsf
     ```
 
 input `multi` (n_inputs >=2); output `multi`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `expr` | `--expr` | str | required | SQL ``WHERE`` expression on the wide-table columns, e.g. ``P_1 < 5e-8 AND P_2 < 0.05``; exclude with ``NOT (...)``. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -278,17 +294,20 @@ Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or 
 === "CLI"
 
     ```bash
-    gwaslab ops filter-variants --in s.gsf --kind KIND --out s.gsf
+    gwaslab loci filter-variants --in s.gsf --kind snp \
+      --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `kind` | `--kind` | str ['snp', 'indel', 'palindromic', 'hla', 'hapmap3'] | required | Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID or CHR:POS and alleles. |
 | `keep` | `--keep` | bool | `true` | Keep the variants of that kind (``True``) or drop them (``False``). |
 | `build` | `--build` | str | `null` | Genome build for ``hapmap3`` (``19`` or ``38``); defaults to the build of the sumstats. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.get_beta
 
@@ -297,18 +316,20 @@ Calculate the effect sizes that reach a target power across allele frequencies.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.get_beta()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops get-beta --out PATH
+    gwaslab stats get-beta --out result.tsv
     ```
 
 input `none`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | `--mode` | str ['q', 'b'] | `"q"` | ``q``: quantitative trait; ``b``: binary trait (case-control). |
 | `target_power` | `--target-power` | float | `0.8` | Target power (0-1). |
@@ -338,15 +359,17 @@ Add DENSITY: the number of significant variants within ``window_kb`` of each var
 === "CLI"
 
     ```bash
-    gwaslab ops get-density --in s.gsf --out s.gsf
+    gwaslab stats get-density --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; produces `DENSITY`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `window_kb` | `--window-kb` | int | `100` | Half-width of the window in kb. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.get_ess
 
@@ -361,15 +384,17 @@ Add the effective sample size N_EFF of a case-control study.
 === "CLI"
 
     ```bash
-    gwaslab ops get-ess --in s.gsf --out s.gsf
+    gwaslab stats get-ess --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; produces `N_EFF`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | `--value` | float | `null` | Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.get_gc
 
@@ -384,17 +409,19 @@ Return the genomic inflation factor lambda GC (also stored in ``meta``).
 === "CLI"
 
     ```bash
-    gwaslab ops get-gc --in s.gsf
+    gwaslab stats get-gc --in s.gsf
     ```
 
 input `sumstats`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | `--mode` | str ['P', 'MLOG10P', 'Z', 'CHISQ'] | `null` | Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted. |
 | `level` | `--level` | float | `0.5` | Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed. |
 | `include_xymt` | `--include-xymt` | bool | `true` | Include chromosomes X, Y and MT. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.get_ld_matrix_from_vcf
 
@@ -409,19 +436,21 @@ Compute the r² matrix of the variants of a region from a VCF reference panel.
 === "CLI"
 
     ```bash
-    gwaslab ops get-ld-matrix-from-vcf --in s.gsf --vcf-path VCF_PATH \
-      --region REGION --out PATH
+    gwaslab finemap get-ld-matrix-from-vcf --in s.gsf \
+      --vcf-path VCF_PATH --region REGION --out result
     ```
 
 input `sumstats`; output `files`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `vcf_path` | `--vcf-path` | path | required | Reference panel VCF/BCF (tabix-indexed); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
 | `region` | `--region` | str | required | ``CHR:START-END`` (1-based, inclusive). |
 | `tabix` | `--tabix` | str | `null` | Path of the tabix binary; looked up on PATH when not given. |
 | `out` | `--out` | path | `null` | Directory to write ``chr<CHR>_<START>_<END>_sumstats.tsv.gz`` and ``..._ldmatrix.npy``. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.get_lead
 
@@ -430,18 +459,18 @@ Return the lead variants of the significant loci.
 === "Python"
 
     ```python
-    ss.get_lead()
+    ss.lead_variants()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops get-lead --in s.gsf --out PATH
+    gwaslab loci lead --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance threshold on P. |
 | `window_kb` | `--window-kb` | int | `500` | Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other. |
@@ -454,6 +483,8 @@ input `sumstats`; output `table`; needs `CHR`, `POS`.
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## ops.get_lead_multi
 
 Extract joint lead variants across studies, using the smallest P of each variant over all studies.
@@ -461,18 +492,18 @@ Extract joint lead variants across studies, using the smallest P of each variant
 === "Python"
 
     ```python
-    ms.get_lead_multi()
+    ms.lead_variants()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops get-lead-multi --in a.gsf --in b.gsf --out PATH
+    gwaslab loci lead-multi --in a.gsf --in b.gsf --out result.tsv
     ```
 
 input `multi` (n_inputs >=2); output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold on the P scale. |
 | `window_kb` | `--window-kb` | int | `500` | Variants closer than this (kb) belong to the same locus. |
@@ -497,12 +528,12 @@ Add per-variant variance explained (SNPR2) and the F statistic (F).
 === "CLI"
 
     ```bash
-    gwaslab ops get-per-snp-r2 --in s.gsf --out s.gsf
+    gwaslab stats get-per-snp-r2 --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; produces `SNPR2`, `F`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | `--mode` | str ['q', 'b'] | `"q"` | ``q``: quantitative trait; ``b``: binary trait (liability-scale R²). |
 | `var_y` | `--var-y` | float | `1.0` | Phenotype variance for ``q``. |
@@ -514,6 +545,8 @@ input `sumstats`; output `sumstats`; produces `SNPR2`, `F`.
 | `adjusted` | `--adjusted` | bool | `false` | Also add ADJUSTED_SNPR2 and use it for F. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## ops.get_power
 
 Calculate the statistical power of a genetic association test.
@@ -521,18 +554,20 @@ Calculate the statistical power of a genetic association test.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.get_power()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops get-power
+    gwaslab stats get-power
     ```
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | `--mode` | str ['b', 'q'] | `"b"` | ``b``: binary trait (case-control); ``q``: quantitative trait. |
 | `genotype_rr` | `--genotype-rr` | float | `null` | Genotype relative risk of the risk allele (``b``). |
@@ -562,12 +597,12 @@ Return the top variant of each locus ranked by a numeric score (signal density b
 === "CLI"
 
     ```bash
-    gwaslab ops get-top --in s.gsf --out PATH
+    gwaslab loci get-top --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `by` | `--by` | str | `"DENSITY"` | Score column to maximise; ``DENSITY`` is computed when absent. |
 | `min_value` | `--min-value` | float | `null` | Only variants with a score of at least this value are considered. |
@@ -580,6 +615,8 @@ input `sumstats`; output `table`.
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## ops.h2_obs_to_liab
 
 Convert observed-scale SNP heritability of a binary trait to the liability scale.
@@ -587,19 +624,21 @@ Convert observed-scale SNP heritability of a binary trait to the liability scale
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.h2_obs_to_liab(h2_obs=H2_OBS, p_sample=P_SAMPLE, k_pop=K_POP)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops h2-obs-to-liab --h2-obs H2_OBS --p-sample P_SAMPLE \
-      --k-pop K_POP
+    gwaslab heritability h2-obs-to-liab --h2-obs 0.1 --p-sample 0.1 \
+      --k-pop 0.1
     ```
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `h2_obs` | `--h2-obs` | float | required | Heritability on the observed scale. |
 | `p_sample` | `--p-sample` | float | required | Proportion of cases in the study sample. |
@@ -613,18 +652,20 @@ Convert a heritability estimate and its SE to a one-sided P-value.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.h2_se_to_p(h2=H2, h2_se=H2_SE)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops h2-se-to-p --h2 H2 --h2-se H2_SE
+    gwaslab heritability h2-se-to-p --h2 0.1 --h2-se 0.1
     ```
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `h2` | `--h2` | float | required | Heritability estimate. |
 | `h2_se` | `--h2-se` | float | required | Standard error of the estimate. |
@@ -642,14 +683,16 @@ Infer the genome build (19 or 38) from the positions of HapMap3 variants.
 === "CLI"
 
     ```bash
-    gwaslab ops infer-build --in s.gsf --out s.gsf
+    gwaslab harmonize infer-build --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.random_variants
 
@@ -664,17 +707,19 @@ Keep a random sample of variants.
 === "CLI"
 
     ```bash
-    gwaslab ops random-variants --in s.gsf --out s.gsf
+    gwaslab loci random-variants --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `n_variants` | `--n-variants` | int | `null` | Number of variants to keep. |
 | `frac` | `--frac` | float | `null` | Fraction of variants to keep. Give exactly one of ``n_variants`` and ``frac``. |
 | `seed` | `--seed` | int | `null` | Random seed; drawn when not given, then logged and kept in the step record. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.run_abf_finemapping
 
@@ -689,12 +734,12 @@ Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causa
 === "CLI"
 
     ```bash
-    gwaslab ops run-abf-finemapping --in s.gsf --out PATH
+    gwaslab finemap run-abf-finemapping --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `region` | `--region` | str | `null` | Locus as ``CHR:START-END``. |
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Locus as the ``window_kb`` flanks of these variants. Give exactly one of ``region`` and ``variant_ids``. |
@@ -704,6 +749,8 @@ input `sumstats`; output `table`.
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## ops.run_meta_analysis
 
 Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
@@ -711,18 +758,19 @@ Meta-analyse the merged studies with inverse-variance weights (fixed and optiona
 === "Python"
 
     ```python
-    ms.run_meta_analysis()
+    ms.meta_analysis()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops run-meta-analysis --in a.gsf --in b.gsf --out s.gsf
+    gwaslab cross-trait meta-analysis --in a.gsf --in b.gsf \
+      --out result.gsf
     ```
 
 input `multi` (n_inputs >=2); output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `random_effects` | `--random-effects` | bool | `false` | Also fit the DerSimonian-Laird random-effects model (BETA_RANDOM, SE_RANDOM, Z_RANDOM, P_RANDOM). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -740,16 +788,18 @@ Keep the variants matching the given ids.
 === "CLI"
 
     ```bash
-    gwaslab ops search --in s.gsf --variant-ids VARIANT_IDS \
-      --out s.gsf
+    gwaslab loci search --in s.gsf --variant-ids VARIANT_IDS \
+      --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | required | rsIDs, SNPIDs, ``CHR:POS`` or ``CHR:POS:A1:A2`` (either allele order). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## ops.simulate_sumstats_global
 
@@ -758,19 +808,21 @@ Simulate genome-wide summary statistics from a reference panel LD model.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.simulate_sumstats_global(vcf_path=VCF_PATH)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops simulate-sumstats-global --vcf-path VCF_PATH \
-      --out s.gsf
+    gwaslab stats simulate-sumstats-global --vcf-path VCF_PATH \
+      --out result.gsf
     ```
 
 input `none`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `vcf_path` | `--vcf-path` | path | required | VCF/BCF reference panel with genotypes and AF in INFO. |
 | `chromosomes` | `--chromosomes` | list[str] | `null` | Chromosomes to simulate; all contigs in the VCF header when omitted. |
@@ -821,19 +873,21 @@ Simulate summary statistics for one region from a reference panel LD model.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.simulate_sumstats_region(vcf_path=VCF_PATH)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab ops simulate-sumstats-region --vcf-path VCF_PATH \
-      --out s.gsf
+    gwaslab stats simulate-sumstats-region --vcf-path VCF_PATH \
+      --out result.gsf
     ```
 
 input `none`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `vcf_path` | `--vcf-path` | path | required | VCF/BCF reference panel with genotypes and AF in INFO. |
 | `region` | `--region` | str | `null` | Region ``CHR:START-END`` (1-based, inclusive); all VCF variants when omitted. |

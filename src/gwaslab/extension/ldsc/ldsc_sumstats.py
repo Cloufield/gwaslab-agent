@@ -74,7 +74,7 @@ def smart_merge(x, y):
 '''
     if len(x) == len(y) and (x.index == y.index).all() and (x.SNP == y.SNP).all():
         x = x.reset_index(drop=True)
-        y = y.reset_index(drop=True).drop('SNP', 1)
+        y = y.reset_index(drop=True).drop(columns='SNP')
         out = pd.concat([x, y], axis=1)
     else:
         out = pd.merge(x, y, how='inner', on='SNP')
@@ -283,7 +283,6 @@ def cell_type_specific(sumstats, args, log):
 
     M_annot_all_regr, w_ld_cname, ref_ld_cnames_all_regr, sumstats, novar_cols = \
             _read_ld_sumstats(sumstats, args, log, args.h2_cts)
-    M_tot = np.sum(M_annot_all_regr)
     _check_ld_condnum(args, log, ref_ld_cnames_all_regr)
     _warn_length(log, sumstats)
     n_snp = len(sumstats)
@@ -491,8 +490,6 @@ def _read_other_sumstats(args, log, p2, sumstats, ref_ld_cnames):
 def _get_rg_table(rg_paths, RG, args):
     '''Print a table of genetic correlations.
 '''
-    # fix error caused by behaviour change for map
-    t = lambda attr: lambda obj: getattr(obj, attr, 'NA')
     x = pd.DataFrame()
     x['p1'] = [rg_paths[0] for i in xrange(1, len(rg_paths))]
     x['p2'] = rg_paths[1:len(rg_paths)]

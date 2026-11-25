@@ -683,7 +683,7 @@ def _convert_or_or95l_to_se(or_val: Union[pd.Series, np.ndarray, float], or_95l:
 def _convert_eaf_to_maf(eaf: Union[pd.Series, np.ndarray, float]) -> Union[pd.Series, np.ndarray, float]:
     return map_array_func(_conv.eaf_to_maf, eaf)
 
-def rank_based_int(series: pd.Series, c: float = 3/8) -> pd.Series:
+def rank_based_int(series: pd.Series, c: float = 3/8) -> np.ndarray:
     """Perform rank-based inverse normal transformation.
     
 Parameters
@@ -694,14 +694,15 @@ c : float, default 3/8
     Blom's constant for rank transformation
 Returns
 -------
-pd.Series
-    Transformed series with normal distribution
+numpy.ndarray
+    Normal quantiles in input row order, with missing positions preserved.
 """
-    from scipy.stats import norm
-    #https://onlinelibrary.wiley.com/doi/10.1111/biom.13214
-    n=sum(~series.isna())
-    normalized_value = norm.ppf((series.rank()-c)/(n+1-2*c))
-    return normalized_value
+    from gwaslab.algorithm.core.phenotype import inverse_normal_ranks
+
+    observed = series.notna().to_numpy()
+    ranks = np.full(len(series), np.nan)
+    ranks[observed] = series[observed].rank().to_numpy()
+    return inverse_normal_ranks(ranks, c)
 
 
 ################################################################################################################################################################################

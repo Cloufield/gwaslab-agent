@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from matplotlib.colors import to_hex
+from matplotlib.markers import MarkerStyle
 
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.io.formats.regional import RegionGenotypes
@@ -64,11 +65,14 @@ def test_ld_layer_colours_from_style():
     with style_context(style):
         fig, (ax,) = make_figure(style)
         ld(ax, _window(), region_style_section(style))
-    points, highlighted, lead = ax.collections
+    missing, points, highlighted, lead = ax.collections
+    marker = MarkerStyle("X")
+    np.testing.assert_array_equal(missing.get_paths()[0].vertices,
+                                  marker.get_path().transformed(marker.get_transform()).vertices)
+    assert missing.get_offsets().tolist() == [[500, 2.0]]
+    assert _hex(missing.get_facecolors()[0]) == _hex(style["ld.missing_color"])
     colors = [_hex(c) for c in points.get_facecolors()]
-    # non-lead points ordered by bin (missing first): v5 NA, v1 bin0, v2 bin2, v4 bin4
-    assert colors == [_hex(style["ld.missing_color"]), _hex(style["ld.colors"][0]),
-                      _hex(style["ld.colors"][2]), _hex(style["ld.colors"][4])]
+    assert colors == [_hex(style["ld.colors"][i]) for i in (0, 2, 4)]
     assert points.get_sizes()[0] == pytest.approx(style["scatter.size"] ** 2)
     assert _hex(highlighted.get_facecolors()[0]) == _hex(style["highlight.colors"][0])
     assert highlighted.get_offsets().tolist() == [[200, 3.0]]
@@ -88,6 +92,8 @@ def test_ld_legend_entries():
     texts = [t.get_text() for t in key.get_texts()]
     assert key.get_title().get_text() == "$r^2$" and texts[0] == "0.8–1"
     assert set(texts) >= {"0–0.2", "NA", "Lead"}
+    assert key.get_lines()[texts.index("NA")].get_marker() == "X"
+    assert key.get_lines()[texts.index("Lead")].get_marker().lower() == "none"
     assert bin_labels([0.2, 0.4, 0.6, 0.8, 1.0])[0] == "0–0.2"
 
 
@@ -223,14 +229,14 @@ def test_region_lead_bars_key():
     fig = plot_region(df, region=(1, 1, 41000), lead=[lead], genotypes=_genotypes(df),
                       style_overrides={"ld.legend": "bars"})
     (ax,) = fig.axes
-    # ld.legend: bars — one framed bar above the panel, the lead marker in its left cell
+    # A single reference uses the full width of the framed bar for r².
     (bars,) = ax.child_axes
     assert bars.get_position().y0 >= ax.get_position().y1
     style = resolve_style()
     cells = {_hex(p.get_facecolor()) for p in bars.patches if p.get_fill()}
     assert {_hex(c) for c in style["ld.colors"]} <= cells
-    (cell,) = [ln for ln in bars.lines if ln.get_marker() == style["highlight.lead_marker"]]
-    assert _hex(cell.get_markerfacecolor()) == _hex(style["highlight.lead_color"])
+    assert bars.get_xlim()[0] == 0
+    assert not any(ln.get_marker() == style["highlight.lead_marker"] for ln in bars.lines)
     assert [t.get_text() for t in bars.get_xticklabels()] == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
     assert bars.xaxis.get_major_ticks()[0].tick1line.get_markersize() > 0  # ticks at the bin edges
     assert [ln for ln in ax.lines if len(set(ln.get_xdata())) == 1]  # lead line
@@ -240,18 +246,24 @@ def test_region_lead_bars_key():
     assert lead in texts and "NA" not in texts
 
 
-def test_lead_bars_na_cell():
-    style = resolve_style(overrides={"ld.legend": "bars"})
+@pytest.mark.parametrize("legend,leads", [("bars", None), ("bars", ["v1", "v2"]), ("colorbar", None)])
+def test_ld_key_missing_marker(legend, leads):
+    style = resolve_style(overrides={"ld.legend": legend})
     with style_context(style):
         fig, (ax,) = make_figure(style)
-        ld_legend(ax, None, region_style_section(style), lead_label="v1", show_missing=True)
+        ld_legend(ax, None, region_style_section(style), lead_label="v1", leads=leads, show_missing=True)
     (bars,) = ax.child_axes
-    assert "NA" in [t.get_text() for t in bars.texts]
+    assert "NA" in [t.get_text() for t in [*bars.texts, *bars.get_xticklabels()]]
     # the edge values fit side by side at single-column width with the NA cell
     renderer = fig._get_renderer()
     boxes = [t.get_window_extent(renderer) for t in bars.get_xticklabels()]
     assert all(a.x1 < b.x0 for a, b in zip(boxes, boxes[1:]))
-    assert _hex(style["ld.missing_color"]) in {_hex(p.get_facecolor()) for p in bars.patches if p.get_fill()}
+    na, = [line for line in bars.lines if line.get_marker() == "X"]
+    assert _hex(na.get_markerfacecolor()) == _hex(style["ld.missing_color"])
+    if leads is None:
+        assert not any(line.get_marker() == style["highlight.lead_marker"] for line in bars.lines)
+    else:
+        assert set(style["ld.multi_markers"][:len(leads)]) <= {line.get_marker() for line in bars.lines}
 
 
 def test_plot_region_default_theme():
@@ -269,6 +281,9 @@ def test_plot_region_default_theme():
     assert ax.get_legend() is None
     (cax,) = ax.child_axes
     assert cax.get_gid() == "gl-key:r2"
+    assert {t.get_text() for t in ax.texts if t.get_gid() == "gl-key:r2"} == {df["SNPID"].iloc[0], "$r^2$"}
+    assert not any(line.get_gid() == "gl-key:r2" for line in ax.lines)
+    assert not any(line.get_marker() == style["highlight.lead_marker"] for line in cax.lines)
     assert [t.get_text() for t in cax.get_xticklabels()][:6] == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
     assert [_hex(p.get_facecolor()) for p in cax.patches][:5] == [_hex(c) for c in style["ld.colors"]]
     fig.canvas.draw()

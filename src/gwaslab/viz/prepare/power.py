@@ -10,6 +10,7 @@ variable that changes between curves (``swept``).
 from __future__ import annotations
 
 from typing import Dict, Mapping, Optional, Sequence, Tuple
+from gwaslab.ops.power import power_input_errors
 
 import numpy as np
 import pandas as pd
@@ -67,6 +68,7 @@ def _contour_frame(grids, target):
     return pd.concat(rows, ignore_index=True)
 
 
+@power_input_errors()
 def power_contour(*, binary: bool, power: float, sig_level: float, maf_range: Tuple[float, float],
                   beta_range: Tuple[float, float], n: float = 0, n_case: float = 0, n_control: float = 0,
                   prevalence: float = 0.1, n_grid: int = 500) -> pd.DataFrame:
@@ -122,6 +124,7 @@ X_RANGES = {"n": (1.0, 50000.0), "n_case": (1.0, 50000.0), "n_control": (1.0, 50
             "maf": (1e-4, 0.5), "beta": (1e-4, 3.0), "prevalence": (0.01, 0.99)}
 
 
+@power_input_errors()
 def power_x_curves(*, binary: bool, x: str, values: Mapping[str, Sequence[float]],
                    x_range: Optional[Tuple[float, float]] = None, n_points: int = 500) -> pd.DataFrame:
     """Power as a function of one variable, one curve per value of the swept quantity.

@@ -125,13 +125,9 @@
       "description": "reference allele frequency (from reference VCF/BCF file)"
     },
     "DAF": {
-      "kind": "frequency",
+      "kind": "allele_freq_difference",
       "group": "freq",
-      "description": "difference in allele frequency (EAF - ALT_AF from reference VCF)",
-      "range": [
-        -1,
-        1
-      ]
+      "description": "effect allele frequency minus the frequency of the same allele in the reference panel"
     },
     "BETA": {
       "kind": "effect_additive",

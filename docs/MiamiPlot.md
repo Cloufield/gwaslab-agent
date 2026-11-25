@@ -10,6 +10,7 @@ Two or more studies on one genomic x axis are plotted from a `SumstatsMulti`:
 The examples use BBJ BMI and height (Sakaue et al. 2021, GRCh37) from the GWAS Catalog.
 Download them with `bash examples/0_sample_data/download_sample_data.sh`; `BMI` and
 `HEIGHT` are the paths of the two files.
+[Study citations](PaperReference.md#sample-studies) · [Data terms](LICENSE.md#data-and-reference-terms)
 
 ```python
 --8<-- "examples/7_visualization/two_studies.py:load"
@@ -58,24 +59,90 @@ share one x axis. For some studies only, set it per study:
 
 ![Stacked Manhattan and QQ plots](images/viz/stacked_genome_qq.png)
 
-## Stacked regional plots
+### Three BBJ studies
 
-With `region`, every study gets a regional panel and one gene track is drawn at the
-bottom. `STACKED_REGION` is `"18:57600000-58100000"`, the MC4R locus, significant for
-both traits. `ld_vcf` (one panel for all studies) or `ld_vcfs` (per study name) adds LD
-colouring as in [`plot_region`](guides/plot/regional-plot.md); `pipcs` adds a fine-mapping PIP panel.
+Read the panels from top to bottom for type 2 diabetes, BMI and height. Each row shows
+one study’s association P values. Peaks at the same horizontal position fall in the same
+genomic region. All three inputs use GRCh37 and are filtered to HapMap3 variants.
+
+[![Three stacked Manhattan panels for type 2 diabetes, BMI and height](images/viz/bbj_three_traits_stacked.png)](images/viz/bbj_three_traits_stacked.png)
+
+From the repository root, run `bash examples/0_sample_data/download_sample_data.sh` for
+the BMI and height files. The diabetes sample is bundled with the checkout.
+Run `python examples/7_visualization/three_studies.py` to reproduce the figure.
+[Sample study citations](PaperReference.md#sample-studies)
 
 ```python
+--8<-- "examples/7_visualization/three_studies.py:stacked_three"
+```
+
+## Stacked regional plots
+
+### One LD reference variant
+
+At the MC4R locus, the upper panel shows BMI and the lower panel shows height.
+Point height gives the strength of association in that study. Point colour gives
+LD (r²) with the same reference variant in both panels, **rs17782313**
+(`18:57851097:T:C`, GRCh37). Both panels share the legend above the plot.
+The legend gives the reference ID beside the r² scale. In each scatter plot, a red
+triangle marks rs17782313 and a grey X marks a variant with no r² estimate (NA).
+
+`REPO` is the path to the GWASLab checkout. The bundled `ld_vcf` contains
+polymorphic biallelic variants from 504 East Asian participants in 1000 Genomes
+Phase 3 across the plotted window. Use `ld_vcfs` for study-specific reference panels.
+[Reference data and citations](PaperReference.md#reference-data-and-regions)
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:mc4r_vcf"
 --8<-- "examples/7_visualization/two_studies.py:stacked"
 ```
 
-![Stacked regional plots](images/viz/stacked_region.png)
+[![Stacked BMI and height plots at MC4R. Red triangles mark rs17782313 and grey X markers indicate missing LD.](images/viz/stacked_region.png)](images/viz/stacked_region.png)
+
+### Two LD reference variants
+
+Pass both variant IDs in `lead` to compare LD with **rs17782313** and **rs1457487**
+in each study. The two markers have low LD with each other (r² ≈ 0.005 in the
+same East Asian panel).
+
+[![Stacked BMI and height plots at MC4R with two marked reference variants and an LD colour scale for each](images/viz/stacked_region_two_refs.png)](images/viz/stacked_region_two_refs.png)
+
+Red circles mark variants with higher r² to rs17782313 (57,851,097). Blue triangles
+mark those with higher r² to rs1457487 (57,961,874). Darker shades indicate stronger
+LD within each group. A grey X marks a variant with no r² estimate for either reference.
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:stacked_two_refs"
+```
+
+## Miami with study-specific highlights { #miami-with-study-specific-highlights }
+
+Use `bmi`, `height` and `multi` from the loading example above. Pick the most significant
+variant in the MC4R window separately in each study. Each panel labels and highlights its own
+lead and uses the same genome-wide and suggestive significance thresholds.
+
+```python
+--8<-- "examples/7_visualization/two_studies.py:miami_full"
+
+miami_full(bmi, height, multi)
+```
+
+![Miami with study-specific highlights](images/viz/miami_full.png)
+
+The [full stacked example](ComplexFigures.md#genome-wide-per-study-options) adds gene
+labels for BMI and a QQ panel for height. The [regional example with PIPs](ComplexFigures.md#two-studies-with-fine-mapping)
+uses the same studies in the MC4R window.
+
+[Gallery figure](Gallery.md#miami_full) · Rebuild with
+`python examples/7_visualization/render_all.py two_studies` from the repository root.
 
 ## Command line
 
 ```bash
 gwaslab viz plot-miami --in bmi.gsf --in height.gsf --out miami.png
-gwaslab viz plot-stacked --in bmi.gsf --in height.gsf --region 18:57600000-58100000 --out stacked.pdf
+gwaslab viz plot-stacked --in bmi.gsf --in height.gsf --region 18:57600000-58100000 \
+  --ld-vcf test/ref/1kg_eas_hg19.chr18_57600000_58100000.vcf.gz \
+  --lead 18:57851097:T:C --out stacked.pdf
 ```
 
 Parameters: [plot_miami](reference/viz.md#vizplot_miami),

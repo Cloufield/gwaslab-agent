@@ -43,6 +43,7 @@ def to_pandas(
     *,
     arrow_strings: bool = False,
     nullable_int: bool = False,
+    split_blocks: bool = False,
 ) -> pd.DataFrame:
     """Convert a polars DataFrame (or LazyFrame, collected first) to pandas.
 
@@ -55,6 +56,8 @@ def to_pandas(
     nullable_int : bool
         Return integer columns as pandas nullable ``Int64``/``Int32`` (missing values stay
         ``<NA>``) instead of ``int64``, or ``float64`` when they contain nulls.
+    split_blocks : bool
+        Keep columns in separate pandas blocks to avoid consolidation during conversion.
 
     Returns
     -------
@@ -67,8 +70,8 @@ def to_pandas(
         df = df.collect()
     if arrow_strings or nullable_int:
         return df.to_pandas(use_pyarrow_extension_array=False,
-                            types_mapper=_types_mapper(arrow_strings, nullable_int))
-    return df.to_pandas()
+                            types_mapper=_types_mapper(arrow_strings, nullable_int), split_blocks=split_blocks)
+    return df.to_pandas(split_blocks=split_blocks)
 
 
 def _types_mapper(arrow_strings: bool, nullable_int: bool):

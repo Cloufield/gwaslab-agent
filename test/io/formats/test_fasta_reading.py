@@ -222,14 +222,16 @@ def test_fasta_parse_missing_file_raises(tmp_path, backend):
 def test_fasta_load_auto_seqrecord_both_backends(tmp_path, backend):
     path = _write(tmp_path / "r.fa.gz", MULTI, compress="gzip")
     recs = list(load_fasta_auto(path))
-    assert [r.id for r in recs] == ["chr1", "chr2", "chrX"]
-    assert [r.seq._data for r in recs] == [b"ACGTNNac", b"GG", b"tttt"]
+    assert all(isinstance(record, FastaRecord) for record in recs)
+    assert [(record.id, record.seq._data) for record in recs] == [
+        ("chr1", b"ACGTNNac"), ("chr2", b"GG"), ("chrX", b"tttt"),
+    ]
 
 
 def test_fasta_load_auto_tuples_both_backends(tmp_path, backend):
-    path = _write(tmp_path / "r.fa", MULTI)
+    path = _write(tmp_path / "r.fa", ">Chr1\nACGTNNac\n>ChrX\ntttt\n")
     assert list(load_fasta_auto(path, as_seqrecord=False)) == [
-        ("chr1", "ACGTNNac"), ("chr2", "GG"), ("chrX", "tttt"),
+        ("Chr1", "ACGTNNac"), ("ChrX", "tttt"),
     ]
 
 
@@ -278,10 +280,11 @@ def test_fasta_write_iterator_cleans_title_and_appends(tmp_path):
 
 def test_fasta_write_gzip_roundtrip(tmp_path, backend):
     path = str(tmp_path / "o.fa.gz")
-    write_fasta({"1": "ACGTN", "X": "nnacgt"}, path, wrap=3)
+    records = {"chr1": "ACGTN", "chrX": "nnacgt", "chrMT": "AACG"}
+    write_fasta(records, path, wrap=3)
     with gzip.open(path, "rt") as fh:
-        assert fh.read() == ">1\nACG\nTN\n>X\nnna\ncgt\n"
-    assert parse_fasta(path) == {"1": "ACGTN", "X": "nnacgt"}
+        assert fh.read() == ">chr1\nACG\nTN\n>chrX\nnna\ncgt\n>chrMT\nAAC\nG\n"
+    assert parse_fasta(path) == records
 
 
 def test_fasta_write_bgz_extension_warns_and_writes_gzip(tmp_path):

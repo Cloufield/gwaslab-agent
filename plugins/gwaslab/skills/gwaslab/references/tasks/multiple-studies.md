@@ -10,11 +10,11 @@ studies' effects can be compared directly.
 - Input none → output multi; needs —
 - All parameters: `gwaslab describe io.load_multi`
 
-- Op `multi.merge`: CLI `gwaslab multi merge`, Python `SumstatsMulti.merge()`
+- Op `multi.merge`: CLI `gwaslab io merge`, Python `ms.merge()`
 - Input multi → output multi; needs —
 - All parameters: `gwaslab describe multi.merge`
 
-- Op `multi.to_long`: CLI `gwaslab multi to-long`, Python `SumstatsMulti.to_long()`
+- Op `multi.to_long`: CLI `gwaslab io to-long`, Python `ms.to_long()`
 - Input multi → output table; needs —
 - All parameters: `gwaslab describe multi.to_long`
 
@@ -24,6 +24,7 @@ studies' effects can be compared directly.
   plots, effect comparison, meta-analysis, colocalization, Mendelian randomization,
   joint lead variants (`get_lead_multi`).
 - Compare one variant across studies: long table.
+- Run two-sample MR and plot sensitivity results.
 - One study against a reference panel or template is not this: see
   harmonization.
 
@@ -65,7 +66,7 @@ CHR  POS     EA  NEA  STATUS_1  EAF_1     BETA_1     SE_1      P_1   STATUS_2  E
 
 ## Before you start
 
-- Two or more studies: `gwaslab multi merge` (Python `gl.SumstatsMulti`).
+- Two or more studies: `gwaslab io merge` (Python `gl.SumstatsMulti`).
 - All studies on the same genome build: liftover first if not.
 - Each study checked with [basic check](basic-check.md), so chromosomes,
   positions and alleles are written the same way. `load_multi` loads the files as they are.
@@ -115,10 +116,14 @@ By default the table holds the union of variants, with the columns of a study em
 
 ### How alleles are aligned
 
-Variants match on `CHR`, `POS` and the allele pair in either order. When a study has the
-alleles the other way round, its `EA`/`NEA` are swapped and `BETA`, `EAF`, `DIRECTION`
-(and the other signed statistics) are flipped to match; its `STATUS` records the swap. The
-log line `N with swapped alleles` counts them per study.
+Variants match on `CHR`, `POS` and the allele pair in either order. Each merged variant
+uses the current `EA` and `NEA` of the first study that contains it. A study with the
+alleles in reverse order has its allele-dependent statistics, including `BETA`, `EAF`,
+`DAF` and `DIRECTION`, flipped to match. Its `STATUS` records the swap. The log line
+`N with swapped alleles` counts these rows per study.
+
+Run single-study harmonization before merging when you need FASTA alignment or strand
+inference. To recover status flags lost in an earlier export, merge the original studies again.
 
 ### One row per study
 

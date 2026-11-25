@@ -106,3 +106,13 @@ def test_run_sem_gwas_matches_genomicsem(tmp_path):
     np.testing.assert_allclose(u[["BETA", "SE", "Q_SNP", "CHISQ_MODEL"]].to_numpy(), case.R_USER_GWAS,
                                rtol=1e-5, atol=1e-7)
     assert (u["DF_MODEL"] == 9).all()
+
+    closed = multi.run_sem_gwas(analytic=True, gcov=tmp_path / "gcov.json", trait_types=kinds,
+                                batch_size=23, verbose=False).data
+    closed = closed.set_index("rsID").loc[["rsg1", "rsg11", "rsg21"]]
+    # GenomicSEM::userGWAS(analytic=TRUE) with marker loading 1 and the same converted effects.
+    ref = [[-0.0257965813331383, 0.00418858070729937, 3.24601541676830],
+           [0.0196084282838698, 0.00508586444731637, 3.33521508914803],
+           [-0.00371434895657707, 0.00417803690196192, 1.94645837637717]]
+    np.testing.assert_allclose(closed[["BETA", "SE", "Q_SNP"]].to_numpy(), ref, rtol=1e-7)
+    assert (closed["Q_SNP_DF"] == 3).all() and closed["CONVERGED"].all()

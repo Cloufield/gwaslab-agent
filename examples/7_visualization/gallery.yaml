@@ -13,17 +13,23 @@
 #   kinds     panel kinds drawn (gl.plot_panels / plot_stacked), optional
 #   layers    layers drawn (gwaslab.viz.layers registry), optional
 #   illustrative: true when part of the data is made up (fixed seeds)
+#   full_example: the one visible example for this op in the Full examples index
+#   setup     optional list of script.py:snippet references to display before code
 
 intro: |
   Every kind of figure GWASLab draws, with the `gwaslab` theme unless the entry
   says otherwise. Pick a thumbnail below to jump to its figure. Each entry says what the
   figure shows and how it is drawn; open **Code** for the call that drew it, and follow
   **Guide** for the page that explains it. All figures are rendered by
-  `python examples/7_visualization/render_all.py`.
+  `python examples/7_visualization/render_all.py` or the linked phenotype example scripts.
 
   Data: BBJ type 2 diabetes (repository sample, GRCh37), BBJ BMI and height (GWAS Catalog
   GCST90018727, GCST90018739), 1000 Genomes EAS genotypes for LD. Figures marked
   *illustrative* use made-up fine-mapping, regulatory, eQTL or Catalog values.
+
+  [Study citations](PaperReference.md#sample-studies) ·
+  [Reference data citations](PaperReference.md#reference-data-and-regions) ·
+  [Data terms](LICENSE.md#data-and-reference-terms)
 
 sections:
 - title: Genome-wide
@@ -38,6 +44,15 @@ sections:
     code: manhattan_qq.py:mqq
     guide: Visualization.md#manhattan-qq
     layers: [scatter, thresholds, diagonal, corner_text]
+  - image: mqq_full
+    caption: "Manhattan and stratified QQ"
+    op: plot_mqq
+    about: "Genome-wide association and a frequency-stratified QQ plot for the same BBJ study."
+    method: "The Manhattan panel uses the same thresholds and highlights as the full Manhattan example. The QQ panel compares P values by MAF bin."
+    code: manhattan_qq.py:mqq_full
+    guide: Visualization.md#full-manhattan-and-mqq-examples
+    full_example: true
+    setup: ["manhattan_qq.py:genome_highlights"]
   - image: manhattan
     caption: Manhattan plot
     op: plot_manhattan
@@ -47,6 +62,15 @@ sections:
     code: manhattan_qq.py:manhattan
     guide: Visualization.md#manhattan-plot
     layers: [scatter, thresholds]
+  - image: manhattan_full
+    caption: "Manhattan with labels and highlights"
+    op: plot_manhattan
+    about: "Two type 2 diabetes loci highlighted on the genome-wide Manhattan plot."
+    method: "The PAX4 and TCF7L2 labels use aliases. Dashed and dotted lines mark genome-wide and suggestive significance."
+    code: manhattan_qq.py:manhattan_full
+    guide: Visualization.md#full-manhattan-and-mqq-examples
+    full_example: true
+    setup: ["manhattan_qq.py:genome_highlights"]
   - image: manhattan_anno
     caption: Gene labels
     op: plot_manhattan
@@ -84,6 +108,7 @@ sections:
     method: One QQ curve per MAF bin, each against its own expected quantiles.
     code: manhattan_qq.py:stratified
     guide: Visualization.md#qq-plot
+    full_example: true
   - image: snp_density
     caption: SNP density (Brisbane)
     op: plot_snp_density
@@ -92,6 +117,7 @@ sections:
       the genome.
     code: two_studies.py:density
     guide: BrisbanePlot.md
+    full_example: true
   - image: phenogram
     caption: Phenogram
     op: plot_phenogram
@@ -124,6 +150,15 @@ sections:
     method: shape and color name two columns (here the trait, and an illustrative known/novel flag).
     code: genome_layouts.py:phenogram_shape_color
     guide: PhenogramPlot.md#labels-and-groups
+  - image: phenogram_ancestry_subtype
+    caption: "Phenogram by ancestry and subtype"
+    op: plot_phenogram
+    about: "Loci reported in several ancestries and subtypes on one ideogram grid."
+    method: "Colour encodes ancestry, shape encodes subtype and a shared locus has one label and one marker per distinct pair."
+    code: genome_layouts.py:phenogram_ancestry_subtype
+    guide: PhenogramPlot.md#ancestry-and-subtype
+    full_example: true
+    illustrative: true
   - image: gwheatmap
     caption: Variants against target genes
     op: plot_gwheatmap
@@ -132,6 +167,15 @@ sections:
     method: Each association at (variant genome position, target gene genome position), coloured cis or
       trans (within 500 kb of the gene), sized by -log10(P).
     code: gallery_only.py:gwheatmap
+    illustrative: true
+  - image: gwheatmap_full
+    caption: "Genome-wide cis and trans associations"
+    op: plot_gwheatmap
+    about: "Example variants and their target genes shown on shared chromosome scales."
+    method: "The target table supplies gene positions. Colour maps to cis/trans and marker size to significance."
+    code: gallery_only.py:gwheatmap_full
+    guide: Visualization.md#genome-wide-cis-and-trans-associations
+    full_example: true
     illustrative: true
 - title: Regions
   figures:
@@ -170,6 +214,14 @@ sections:
       lower r²; the key has one framed bar per lead; a gene holding a lead takes that lead's colour.
     code: complex.py:publication
     guide: ComplexFigures.md#a-figure-for-a-slide
+  - image: region_full
+    caption: "Two LD leads at PAX4"
+    op: plot_region
+    about: "Two association signals with separate LD keys, gene models and a recombination track."
+    method: "Red circles and blue triangles group variants by the reference with the higher r². Grey X markers indicate missing LD with both references."
+    code: region.py:region_full
+    guide: guides/plot/regional-plot.md#two-ld-leads-genes-and-recombination
+    full_example: true
   - image: ld_block
     caption: LD block
     op: plot_ld_block
@@ -179,13 +231,14 @@ sections:
     code: panels.py:ld_block
     guide: PanelSystem.md#ld-block
     layers: [ld_block, ld_block_positions]
+    full_example: true
   - image: ld_links
     caption: LD links to the lead
     op: plot_panels
     detail: 'layer: ld_links'
-    about: Which variants are linked to the lead, as lines.
-    method: A regional panel, then one line from the lead to each variant with r² ≥ 0.2, coloured and
-      faded by r² (layer ld_links).
+    about: LD links drawn directly from the PAX4 lead marker to other markers in the regional plot.
+    method: A line joins the marker centres at their genomic positions and −log₁₀(P) values for each
+      variant with r² ≥ 0.2 to the lead. Lines sit behind the markers and use the r² colour bins and opacity.
     code: gallery_only.py:ld_links
     kinds: [regional]
     layers: [ld_links]
@@ -197,6 +250,8 @@ sections:
       grey.
     code: gallery_only.py:pipcs
     illustrative: true
+    full_example: true
+    guide: PanelSystem.md#posterior-inclusion-probabilities-and-credible-sets
 - title: Several studies
   figures:
   - image: miami
@@ -214,6 +269,14 @@ sections:
     method: Lead variants of each study labelled with their nearest gene.
     code: two_studies.py:miami_anno
     guide: MiamiPlot.md#miami-plot
+  - image: miami_full
+    caption: "Miami with study-specific highlights"
+    op: plot_miami
+    about: "BBJ BMI and height with the MC4R window highlighted in each study."
+    method: "Each panel uses its own lead. Genome-wide and suggestive thresholds share the same scale, with one row of chromosome labels between the panels."
+    code: two_studies.py:miami_full
+    guide: MiamiPlot.md#miami-with-study-specific-highlights
+    full_example: true
   - image: stacked_genome
     caption: Stacked Manhattan
     op: plot_stacked
@@ -222,6 +285,14 @@ sections:
       all studies.
     code: two_studies.py:stacked_gw
     guide: MiamiPlot.md#stacked-manhattan-plots
+    kinds: [association]
+  - image: bbj_three_traits_stacked
+    caption: Three BioBank Japan traits
+    op: plot_stacked
+    about: Compare genome-wide signals for type 2 diabetes, BMI and height.
+    method: Each study contributes a Manhattan panel of GRCh37 HapMap3 variants. Chromosomes share the same positions in all three panels.
+    code: three_studies.py:stacked_three
+    guide: MiamiPlot.md#three-bbj-studies
     kinds: [association]
   - image: stacked_genome_qq
     caption: Stacked Manhattan + QQ
@@ -240,15 +311,25 @@ sections:
       above 60 in every panel.
     code: complex.py:stacked_qq
     guide: ComplexFigures.md#genome-wide-per-study-options
+    full_example: true
   - image: stacked_region
     caption: Stacked regional
     op: plot_stacked
-    detail: region=...
-    about: Several studies at one locus, with the genes once at the bottom.
-    method: One regional panel per study (r² with its own lead), then one gene track; a line at each lead
-      on every panel.
+    detail: ld_vcf
+    about: BioBank Japan BMI and height at MC4R, with one shared gene track.
+    method: Both panels colour variants by r² with rs17782313 in the same 1000 Genomes East Asian reference panel.
     code: two_studies.py:stacked
+    setup: [two_studies.py:mc4r_vcf]
     guide: MiamiPlot.md#stacked-regional-plots
+    kinds: [regional, genes]
+  - image: stacked_region_two_refs
+    caption: Stacked regional with two LD references
+    op: plot_stacked
+    about: Compare LD with rs17782313 and rs1457487 in BBJ BMI and height at MC4R.
+    method: Each variant takes the colour of the reference with the higher r². Both panels use the same two references and the same 1000 Genomes EAS genotypes.
+    setup: [two_studies.py:mc4r_vcf]
+    code: two_studies.py:stacked_two_refs
+    guide: MiamiPlot.md#two-ld-reference-variants
     kinds: [regional, genes]
   - image: complex_stacked_region
     caption: Stacked regional with PIPs
@@ -267,6 +348,14 @@ sections:
     method: Effect size and 95% CI of each variant, one colour per study, side by side.
     code: two_studies.py:effect_multi
     guide: EffectSize.md#several-studies
+  - image: effect_multi_full
+    caption: "Multiple-study effects with EAF and R²"
+    op: plot_effect_multi
+    about: "Six BBJ BMI lead variants with effects in both BMI and height."
+    method: "Study colours separate effect estimates and 95% confidence intervals. EAF and per-variant R² are drawn in side panels."
+    code: two_studies.py:effect_multi_full
+    guide: EffectSize.md#full-multiple-study-example
+    full_example: true
 - title: Effects and comparisons
   figures:
   - image: effect
@@ -277,6 +366,15 @@ sections:
     code: effects.py:effect
     guide: EffectSize.md#one-study
     layers: [errorbar, reference_lines]
+  - image: effect_full
+    caption: "Single-study effects with EAF and R²"
+    op: plot_effect
+    about: "Selected lead variants from the BBJ type 2 diabetes GWAS."
+    method: "Use rsID row labels, effects with 95% confidence intervals, EAF and liability-scale per-variant R²."
+    layers: [bar]
+    code: effects.py:effect_full
+    guide: EffectSize.md#full-single-study-example
+    full_example: true
   - image: forest
     caption: Forest plot
     op: plot_forest
@@ -285,6 +383,8 @@ sections:
       per group as a diamond.
     code: effects.py:forest
     guide: ForestPlot.md
+    full_example: true
+    illustrative: true
   - image: compare_effect
     caption: Effect size comparison
     op: plot_compare_effect
@@ -302,6 +402,14 @@ sections:
     method: Cochran's Q per variant, FDR-corrected; variants with a significant difference are marked.
     code: two_studies.py:compare_effect_het
     guide: EffectSize.md#compare-two-studies
+  - image: compare_effect_full
+    caption: "Effect comparison with heterogeneity"
+    op: plot_compare_effect
+    about: "Compare BMI and height effects after winner’s curse correction."
+    method: "FDR controls the Cochran’s Q tests. The largest effect differences among heterogeneous variants get labels."
+    code: two_studies.py:compare_effect_full
+    guide: EffectSize.md#full-effect-comparison
+    full_example: true
   - image: compare_af
     caption: Allele frequency comparison
     op: plot_compare_af
@@ -309,6 +417,15 @@ sections:
     method: EAF of study 2 against study 1 for shared variants, with a regression line.
     code: two_studies.py:compare_af
     guide: AlleleFrequency.md#two-studies
+  - image: compare_af_full
+    caption: "Allele-frequency comparison with outliers"
+    op: plot_compare_af
+    about: "Two illustrative studies with known differences at two variants."
+    method: "A 0.16 threshold marks outliers in the scatter. The histogram compares the two EAF distributions."
+    code: two_studies.py:compare_af_full
+    guide: AlleleFrequency.md#two-studies-with-frequency-outliers
+    full_example: true
+    illustrative: true
   - image: daf
     caption: Allele frequency against a reference
     op: plot_daf
@@ -316,6 +433,15 @@ sections:
     method: EAF against the reference frequency of the effect allele (here 1000 Genomes EAS), lines at
       ± the threshold; a histogram compares the two distributions.
     code: gallery_only.py:daf
+  - image: daf_full
+    caption: "Allele frequencies against a reference"
+    op: plot_daf
+    about: "BBJ and 1000 Genomes EAS allele frequencies in the same chromosome 7 region."
+    method: "Reference frequencies are oriented to the study effect allele before marking differences greater than 0.08."
+    code: gallery_only.py:daf_full
+    guide: AlleleFrequency.md#bbj-against-1000-genomes-eas
+    full_example: true
+    setup: ["gallery_only.py:daf_input"]
   - image: trumpet
     caption: Trumpet plot
     op: plot_trumpet
@@ -324,6 +450,14 @@ sections:
       the design (here a binary trait: cases, controls, prevalence) at 20, 50 and 80% power.'
     code: effects.py:trumpet
     guide: TrumpetPlot.md#trumpet-plot
+  - image: trumpet_full
+    caption: "Trumpet with power, frequency and significance"
+    op: plot_trumpet
+    about: "T2D lead variants and expected power at the BBJ case and control counts."
+    method: "Colour shows frequency category, size shows significance and the highlighted PAX4 locus is labelled."
+    code: effects.py:trumpet_full
+    guide: TrumpetPlot.md#full-trumpet-example
+    full_example: true
 - title: Power, correlation and summaries
   figures:
   - image: power
@@ -334,6 +468,7 @@ sections:
       value.
     code: effects.py:power
     guide: TrumpetPlot.md#power-curves
+    full_example: true
   - image: power_x
     caption: Power against sample size
     op: plot_power_x
@@ -341,6 +476,14 @@ sections:
     method: One curve per value of a second quantity (here MAF).
     code: effects.py:power_x
     guide: TrumpetPlot.md#power-curves
+  - image: power_x_full
+    caption: "Power by sample size with reference lines"
+    op: plot_power_x
+    about: "Power as sample size increases for variants at three allele frequencies."
+    method: "Each curve fixes the effect and varies sample size. The horizontal guides mark 50% and 80% power."
+    code: effects.py:power_x_full
+    guide: TrumpetPlot.md#full-sample-size-example
+    full_example: true
   - image: rg
     caption: Genetic correlation
     op: plot_rg
@@ -358,6 +501,7 @@ sections:
     method: rg written in the upper triangle; colour and size as before.
     code: tables.py:rg_values
     guide: GeneticCorrelation.md
+    full_example: true
   - image: associations
     caption: GWAS Catalog associations
     op: plot_associations
@@ -366,6 +510,8 @@ sections:
       where the Catalog has none.
     code: gallery_only.py:associations
     illustrative: true
+    full_example: true
+    guide: GWASCatalogAPI.md#plot-associations-by-trait
   - image: sankey
     caption: Sankey plot
     op: plot_sankey
@@ -382,6 +528,15 @@ sections:
     method: color_by='source' keeps each band in the colour of its first-stage category.
     code: tables.py:sankey3
     guide: SankeyPlot.md
+  - image: sankey_full
+    caption: "Weighted three-stage Sankey"
+    op: plot_sankey
+    about: "Illustrative variants flowing through frequency, effect and significance categories."
+    method: "The weight records how many variants each row represents. Colours follow each source node."
+    code: tables.py:sankey_full
+    guide: SankeyPlot.md#weighted-three-stage-example
+    full_example: true
+    illustrative: true
 - title: Tracks and composite figures
   figures:
   - image: track
@@ -393,6 +548,14 @@ sections:
     code: panels.py:track
     guide: PanelSystem.md#gene-track
     layers: [feature_track]
+  - image: track_full
+    caption: "Gene track with PAX4 highlighted"
+    op: plot_track
+    about: "Ensembl gene models in the PAX4 window."
+    method: "The track uses gene names from the GTF and highlights the T2D lead position."
+    code: panels.py:track_full
+    guide: PanelSystem.md#gene-track-with-feature-names-and-highlight
+    full_example: true
   - image: arc
     caption: Chromatin loops
     op: plot_arc
@@ -402,6 +565,16 @@ sections:
     code: gallery_only.py:arc
     layers: [arcs]
     illustrative: true
+  - image: arc_full
+    caption: "Filtered BEDPE contacts with scores"
+    op: plot_arc
+    about: "Illustrative scored contacts around PAX4."
+    method: "BEDPE scores determine which arcs are shown and their colours. A vertical line marks the lead position."
+    code: gallery_only.py:arc_full
+    guide: PanelSystem.md#scored-and-filtered-arcs
+    full_example: true
+    illustrative: true
+    setup: ["gallery_only.py:arc_input"]
   - image: panels
     caption: Panels from a layout
     op: plot_panels
@@ -422,6 +595,7 @@ sections:
     guide: ComplexFigures.md#two-signals-fine-mapped
     kinds: [regional, pip, genes]
     illustrative: true
+    full_example: true
   - image: complex_chromatin
     caption: Regulatory context
     op: plot_panels
@@ -474,3 +648,86 @@ sections:
     method: style_overrides sets dotted keys (colours, sizes, thresholds) on top of the theme.
     code: styles.py:overrides
     guide: Styles.md#overriding-single-keys
+
+- title: Polygenic score evaluation
+  figures:
+  - image: prs_distribution
+    caption: Score distribution by case status
+    op: plot_prs_distribution
+    about: Score counts in cases and controls.
+    method: The histograms use common bin boundaries.
+    layers: [histogram]
+    code: prs_evaluation.py:distribution
+    guide: guides/analysis/prs.md#figures-from-a-simulated-cohort
+    illustrative: true
+    full_example: true
+    setup: ["prs_evaluation.py:cohort"]
+  - image: prs_roc
+    caption: In-sample ROC curves
+    op: plot_prs_roc
+    about: Discrimination from age alone and age with each score.
+    method: Each curve uses the probabilities from its fitted logistic model.
+    code: prs_evaluation.py:roc
+    guide: guides/analysis/prs.md#figures-from-a-simulated-cohort
+    illustrative: true
+    full_example: true
+    setup: ["prs_evaluation.py:cohort"]
+  - image: prs_quantiles
+    caption: Odds ratios by score quintile
+    op: plot_prs_quantiles
+    about: Adjusted odds in each quintile relative to the lowest quintile.
+    method: Dots and intervals show estimates from one age-adjusted categorical model.
+    code: prs_evaluation.py:quantiles
+    guide: guides/analysis/prs.md#figures-from-a-simulated-cohort
+    illustrative: true
+    full_example: true
+    setup: ["prs_evaluation.py:cohort"]
+  - image: prs_comparison
+    caption: Adjusted score effects
+    op: plot_prs_comparison
+    about: Odds ratios per standard deviation for two scores.
+    method: Each estimate and its 95% interval use the same analysis sample.
+    code: prs_evaluation.py:comparison
+    guide: guides/analysis/prs.md#figures-from-a-simulated-cohort
+    illustrative: true
+    full_example: true
+    setup: ["prs_evaluation.py:cohort"]
+
+- title: Individual-level phenotypes
+  figures:
+  - image: mri_batch_centering
+    asset: phenotype/example/mri_batch_centering.png
+    caption: Center MRI measurements within scan batches
+    layers: [boxplot]
+    about: Left and right hippocampal volumes before and after batch centering.
+    method: Each box uses the observed values for one region in one scan batch. The batch keeps its colour across panels.
+    code: docs/phenotype/example/preprocessing_figures.py:mri_boxes
+    guide: phenotype/index.md#center-mri-traits-within-scan-batches
+    illustrative: true
+  - image: ancestry
+    asset: phenotype/example/ancestry.png
+    caption: Genetic PCs in the cohort and GWAS sample
+    op: plot_ancestry_pcs
+    about: Genetic PCs in the cohort and GWAS sample in the longitudinal worked example.
+    method: The panels use shared coordinates and the same colour for each population.
+    code: docs/phenotype/example/longitudinal/analyze.py:ancestry
+    guide: phenotype/worked-example.md#export-and-visualize-the-gwas-sample
+    full_example: true
+  - image: blood_pressure_pcs
+    asset: phenotype/example/blood_pressure_pcs.png
+    caption: Principal components of blood pressure
+    op: plot_phenotype_pcs
+    about: Principal components of blood pressure in the longitudinal worked example.
+    method: Points show scores from the two standardized blood pressure traits on their jointly observed sample.
+    code: docs/phenotype/example/longitudinal/analyze.py:pcs
+    guide: phenotype/worked-example.md#export-and-visualize-the-gwas-sample
+    full_example: true
+  - image: age
+    asset: phenotype/example/age.png
+    caption: Age distributions by population
+    op: plot_covariates
+    about: Age distributions by population in the longitudinal worked example.
+    method: Outline histograms use common age bins across populations.
+    code: docs/phenotype/example/longitudinal/analyze.py:age
+    guide: phenotype/worked-example.md#export-and-visualize-the-gwas-sample
+    full_example: true

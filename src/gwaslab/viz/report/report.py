@@ -85,7 +85,6 @@ Path
         report_title=report_title,
         output_dir=output_dir,
         plots_dir=plots_dir,
-        use_absolute_paths=False,
         processing_steps=processing_steps,
         harmonization_performed=harmonization_performed,
         output_files=output_files,
@@ -143,7 +142,6 @@ def _generate_html_report(
     report_title: str,
     output_dir: Path,
     plots_dir: Path,
-    use_absolute_paths: bool = False,
     processing_steps: Optional[List[str]] = None,
     harmonization_performed: bool = False,
     output_files: Optional[List[str]] = None,
@@ -168,8 +166,6 @@ output_dir : Path
     Output directory
 plots_dir : Path
     Directory containing plot images
-use_absolute_paths : bool, optional
-    Whether to use absolute paths for images (deprecated, kept for compatibility)
 processing_steps : list, optional
     List of processing steps performed
 harmonization_performed : bool, optional

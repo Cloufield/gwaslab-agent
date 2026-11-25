@@ -2,8 +2,8 @@
 
 ``gwaslab dev structure --check`` fails on a new violation, on a baseline entry that grew, and on
 a baseline entry that no longer applies (so the baseline is rewritten as debt is paid);
-``--write-baseline`` rewrites ``test/structure_baseline.json``. Vendored ``gwaslab/extension`` is
-not checked.
+``--write-baseline`` rewrites ``test/structure_baseline.json``. The rules cover ``gwaslab`` and
+``gwaslab_cli`` and exclude vendored ``gwaslab/extension``.
 """
 from __future__ import annotations
 
@@ -23,7 +23,9 @@ ENTRY = {"gwaslab", "gwaslab.__main__", "gwaslab_cli", "gwaslab_cli.main"}
 
 
 def _skipped(module: str) -> bool:
-    return any(module == s or module.startswith(s + ".") for s in SKIP)
+    return module.partition(".")[0] not in {"gwaslab", "gwaslab_cli"} or any(
+        module == s or module.startswith(s + ".") for s in SKIP
+    )
 
 
 def _body(node: ast.AST) -> str:
@@ -49,10 +51,11 @@ def _functions(tree: ast.AST, prefix: str = "") -> list[tuple[str, ast.AST]]:
 
 def measure(src: Path, repo: Path) -> dict[str, Any]:
     """Current violations: duplicates, dead modules, long functions, long modules."""
-    from gwaslab_cli.architecture import _modules, architecture_data
+    from gwaslab_cli.architecture import architecture_data
+    from gwaslab_cli.module_tree import source_modules
 
     data = architecture_data(src, repo, {})
-    files = _modules(src)
+    files = source_modules(src)
     imported = {b for _, b in data["module_imports"]}
     with_ops = {m["name"] for m in data["modules"] if m["ops"]}
 

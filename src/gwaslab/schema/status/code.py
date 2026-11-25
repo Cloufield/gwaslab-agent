@@ -5,14 +5,41 @@ the study lacks the variant); NA rows are never written and never match.
 """
 from __future__ import annotations
 
-from typing import Iterable, Optional, Tuple
+from typing import TYPE_CHECKING, Iterable, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
 from gwaslab.schema.status.fields import (
-    BUILT_SNPID, FIELDS, PRESETS, RESETS, VERSION, Field, field_of, value_of,
+    BUILT_SNPID,
+    FIELDS,
+    PRESETS,
+    RESETS,
+    VERSION,
+    Field,
+    field_of,
+    value_of,
 )
+
+if TYPE_CHECKING:
+    import polars as pl
+
+
+def status_field_expr(code: pl.Expr, name: str) -> pl.Expr:
+    """Polars expression for the encoded field value, with nulls preserved."""
+    field = field_of(name)
+    return (code // (1 << field.shift)) & field.mask
+
+
+def update_status_field_expr(code: pl.Expr, name: str, value: str | pl.Expr) -> pl.Expr:
+    """Set a field expression without downstream resets, like set_status(resets=False)."""
+    field = field_of(name)
+    if isinstance(value, str):
+        value = value_of(field, value)
+    encoded = value * (1 << field.shift)
+    if field.kind == "bits":
+        return code | encoded
+    return (code & ~(field.mask << field.shift)) | encoded
 
 
 def _arrays(status) -> Tuple[np.ndarray, np.ndarray, Optional[pd.Index]]:

@@ -228,8 +228,10 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
         if entry is None:
             errors.append(f"step {i}: unknown op {op_id}")
             continue
-        if entry["input"] == "none" and entry["output"] not in ("value", "table", "figure"):
-            errors.append(f"step {i}: {op_id} takes no study input and does not produce a value, table or figure")
+        file_step = (entry["output"] == "files" and raw.get("out") is not None
+                     and any(p["name"] == "out" for p in entry["params"]))
+        if entry["input"] == "none" and entry["output"] not in ("value", "table", "figure") and not file_step:
+            errors.append(f"step {i}: {op_id} needs a value, table, figure or a file operation with an explicit out path")
             continue
         if entry["input"] != "none" and not pipe.inputs:
             errors.append(f"step {i}: {op_id} requires a declared study input")

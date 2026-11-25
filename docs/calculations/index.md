@@ -208,6 +208,38 @@ $$
 
 <div class="calc-card calc-card--topic" markdown="block">
 
+### [LD clumping](ld-clumping.md)
+
+$$
+c_j=c_i,\qquad |x_j-x_i|\le d,\qquad r_{ij}^2>t.
+$$
+
+**Definition** Select index variants by significance and assign nearby LD-correlated variants to them.
+
+**Interpretation** Lead membership depends on the association statistic, LD reference, window and cutoff.
+
+**Source** [PLINK 2 clumping](https://www.cog-genomics.org/plink/2.0/postproc#clump)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [Conditional and joint association](cojo.md)
+
+$$
+V_P=\operatorname{median}_j\left[v_j N_j\left(s_j^2+\frac{b_j^2}{N_j-1}\right)\right].
+$$
+
+**Definition** Approximate conditional and joint SNP effects using marginal GWAS estimates and reference LD.
+
+**Interpretation** Conditional significance depends on the adjustment set and how well the reference represents study LD.
+
+**Source** [Yang et al. (2012), GCTA-COJO](https://doi.org/10.1038/ng.2213)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
 ### [Lead variants and density](lead-variants-and-density.md)
 
 $$
@@ -320,6 +352,91 @@ $$
 
 <div class="calc-card calc-card--topic" markdown="block">
 
+### [Genomic SEM](genomic-sem.md)
+
+$$
+S_{st}^{\mathrm{obs}}=\frac{M\hat a_{st}}{\bar N_{st}},\qquad
+I_{st}=\text{fitted intercept}.
+$$
+
+**Definition** Estimate the genetic covariance among traits and fit a structural model to it.
+
+**Interpretation** Factor effects and heterogeneity depend on the trait scales and the specified measurement model.
+
+**Source** [Grotzinger et al. (2019), Genomic SEM](https://doi.org/10.1038/s41562-019-0566-x)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [Two-sample Mendelian randomization](two-sample-mr.md)
+
+$$
+\hat\theta_j=\frac{b_{Yj}}{b_{Xj}},\qquad
+s_{\hat\theta_j}=\frac{s_{Yj}}{|b_{Xj}|}.
+$$
+
+**Definition** Estimate the effect of an exposure on an outcome from allele-aligned genetic instruments.
+
+**Interpretation** The estimate is in outcome effect units per exposure effect unit and depends on the instrument assumptions.
+
+**Source** [TwoSampleMR 0.7.14, Wald ratio](https://github.com/MRCIEU/TwoSampleMR/blob/v0.7.14/R/mr.R)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [SMR and HEIDI](smr-heidi.md)
+
+$$
+\hat b_{\mathrm{SMR}}=\frac{b_Y}{b_X},\qquad
+s_{\mathrm{SMR}}^2=\frac{s_Y^2}{b_X^2}+\frac{b_Y^2s_X^2}{b_X^4}.
+$$
+
+**Definition** Test a molecular QTL association with a GWAS trait and compare ratios across nearby instruments.
+
+**Interpretation** The SMR effect is in GWAS effect units per molecular trait unit. HEIDI measures heterogeneity among the ratios.
+
+**Source** [Zhu et al. (2016), summary-data-based Mendelian randomization](https://doi.org/10.1038/ng.3538)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [Multi-trait analysis of GWAS (MTAG)](mtag.md)
+
+$$
+\hat b_{jt}^{\mathrm{MTAG}}
+=\frac{a^\top C_j^{-1}\hat b_j}{a^\top C_j^{-1}a}.
+$$
+
+**Definition** Estimate trait-specific SNP effects using summary statistics from genetically correlated traits.
+
+**Interpretation** Each result targets one input trait. Gain in precision depends on the assumed genetic and sampling covariances.
+
+**Source** [Turley et al. (2018), MTAG](https://pmc.ncbi.nlm.nih.gov/articles/PMC5805593/)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [Case-case GWAS (CC-GWAS)](cc-gwas.md)
+
+$$
+\hat b_{A:B}=w_A\hat b_A+w_B\hat b_B,\qquad
+\operatorname{Var}(\hat b_{A:B})=w^\top\Sigma w,
+$$
+
+**Definition** Test allele frequency differences between cases of two disorders using their case-control GWAS.
+
+**Interpretation** The contrast is directional and uses the stated disorder order and effect allele.
+
+**Source** [Peyrot and Price (2021), CC-GWAS](https://doi.org/10.1038/s41588-021-00787-1)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
 ### [SuSiE fine-mapping](susie-finemapping.md)
 
 $$
@@ -351,6 +468,45 @@ $$
 
 </div>
 
+</div>
+
+## Genes, scores and phenotypes
+
+<div class="calc-grid" markdown="block">
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [MAGMA gene and gene-set analysis](magma.md)
+
+$$
+T_g=\frac{1}{m_g}\sum_{j\in g}F_{\chi^2_1}^{-1}(1-P_j).
+$$
+
+**Definition** Aggregate SNP association evidence by gene with LD and test for enrichment across genes.
+
+**Interpretation** Gene-level evidence depends on the annotation and the reference LD. A competitive gene-set result is relative to other genes.
+
+**Source** [de Leeuw et al. (2015), MAGMA](https://doi.org/10.1371/journal.pcbi.1004219)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [Single-cell disease relevance score (scDRS)](scdrs.md)
+
+$$
+S_c^{\mathrm{raw}}
+=\frac{\sum_{g\in G}w_g X_{cg}}{\sum_{g\in G}w_g}.
+$$
+
+**Definition** Test whether a cell expresses GWAS-prioritized genes more strongly than matched control gene sets.
+
+**Interpretation** Cell-level P measures expression enrichment against the empirical control distribution.
+
+**Source** [Zhang et al. (2022), scDRS](https://pmc.ncbi.nlm.nih.gov/articles/PMC9891382/)
+
+</div>
+
 <div class="calc-card calc-card--topic" markdown="block">
 
 ### [Polygenic scores](polygenic-scores.md)
@@ -364,6 +520,39 @@ $$
 **Interpretation** GWASLab can estimate weights with PRS-CS and score target genotypes with PLINK.
 
 **Source** [PLINK 2.0 linear scoring](https://www.cog-genomics.org/plink/2.0/score)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [Individual PRS evaluation](prs-evaluation.md)
+
+$$
+\eta_{B,i}=\alpha+C_i^\top\gamma,\qquad
+\eta_{F,i}=\alpha'+C_i^\top\gamma'+\beta x_i.
+$$
+
+**Definition** Compare a phenotype model containing one score with a covariate baseline on the same individuals.
+
+**Interpretation** The change in fit or discrimination describes the contribution of that score in the analyzed sample.
+
+**Source** [statsmodels, coefficient confidence intervals](https://www.statsmodels.org/v0.14.4/generated/statsmodels.discrete.discrete_model.LogitResults.conf_int.html)
+
+</div>
+
+<div class="calc-card calc-card--topic" markdown="block">
+
+### [Quantitative phenotype preparation](phenotype-processing.md)
+
+$$
+y_i^\star=\Phi^{-1}\left(\frac{r_i-c}{n+1-2c}\right),\qquad c=3/8\ \text{by default}.
+$$
+
+**Definition** Derive quantitative outcomes on an explicitly selected sample and scale.
+
+**Interpretation** Results depend on the fitting sample, grouping, covariates and order of preparation.
+
+**Source** [Beasley et al. (2009), rank-based inverse normal transformations](https://doi.org/10.1007/s10519-009-9281-0)
 
 </div>
 

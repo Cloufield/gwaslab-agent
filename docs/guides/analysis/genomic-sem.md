@@ -12,28 +12,28 @@ skill: true
 # Genomic SEM
 
 Genomic structural equation modelling (Grotzinger et al. 2019) fits a model, for example
-one common factor, to the genetic covariance of several traits, and then a GWAS of that
-factor: one SNP effect on the factor per variant, with a test of whether the SNP acts
-through the factor (Q_SNP). GWASLab has the three steps of the R package GenomicSEM 0.0.5
-built in, in Python; R is not needed.
+one common factor, to the genetic covariance of several traits, and then estimates a
+factor effect for each variant. Q_SNP tests how well the SNP's pattern of trait
+associations fits the model. GWASLab runs multivariate LDSC, model fitting and factor
+GWAS in Python. Factor GWAS supports iterative and closed-form estimation.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab analysis estimate-gcov-by-ldsc</code><code>SumstatsMulti.estimate_gcov_by_ldsc()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab heritability estimate-gcov-by-ldsc</code><code>ms.estimate_gcov_by_ldsc()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisestimate_gcov_by_ldsc){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab analysis fit-sem</code><code>SumstatsMulti.fit_sem()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab heritability fit-sem</code><code>ms.fit_sem()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · table</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisfit_sem){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab analysis run-sem-gwas</code><code>SumstatsMulti.run_sem_gwas()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab heritability run-sem-gwas</code><code>ms.run_sem_gwas()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · sumstats</span><span class="gl-pill">needs · CHR, POS, EA, NEA</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisrun_sem_gwas){ .gl-opcard__link }
@@ -65,19 +65,19 @@ built in, in Python; R is not needed.
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-gcov-by-ldsc --in allergy.gsf \
+    gwaslab heritability estimate-gcov-by-ldsc --in allergy.gsf \
       --ref-ld-chr eas_ldscores/ --no-get-hm3 \
       --sample-sizes 175948 168103 161563 \
       --sample-prevalences 0.074 0.0256 0.0489 \
       --population-prevalences 0.07 0.1 0.3 \
       --save-gcov allergy_gcov.json --out gcov.tsv
-    gwaslab analysis run-sem-gwas --in allergy.gsf \
+    gwaslab heritability run-sem-gwas --in allergy.gsf \
       --gcov allergy_gcov.json \
       --trait-types binary binary binary --out factor.gsf
     ```
 
 `estimate_gcov_by_ldsc` returns the heritabilities, genetic covariances and correlations
-and saves the covariance structure (S, its sampling covariance V, the LDSC intercepts I).
+and saves the [covariance structure](../../concepts/intermediate-files.md#genomic-sem) (S, its sampling covariance V, the LDSC intercepts I).
 `run_sem_gwas` reads it and returns a `Sumstats` with BETA, SE, Z and P of the SNP effect
 on the factor, Q_SNP and CONVERGED per variant, ready for `get_lead` and the plots:
 
@@ -86,7 +86,7 @@ on the factor, Q_SNP and CONVERGED per variant, ready for `get_lead` and the plo
 ## Before you start
 
 <!-- gl:requirements analysis.run_sem_gwas -->
-- Two or more studies: `gwaslab multi merge` (Python `gl.SumstatsMulti`).
+- Two or more studies: `gwaslab io merge` (Python `gl.SumstatsMulti`).
 - Columns `CHR`, `POS`, `EA`, `NEA`.
 <!-- /gl -->
 
@@ -149,7 +149,8 @@ labels, bounds and `:=`).
 --8<-- "examples/guides/genomic_sem.py:gwas"
 ```
 
-1,029,306 variants are fitted in about 4.5 minutes on one core (1,600 do not converge). 200 reach P < 5 × 10⁻⁸ in
+The iterative estimator processes 1,029,306 variants in about 4.5 minutes on one core
+(1,600 do not converge). 200 reach P < 5 × 10⁻⁸ in
 19 loci (HLA-DQB1, GATA3, TSLP, IL4R, RORA, IKZF3, ID2, …). The factor follows asthma, the
 trait with the most cases and the largest loading: 18 of the 19 loci reach P < 5 × 10⁻⁸ in
 a single study within 500 kb, mostly asthma, and allergic rhinitis alone has none.
@@ -190,6 +191,41 @@ its loadings are fixed for every SNP, which is faster and more stable. Here the 
 variance is fixed to 1, so BETA is in standard deviations of the factor; CHISQ_MODEL,
 DF_MODEL, P_MODEL and AIC_MODEL give the fit of the model per SNP.
 
+### Closed-form estimation
+
+Use `analytic=True` to estimate effects on factors defined by the same loadings across
+all SNPs. Both examples use the allergy studies and covariance structure from the quick start.
+
+=== "Python"
+
+    ```python
+    --8<-- "examples/guides/genomic_sem.py:analytic"
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab heritability run-sem-gwas --in allergy.gsf \
+      --gcov allergy_gcov.json --trait-types binary binary binary \
+      --analytic --out factor_analytic.gsf
+    ```
+
+The estimator fits the no-SNP measurement model once by DWLS. It then uses the fitted
+loadings as predictors in a weighted regression of the trait effects for each SNP. It
+computes sandwich SEs from the full sampling covariance and calculates Q_SNP directly
+from the trait-effect residuals. The iterative common-factor fit re-estimates free
+loadings for each SNP, so BETA, SE and Q_SNP can differ between the estimators.
+[Analytic estimator preprint](https://doi.org/10.64898/2026.06.03.729606)
+
+The closed-form estimator supports the common factor and custom first-order factor models
+with free `factor ~ SNP` paths. Use `parameter="F2~SNP"` to report F2 from a model with
+multiple factors. Q_SNP remains the omnibus test across all traits in that model, with
+`Q_SNP_DF` equal to the number of traits minus the number of factors regressed on SNP.
+`CONVERGED` indicates whether the SNP effect and Q were successfully computed. The
+per-SNP model fit columns (CHISQ_MODEL, DF_MODEL, P_MODEL and AIC_MODEL) apply to
+iterative user models. Use the defaults `fix_measurement=True` and `gc="standard"`
+with `analytic=True`.
+
 ## Key options
 
 <!-- gl:options analysis.estimate_gcov_by_ldsc ref_ld_chr sample_prevalences population_prevalences save_gcov -->
@@ -201,16 +237,17 @@ DF_MODEL, P_MODEL and AIC_MODEL give the fit of the model per SNP.
 | `save_gcov` | `--save-gcov` | `null` | Save S, V and the rest of the covariance structure here (JSON), for `fit_sem(gcov=...)`. |
 <!-- /gl -->
 
-<!-- gl:options analysis.run_sem_gwas model parameter gcov trait_types fix_measurement gc maf_filter -->
+<!-- gl:options analysis.run_sem_gwas model parameter gcov trait_types fix_measurement gc maf_filter analytic -->
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
 | `model` | `--model` | `null` | lavaan model with `SNP` as a variable, e.g. `"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1\nF1 ~ SNP"`; the common factor of all studies (first loading 1) regressed on SNP when omitted. |
 | `parameter` | `--parameter` | `null` | Parameter reported as BETA and SE, e.g. `F1~SNP`; the first latent variable regressed on SNP when omitted. |
 | `gcov` | `--gcov` | `null` | Covariance structure saved by `estimate_gcov_by_ldsc(save_gcov=...)`. |
 | `trait_types` | `--trait-types` | `null` | Per study `continuous` (BETA standardised from P and N), `binary` (BETA = log OR and its SE) or `linprob` (binary trait analysed by a linear model: P and effective N); `binary` for studies with a sample prevalence in their metadata, else `continuous`. |
-| `fix_measurement` | `--fix-measurement` | `true` | Fix the model without SNP at its estimates (all but variances), as GenomicSEM. |
+| `fix_measurement` | `--fix-measurement` | `true` | For an iterative user model, fix the no-SNP model at its estimates (all but variances). |
 | `gc` | `--gc` | `"standard"` | Correct the SNP SEs by the LDSC intercepts: `standard` (√intercept), `conserv` (intercept) or `none`. |
 | `maf_filter` | `--maf-filter` | `0.01` | Drop variants with MAF (mean EAF of the studies, folded) below this. |
+| `analytic` | `--analytic` | `false` | Fit first-order factor loadings once without SNP and estimate effects in closed form. Requires `fix_measurement=True` and `gc="standard"`. Report one factor's effect and the omnibus Q across all traits in the model. |
 <!-- /gl -->
 
 ## Troubleshooting
@@ -219,11 +256,14 @@ DF_MODEL, P_MODEL and AIC_MODEL give the fit of the model per SNP.
 |---|---|---|
 | `the model did not converge`, or a negative factor variance in `fit_sem` | The model is not identified by these traits, e.g. traits with genetic correlations near 0 | Choose traits that share genetic risk; check the `RG` column of `estimate_gcov_by_ldsc` |
 | `N SNP(s) have a negative variance estimate`; NEGATIVE_VARIANCE is True | A residual variance below 0 for those SNPs (a Heywood case; lavaan warns) | BETA and P are usable, Q_SNP is not; when the warning says most SNPs, the model does not fit the traits |
-| CONVERGED is False for some variants | The fit failed for that SNP (GenomicSEM stops with a singular matrix for most of them) | BETA, SE and P are NaN for them; nothing to do unless they are many |
+| CONVERGED is False for some variants | The iterative fit failed or the closed-form effect and Q could not be estimated for the SNP | BETA, SE and P are NaN for those variants. If many fail, inspect the model and the trait SEs. |
+| `the no-SNP measurement model is not identified` | The closed-form estimator could not identify all the measurement parameters from the trait covariances | Check factor indicators and scale constraints with `fit_sem`. |
 | `study N needs BETA (log odds ratio) and SE` | A `binary` trait without BETA and SE | Give BETA and SE, or use `linprob` / `continuous` |
 | `the model does not use SNP` | `run_sem_gwas` got a model without `SNP` | Add a regression on SNP, e.g. `F1 ~ SNP` |
 
 ## Comparison with GenomicSEM
+
+### Iterative estimation on BioBank Japan allergy traits
 
 The allergy example was run with GenomicSEM 0.0.5 (lavaan 0.6-19) on the same inputs:
 LDSC and the common factor on all HapMap3 variants, the two GWAS on 3,536 variants
@@ -268,10 +308,30 @@ block of V change between variants; GenomicSEM calls lavaan once per variant. Va
 batch fit misses are refitted one at a time; they are 8.5 % of the compared set (chosen on
 purpose) but 0.16 % of the genome, which is why commonfactorGWAS on the compared set takes
 tens of seconds. On simulated data the two agree as closely (estimates 3 × 10⁻⁷, SEs 2 × 10⁻⁸).
+
+### Closed-form estimation on simulated traits
+
+For 30 simulated SNPs across four traits, GWASLab and R GenomicSEM
+`userGWAS(analytic=TRUE)` used the same converted effects and common-factor model.
+
+| Quantity | Maximum absolute difference |
+|---|---:|
+| BETA | 2.2 × 10⁻¹¹ |
+| SE | 1.7 × 10⁻¹² |
+| Q_SNP | 1.4 × 10⁻⁸ |
+
+For timing, we repeated 285 simulated SNPs to make 100,000 records. On one thread,
+the GWASLab numerical core took 15.9 s with iterative common-factor estimation and
+0.014–0.020 s with closed-form estimation, about 800–1,100 times faster in this test.
+These times include fitting and Q_SNP
+calculation on converted effects and exclude file I/O and effect conversion. The
+closed-form path does one measurement-model fit for the entire run.
+
 Not ported: ML estimation, HDL, stratified LDSC, TWAS, `parallel` and MPI.
 
 ## See also
 
+- [Genomic SEM formulas](../../calculations/genomic-sem.md)
 - [LDSC](../../LDSCinGWASLab.md): heritability and pairwise genetic correlation.
 - [Multiple studies](../load-save/multiple-studies.md): building the `SumstatsMulti`.
 - [Lead variants](../loci/lead-variants.md): loci of the factor GWAS.

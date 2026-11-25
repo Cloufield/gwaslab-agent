@@ -1,7 +1,7 @@
 """STATUS writers after the switch-over (ARCHITECTURE §8 step 18 phase 6).
 
 The golden snapshots (test/schema/test_status_golden.py) check the 7-digit view of every writer
-step; these tests cover the writers the golden cases do not run (casting, merge).
+step; these tests cover the writers the golden cases do not run (merge).
 """
 import pandas as pd
 
@@ -18,23 +18,6 @@ def _aligned_pair():
         "EA_MOLD": ["G", "C", "G", "C"], "NEA_MOLD": ["A", "T", "A", "T"], "STATUS_MOLD": mold,
     })
     return df
-
-
-def test_casting_writes_align_from_the_mold():
-    from gwaslab.common.log import Log
-    from gwaslab.harmonize.casting import _align_with_mold
-    from gwaslab.qc.flip import flip_allele_stats
-
-    out = _align_with_mold(_aligned_pair(), log=Log(verbose=False), suffixes=("_MOLD", ""))
-    # row 0: the mold was swapped to match REF, this study was not: align match, no fixed bits
-    # (v4 copied the mold's digit 6 = 1, docs_build/LOG.md E30)
-    got = status.decode(out["STATUS"], ["align", "source", "fixed"])
-    assert got["align"].tolist() == ["match", "flip", "flip", "flip"]
-    assert got["fixed"].tolist()[0] == "none" and got["source"].tolist() == ["ref_sumstats"] * 4
-    out = flip_allele_stats(out, log=Log(verbose=False))
-    got = status.decode(out["STATUS"], ["align", "fixed"])
-    assert got["align"].tolist() == ["match"] * 4 and got["fixed"].tolist()[1:] == ["swapped"] * 3
-    assert out["EA"].astype(str).tolist() == ["G", "T", "G", "C"]
 
 
 def test_merged_table_keeps_v5_codes_per_study():

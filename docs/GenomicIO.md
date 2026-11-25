@@ -35,11 +35,26 @@ metadata = block.variants.metadata
 
 Rows follow the order of the variant table and columns follow file sample order, including when samples are selected. Missing values are represented by `NaN`. The variant table includes the original `CONTIG`, a normalized `CHR` when one is available, a one-based `POS` and the `COUNTED_ALLELE`.
 
-VCF/BCF reads use the index when available and scan otherwise. Select samples with `sample_ids=` or zero-based `sample_indices=`. The reader counts copies of the first ALT allele from GT and preserves the full ALT list in `ALTS`. The scale follows the observed ploidy.
+VCF/BCF reads use the index when available and scan otherwise. Select samples with `sample_ids=` or increasing zero-based `sample_indices=`. The reader counts copies of the first ALT allele from GT and preserves the full ALT list in `ALTS`. Use `dosage=True` to prefer valid ALT1 `DS`, with a complete GT call as fallback. The scale follows observed ploidy.
 
 For PLINK, pass the fileset prefix or the `.bed`/`.pgen` filename. Use `format="bed"` or `format="pgen"` when both filesets share a prefix. Select samples by increasing zero-based `sample_indices=`. BED counts A1 and PGEN counts ALT1 on the diploid scale. Use `dosage=True` for stored PLINK dosages, with hard calls used where the fileset has no stored dosages.
 
-VCF/BCF needs `gwaslab[ref]`. PLINK genotype reads and Zstandard-compressed PVAR files need `gwaslab[plink]`. Filtering or converting a PLINK fileset through `PlinkDataset.write()` also needs the `plink2` executable.
+VCF/BCF needs `gwaslab[ref]`. Dense BED reads, PGEN reads and Zstandard-compressed PVAR files need `gwaslab[plink]`. Filtering or converting a PLINK fileset through `PlinkDataset.write()` also needs the `plink2` executable.
+
+For BED, PGEN, VCF and BCF, `dataset.variant_table` pairs ordered variant metadata with `dataset.metadata`. Use `iter_blocks()` for batches in file order. Modes `counts` and `dosage` yield `GenotypeBlock` objects, and `calls` yields `VariantCallBlock` objects. Regional and sample selections work the same way as in `read()`. An empty region yields one block with zero variants, and an empty sample selection keeps variant rows with zero samples.
+
+```python
+for block in dataset.iter_blocks(region="chr7:127000000-127500000", mode="counts", block_size=4096):
+    print(block.values.shape)
+```
+
+For algorithms that use bit masks, `open_packed_hardcalls()` maps a variant-major BED once and reads batches by increasing zero-based variant index. Every group of 64 selected samples uses three little-bit-order `uint64` masks for called, heterozygous and A1-homozygous genotypes. Unused bits in the last group are zero. The packed reader is included with GWASLab. [PLINK BED format](https://www.cog-genomics.org/plink/1.9/formats#bed)
+
+```python
+bed = io.open_genotypes("reference/EUR", format="bed")
+with bed.open_packed_hardcalls(sample_indices=[0, 2, 5]) as reader:
+    masks = reader.read([100, 101, 320])
+```
 
 ### Read individual sample calls
 
@@ -57,8 +72,9 @@ if block.calls:
 
 | Format | Sample fields |
 |---|---|
-| VCF/BCF | `gt` preserves allele indices and phase separators, including mixed phasing. `ds` is a float or a tuple, and `gp` is a tuple in file order. Both are available independently of GT. |
-| PGEN | `gt` represents the stored hardcall as an allele pair, with `\|` for phased heterozygotes. `alt1_dosage` is the effective biallelic dosage on the PLINK diploid scale, with hardcall fallback. |
+| BED | `gt` is a diploid hardcall in A2/A1 order, with `/` between allele indices. |
+| VCF/BCF | `gt` preserves allele indices and phase separators, including mixed phasing. A determinate GT supplies `ploidy`. `ds`, `gp`, `phase_set` and `haplotype_dosages` expose `DS`, `GP`, `PS` and `HDS`, respectively. |
+| PGEN | `gt` preserves multiallelic hardcalls and heterozygote phase. `alt1_dosage` is the effective biallelic dosage on the PLINK diploid scale, with hardcall fallback. `haplotype_dosages` contains the effective dosage on each haplotype. An unphased dosage is split equally. |
 | BGEN 1.2/1.3 | `ploidy` is the stored ploidy. `gp` follows BGEN's genotype order for unphased variants. For phased variants, `haplotype_probs` contains one probability tuple per haplotype, with probabilities ordered by the variant's `ALLELES` tuple. |
 
 Unavailable fields have value `None`. An explicit missing VCF genotype retains
@@ -78,6 +94,9 @@ A region string such as `"chr7:100-200"` includes both endpoints. Internally, re
 Supply `species=`, `build=` and `population=` when those values are known. Metadata preserves original declarations and their sources. Contradictory known builds raise an error, and a build without sufficient evidence can remain unknown. `population=` records the panel's population label. It does not select samples or infer study ancestry.
 
 ## Read and save LD
+
+See [LD bundles](concepts/intermediate-files.md#ld-bundles) for the archive
+members and the variant order stored with a matrix.
 
 For precomputed text, NPY or SciPy sparse NPZ, pass a variant table whose rows are already in matrix order. Use `statistic="r2"` for squared correlation. For signed correlation, use `statistic="r"` and declare the counted-allele convention with `allele_coding=`.
 
@@ -130,6 +149,10 @@ Versioned outputs with sidecars require a fresh destination.
 
 ## Read and apply a PGS Catalog score
 
+For a score accession, use `gl.download_pgs("PGS000001", build="GRCh38")` to fetch the
+file and get its local path. Pass that path to `io.read_score()` or `gl.score_pgs()`.
+[Download and register PGS Catalog files](Download.md#download-gwas-studies-and-pgs-scoring-files)
+
 ```python
 import gwaslab as gl
 from gwaslab import io
@@ -169,6 +192,102 @@ the matched rows and log how many were skipped.
 with no mean imputation for missing genotypes. `DENOM` records the observed
 allele count used for the average. Non-additive models raise an error before
 scoring.
+
+## Validate LD for fine-mapping
+
+See [Fine-mapping inputs](concepts/intermediate-files.md#fine-mapping-inputs)
+for the file list fields and how to move the referenced files.
+
+SuSiE RSS, SuSiE colocalization, MESuSiE and MultiSuSiE share the same LD
+input checks. SuSiE RSS and SuSiE colocalization apply them for both
+Python and R. `run_coloc_susie()` prepares a single reference LD matrix
+for the aligned two-study locus.
+
+1. **Prepare signed LD.** GWASLab matches the reference variants by `CHR`,
+   `POS` and allele pair. It orders both matrix axes to match the summary
+   statistics and adjusts signs to the effect alleles (`EA`). Multi-study
+   preparation keeps the variants matched in every reference. Single-study
+   preparation uses PLINK 1.9 for BED, PLINK 2 for PGEN, and PLINK 2 followed
+   by PLINK 1.9 for VCF or BGEN. For precomputed single-study LD, pass
+   `extract_ld_matrix(ld_statistic="r", ...)` when the input contains signed
+   correlations coded to the variant map's effect alleles.
+2. **Check the file list and variant order.** Each row points to the locus
+   summary statistics in `LOCUS_SUMSTATS` and the matrix in `LD_R_MATRIX`.
+   Signed LD is declared as `LD_STATISTIC=r` and `LD_ALLELE_CODING=ea`.
+   `SNPID_LIST` points to a one-column file with one SNP ID per line in
+   matrix order. GWASLab compares those IDs row by row with the summary
+   statistics, which must have unique, nonempty IDs and distinct `EA` and
+   `NEA` alleles. A matrix declared as `r2` is rejected.
+3. **Check matrix values.** A locus with *n* variants must have an *n* × *n*
+   matrix with finite values in [−1, 1], symmetry and a diagonal of ones.
+   The range, symmetry and diagonal checks allow an absolute tolerance of
+   `1e-5`. Missing values raise an error by default. Set `fillldna=True` in
+   Python or `--fillldna` in the CLI to fill off-diagonal pairs whose two
+   entries are both missing. Each pair is filled with zero and the number
+   of pairs is logged. Missing diagonal entries, one-sided missing values
+   and infinities raise errors.
+4. **Check agreement across studies.** MultiSuSiE and MESuSiE require one
+   row per input study per locus. `SUBSTUDY` numbers run from 1 in input
+   study order. When both columns are present, each `STUDY` label must
+   match the input study indicated by `SUBSTUDY`. MESuSiE also accepts
+   older lists with matching, unique `STUDY` labels in place of `SUBSTUDY`.
+   A shared reference can use one matrix path for several studies. Each
+   study has its own summary statistics file. The studies must have the same
+   `SNPID`, `EA` and `NEA` in the same order. `CHR` and `POS` are compared
+   when available in both tables. Both methods also require finite `BETA`,
+   positive finite `SE` and a finite sample size greater than 2 for each
+   study. Per-study errors identify the locus and study.
+
+SuSiE RSS and MESuSiE warn when an older file list omits LD declarations
+or the order sidecar. MultiSuSiE requires them by default. Use
+`assume_aligned_ld=True` in Python or `--assume-aligned-ld` in the CLI only
+after verifying that the legacy matrix contains signed `r`, uses `EA`
+and follows the locus summary statistics order on both axes. The option
+allows missing declarations and order information. All supplied fields,
+cross-study comparisons and matrix values are still checked. The counted
+allele and variant order of a bare numeric matrix require provenance
+from its source.
+
+SuSiE RSS's optional `kriging_rss` diagnostic compares observed and
+LD-predicted z-scores after input validation. See the
+[SuSiE tutorial](tutorial/07-finemap.md#does-the-reference-fit-the-study).
+
+## Prepare LD for MultiSuSiE
+
+Use one ancestry-matched LD reference per study, in the order used to create the
+`SumstatsMulti` object. Keep genome builds consistent across summary statistics
+and references. For signed `r`, GWASLab keeps the BIM allele coding and reads
+the emitted SNP order for PLINK 1.9 BED, reads the `.vars` order from PLINK 2
+`--r-unphased square ref-based` for PGEN, and computes correlations directly
+from genotypes for VCF/BCF. To use precomputed LD, pass one ordered bundle per
+study via `ld_bundle`. Use `ld_bundle` on its own, since it is mutually exclusive
+with `bfile`, `pfile` and `vcf`.
+
+```python
+files = multi.calculate_ld_matrix_multi(
+    ld_bundle=["eur.ld.zip", "eas.ld.zip"], loci=["rs123"], out="locus-inputs"
+)
+results = multi.run_multisusie_rss(filelist=files["filelist"])
+```
+
+For an external text matrix, give `io.read_ld()` its ordered variant table and
+declare `statistic="r"` and the counted allele convention. For example, use
+`allele_coding="ea"` when the matrix counts the allele in the table's `EA`
+column. The table must include `CHR`, `POS`, `EA` and `NEA` for this
+convention. Use `io.write_ld()` to save the result as a bundle.
+
+```bash
+gwaslab analysis calculate-ld-matrix-multi --in eur.gsf --in eas.gsf \
+  --ld-bundle eur.ld.zip eas.ld.zip --loci rs123 --out locus-inputs
+gwaslab analysis run-multisusie-rss --in eur.gsf --in eas.gsf \
+  --filelist PATH_TO_FILELIST --out credible-sets.tsv
+```
+
+Use the file list path returned by the first command. For verified legacy
+files, the CLI option is `--assume-aligned-ld`.
+
+LD preparation can run on its own. To fit the model, install the
+[optional MultiSuSiE backend](get-started/install.md#optional-extras).
 
 ## Where I/O lives
 

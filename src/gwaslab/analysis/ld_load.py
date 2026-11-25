@@ -1,295 +1,70 @@
-from gwaslab.io.formats.tabular import write_delimited
-from typing import Optional, List, Dict, Any, Union, Tuple
-import numpy as np
-from scipy.sparse import issparse
-from gwaslab.io.formats.matrix import subset_matrix, write_matrix
+"""Extract per-locus LD from a precomputed matrix and its ordered variant map."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
 import pandas as pd
-import gc
+
+from gwaslab.analysis.ld_matrix import (
+    _single_ld_inputs,
+    _single_ld_loci,
+    _write_single_ld,
+)
+from gwaslab.analysis.ld_sources import open_precomputed
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
-from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.ops.signals import get_lead
-from gwaslab.ops.filter import filter_variants
-from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
-from gwaslab.analysis.ld_matrix import _export_snplist_and_locus_sumstats
-from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
-from gwaslab.ops.ld import _load_ld_matrix, _load_ld_map
+
+
 def _to_finemapping_using_ld(
     sumstats: pd.DataFrame,
     *,
-    study: Optional[str] = None,
-    ld_map_path: Optional[str] = None,
-    ld_path: Optional[str] = None,
-    ld_fmt: str = "npz",
-    ld_if_square: bool = False,
-    ld_if_add_T: bool = False,
-    ld_map_rename_dic: Optional[Union[Dict[str, str], List[str]]] = None,
-    ld_map_kwargs: Optional[Dict[str, Any]] = None,
-    loci: Optional[List[str]] = None,
-    out: str = "./",
-    window_kb: int = 1000,
-    sig_level: float = 5e-8,
-    lead_window_kb: int = 1000,
-    exclude_hla: bool = False,
+    study=None,
+    ld_map_path=None,
+    ld_path=None,
+    ld_fmt="npz",
+    ld_statistic=None,
+    ld_if_square=False,
+    ld_if_add_T=False,
+    ld_map_rename_dic=None,
+    ld_map_kwargs=None,
+    loci=None,
+    out="./",
+    window_kb=1000,
+    sig_level=5e-8,
+    lead_window_kb=1000,
+    exclude_hla=False,
     log: Log,
-    suffixes: Optional[List[str]] = None,
-) -> Tuple[Optional[str], pd.DataFrame, str]:
-    """Extract per-locus LD matrices from a precomputed LD matrix and write the fine-mapping inputs.
+    suffixes=None,
+    species="homo sapiens",
+    build=None,
+) -> tuple[str | None, pd.DataFrame, str]:
+    """Subset both axes once, align to EA and declare the resulting statistic if known."""
+    if ld_statistic not in (None, "r", "r2"):
+        raise UsageError("ld_statistic must be r or r2")
+    if ld_statistic == "r2" and ld_if_square:
+        raise UsageError("ld_if_square requires unsquared r input")
+    statistic = "r2" if ld_if_square else ld_statistic
+    suffixes = suffixes or [""]
+    if sumstats["SNPID"].duplicated().any():
+        raise InputError("Fine-mapping summary statistics contain duplicate SNP IDs")
+    leads = _single_ld_loci(sumstats, loci=loci, loci_chrpos=None, suffixes=suffixes,
+                            lead_window_kb=lead_window_kb, sig_level=sig_level, exclude_hla=exclude_hla, log=log)
 
-Parameters
-----------
-sumstats : pandas.DataFrame
-    Summary statistics with SNPID, CHR, POS, EA, NEA and P (``P`` + ``suffixes[0]``).
-study : str, optional
-    Study name used in output file names.
-ld_map_path : str, optional
-    Variant map of the LD matrix.
-ld_path : str, optional
-    LD matrix file.
-ld_fmt : str
-    Format of ``ld_path`` (``npz`` or text).
-ld_if_square : bool
-    The stored matrix is square (not triangular).
-ld_if_add_T : bool
-    Add the transpose to fill a triangular matrix.
-ld_map_rename_dic : dict or list, optional
-    Column renaming for the LD map.
-ld_map_kwargs : dict, optional
-    Extra arguments for reading the LD map.
-loci : list of str, optional
-    SNPIDs of the lead variants; extracted with ``sig_level``/``lead_window_kb`` when omitted.
-out : str
-    Output directory.
-window_kb : int
-    Half-width of each locus (kb).
-sig_level : float
-    Significance level for automatic lead extraction.
-lead_window_kb : int
-    Window for automatic lead extraction (kb).
-exclude_hla : bool
-    Skip leads in the HLA region.
-log : Log
-    Logger.
-suffixes : list of str, optional
-    Column suffixes of merged studies (``[""]`` for one study).
+    @lru_cache(maxsize=1)
+    def load_source(path, map_path):
+        return open_precomputed(
+            path, map_path=map_path,
+            fmt=ld_fmt, map_columns=ld_map_rename_dic, map_options=ld_map_kwargs, square=ld_if_square,
+            add_transpose=ld_if_add_T, species=species, build=build, statistic=statistic or "r", log=log)
 
-Returns
--------
-tuple
-    (file list path or None, file list DataFrame, empty log text).
-"""
-    if suffixes is None:
-        suffixes=[""]
-    if ld_map_kwargs is None:
-        ld_map_kwargs={}
-    
-    if loci is None:
-        log.write(" -Loci were not provided. All significant loci will be automatically extracted...")
-        sig_df = get_lead(sumstats, p_col="P"+suffixes[0], mlog10p_col="MLOG10P"+suffixes[0],
-                          window_kb=lead_window_kb, sig_level=sig_level, log=log)
-    else:
-        sig_df = sumstats.loc[sumstats["SNPID"].isin(loci),:]
-    log.write(" -Number of loci: {}...".format(len(sig_df)))
-    # Drop duplicate!!!!
-    log.write(" -Dropping duplicated SNPIDs...")
-    sumstats = sumstats.drop_duplicates(subset=["SNPID"])
+    def prepare_source(region):
+        panel = load_source(str(ld_path).replace("@", region.contig), str(ld_map_path).replace("@", region.contig))
+        return panel, ""
 
-    # init Filelist DataFrame
-    output_file_list = pd.DataFrame(columns=["SNPID","SNPID_LIST","LD_R_MATRIX","LOCUS_SUMSTATS"])
-    
-    plink_log=""
-
-    if exclude_hla==True:
-        sig_df = filter_variants(sig_df, kind="hla", keep=False, log=log)
-    
-    sig_df = sig_df.reset_index()
-    
-    ## for each lead variant 
-    for index, row in sig_df.iterrows():
-        # extract snplist in each locus
-        gc.collect()
-        log.write(" -Locus #{}---------------------------------------------------------------".format(index+1))
-        log.write(" -Processing locus with lead variant {} at CHR {} POS {} ...".format(row["SNPID"],row["CHR"],row["POS"]))
-        locus_sumstats = _extract_variants_in_locus(sumstats, window_kb, locus = (row["CHR"],row["POS"]))
-        
-        ld_map = _load_ld_map(ld_map_path, ld_map_rename_dic = ld_map_rename_dic, **ld_map_kwargs )
-
-        ## check available snps with reference file
-        matched_sumstats = _merge_ld_map_with_sumstats(row=row, 
-                                                    locus_sumstats=locus_sumstats, 
-                                                    ld_map=ld_map,
-                                                    log=log,suffixes=suffixes)
-        if len(matched_sumstats)==0:
-            log.write(" -No matching LD information... Skipping...")
-            continue
-        
-        #########################################################################################################
-        # create matched snp list
-        matched_snp_list_path, matched_sumstats_path=_export_snplist_and_locus_sumstats(matched_sumstats=matched_sumstats, 
-                                                                                       out=out, 
-                                                                                       study=study, 
-                                                                                       row=row, 
-                                                                                       window_kb=window_kb,
-                                                                                       log=log,
-                                                                                       suffixes=suffixes)
-        #########################################################################################################
-
-        ## Calculate ld matrix using PLINK
-        r_matrix = _load_ld_matrix(ld_path, fmt=ld_fmt, if_square=ld_if_square, if_add_T=ld_if_add_T, log=log, preserve_sparse=True)
-        
-        matched_ld_matrix_path = _extract_variants(matched_sumstats, r_matrix, out, study, row, window_kb, log=log)
-
-        # print file list
-        row_dict={}
-        row_dict["SNPID"]=row["SNPID"]
-        row_dict["SNPID_LIST"] = matched_snp_list_path
-        row_dict["LD_R_MATRIX"] = matched_ld_matrix_path
-        row_dict["LOCUS_SUMSTATS"] = matched_sumstats_path
-        file_row = pd.Series(row_dict).to_frame().T
-        output_file_list = pd.concat([output_file_list, file_row],ignore_index=True)
-    
-    if len(output_file_list)>0:
-        output_file_list["STUDY"] = study
-        nloci = len(output_file_list)
-        output_file_list_path =  "{}/{}_{}loci_{}kb.filelist".format(out.rstrip("/"), study,nloci, window_kb)
-        write_delimited(output_file_list, output_file_list_path,index=None,sep="\t")
-        log.write(" -File list is saved to: {}".format(output_file_list_path))
-        log.write(" -Finished LD matrix calculation.")
-    else:
-        output_file_list_path=None
-        log.write(" -No avaialable lead variants.")
-        log.write(" -Stopped LD matrix calculation.")
-    return output_file_list_path, output_file_list, plink_log
-
-
-
-
-####################################################################################################
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-####################################################################################################
-
-def _extract_variants(
-    merged_sumstats: pd.DataFrame,
-    r_matrix: np.ndarray,
-    out: str,
-    study: str,
-    row: pd.Series,
-    window_kb: int,
-    log: Log
-) -> str:
-    
-    avaiable_index = merged_sumstats["_INDEX_BIM"].values 
-
-    flipped = merged_sumstats["_FLIPPED"].values 
-
-    reduced_r_matrix = subset_matrix(r_matrix, avaiable_index)
-    if issparse(reduced_r_matrix):
-        reduced_r_matrix = reduced_r_matrix.toarray()
-    
-    log.write(" -Flipping LD matrix for {} variants...".format(sum(flipped)))
-    reduced_r_matrix[flipped,:] = -1 * reduced_r_matrix[flipped,:]
-    reduced_r_matrix[:,flipped] = -1 * reduced_r_matrix[:,flipped]
-
-    snplist_path =   "{}/{}_{}_{}.snplist.raw".format(out.rstrip("/"),study,row["SNPID"],window_kb)
-    output_prefix =  "{}/{}_{}_{}".format(out.rstrip("/"),study,row["SNPID"],window_kb)
-    output_path = "{}.ld.gz".format(output_prefix)
-    
-    write_matrix(output_path, reduced_r_matrix)
-    return output_path
-
-def _merge_ld_map_with_sumstats(
-    row: pd.Series,
-    locus_sumstats: pd.DataFrame,
-    ld_map: pd.DataFrame,
-    log: Optional[Log] = None,
-    suffixes: Optional[List[str]] = None
-) -> pd.DataFrame:
-    '''align sumstats with bim
-'''
-    log = Log() if log is None else log
-
-    index1= "_INDEX_SUMSTATS"
-    index2= "_INDEX_BIM"
-    locus_sumstats[index1] = locus_sumstats.index
-    ld_map[index2] =  ld_map.index
-    locus_sumstats["_FLIPPED"] = False
-    
-    if suffixes is None:
-            suffixes=[""]
-    
-    log.write("   -Variants in locus ({}): {}".format(row["SNPID"],len(locus_sumstats)))
-    # convert category to string
-    locus_sumstats["EA"] = categorical_safe_str(locus_sumstats["EA"])
-    locus_sumstats["NEA"] = categorical_safe_str(locus_sumstats["NEA"])
-    
-    # matching by SNPID
-    # preserve bim keys (use intersection of keys from both frames, similar to a SQL inner join; preserve the order of the left keys.)
-    combined_df = pd.merge(ld_map, locus_sumstats, on=["CHR","POS"],how="inner")
-    # match allele
-    perfect_match =  ((combined_df["EA"] == combined_df["EA_bim"]) & (combined_df["NEA"] == combined_df["NEA_bim"]) ) 
-    log.write("   -Variants with perfect matched alleles:{}".format(sum(perfect_match)))
-
-    # fliipped allele
-    #ea_mis_match = combined_df["EA"] != combined_df["EA_bim"]
-    flipped_match = ((combined_df["EA"] == combined_df["NEA_bim"])& (combined_df["NEA"] == combined_df["EA_bim"]))
-    log.write("   -Variants with flipped alleles:{}".format(sum(flipped_match)))
-    
-    allele_match = perfect_match | flipped_match
-    log.write("   -Total Variants matched:{}".format(sum(allele_match)))
-
-    if row["SNPID"] not in combined_df.loc[allele_match,"SNPID"].values:
-        log.warning("Lead variant was not available in reference!")
-    
-    # adjust statistics
-    output_columns=["SNPID","CHR","POS","EA","NEA","_INDEX_BIM","_FLIPPED"]
-    for suffix in suffixes:
-        if ("BETA"+suffix in locus_sumstats.columns) and ("SE"+suffix in locus_sumstats.columns):
-            #log.write("   -Flipping BETA{} for variants with flipped alleles...".format(suffix))
-            #combined_df.loc[flipped_match,"BETA"+suffix] = - combined_df.loc[flipped_match,"BETA"+suffix]
-            output_columns.append("BETA"+suffix)
-            output_columns.append("SE"+suffix)
-        if "Z" in locus_sumstats.columns:
-            #log.write("   -Flipping Z{} for variants with flipped alleles...".format(suffix))
-            #combined_df.loc[flipped_match,"Z"+suffix] = - combined_df.loc[flipped_match,"Z"+suffix]
-            output_columns.append("Z"+suffix)
-        if "EAF" in locus_sumstats.columns:
-            #log.write("   -Flipping EAF{} for variants with flipped alleles...".format(suffix))
-            #combined_df.loc[flipped_match,"EAF"+suffix] = 1 - combined_df.loc[flipped_match,"EAF"+suffix]
-            output_columns.append("EAF"+suffix)
-        if "N" in locus_sumstats.columns:
-            output_columns.append("N"+suffix)
-    combined_df.loc[flipped_match,"_FLIPPED"] = True
-    return combined_df.loc[allele_match,output_columns]
-
-
-############################################################################################################################################################################################################################################################
+    # These options are used only for genotype sources.
+    options = {"plink": "plink", "plink2": "plink2", "threads": 1, "memory": None, "extra_plink_option": ""}
+    inputs = _single_ld_inputs(sumstats, leads, prepare_source=prepare_source, window_kb=window_kb,
+                               statistic=statistic, fillldna=False, options=options, log=log)
+    return _write_single_ld(inputs, out=out, study=study, window_kb=window_kb, statistic=statistic,
+                            suffixes=suffixes, log=log)

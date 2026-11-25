@@ -1,230 +1,191 @@
-from gwaslab.io.formats.tabular import read_delimited, write_delimited
-from typing import Optional, Tuple, List
-import os
+"""Match score weights to target alleles and apply them with PLINK 2."""
+
 import shlex
 from pathlib import Path
-import gc
+
+import numpy as np
 import pandas as pd
-from gwaslab.common.log import Log
+
+from gwaslab.common.errors import InputError, OpError, UsageError
 from gwaslab.common.process import run_process
-from gwaslab.io.formats.plink import _process_plink_input_files, _load_bim_single, _load_pvar_single
 from gwaslab.common.tools import require_tool
-from gwaslab.schema.dtypes import categorical_safe_str
-
-def _calculate_prs(sumstats: pd.DataFrame,
-          *,
-          bfile: Optional[str] = None,
-          pfile: Optional[str] = None,
-          vcf: Optional[str] = None,
-          study: Optional[str] = None,
-          out: str = "./",
-          id_to_use: Optional[str] = None,
-          threads: int = 1,
-          memory: Optional[int] = None,
-          overwrite: bool = False,
-          mode: Optional[str] = None,
-          delete: bool = True,
-          plink: str = "plink",
-          plink2: str = "plink2",
-          log: Log) -> pd.DataFrame:
-    """Score target genotypes with PLINK2 using the effects in the sumstats (per chromosome).
-
-Parameters
-----------
-sumstats : pandas.DataFrame
-    Summary statistics with CHR, POS, EA, NEA and BETA (the scoring model).
-bfile, pfile, vcf : str, optional
-    Target genotypes (PLINK1, PLINK2 or VCF); ``@`` is the chromosome.
-study : str, optional
-    Name used in the model and score file names.
-out : str
-    Output directory of the model and score files.
-id_to_use : str, optional
-    Variant ID column matched to the reference IDs; CHR, POS and alleles when omitted.
-threads : int
-    PLINK threads.
-memory : int, optional
-    PLINK memory limit (MB).
-overwrite : bool
-    Overwrite converted reference files.
-mode : str, optional
-    Extra ``--score`` modifiers (for example ``center``).
-delete : bool
-    Delete the per-chromosome model files.
-plink, plink2 : str
-    PLINK binaries.
-log : Log
-    Logger.
-
-Returns
--------
-pandas.DataFrame
-    Per-sample score sums over chromosomes and SCORE1_AVG_recal (SCORE1_SUM / DENOM).
-"""
-    chrlist = list(sumstats["CHR"].unique())
-    chrlist.sort()
-    plink_log = ""
-    bfile_prefix, plink_log, ref_bim, filetype = _process_plink_input_files(
-                                                                chrlist=chrlist,
-                                                                bfile=bfile,
-                                                                pfile=pfile,
-                                                                vcf=vcf,
-                                                                plink_log=plink_log,
-                                                                threads=threads,
-                                                                log=log,
-                                                                load_bim=False,
-                                                                overwrite=overwrite,
-                                                                plink=plink,
-                                                                plink2=plink2)
-    score_file_path_list =[]
-    for index, chrom in enumerate(chrlist):
-        chr_sumstats = sumstats.loc[sumstats["CHR"]==chrom,:]
-
-        chr_sumstats_matched = _match_snpid_with_bim(chrom = chrom,
-                                                     chr_sumstats = chr_sumstats,
-                                                     bfile_prefix= bfile_prefix,
-                                                     id_to_use=id_to_use,
-                                                     log=log,filetype=filetype)
-
-        model_path =   "{}/{}_{}.model".format(out.rstrip("/"),study, chrom)
-        log.write("  -Model file is saved to : {} .".format(model_path))
-        write_delimited(chr_sumstats_matched, model_path,sep="\t",index=None)
-
-        score_file_path, plink_log = _run_calculate_prs(study=study,
-                           chrom=chrom ,
-                           model_path=model_path,
-                           bfile_prefix=bfile_prefix,
-                           threads=threads,
-                           out=out,
-                           plink_log=plink_log,
-                           log=log,
-                           memory=memory,
-                           mode=mode,filetype=filetype,plink2=plink2)
-        score_file_path_list.append(score_file_path)
-        if delete == True:
-            os.remove(model_path)
-    combined_results_summary = _combine_all_chr_prs(score_file_path_list)
-    return combined_results_summary
+from gwaslab.io.files import read_text
+from gwaslab.io.formats.plink import plink_input_args, resolve_plink_files
+from gwaslab.io.formats.tabular import write_delimited
+from gwaslab.io.plink import PlinkDataset
+from gwaslab.io.prs import read_prs
+from gwaslab.schema.genomic import MetadataSource
 
 
+def _calculate_prs(sumstats, *, bfile=None, pfile=None, vcf=None, out, id_to_use=None,
+                   threads=1, memory=None, mode=None, plink2="plink2", species, build, log):
+    """Score one model on a whole target or disjoint chromosome filesets."""
+    inputs = {fmt: str(path) for fmt, path in (("bfile", bfile), ("pfile", pfile), ("vcf", vcf))
+              if path is not None}
+    if len(inputs) != 1:
+        raise UsageError("Specify exactly one of bfile, pfile, and vcf")
+    fmt, pattern = next(iter(inputs.items()))
+    modifiers = shlex.split(mode or "")
+    se = "se" in modifiers
+    query = _score_weights(sumstats, id_to_use, se)
+    chroms = sorted(query["CHR"].dropna().unique()) if "@" in pattern else [None]
+    work = Path(out)
+    source = MetadataSource("sumstats", species, build)
+    match_key = "ID" if id_to_use is not None else "POS"
+    filesets, candidates, ids = {}, [], []
+    for chrom in chroms:
+        path = pattern.replace("@", str(chrom))
+        files = _score_fileset(fmt, path, work / f"target-{chrom}", plink2, threads, memory)
+        target = PlinkDataset(files, source).variant_table.data
+        if chrom is not None:
+            target = target.loc[target["CHR"] == chrom]
+        # Count duplicate target IDs across shards, including rows outside the score.
+        ids.append(target["ID"])
+        subset = target.loc[target[match_key].isin(query[match_key]),
+                            ["CHR", "POS", "ID", "COUNTED_ALLELE", "OTHER_ALLELE", "REF", "ALTS"]]
+        candidates.append(subset)
+        filesets[chrom] = files
+    if not candidates:
+        raise InputError("No chromosomes in the scoring model")
+    target_ids = pd.concat(ids, ignore_index=True)
+    duplicates = target_ids[target_ids.duplicated()].unique()
+    model = _match_score_rows(query, pd.concat(candidates, ignore_index=True), by_id=id_to_use is not None,
+                              allow_partial=True, duplicate_ids=duplicates,
+                              reject_duplicate_ids="ignore-dup-ids" not in modifiers, log=log)
+    outputs = []
+    for chrom, files in filesets.items():
+        flags = plink_input_args(files)
+        part = model
+        if chrom is not None:
+            part = model.loc[query.loc[model.index, "CHR"].eq(chrom)]
+            if part.empty:
+                continue
+            flags.extend(["--chr", str(chrom)])
+        outputs.append(_score_model(part, work / f"score-{chrom}.model", flags, threads=threads,
+                                    memory=memory, mode=modifiers, plink2=plink2, log=log))
+    return read_prs(outputs[0], chromosomes=outputs[1:], se=se)
 
 
-def _run_calculate_prs(
-    study: str,
-    chrom: int,
-    model_path: str,
-    bfile_prefix: str,
-    threads: int,
-    out: str,
-    plink_log: str,
-    log: Log,
-    memory: Optional[int],
-    filetype: str,
-    plink2: str,
-    mode: Optional[str] = None
-) -> Tuple[str, str]:
-    
-    log.write(" -Calculating PRS for Chr {}...".format(chrom))
-    prefix = bfile_prefix.replace("@", str(chrom))
-    flags = ["--" + filetype, prefix, "--chr", str(chrom)]
-    score_path, tool_log = _run_plink_score(
-        model_path, flags, threads=threads, memory=memory, mode=mode, plink2=plink2, log=log,
-    )
-    return score_path, plink_log + tool_log + "\n"
+def _score_weights(sumstats, id_to_use, se):
+    if sumstats.empty:
+        raise InputError("No variants in the score weights")
+    weight = "SE" if se else "BETA"
+    columns = {"CHR", "EA", weight, id_to_use or "POS"}
+    if missing := columns - set(sumstats):
+        raise InputError(f"Missing score columns: {sorted(missing)}")
+    query = sumstats[list(columns)].reset_index(drop=True).rename(columns={weight: "WEIGHT"})
+    if id_to_use is not None:
+        query["ID"] = sumstats[id_to_use].reset_index(drop=True).astype("string")
+    query["NEA"] = pd.Series(sumstats.get("NEA", pd.NA), index=sumstats.index, dtype="string").array
+    query["EA"] = query["EA"].astype("string")
+    weights = pd.to_numeric(query["WEIGHT"], errors="coerce")
+    if not np.isfinite(weights.to_numpy(float, na_value=np.nan)).all() or (se and weights.lt(0).any()):
+        raise InputError(f"{weight} must contain finite {'nonnegative ' if se else ''}weights")
+    query["WEIGHT"] = weights
+    return query
 
 
-def _run_plink_score(model_path, genotype_args, *, threads=1, memory=None, mode=None, plink2="plink2", log):
-    """Run the common PLINK 2 score exchange for a prepared three-column model."""
-    require_tool(plink2, "PLINK2", log=log)
-    prefix = str(Path(model_path).with_suffix(""))
-    args = [plink2, *genotype_args, "--score", str(model_path), "1", "2", "3", "header",
-            *shlex.split(mode or ""), "cols=+scoresums,+denom", "ignore-dup-ids",
-            "--threads", str(threads), "--out", prefix]
+def _score_fileset(fmt, path, prefix, plink2, threads, memory):
+    if fmt != "vcf":
+        return resolve_plink_files(path, fmt=fmt)
+    args = [plink2, "--vcf", str(path), "--set-missing-var-ids", "@:#:$r:$a",
+            "--make-pgen", "--out", str(prefix), "--threads", str(threads)]
     if memory is not None:
-        args.extend(("--memory", str(memory)))
-    result = run_process(args, check=True)
-    output = prefix + ".sscore"
-    log.write(f" -Finished calculating PRS: {output}")
-    return output, result.output
+        args.extend(["--memory", str(memory)])
+    run_process(args, check=True)
+    return resolve_plink_files(prefix, fmt="pfile")
 
 
+def _score_model(model, model_path, genotype_args, *, threads=1, memory=None, mode, plink2="plink2", log):
+    """Run PLINK and verify the scored variant list before publishing scores."""
+    require_tool(plink2, "PLINK2", log=log)
+    write_delimited(model, model_path, sep="\t", index=False, float_format="%.17g")
+    prefix = str(model_path.with_suffix(""))
+    modifiers = list(mode)
+    if not {"list-variants", "list-variants-zs"}.intersection(modifiers):
+        modifiers.append("list-variants")
+    if "header-read" not in modifiers and "header" not in modifiers:
+        modifiers.append("header")
+    descriptors = [item for item in modifiers if item.startswith("cols=")]
+    if len(descriptors) > 1:
+        raise UsageError("Specify a single PLINK score column descriptor")
+    descriptor = descriptors[0] if descriptors else "cols="
+    columns = descriptor.removeprefix("cols=").split(",")
+    relative = not columns[0] or columns[0].startswith(("+", "-"))
+    required = ["scoresums", "denom"]
+    columns = [col for col in columns if col and col.lstrip("+-") not in required]
+    columns.extend("+" + col if relative else col for col in required)
+    modifiers = [item for item in modifiers if item != descriptor]
+    args = [plink2, *genotype_args, "--score", str(model_path), "1", "2", "3",
+            *modifiers, "cols=" + ",".join(columns), "--threads", str(threads), "--out", prefix]
+    if memory is not None:
+        args.extend(["--memory", str(memory)])
+    run_process(args, check=True)
+    suffix = ".zst" if "list-variants-zs" in modifiers else ""
+    used = read_text(prefix + ".sscore.vars" + suffix).splitlines()
+    if len(used) != len(model) or set(used) != set(model["ID"]):
+        raise OpError(f"PLINK 2 scored {len(used)} variants; expected the {len(model)} matched variants")
+    log.write(f" -PLINK 2 scored {len(used)} variants")
+    return prefix + (".sscore.zst" if "zs" in modifiers else ".sscore")
 
-def _match_snpid_with_bim(
-    chrom: int,
-    chr_sumstats: pd.DataFrame,
-    bfile_prefix: str,
-    filetype: str,
-    id_to_use: Optional[str] = None,
-    *,
-    log: Log
-) -> pd.DataFrame:
-    
-    #load bim 
-    log.write("   -#variants in model for Chr {} : {}".format(chrom, len(chr_sumstats))) 
-    if filetype == "bfile":
-        single_bim = _load_bim_single(chrom, bfile_prefix, log)
+
+def _match_score_rows(score, target, *, allow_partial, log, by_id=False, duplicate_ids=None, reject_duplicate_ids=False):
+    coordinates = ["CHR", "ID"] if by_id else ["CHR", "POS"]
+    query = score.loc[score[coordinates].notna().all(axis=1), [*coordinates, "EA", "NEA", "WEIGHT"]]
+    query = query.reset_index(names="_row")
+    candidates = target[["CHR", "POS", "ID", "COUNTED_ALLELE", "OTHER_ALLELE", "REF", "ALTS"]].copy()
+    ids = candidates["ID"]
+    if duplicate_ids is None:
+        duplicate_ids = ids[ids.duplicated()].unique()
+    candidates["_duplicate_id"] = ids.isin(duplicate_ids) & ~ids.isin(("", ".")) & ids.notna()
+    candidates = candidates.loc[candidates["CHR"].notna() & candidates["POS"].notna()]
+    hits = query.merge(candidates, on=coordinates, how="inner")
+    hits["EA"] = _matched_effect_allele(hits)
+    hits = hits.loc[hits["EA"].notna()]
+
+    if reject_duplicate_ids and hits["_duplicate_id"].any():
+        duplicate = hits.loc[hits["_duplicate_id"], "ID"].iloc[0]
+        raise InputError(f"Duplicate target ID {duplicate!r}; use ignore-dup-ids to skip duplicate IDs")
+    multiple = hits["_row"].duplicated(keep=False) | hits["_duplicate_id"]
+    ambiguous = hits.loc[multiple, "_row"].nunique()
+    unique = hits.loc[~hits["_row"].isin(hits.loc[multiple, "_row"])]
+    repeated = unique["ID"].duplicated(keep=False)
+    invalid_id = unique["ID"].isna() | unique["ID"].isin(("", "."))
+    ambiguous += (repeated & ~invalid_id).sum()
+    model = unique.loc[~(repeated | invalid_id), ["_row", "ID", "EA", "WEIGHT"]].set_index("_row")
+    unmatched = len(query) - len(model) - ambiguous
+    missing = len(score) - len(query)
+    field = "IDs" if by_id else "coordinates"
+    counts = (f"Score matching: {len(model)}/{len(score)} matched, {missing} missing {field}, "
+              f"{unmatched} unmatched, {ambiguous} ambiguous")
+    if model.empty or (len(model) != len(score) and not allow_partial):
+        raise InputError(counts)
+    if len(model) != len(score):
+        log.warning(counts)
     else:
-        single_bim = _load_pvar_single(chrom, bfile_prefix, log)
-    if id_to_use is None:
-        
-        # create temp ID
-        
-        chr_sumstats = chr_sumstats.assign(_TEMP_ID=chr_sumstats["POS"].astype("Int64"))
-        
-        single_bim["_TEMP_ID"]=single_bim["POS_bim"].astype("Int64")
-
-        # merge by pos
-        chr_sumstats_bim = pd.merge(chr_sumstats, single_bim, on="_TEMP_ID", how="inner")
-        chr_sumstats_bim["EA"] = categorical_safe_str(chr_sumstats_bim["EA"])
-        chr_sumstats_bim["NEA"] = categorical_safe_str(chr_sumstats_bim["NEA"])
-        
-        # effect allele in NEA_bim or EA_bim
-        if "NEA" in chr_sumstats.columns:
-            # match both EA and NEA
-            is_allele_perfect_match = (chr_sumstats_bim["EA"] == chr_sumstats_bim["EA_bim"]) & (chr_sumstats_bim["NEA"] == chr_sumstats_bim["NEA_bim"])
-            is_allele_flipped_match = (chr_sumstats_bim["EA"] == chr_sumstats_bim["NEA_bim"])& (chr_sumstats_bim["NEA"] == chr_sumstats_bim["EA_bim"])
-            is_allele_matched = is_allele_flipped_match | is_allele_perfect_match
-        else:
-            # match only EA
-            is_allele_rough_match = (chr_sumstats_bim["EA"] == chr_sumstats_bim["EA_bim"]) | (chr_sumstats_bim["EA"] == chr_sumstats_bim["NEA_bim"])
-            is_allele_matched = is_allele_rough_match   
-    else:
-        chr_sumstats_bim = pd.merge(chr_sumstats, single_bim, left_on=id_to_use, right_on="SNPID_bim", how="inner")
-        ea = categorical_safe_str(chr_sumstats_bim["EA"])
-        is_allele_matched = (ea == chr_sumstats_bim["EA_bim"]) | (ea == chr_sumstats_bim["NEA_bim"])
-    
-    matched_cols = ["SNPID_bim", "EA", "BETA"]
-    
-    matched_sumstats = chr_sumstats_bim.loc[is_allele_matched, matched_cols]
-    log.write("   -#variants matched for Chr {} : {}".format(chrom, len(matched_sumstats))) 
-    return matched_sumstats
+        log.write(counts)
+    return model
 
 
+def _matched_effect_allele(hits):
+    ea = hits["EA"].str.upper()
+    nea = hits["NEA"].str.upper()
+    first = hits["COUNTED_ALLELE"].astype("string")
+    second = hits["OTHER_ALLELE"].astype("string")
+    forward = ea.eq(first.str.upper()) & (nea.isna() | nea.eq(second.str.upper()))
+    reverse = ea.eq(second.str.upper()) & (nea.isna() | nea.eq(first.str.upper()))
+    matched = first.where(forward).fillna(second.where(reverse))
+    multi = hits["ALTS"].str.len().gt(1).fillna(False)
+    if multi.any():
+        matched.loc[multi] = [
+            _multiallelic_effect(effect, other, ref, alts)
+            for effect, other, ref, alts in zip(ea[multi], nea[multi], hits.loc[multi, "REF"], hits.loc[multi, "ALTS"])
+        ]
+    return matched
 
 
-
-def _combine_all_chr_prs(score_file_path_list: List[str], *, preserve_sample_ids=False) -> pd.DataFrame:
-    combined_results = pd.DataFrame()
-    read_options = {}
-    if preserve_sample_ids:
-        read_options = {
-            "dtype": dict.fromkeys(("#FID", "IID", "#IID"), "string"),
-            "keep_default_na": False,
-            "na_values": dict.fromkeys(("ALLELE_CT", "DENOM", "NAMED_ALLELE_DOSAGE_SUM", "SCORE1_SUM", "SCORE1_AVG"), "NA"),
-        }
-    for score_file_path in score_file_path_list:
-        score_file = read_delimited(score_file_path, sep="\t", **read_options)
-        combined_results = pd.concat([combined_results, score_file],ignore_index=True)
-        gc.collect()
-    
-    grouby_columns=[]
-    if "#FID" in combined_results.columns:
-        grouby_columns.append("#FID")
-    if "IID" in combined_results.columns:
-        grouby_columns.append("IID")
-    if "#IID" in combined_results.columns:
-        grouby_columns.append("#IID")
-
-    combined_results_summary = combined_results.groupby(grouby_columns)[["ALLELE_CT","DENOM","NAMED_ALLELE_DOSAGE_SUM","SCORE1_SUM"]].sum()
-    combined_results_summary["SCORE1_AVG_recal"] = combined_results_summary["SCORE1_SUM"] / combined_results_summary["DENOM"] 
-    return combined_results_summary.reset_index()
+def _multiallelic_effect(effect, other, ref, alts):
+    alleles = {str(a).upper(): a for a in (ref, *alts)}
+    if pd.notna(other) and (other == effect or other not in alleles):
+        return pd.NA
+    return alleles.get(effect, pd.NA)

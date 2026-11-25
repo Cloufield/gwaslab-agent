@@ -6,7 +6,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 
 | Op | Python | Input | Output | Summary |
 |---|---|---|---|---|
-| [`basic_check`](#qcbasic_check) | `ss.basic_check` | sumstats | sumstats | Run the standard QC: IDs, CHR, POS, alleles, statistics, indels, duplicates, sorting. |
+| [`basic_check`](#qcbasic_check) | `ss.qc` | sumstats | sumstats | Run the standard QC: IDs, CHR, POS, alleles, statistics, indels, duplicates, sorting. |
 | [`check_data_consistency`](#qccheck_data_consistency) | `ss.check_data_consistency` | sumstats | sumstats | Log inconsistencies between P, MLOG10P, BETA/SE and N, N_CASE, N_CONTROL; the data is not changed. |
 | [`check_sanity`](#qccheck_sanity) | `ss.check_sanity` | sumstats | sumstats | Remove variants whose statistics (P, BETA, SE, EAF, N, ...) are out of their valid ranges. |
 | [`fill_data`](#qcfill_data) | `ss.fill_data` | sumstats | sumstats | Derive missing statistics columns (BETA, SE, Z, P, MLOG10P, OR, CHISQ, MAF, EAF, ...) from those present. |
@@ -31,24 +31,26 @@ Run the standard QC: IDs, CHR, POS, alleles, statistics, indels, duplicates, sor
 === "Python"
 
     ```python
-    ss.basic_check()
+    ss.qc()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab qc basic-check --in s.gsf --out s.gsf
+    gwaslab qc check --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `remove` | `--remove` | bool | `false` | Remove variants with bad CHR, POS or alleles. |
 | `remove_dup` | `--remove-dup` | bool | `false` | Remove duplicated and multiallelic variants. |
 | `normalize` | `--normalize` | bool | `true` | Normalize indels. |
 | `threads` | `--threads` | int | `1` | Number of processes for indel normalization. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.check_data_consistency
 
@@ -63,17 +65,19 @@ Log inconsistencies between P, MLOG10P, BETA/SE and N, N_CASE, N_CONTROL; the da
 === "CLI"
 
     ```bash
-    gwaslab qc check-data-consistency --in s.gsf --out s.gsf
+    gwaslab qc check-data-consistency --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `rtol` | `--rtol` | float | `0.001` | Relative tolerance; for P values, the accepted fold change is 1 + rtol. |
 | `atol` | `--atol` | float | `0.001` | Absolute tolerance. |
 | `equal_nan` | `--equal-nan` | bool | `true` | Treat a pair of NaN values as consistent. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.check_sanity
 
@@ -88,18 +92,20 @@ Remove variants whose statistics (P, BETA, SE, EAF, N, ...) are out of their val
 === "CLI"
 
     ```bash
-    gwaslab qc check-sanity --in s.gsf --out s.gsf
+    gwaslab qc check-sanity --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `cols` | `--cols` | list[str] | `null` | Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE, N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS. |
 | `ranges` | `--ranges` | dict | `null` | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. |
 | `float_tolerance` | `--float-tolerance` | float | `1e-07` | Tolerance added to both ends of the ranges of floating-point columns. |
 | `remove` | `--remove` | bool | `true` | Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.fill_data
 
@@ -114,12 +120,12 @@ Derive missing statistics columns (BETA, SE, Z, P, MLOG10P, OR, CHISQ, MAF, EAF,
 === "CLI"
 
     ```bash
-    gwaslab qc fill-data --in s.gsf --cols COLS --out s.gsf
+    gwaslab qc fill-data --in s.gsf --cols COLS --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; produces `OR`, `OR_95L`, `OR_95U`, `BETA`, `SE`, `P`, `Z`, `CHISQ`, `MLOG10P`, `MAF`, `P_MANTISSA`, `P_EXPONENT`, `EAF`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `cols` | `--cols` | list[str] | required | Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. |
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF. |
@@ -128,6 +134,8 @@ input `sumstats`; output `sumstats`; produces `OR`, `OR_95L`, `OR_95U`, `BETA`, 
 | `only_sig` | `--only-sig` | bool | `false` | When P is recomputed from CHISQ with ``overwrite``, only update significant variants. |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold on the P scale (for SIG and ``only_sig``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.fix_allele
 
@@ -142,15 +150,17 @@ Upper-case EA and NEA, check they contain only A/C/T/G and classify variants in 
 === "CLI"
 
     ```bash
-    gwaslab qc fix-allele --in s.gsf --out s.gsf
+    gwaslab qc fix-allele --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `EA`, `NEA`, `STATUS`; produces `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `remove` | `--remove` | bool | `false` | Remove variants with invalid or missing alleles, or with EA equal to NEA. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.fix_chr
 
@@ -165,15 +175,17 @@ Standardise chromosome notation to integers (X, Y and MT to the species codes).
 === "CLI"
 
     ```bash
-    gwaslab qc fix-chr --in s.gsf --out s.gsf
+    gwaslab qc fix-chr --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `STATUS`; produces `CHR`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `remove` | `--remove` | bool | `false` | Remove variants with unrecognised chromosomes. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.fix_id
 
@@ -188,12 +200,12 @@ Check SNPID and rsID formats; optionally fill CHR, POS, EA, NEA from them or reb
 === "CLI"
 
     ```bash
-    gwaslab qc fix-id --in s.gsf --out s.gsf
+    gwaslab qc fix-id --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; produces `SNPID`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `fixprefix` | `--fixprefix` | bool | `false` | Remove the 'chr' prefix in SNPID. |
 | `fixchrpos` | `--fixchrpos` | bool | `false` | Fill CHR and POS from SNPID (or from CHR:POS:NEA:EA values in rsID). |
@@ -205,6 +217,8 @@ input `sumstats`; output `sumstats`; produces `SNPID`.
 | `overwrite` | `--overwrite` | bool | `false` | Overwrite existing values instead of filling only missing ones. |
 | `forcefixid` | `--forcefixid` | bool | `false` | With fixid, build SNPID regardless of the STATUS allele field. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.fix_pos
 
@@ -219,17 +233,19 @@ Convert base-pair positions to integers and remove positions out of bounds.
 === "CLI"
 
     ```bash
-    gwaslab qc fix-pos --in s.gsf --out s.gsf
+    gwaslab qc fix-pos --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `POS`, `STATUS`; produces `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `remove` | `--remove` | bool | `false` | Also remove variants whose POS is missing or not a number. |
 | `lower_limit` | `--lower-limit` | int | `0` | Positions less than or equal to this value are removed. |
 | `upper_limit` | `--upper-limit` | int | `250000000` | Positions greater than or equal to this value are removed. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.flip_allele_stats
 
@@ -244,14 +260,16 @@ Apply the allele flips recorded in STATUS (``align``, ``source``, ``strand``): s
 === "CLI"
 
     ```bash
-    gwaslab qc flip-allele-stats --in s.gsf --out s.gsf
+    gwaslab qc flip-allele-stats --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `STATUS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.flip_snpid
 
@@ -266,14 +284,16 @@ Swap the two alleles in SNPIDs (CHR:POS:A1:A2 to CHR:POS:A2:A1) without touching
 === "CLI"
 
     ```bash
-    gwaslab qc flip-snpid --in s.gsf --out s.gsf
+    gwaslab qc flip-snpid --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `SNPID`; produces `SNPID`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.lookup_status
 
@@ -288,10 +308,12 @@ Explain the STATUS codes present in the data, with variant counts.
 === "CLI"
 
     ```bash
-    gwaslab qc lookup-status --in s.gsf
+    gwaslab qc lookup-status --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `STATUS`.
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.normalize_allele
 
@@ -306,16 +328,18 @@ Normalize indels by parsimony and left alignment (trim alleles shared by EA and 
 === "CLI"
 
     ```bash
-    gwaslab qc normalize-allele --in s.gsf --out s.gsf
+    gwaslab qc normalize-allele --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `POS`, `EA`, `NEA`, `STATUS`; produces `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `chunk` | `--chunk` | int | `3000000` | Number of variants per chunk for parallel processing. |
 | `threads` | `--threads` | int | `1` | Number of processes. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.remove_dup
 
@@ -330,12 +354,12 @@ Remove duplicated or multiallelic variants, keeping the best record of each grou
 === "CLI"
 
     ```bash
-    gwaslab qc remove-dup --in s.gsf --out s.gsf
+    gwaslab qc remove-dup --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | `--mode` | str | `"dm"` | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). |
 | `keep` | `--keep` | str ['first', 'last', 'none'] | `"first"` | Which record of a duplicated group to keep; 'none' removes all of them. |
@@ -343,6 +367,8 @@ input `sumstats`; output `sumstats`.
 | `remove_na` | `--remove-na` | bool | `false` | Remove rows with NA in the columns used for deduplication. |
 | `keep_ascend` | `--keep-ascend` | bool | `true` | Sort ``keep_col`` in ascending order. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.set_build
 
@@ -357,15 +383,18 @@ Set the genome build of the sumstats.
 === "CLI"
 
     ```bash
-    gwaslab qc set-build --in s.gsf --build BUILD --out s.gsf
+    gwaslab harmonize set-build --in s.gsf --build BUILD \
+      --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `build` | `--build` | str | required | Genome build, e.g. "19", "38", "hg19", "GRCh38". |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.sort_column
 
@@ -380,15 +409,17 @@ Reorder columns into the standard GWASLab order; other columns follow at the end
 === "CLI"
 
     ```bash
-    gwaslab qc sort-column --in s.gsf --out s.gsf
+    gwaslab qc sort-column --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `order` | `--order` | list[str] | `null` | Column order to use instead of the default reserved-header order. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.sort_coordinate
 
@@ -403,15 +434,17 @@ Sort variants by chromosome and base-pair position.
 === "CLI"
 
     ```bash
-    gwaslab qc sort-coordinate --in s.gsf --out s.gsf
+    gwaslab qc sort-coordinate --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `reindex` | `--reindex` | bool | `true` | Reset the row index after sorting. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## qc.strip_snpid
 
@@ -426,11 +459,13 @@ Strip extra parts from SNPIDs, keeping CHR:POS:REF:ALT.
 === "CLI"
 
     ```bash
-    gwaslab qc strip-snpid --in s.gsf --out s.gsf
+    gwaslab qc strip-snpid --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `SNPID`; produces `SNPID`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).

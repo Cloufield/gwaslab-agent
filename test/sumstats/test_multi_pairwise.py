@@ -244,6 +244,50 @@ class TestSumstatsMultiN(unittest.TestCase):
         self.assertIn("P_MIN", leads.columns)
         self.assertGreater(len(leads), 0)
 
+    def test_meta_reads_current_pandas_data(self):
+        m = SumstatsMulti([self.a, self.b], verbose=False)
+        self.assertIsInstance(m.data, pd.DataFrame)
+        row = m.data.index[0]
+        snpid = m.data.loc[row, "SNPID"]
+        m.data.loc[row, "BETA_1"] = 0.75
+        m.data.loc[row, "SE_2"] = float("nan")
+        meta = m.run_meta_analysis(verbose=False).data.set_index("SNPID")
+        self.assertAlmostEqual(meta.loc[snpid, "BETA"], 0.75)
+        self.assertEqual(meta.loc[snpid, "DOF"], 0)
+
+    def test_meta_returns_empty_schema_after_intersection_or_filter(self):
+        a = self.a.copy()
+        b = self.b.copy()
+        a.data = a.data.iloc[:1].copy()
+        b.data = b.data.iloc[-1:].copy()
+        self.assertNotEqual(a.data["SNPID"].iat[0], b.data["SNPID"].iat[0])
+        intersection = SumstatsMulti([a, b], keep_all_variants=False, verbose=False)
+        filtered = SumstatsMulti([a, b], verbose=False)
+        filtered.filter_value_multi(expr="POS < 0", verbose=False)
+        for multi in (intersection, filtered):
+            self.assertTrue(multi.data.empty)
+            for random_effects in (False, True):
+                with self.subTest(random_effects=random_effects, keep_all=multi.keep_all_variants):
+                    result = multi.run_meta_analysis(random_effects=random_effects, verbose=False).data
+                    self.assertTrue(result.empty)
+                    self.assertTrue({"SNPID", "BETA", "SE", "DOF", "P_HET"} <= set(result.columns))
+                    self.assertEqual(str(result["DOF"].dtype), "Int64")
+                    self.assertEqual("BETA_RANDOM" in result.columns, random_effects)
+
+    def test_meta_accepts_rsid_only_and_matches_by_locus(self):
+        frame = pd.DataFrame({
+            "rsID": ["rs42", "rs42"], "CHR": [1, 1], "POS": [100, 200], "EA": ["A", "A"], "NEA": ["G", "C"],
+            "BETA": [0.10, 0.20], "SE": [0.05, 0.05], "N": [1000, 1000], "EAF": [0.3, 0.4],
+        })
+        a = Sumstats(frame, fmt="gwaslab", build="19", study="A", verbose=False)
+        b = Sumstats(frame.assign(BETA=[0.30, 0.40]), fmt="gwaslab", build="19", study="B", verbose=False)
+        result = SumstatsMulti([a, b], verbose=False).run_meta_analysis(verbose=False).data
+        self.assertEqual(result["rsID"].tolist(), ["rs42", "rs42"])
+        self.assertEqual(result["POS"].tolist(), [100, 200])
+        self.assertEqual(result["DOF"].tolist(), [1, 1])
+        self.assertAlmostEqual(result["BETA"].iat[0], 0.20)
+        self.assertAlmostEqual(result["BETA"].iat[1], 0.30)
+
     def test_plot_effect_multi(self):
         m = SumstatsMulti([self.a, self.b, self.c], verbose=False)
         ids = list(m.data["SNPID"].iloc[:3])

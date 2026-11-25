@@ -67,7 +67,6 @@ FORMATS = (
                write_dependencies=("bedToBigBed",)),
     FileFormat("tracks", "bed", (".bed",)),
     FileFormat("tracks", "gtf", (".gtf", ".gff", ".gff3")),
-    FileFormat("reference", "prscs-hdf5", (".hdf5",), dependencies=("h5py",)),
     FileFormat("reference", "rsid-hdf5", (".h5",), True, dependencies=("tables",)),
 )
 

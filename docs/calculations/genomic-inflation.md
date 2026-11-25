@@ -70,6 +70,23 @@ scale.
 
 </div>
 
+<div class="calc-card calc-card--method" markdown="block">
+
+### QQ reference quantiles
+
+Pair the $i$th smallest P value of a group of $n$ observed
+variants with the expected position
+
+$$
+x_i=-\log_{10}\!\left(\frac{i-0.5}{n}\right).
+$$
+
+**Sources** [R stats, plotting positions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ppoints.html)
+
+**Implementation** `gwaslab.viz.prepare.qq._expected`
+
+</div>
+
 ## Worked example
 
 Two variants with `Z=[1, 3]` have `CHISQ=[1, 9]` and two-sided
@@ -79,6 +96,9 @@ approximately **10.99055**. The P and MLOG10P modes return **4.33946**.
 The QQ label is **10.445** for the same two plotted variants. Odd-sized
 samples with the same valid observations and representable probabilities
 avoid this particular difference between the median definitions.
+
+For two plotted variants, the expected QQ probabilities before the
+log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
 
 ## Boundary behavior
 
@@ -103,3 +123,4 @@ avoid this particular difference between the median definitions.
 ## References
 
 - [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/). Genomic control for association studies. Biometrics, 55(4), 997–1004.
+- [R stats, plotting positions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ppoints.html).

@@ -3,7 +3,7 @@ site_author: HE Yunye
 repo_name: 'GitHub'
 repo_url: https://github.com/Cloufield/gwaslab-v5/
 edit_uri: ""
-copyright: "GWASLab is licensed under the GPL-3.0-only license. See LICENSE file for details."
+copyright: "GWASLab source code is licensed under GPL-3.0-only."
 theme:
   name: material
   variant: classic
@@ -52,21 +52,34 @@ nav:
           - "6. One locus": tutorial/06-locus.md
           - "7. Fine-mapping": tutorial/07-finemap.md
           - "8. Heritability and power": tutorial/08-heritability.md
+          - "9. Several studies": tutorial/09-several-studies.md
+          - "10. Compose and save": tutorial/10-compose-and-save.md
        - "Core concepts":
           - "Sumstats object": SumstatsObject.md
           - "How columns are mapped": reserved_header.md
           - "Status codes": StatusCode.md
           - "GSF format": GSF_Format.md
+       - Project:
+          - Citation: PaperReference.md
+          - License: LICENSE.md
     - Guides:
        - Overview: guides/index.md
        - "Load and export":
           - "Load sumstats": guides/load-save/load.md
           - "Save and export": guides/load-save/save.md
+          - "Intermediate files": concepts/intermediate-files.md
           - "Multiple studies": guides/load-save/multiple-studies.md
           - "Genomic data I/O": GenomicIO.md
           - "VCF": VCF.md
+       - Phenotype Processing:
+          - phenotype/index.md
+          - Worked example with sample data: phenotype/worked-example.md
+          - Medication adjustment and residuals: phenotype/adjustment.md
+          - Command line and YAML: guides/analysis/phenotype-processing.md
+          - Architecture and implementation: phenotype/architecture.md
        - QC:
           - "Basic check": guides/qc/basic-check.md
+          - "Data validation checklist": DataValidationChecklist.md
           - "QC report": QC_Report.md
           - "QC Decision Tree": QCDecisionTree.md
           - "Standardize variants": Standardization.md
@@ -83,12 +96,15 @@ nav:
           - "Comparison with OpenTargets harmoniser": HarmoniserComparison.md
        - "Loci and LD":
           - "Lead variants": guides/loci/lead-variants.md
+          - "Conditional and joint association": guides/loci/cojo.md
           - "Novel variants": ExtractNovel.md
           - Clumping: Clumping.md
           - "LD proxies": LDProxy.md
        - Analysis:
+          - "Mendelian randomization": guides/analysis/mendelian-randomization.md
+          - "SMR and HEIDI": guides/analysis/smr.md
           - "Genomic SEM": guides/analysis/genomic-sem.md
-          - "PRS-CS": guides/analysis/prs.md
+          - "Polygenic scores": guides/analysis/prs.md
           - "LDSC methods": LDSCinGWASLab.md
           - "LDSC logs": LoadLDSC.md
           - "Meta-analysis": MetaAnalysis.md
@@ -124,6 +140,8 @@ nav:
     - Examples:
        - Workflows:
           - examples/index.md
+          - "End-to-end GWASLab v5": examples/end-to-end.md
+          - "Non-human GWAS": examples/non-human.md
           - "Quality control": examples/quality-control.md
           - "Harmonization and Liftover": examples/harmonization-liftover.md
           - "Lead variants and plots": examples/lead-variants-plots.md
@@ -132,12 +150,13 @@ nav:
        - "CLI recipes": CLIWorkflowExamples.md
        - Gallery: Gallery.md
     - "API & CLI":
-       - "Ops by task": reference/explorer.md
+       - "Operation catalog": reference/explorer.md
        - "Command line": CLI.md
        - "Ops by group":
           - Overview: reference/index.md
           - "io": reference/io.md
           - "qc": reference/qc.md
+          - "phenotype": reference/phenotype.md
           - "harmonize": reference/harmonize.md
           - "ops": reference/ops.md
           - "multi": reference/multi.md
@@ -164,6 +183,8 @@ nav:
           - Meta-analysis: calculations/meta-analysis.md
        - Variants and simulation:
           - Linkage disequilibrium: calculations/linkage-disequilibrium.md
+          - LD clumping: calculations/ld-clumping.md
+          - Conditional and joint association: calculations/cojo.md
           - Lead variants and density: calculations/lead-variants-and-density.md
           - ABF fine-mapping: calculations/abf-finemapping.md
           - "FST and ancestry": calculations/fst-and-ancestry.md
@@ -171,9 +192,19 @@ nav:
        - Analysis models:
           - LD Score regression: calculations/ld-score-regression.md
           - MR-MEGA: calculations/mr-mega.md
+          - Genomic SEM: calculations/genomic-sem.md
+          - Two-sample Mendelian randomization: calculations/two-sample-mr.md
+          - SMR and HEIDI: calculations/smr-heidi.md
+          - MTAG: calculations/mtag.md
+          - CC-GWAS: calculations/cc-gwas.md
           - SuSiE fine-mapping: calculations/susie-finemapping.md
           - Colocalization: calculations/colocalization.md
+       - Genes, scores and phenotypes:
+          - MAGMA: calculations/magma.md
+          - scDRS: calculations/scdrs.md
           - Polygenic scores: calculations/polygenic-scores.md
+          - Individual PRS evaluation: calculations/prs-evaluation.md
+          - Quantitative phenotype preparation: calculations/phenotype-processing.md
     - "Agent setup":
        - Overview: get-started/agents.md
        - "Manual install": get-started/agents/install.md
@@ -181,10 +212,18 @@ nav:
        - "Skill reference": get-started/agents/reference.md
     - Tests: tests/index.md
     - Development:
-       - Architecture: reference/architecture.md
-       - "Module tree": reference/modules.md
-       - "How the docs are built": dev/docs-architecture.md
-       - Components: dev/components.md
+       - dev/index.md
+       - "Maintain GWASLab": dev/maintain-gwaslab.md
+       - Codebase:
+          - "Package architecture": reference/architecture.md
+          - "Module tree": reference/modules.md
+       - "Testing & validation":
+          - "Audit an operation": dev/audit-an-operation.md
+          - "Add a documented test case": dev/documented-test-case.md
+       - Documentation:
+          - "Edit a guide": dev/edit-a-guide.md
+          - "Build and check the docs": dev/docs-architecture.md
+          - "Diagram components": dev/components.md
 
 markdown_extensions:
   - toc:

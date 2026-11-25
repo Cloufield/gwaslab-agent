@@ -18,7 +18,7 @@ from gwaslab.qc.fix_chr_pos import fix_chr
 from gwaslab.qc.fix_sumstats import fix_id, remove_dup
 from gwaslab.qc.sort import sort_coordinate
 from gwaslab.schema.chromosomes import Chromosomes
-from gwaslab.schema.status import to_legacy
+from gwaslab.schema.status import from_legacy, get_field, to_legacy
 
 FIXTURES = {
     "dirty": dict(sumstats=str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", other=["NOTE"]),
@@ -77,12 +77,18 @@ def test_fix_chr_labels(chr_values):
 
 def test_fix_chr_species():
     chroms = Chromosomes(species="chicken")
+    labels = ["24", "Z", "chrZ", "W", "CHRw", "MT", "chrX", "33"]
     df = pd.DataFrame({
-        "CHR": pd.Series(["1", "Z", "W", "chrZ", "MT", "33"], dtype="string"),
-        "STATUS": pd.Series([1999999] * 6, dtype="Int64"),
+        "CHR": pd.Series(labels, dtype="string"),
+        "STATUS": from_legacy(pd.Series([4699999] * len(labels), dtype="Int64")),
     })
-    for kwargs in ({}, {"remove": True}):
-        assert_equivalent(fix_chr, ref.fix_chr, df, chromosomes=chroms, **kwargs)
+    out = fix_chr(df, chromosomes=chroms, remove=True, log=Log())
+    assert out["CHR"].tolist() == [24, 29, 29, 30, 30, 31]
+    assert get_field(out["STATUS"], "chr").eq("valid").all()
+
+    retained = fix_chr(df, chromosomes=chroms, log=Log())
+    assert pd.isna(retained.loc[6, "CHR"])
+    assert get_field(retained["STATUS"], "chr").tolist() == ["valid"] * 6 + ["invalid"] * 2
 
 
 def test_fix_chr_int_input(frames):

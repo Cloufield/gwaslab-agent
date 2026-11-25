@@ -16,6 +16,8 @@ Return the configured default directory for reference data.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.get_default_directory()
     ```
 
@@ -34,6 +36,8 @@ Set the default directory for downloaded reference data.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.set_default_directory(dir_path=DIR_PATH)
     ```
 
@@ -45,7 +49,7 @@ Set the default directory for downloaded reference data.
 
 input `none`; output `value`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `dir_path` | `--dir-path` | str | required | Directory for downloaded reference data; created when missing. |
 | `persist` | `--persist` | bool | `true` | Save the choice to ``~/.gwaslab/settings.json``. |

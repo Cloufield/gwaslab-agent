@@ -31,16 +31,18 @@ Align summary statistics to a template study by CHR, POS and alleles.
 
     ```bash
     gwaslab harmonize align-to-template --in s.gsf --template TEMPLATE \
-      --out s.gsf
+      --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `template` | `--template` | path | required | Template sumstats file (loaded with ``fmt``); the Python API also accepts a loaded ``Sumstats`` or a DataFrame. |
 | `fmt` | `--fmt` | str | `"auto"` | Format of the template file ("auto" detects it, "gsf" reads a GSF file). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.annotate_sumstats
 
@@ -55,12 +57,12 @@ Add fields (ID, INFO tags) from a reference VCF/BCF by CHR, POS and alleles.
 === "CLI"
 
     ```bash
-    gwaslab harmonize annotate-sumstats --in s.gsf --out s.gsf
+    gwaslab harmonize annotate-sumstats --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF, or a lookup table (TSV or Parquet) built from one. |
 | `ref_name` | `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``). |
@@ -70,6 +72,8 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`.
 | `extract_threads` | `--extract-threads` | int | `null` | Worker count for lookup extraction (1 when omitted). |
 | `reuse_lookup` | `--reuse-lookup` | bool | `true` | Reuse a cached lookup table for the reference. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.assign_rsid
 
@@ -84,12 +88,12 @@ Assign rsIDs from a reference VCF/BCF by CHR, POS and alleles.
 === "CLI"
 
     ```bash
-    gwaslab harmonize assign-rsid --in s.gsf --out s.gsf
+    gwaslab harmonize assign-rsid --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; produces `rsID`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF with rsIDs in the ID column, or a lookup table (TSV or Parquet) built from one. |
 | `ref_name` | `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``). |
@@ -99,6 +103,8 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; 
 | `extract_threads` | `--extract-threads` | int | `null` | Worker count for lookup extraction (1 when omitted). |
 | `reuse_lookup` | `--reuse-lookup` | bool | `true` | Reuse a cached lookup table for the reference. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.check_af
 
@@ -113,12 +119,12 @@ Compute DAF, the difference between sumstats EAF and reference allele frequency.
 === "CLI"
 
     ```bash
-    gwaslab harmonize check-af --in s.gsf --out s.gsf
+    gwaslab harmonize check-af --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `STATUS`; produces `DAF`; requires `tool:bcftools`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
 | `ref_name` | `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
@@ -128,6 +134,8 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `ST
 | `force` | `--force` | bool | `false` | Compare all variants regardless of STATUS. |
 | `daf_tolerance` | `--daf-tolerance` | float | `0.2` | STATUS ``panel`` is ``concordant`` when \|DAF\| <= this, else ``discordant`` (``af_missing`` without EAF, ``not_found`` without a panel AF). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.check_ref
 
@@ -142,17 +150,19 @@ Check EA and NEA against the reference genome and record the result in STATUS.
 === "CLI"
 
     ```bash
-    gwaslab harmonize check-ref --in s.gsf --out s.gsf
+    gwaslab harmonize check-ref --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference genome FASTA (plain or gzipped). Give this or ``ref_name``. |
 | `ref_name` | `--ref-name` | str | `null` | Registry name of the reference FASTA (``gl.check_available_ref()``). |
 | `remove` | `--remove` | bool | `false` | Remove variants that match neither allele order or are not on the reference. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.harmonize
 
@@ -167,12 +177,12 @@ Run the standard harmonization pipeline against reference files.
 === "CLI"
 
     ```bash
-    gwaslab harmonize harmonize --in s.gsf --out s.gsf
+    gwaslab harmonize apply --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `basic_check` | `--basic-check` | bool | `true` | Run the basic QC pipeline first (fix_id, fix_chr, fix_pos, fix_allele, check_sanity, normalize_allele, sorting). |
 | `ref_seq` | `--ref-seq` | path | `null` | Reference genome FASTA for allele alignment and flipping. |
@@ -188,6 +198,8 @@ input `sumstats`; output `sumstats`.
 | `remove` | `--remove` | bool | `false` | Remove bad and duplicated variants. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## harmonize.infer_af
 
 Fill missing EAF with the reference allele frequency of the effect allele.
@@ -201,12 +213,12 @@ Fill missing EAF with the reference allele frequency of the effect allele.
 === "CLI"
 
     ```bash
-    gwaslab harmonize infer-af --in s.gsf --out s.gsf
+    gwaslab harmonize infer-af --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; produces `EAF`; requires `tool:bcftools`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
 | `ref_name` | `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
@@ -215,6 +227,8 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; 
 | `reuse_lookup` | `--reuse-lookup` | bool | `true` | Reuse a cached lookup table for the reference. |
 | `force` | `--force` | bool | `false` | Fill all variants with missing EAF regardless of STATUS. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.infer_strand
 
@@ -229,12 +243,12 @@ Infer the strand of palindromic SNPs and indels from reference allele frequencie
 === "CLI"
 
     ```bash
-    gwaslab harmonize infer-strand --in s.gsf --out s.gsf
+    gwaslab harmonize infer-strand --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `STATUS`; requires `tool:bcftools`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
 | `ref_name` | `--ref-name` | str | `null` | Registry name of the reference VCF (``gl.check_available_ref()``); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
@@ -246,6 +260,8 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `ST
 | `extract_threads` | `--extract-threads` | int | `null` | Worker count for lookup extraction (1 when omitted). |
 | `reuse_lookup` | `--reuse-lookup` | bool | `true` | Reuse a cached lookup table for the reference. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.liftover
 
@@ -261,12 +277,12 @@ Convert CHR and POS to another genome build with a UCSC chain file.
 
     ```bash
     gwaslab harmonize liftover --in s.gsf --to-build TO_BUILD \
-      --out s.gsf
+      --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `to_build` | `--to-build` | str | required | Target genome build ("19", "38", "13", "T2T"). |
 | `from_build` | `--from-build` | str | `null` | Source genome build; the object's build when omitted. |
@@ -275,6 +291,8 @@ input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR
 | `remove` | `--remove` | bool | `true` | Remove variants that do not map to the target build. |
 | `filter_by_status` | `--filter-by-status` | bool | `true` | Lift only variants whose STATUS marks CHR and POS as valid. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## harmonize.rsid_to_chrpos
 
@@ -289,14 +307,16 @@ Assign CHR and POS from rsIDs using per-chromosome HDF5 lookup files.
 === "CLI"
 
     ```bash
-    gwaslab harmonize rsid-to-chrpos --in s.gsf --out s.gsf
+    gwaslab harmonize rsid-to-chrpos --in s.gsf --out result.gsf
     ```
 
 input `sumstats`; output `sumstats`; needs `rsID`; produces `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | HDF5 file, directory of HDF5 files, or the VCF/BCF they were built from (its directory is searched). Give this or ``ref_name``. |
 | `ref_name` | `--ref-name` | str | `null` | Registry name of the reference (``gl.check_available_ref()``). |
 | `threads` | `--threads` | int | `4` | Number of worker processes. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).

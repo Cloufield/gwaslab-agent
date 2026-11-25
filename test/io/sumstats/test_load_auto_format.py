@@ -27,6 +27,19 @@ def test_auto_keeps_snpid_and_rsid(tmp_path):
     assert list(s.data["rsID"]) == ["rs1", "rs2"]
 
 
+def test_pheweb_uses_tab_separator_without_treating_alt_count_as_sample_size(tmp_path):
+    path = tmp_path / "koges.tsv"
+    path.write_text(
+        "chrom\tpos\tref\talt\tpval\tbeta\tsebeta\taf\tac\n"
+        "1\t714646\tTTTGAAAC\tT\t0.59\t0.0093\t0.017\t0.026\t3730.8\n",
+        encoding="utf-8",
+    )
+    data = gl.load(path, fmt="pheweb", build="19", other=["ac"], verbose=False).data
+    assert data[["EA", "NEA"]].iloc[0].tolist() == ["T", "TTTGAAAC"]
+    assert data[["EAF", "ac"]].iloc[0].tolist() == [0.026, 3730.8]
+    assert "N" not in data
+
+
 def test_no_auto_format_maps_rsid_to_snpid():
     book = json.loads((ROOT / "src/gwaslab/data/formatbook.json").read_text(encoding="utf-8"))
     wrong = [name for name, entry in book.items() if entry.get("format_dict", {}).get("rsID") == "SNPID"]

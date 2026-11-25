@@ -2,33 +2,17 @@
 
 from __future__ import annotations
 
-import importlib.util
-import json
 from pathlib import Path
 from typing import Any
 
-GROUPS = ("io", "qc", "harmonize", "ops", "analysis", "viz", "multi", "reference", "config")
-
-
-def manifest_path() -> Path:
-    """Path of ``gwaslab/data/ops_manifest.json``; ``find_spec`` does not run ``gwaslab/__init__``."""
-    spec = importlib.util.find_spec("gwaslab")
-    if spec is None or not spec.submodule_search_locations:
-        raise RuntimeError("gwaslab package not found")
-    return Path(list(spec.submodule_search_locations)[0]) / "data" / "ops_manifest.json"
-
-
-def read_manifest() -> dict[str, Any]:
-    """Read the committed manifest."""
-    return json.loads(manifest_path().read_text(encoding="utf-8"))
-
-
-def read_topics() -> list[dict[str, Any]]:
-    """Top-level task categories of ``gwaslab/data/op_topics.yaml`` (with their ``children``)."""
-    import yaml
-
-    raw = yaml.safe_load((manifest_path().parent / "op_topics.yaml").read_text(encoding="utf-8"))
-    return raw["topics"]
+from _gwaslab_catalog import (
+    list_pipelines as list_pipelines,
+    manifest_path as manifest_path,
+    pipelines_dir as pipelines_dir,
+    read_manifest as read_manifest,
+    read_pipeline as read_pipeline,
+    read_topics as read_topics,
+)
 
 
 def topic_ids() -> set[str]:
@@ -39,34 +23,17 @@ def topic_ids() -> set[str]:
     return ids
 
 
-def pipelines_dir() -> Path:
-    """Directory of the built-in pipelines, ``gwaslab/data/pipelines``."""
-    return manifest_path().parent / "pipelines"
-
-
-def read_pipeline(name_or_path: str) -> dict[str, Any] | None:
-    """Raw YAML of a built-in pipeline or a pipeline file; ``None`` if neither exists."""
-    import yaml
-
-    path = Path(name_or_path)
-    if not (path.suffix in (".yaml", ".yml") and path.exists()):
-        path = pipelines_dir() / f"{name_or_path}.yaml"
-        if not path.exists():
-            return None
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if isinstance(raw, dict):
-        raw["source"] = str(path)
-    return raw
-
-
-def list_pipelines() -> list[dict[str, Any]]:
-    """Name and description of every built-in pipeline."""
-    out = []
-    for p in sorted(pipelines_dir().glob("*.yaml")):
-        raw = read_pipeline(str(p)) or {}
-        out.append({"pipeline": raw.get("pipeline", p.stem), "description": raw.get("description", ""),
-                    "command": f"gwaslab run {p.stem}"})
-    return out
+def command_index(ops: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
+    """Index task commands and the existing spellings accepted by the dispatcher."""
+    commands = {}
+    for op in ops:
+        for command in (op["command"], *op["cli"]["aliases"]):
+            _, group, name = command.split()
+            path = (group, name)
+            if path in commands and commands[path]["id"] != op["id"]:
+                raise ValueError(f"command {command!r} is ambiguous")
+            commands[path] = op
+    return commands
 
 
 def themes_dir() -> Path:

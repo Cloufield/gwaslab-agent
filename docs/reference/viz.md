@@ -24,6 +24,10 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`plot_pipcs`](#vizplot_pipcs) | `ss.plot_pipcs` | sumstats | figure | Regional plot of fine-mapping PIPs coloured by credible set. |
 | [`plot_power`](#vizplot_power) | `gl.plot_power` | none | figure | Theoretical GWAS power curves: effect size reaching a power against minor allele frequency. |
 | [`plot_power_x`](#vizplot_power_x) | `gl.plot_power_x` | none | figure | Power curves against a chosen x-axis variable (sample size, MAF, effect size, prevalence). |
+| [`plot_prs_comparison`](#vizplot_prs_comparison) | `gl.plot_prs_comparison` | none | figure | Compare score effects or performance metrics across phenotypes. |
+| [`plot_prs_distribution`](#vizplot_prs_distribution) | `gl.plot_prs_distribution` | none | figure | Plot individual score distributions with shared bin boundaries. |
+| [`plot_prs_quantiles`](#vizplot_prs_quantiles) | `gl.plot_prs_quantiles` | none | figure | Plot adjusted quantile effects or observed case proportions and count ratios. |
+| [`plot_prs_roc`](#vizplot_prs_roc) | `gl.plot_prs_roc` | none | figure | Plot in-sample ROC curves using predictions from the fitted evaluation models. |
 | [`plot_qq`](#vizplot_qq) | `ss.plot_qq` | sumstats | figure | Quantile-quantile plot of the association P values with lambda GC. |
 | [`plot_region`](#vizplot_region) | `ss.plot_region` | sumstats | figure | Regional association plot with LD colouring, recombination rate and a gene track. |
 | [`plot_rg`](#vizplot_rg) | `gl.plot_rg` | none | figure | Genetic correlation heatmap from LDSC rg results. |
@@ -42,19 +46,21 @@ Arcs joining the two ends of each cis contact of a BEDPE file in a region.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.plot_arc(bedpe_path=BEDPE_PATH, region=REGION)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-arc --bedpe-path BEDPE_PATH --region REGION \
-      --out PATH
+    gwaslab plot arc --bedpe-path BEDPE_PATH --region REGION \
+      --out result.png
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bedpe_path` | `--bedpe-path` | path | required | BEDPE file (0-based, half-open ends). |
 | `region` | `--region` | str | required | ``CHR:START-END`` to draw; contacts touching it (5% flank) are drawn. |
@@ -83,13 +89,13 @@ Heatmap of GWAS Catalog associations of the lead variants across traits.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-associations --in s.gsf \
-      --associations ASSOCIATIONS --out PATH
+    gwaslab plot associations --in s.gsf --associations ASSOCIATIONS \
+      --out result.png
     ```
 
 input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `associations` | `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations`` (a DataFrame is accepted from Python). |
 | `value` | `--value` | str | `"BETA_GCV2"` | Column mapped to colour. |
@@ -101,6 +107,8 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys (``{"diverging.colors": [...]}``); see ``docs/reference/viz.md``. |
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.plot_compare_af
 
@@ -115,12 +123,12 @@ Scatter plot of the effect allele frequencies of the two studies (EAF_2 against 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-compare-af --in a.gsf --in b.gsf --out PATH
+    gwaslab plot compare-af --in a.gsf --in b.gsf --out result.png
     ```
 
 input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `daf_threshold` | `--daf-threshold` | float | `0.16` | Absolute allele-frequency difference above which a variant is marked as an outlier. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
@@ -144,12 +152,12 @@ Compare the effect sizes of the lead variants of the two studies.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-compare-effect --in a.gsf --in b.gsf --out PATH
+    gwaslab plot compare-effect --in a.gsf --in b.gsf --out result.png
     ```
 
 input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold on the P scale for lead variants and the colour categories. |
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Compare these SNPIDs instead of the leads. |
@@ -182,12 +190,12 @@ Compare effect allele frequencies with reference allele frequencies (DAF plot).
 === "CLI"
 
     ```bash
-    gwaslab viz plot-daf --in s.gsf --out PATH
+    gwaslab plot daf --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `EAF`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `daf_threshold` | `--daf-threshold` | float | `0.16` | Absolute allele-frequency difference above which a variant is marked as an outlier. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
@@ -197,6 +205,8 @@ input `sumstats`; output `figure`; needs `EAF`; requires `extra:matplotlib`.
 | `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys (``{"scatter.size": 2}``); see ``docs/reference/viz.md``. |
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.plot_effect
 
@@ -211,12 +221,12 @@ Effect sizes (95% CI) of selected variants, with EAF and SNPR2 side panels.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-effect --in s.gsf --out PATH
+    gwaslab plot effect --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `BETA`, `SE`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant when omitted (at most 100). |
 | `label` | `--label` | str | `null` | Column with the variant names on the y axis; ``rsID`` when present, else ``SNPID``. |
@@ -228,6 +238,8 @@ input `sumstats`; output `figure`; needs `BETA`, `SE`; requires `extra:matplotli
 | `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys (``{"errorbar.linewidth": 1}``); see ``docs/reference/viz.md``. |
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.plot_effect_multi
 
@@ -242,12 +254,12 @@ Effect sizes (95% CI) of selected variants in every study, coloured by study.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-effect-multi --in a.gsf --in b.gsf --out PATH
+    gwaslab plot effect-multi --in a.gsf --in b.gsf --out result.png
     ```
 
 input `multi` (n_inputs >=2); output `figure`; needs `SNPID`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Variants to plot (SNPID or rsID); every variant of the wide table when omitted (at most 100). |
 | `label` | `--label` | str | `null` | Column with the variant names on the y axis; ``SNPID`` by default. |
@@ -267,19 +279,21 @@ Forest plot of study effects, with a fixed-effect meta-analysis estimate per gro
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.plot_forest(data=DATA, study_col=STUDY_COL)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-forest --data DATA --study-col STUDY_COL \
-      --out PATH
+    gwaslab plot forest --data DATA --study-col STUDY_COL \
+      --out result.png
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `data` | `--data` | path | required | Whitespace-delimited table with one row per study (a DataFrame is accepted from Python). |
 | `study_col` | `--study-col` | str | required | Column with the study labels. |
@@ -308,12 +322,12 @@ Genome-wide heatmap of association positions against target-gene positions.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-gwheatmap --in s.gsf --out PATH
+    gwaslab plot gwheatmap --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `known` | `--known` | path | `null` | Gene table for ``ops.check_cis`` (``group_key``, CHR, START, END); needed when the data has no ``REF_CHR``/``REF_START``/``CIS/TRANS`` columns. |
 | `group_key` | `--group-key` | str | `null` | Column linking a variant to its gene, in the data and in ``known``. |
@@ -325,6 +339,8 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `MLOG10P`; requires `extr
 | `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.plot_ld_block
 
@@ -339,13 +355,13 @@ LD heatmap (rotated triangle) of the variants in a region, LD from a reference V
 === "CLI"
 
     ```bash
-    gwaslab viz plot-ld-block --in s.gsf --region REGION \
-      --vcf-path VCF_PATH --out PATH
+    gwaslab plot ld-block --in s.gsf --region REGION \
+      --vcf-path VCF_PATH --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `region` | `--region` | str | required | Genomic region, ``CHR:START-END``. |
 | `vcf_path` | `--vcf-path` | path | required | Reference-panel VCF for LD (r2); ``"auto"``: the study's 1000 Genomes panel. |
@@ -357,6 +373,8 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `ex
 | `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys, e.g. ``{"ld_block.connector_color": "#000000"}``. |
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.plot_manhattan
 
@@ -371,12 +389,12 @@ Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P).
 === "CLI"
 
     ```bash
-    gwaslab viz plot-manhattan --in s.gsf --out PATH
+    gwaslab plot manhattan --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale): threshold line and lead variants. |
 | `suggestive_level` | `--suggestive-level` | float | `null` | Suggestive significance level (P scale), drawn as a second line. |
@@ -395,6 +413,8 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## viz.plot_miami
 
 Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 down).
@@ -408,12 +428,12 @@ Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 dow
 === "CLI"
 
     ```bash
-    gwaslab viz plot-miami --in a.gsf --in b.gsf --out PATH
+    gwaslab plot miami --in a.gsf --in b.gsf --out result.png
     ```
 
 input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale): threshold lines and lead variants. |
 | `suggestive_level` | `--suggestive-level` | float | `null` | Suggestive significance level (P scale), drawn as a second line. |
@@ -446,12 +466,12 @@ Manhattan plot and QQ plot side by side, on one -log10(P) range.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-mqq --in s.gsf --out PATH
+    gwaslab plot mqq --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale): threshold line and lead variants. |
 | `suggestive_level` | `--suggestive-level` | float | `null` | Suggestive significance level (P scale), drawn as a second line. |
@@ -471,6 +491,8 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## viz.plot_panels
 
 Stacked panels from a YAML layout: named layers over a region, or whole panels by kind.
@@ -478,20 +500,22 @@ Stacked panels from a YAML layout: named layers over a region, or whole panels b
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.plot_panels(layout=LAYOUT)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-panels --layout LAYOUT --out PATH
+    gwaslab plot panels --layout LAYOUT --out result.png
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `layout` | `--layout` | path | required | YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``. A panel may instead be ``{kind: <name>, ...}``: ``regional`` (``data:``, ``ld_vcf:``, ``lead:``, ``anno:``), ``genes`` (``gtf:``), ``pip`` (``pipcs:``) over a region, or ``association`` (``data:``, ``anno:``) for genome-wide Manhattan panels in a layout without a region. |
+| `layout` | `--layout` | path | required | YAML file (or, from Python, a dict) with ``panels: [{layers: [{layer: <name>, ...}]}]`` and optional ``region``, ``figure`` (``width``, ``height``, ``aspect``, ``height_ratios``), ``style``, ``style_overrides`` and ``variants`` (bp positions marked on every panel). Layers: ``feature_track`` (``file:`` GTF/BED/bigBed), ``signal_track`` (``file:`` bigWig, or ``data:`` a track bundle), ``arcs`` (``file:`` BEDPE, ``score:``), ``chromatin`` (``files:``, ``labels:``), ``ld_block`` (``vcf:``, ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``; see ``docs/reference/viz.md``. A panel may instead be ``{kind: <name>, ...}``: ``regional`` (``data:``, ``ld_vcf:``, ``lead:``, ``anno:``), ``genes`` (``gtf:``), ``pip`` (``pipcs:``, optional ``title:`` for the y-axis label) over a region, or ``association`` (``data:``, ``anno:``) for genome-wide Manhattan panels in a layout without a region. |
 | `region` | `--region` | str | `null` | ``CHR:START-END``; overrides the layout's ``region``. Required unless every panel is ``kind: association``. |
 | `data` | `--data` | dict | `null` | Python only: objects named by ``data:`` in layer entries (Sumstats, DataFrames, AlphaGenome bundles). An ``ld_block`` layer uses ``data["sumstats"]`` by default. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
@@ -515,12 +539,12 @@ Karyotype-style phenogram: chromosomes from cytobands with lead variants marked.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-phenogram --in s.gsf --out PATH
+    gwaslab plot phenogram --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold on the P scale for lead variants. |
 | `window_kb` | `--window-kb` | int | `500` | Window, in kb, used to define independent lead variants. |
@@ -541,6 +565,8 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## viz.plot_pipcs
 
 Regional plot of fine-mapping PIPs coloured by credible set.
@@ -554,12 +580,12 @@ Regional plot of fine-mapping PIPs coloured by credible set.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-pipcs --in s.gsf --pipcs PIPCS --out PATH
+    gwaslab plot pipcs --in s.gsf --pipcs PIPCS --out result.png
     ```
 
 input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `pipcs` | `--pipcs` | path | required | Tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``, optionally ``LOCUS`` and ``CS_CATEGORY``) written from ``read_pipcs`` (a DataFrame is accepted from Python). |
 | `region` | `--region` | str | `null` | Genomic region, ``CHR:START-END``. |
@@ -572,6 +598,8 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## viz.plot_power
 
 Theoretical GWAS power curves: effect size reaching a power against minor allele frequency.
@@ -579,18 +607,20 @@ Theoretical GWAS power curves: effect size reaching a power against minor allele
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.plot_power()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-power --out PATH
+    gwaslab plot power --out result.png
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `trait` | `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; binary traits use ``n_case``, ``n_control`` and ``prevalence``, quantitative traits use ``n``. |
 | `power` | `--power` | list[float] | `null` | Target power; default ``[0.2, 0.4, 0.6, 0.8]``, or ``[0.8]`` when another quantity holds several values. |
@@ -614,18 +644,20 @@ Power curves against a chosen x-axis variable (sample size, MAF, effect size, pr
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.plot_power_x()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-power-x --out PATH
+    gwaslab plot power-x --out result.png
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `x` | `--x` | str ['n_samples', 'n_case', 'n_control', 'maf', 'effect', 'prevalence'] | `null` | X-axis variable: ``n_samples``, ``maf`` or ``effect`` (quantitative); ``n_case``, ``n_control``, ``maf``, ``effect`` or ``prevalence`` (binary). Defaults to ``n_samples`` or ``n_case``. |
 | `trait` | `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type. |
@@ -646,6 +678,142 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+## viz.plot_prs_comparison
+
+Compare score effects or performance metrics across phenotypes.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.plot_prs_comparison(data=DATA)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab prs plot-prs-comparison --data DATA --out result.png
+    ```
+
+input `none`; output `figure`; requires `extra:matplotlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `data` | `--data` | path | required | Evaluation metrics table or DataFrame. |
+| `kind` | `--kind` | str ['effect', 'bar', 'heatmap'] | `"effect"` | Effect with confidence interval, bar chart or heatmap. |
+| `metric` | `--metric` | str | `"EFFECT"` | Numeric result column to display. |
+| `best_by` | `--best-by` | str | `null` | Rank by this metric and display one score per phenotype. |
+| `ascending` | `--ascending` | bool | `false` | Select smallest values when ranking, for example for P. |
+| `traits` | `--traits` | list[str] | `null` | Phenotypes to display. |
+| `scores` | `--scores` | list[str] | `null` | Score names to display. |
+| `style` | `--style` | str | `"gwaslab"` | GWASLab figure theme. |
+| `style_overrides` | `--style-overrides` | dict | `null` | Dotted theme key overrides. |
+| `title` | `--title` | str | `null` | Figure title. |
+| `xlabel` | `--xlabel` | str | `null` | Horizontal axis title. |
+| `ylabel` | `--ylabel` | str | `null` | Vertical axis title. |
+| `out` | `--out` | path | `null` | Destination figure path. |
+
+## viz.plot_prs_distribution
+
+Plot individual score distributions with shared bin boundaries.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.plot_prs_distribution(data=DATA, score=SCORE)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab prs plot-prs-distribution --data DATA --score SCORE \
+      --out result.png
+    ```
+
+input `none`; output `figure`; requires `extra:matplotlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `data` | `--data` | path | required | Sample table or PLINK scores. Python accepts a DataFrame. |
+| `score` | `--score` | str | required | Numeric score column. |
+| `group` | `--group` | str | `null` | Label column for overlaid histograms. |
+| `bins` | `--bins` | int | `30` | Number of histogram bins. |
+| `style` | `--style` | str | `"gwaslab"` | GWASLab figure theme. |
+| `style_overrides` | `--style-overrides` | dict | `null` | Dotted theme key overrides. |
+| `title` | `--title` | str | `null` | Figure title. |
+| `xlabel` | `--xlabel` | str | `null` | Horizontal axis title. |
+| `ylabel` | `--ylabel` | str | `null` | Vertical axis title. |
+| `out` | `--out` | path | `null` | Destination figure path. |
+
+## viz.plot_prs_quantiles
+
+Plot adjusted quantile effects or observed case proportions and count ratios.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.plot_prs_quantiles(data=DATA)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab prs plot-prs-quantiles --data DATA --out result.png
+    ```
+
+input `none`; output `figure`; requires `extra:matplotlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `data` | `--data` | path | required | Evaluation quantiles table or DataFrame. |
+| `metric` | `--metric` | str ['effect', 'case_fraction', 'case_share', 'case_ratio'] | `"effect"` | Adjusted effect, within-group case fraction, share of cases, or case count ratio. |
+| `ratio_traits` | `--ratio-traits` | list[str] | `null` | Numerator and denominator binary traits for case_ratio. |
+| `traits` | `--traits` | list[str] | `null` | Phenotypes to display. |
+| `scores` | `--scores` | list[str] | `null` | Score names to display. |
+| `style` | `--style` | str | `"gwaslab"` | GWASLab figure theme. |
+| `style_overrides` | `--style-overrides` | dict | `null` | Dotted theme key overrides. |
+| `title` | `--title` | str | `null` | Figure title. |
+| `xlabel` | `--xlabel` | str | `null` | Horizontal axis title. |
+| `ylabel` | `--ylabel` | str | `null` | Vertical axis title. |
+| `out` | `--out` | path | `null` | Destination figure path. |
+
+## viz.plot_prs_roc
+
+Plot in-sample ROC curves using predictions from the fitted evaluation models.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.plot_prs_roc(data=DATA)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab prs plot-prs-roc --data DATA --out result.png
+    ```
+
+input `none`; output `figure`; requires `extra:matplotlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `data` | `--data` | path | required | Evaluation ROC table or DataFrame. |
+| `traits` | `--traits` | list[str] | `null` | Binary traits to display. |
+| `scores` | `--scores` | list[str] | `null` | Score names to display. |
+| `style` | `--style` | str | `"gwaslab"` | GWASLab figure theme. |
+| `style_overrides` | `--style-overrides` | dict | `null` | Dotted theme key overrides. |
+| `title` | `--title` | str | `null` | Figure title. |
+| `xlabel` | `--xlabel` | str | `null` | Horizontal axis title. |
+| `ylabel` | `--ylabel` | str | `null` | Vertical axis title. |
+| `out` | `--out` | path | `null` | Destination figure path. |
+
 ## viz.plot_qq
 
 Quantile-quantile plot of the association P values with lambda GC.
@@ -659,12 +827,12 @@ Quantile-quantile plot of the association P values with lambda GC.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-qq --in s.gsf --out PATH
+    gwaslab plot qq --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `stratified` | `--stratified` | bool | `false` | Draw one curve per minor-allele-frequency bin (needs ``EAF``). |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
@@ -674,6 +842,8 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.plot_region
 
@@ -688,12 +858,12 @@ Regional association plot with LD colouring, recombination rate and a gene track
 === "CLI"
 
     ```bash
-    gwaslab viz plot-region --in s.gsf --region REGION --out PATH
+    gwaslab plot region --in s.gsf --region REGION --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `region` | `--region` | str | required | Genomic region, ``CHR:START-END``. |
 | `ld_vcf` | `--ld-vcf` | path | `null` | Reference-panel VCF/BCF (``"auto"``: the study's 1000 Genomes panel); variants are coloured by r² with the lead variant (needs ``EA`` and ``NEA``). |
@@ -715,6 +885,8 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## viz.plot_rg
 
 Genetic correlation heatmap from LDSC rg results.
@@ -722,18 +894,20 @@ Genetic correlation heatmap from LDSC rg results.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.plot_rg(data=DATA)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-rg --data DATA --out PATH
+    gwaslab plot rg --data DATA --out result.png
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `data` | `--data` | path | required | LDSC ``--rg`` log (``.log``) or a whitespace-delimited table with ``p1``, ``p2``, ``rg`` and ``p`` columns (a DataFrame, e.g. from ``read_ldsc(mode="rg")``, is accepted from Python). |
 | `sig_level` | `--sig-level` | float | `0.05` | Significance level for stars and full-size cells. |
@@ -762,12 +936,12 @@ Sankey diagram of variant flows across ordered categorical stages.
 === "CLI"
 
     ```bash
-    gwaslab viz plot-sankey --in s.gsf --columns COLUMNS --out PATH
+    gwaslab plot sankey --in s.gsf --columns COLUMNS --out result.png
     ```
 
 input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `columns` | `--columns` | list[str] | required | Ordered stages: presets ``MAF`` (from EAF), ``P``, ``BETA``, ``STATUS`` or categorical column names. |
 | `weight` | `--weight` | str | `null` | Column with variant weights; each variant counts 1 otherwise. |
@@ -783,6 +957,8 @@ input `sumstats`; output `figure`; requires `extra:matplotlib`.
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## viz.plot_snp_density
 
 Brisbane plot: number of variants within a window of each variant, along the genome.
@@ -796,12 +972,12 @@ Brisbane plot: number of variants within a window of each variant, along the gen
 === "CLI"
 
     ```bash
-    gwaslab viz plot-snp-density --in s.gsf --out PATH
+    gwaslab plot snp-density --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `window_kb` | `--window-kb` | int | `100` | Window on each side of a variant, in kb, in which variants are counted (an existing ``DENSITY`` column from ``ops.get_density`` is used as is). |
 | `sig_level` | `--sig-level` | float | `null` | Count and draw only variants with P below this level; all variants when omitted (e.g. a table of lead variants). |
@@ -812,6 +988,8 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 | `style_overrides` | `--style-overrides` | dict | `null` | Dotted style keys; see ``docs/reference/viz.md``. |
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.plot_stacked
 
@@ -826,28 +1004,29 @@ Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or r
 === "CLI"
 
     ```bash
-    gwaslab viz plot-stacked --in a.gsf --in b.gsf --out PATH
+    gwaslab plot stacked --in a.gsf --in b.gsf --out result.png
     ```
 
 input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `region` | `--region` | str | `null` | ``CHR:START-END``; regional panels of this window when given, genome-wide Manhattan panels otherwise. |
-| `sig_level` | `--sig-level` | float | `5e-08` | Significance level (P scale): threshold lines and, genome-wide, the lead variants labelled with ``anno``. |
-| `anno` | `--anno` | str | `null` | Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants. ``CHR:POS`` labels with the position. |
+| `region` | `--region` | str | `null` | ``CHR:START-END`` selects regional panels. The default is genome-wide panels. |
+| `sig_level` | `--sig-level` | float | `5e-08` | Significance level (P scale) for the threshold line and genome-wide lead labels. |
+| `anno` | `--anno` | str | `null` | Label column for lead variants and, regionally, highlighted variants. Use ``GENENAME`` for nearest genes genome-wide or ``CHR:POS`` for positions. |
 | `anno_set` | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `anno_alias` | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `highlight` | `--highlight` | list[str] | `null` | Variant IDs (SNPID or rsID) highlighted in every panel. |
-| `per_study` | `--per-study` | dict | `null` | Study name -> values for that study's panel only, overriding the ones above; keys ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide, ``suggestive_level``, ``window_kb``, ``qq``, regionally ``lead`` (e.g. ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``). |
-| `lead` | `--lead` | list[str] | `null` | Regional: lead variant IDs used as the r² references in every panel (``["rs1"]``); each study's most significant variant by default. With several leads, each variant takes the colour of the lead it is in highest LD with (colours follow lead order), and the r² key above the top panel is a grid with one row per lead. |
+| `per_study` | `--per-study` | dict | `null` | Study name -> overrides for ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level``, genome-wide ``suggestive_level``, ``window_kb``, ``qq``, or regional ``lead``. |
+| `lead` | `--lead` | list[str] | `null` | Regional: lead variant IDs used as the r² references in every panel (``["rs1"]``); each study's most significant variant by default. With several leads, each variant takes the colour of the lead it is in highest LD with (colours follow lead order). Panels with LD share one r² key if their leads match in the same order. Different lead orders or variants get separate keys. Each key has one row per lead. |
 | `ld_vcf` | `--ld-vcf` | path | `null` | Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry). |
 | `ld_vcfs` | `--ld-vcfs` | dict | `null` | Regional: study name -> reference-panel VCF/BCF, overriding ``ld_vcf`` for that study. |
 | `gtf` | `--gtf` | path | `null` | Regional: GTF file for the gene track; the Ensembl annotation of ``build`` by default. |
-| `build` | `--build` | str | `null` | Genome build (``19`` or ``38``) of the default gene annotation and of ``anno="GENENAME"``; the studies' build when omitted. |
+| `build` | `--build` | str | `null` | Build for gene annotations (``19`` or ``38``). The default is the studies' build. |
 | `show_genes` | `--show-genes` | bool | `true` | Regional: draw the gene track. |
 | `show_recombination` | `--show-recombination` | bool | `true` | Regional: draw the recombination rate (HapMap genetic map of ``build``) on a twin axis of every study panel. |
 | `pipcs` | `--pipcs` | path | `null` | Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``, ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies. |
+| `pip_title` | `--pip-title` | str | `null` | Regional: y-axis label of the PIP panel, for example the study and fine-mapping method. Requires ``pipcs``. The default label is ``PIP``. |
 | `qq` | `--qq` | bool | `false` | Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some). |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
@@ -864,19 +1043,21 @@ Genomic track of a region: genes/intervals (GTF, BED, bigBed) or a signal (bigWi
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.plot_track(track_path=TRACK_PATH, region=REGION)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab viz plot-track --track-path TRACK_PATH --region REGION \
-      --out PATH
+    gwaslab plot track --track-path TRACK_PATH --region REGION \
+      --out result.png
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `track_path` | `--track-path` | path | required | GTF/GFF, BED, bigBed or bigWig file. |
 | `region` | `--region` | str | required | ``CHR:START-END`` to draw. |
@@ -905,12 +1086,12 @@ Trumpet plot: effect size of significant variants against MAF, with power curves
 === "CLI"
 
     ```bash
-    gwaslab viz plot-trumpet --in s.gsf --out PATH
+    gwaslab plot trumpet --in s.gsf --out result.png
     ```
 
 input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `extra:matplotlib`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `trait` | `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
 | `sig_level` | `--sig-level` | float | `5e-08` | Variants with P < ``sig_level`` are drawn; also the threshold of the power curves. |
@@ -939,6 +1120,8 @@ input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `extra:matplotl
 | `out` | `--out` | path | `null` | Write the figure to this file (format from the extension). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## viz.report
 
 Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report.
@@ -952,12 +1135,12 @@ Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report.
 === "CLI"
 
     ```bash
-    gwaslab viz report --in s.gsf --out PATH
+    gwaslab plot report --in s.gsf --out result
     ```
 
 input `sumstats`; output `files`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `out` | `--out` | path | required | Report file (``.html``, or ``.pdf`` when ``weasyprint`` is installed). Plots go to ``<stem>_plots/`` next to it. |
 | `basic_check_kwargs` | `--basic-check-kwargs` | dict | `null` | Keyword arguments for ``basic_check``. |
@@ -968,6 +1151,8 @@ input `sumstats`; output `files`.
 | `output_kwargs` | `--output-kwargs` | dict | `null` | Keyword arguments for ``save`` (must include ``out``; ``fmt`` defaults to ``"gwaslab"``). The sumstats are written only when given. |
 | `report_title` | `--report-title` | str | `"GWAS Quality Control Report"` | Title of the report. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## viz.view_sumstats
 
@@ -982,12 +1167,14 @@ Return the sumstats table, optionally filtered by a query expression.
 === "CLI"
 
     ```bash
-    gwaslab viz view-sumstats --in s.gsf --out PATH
+    gwaslab io view --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `expr` | `--expr` | str | `null` | ``pandas.DataFrame.query`` expression, for example ``"P < 5e-8"``. |
 | `out` | `--out` | path | `null` | Write the table to this file (``.parquet``, otherwise tab-separated; ``.gz`` compresses). |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).

@@ -59,7 +59,8 @@ def _read_square(stream, delimiter):
 
 
 def _numeric_field(value):
-    return float(value) if value.strip() else np.nan
+    value = value.strip()
+    return np.nan if not value or value.lower() == "na" else float(value)
 
 
 def _read_triangle(stream, delimiter):

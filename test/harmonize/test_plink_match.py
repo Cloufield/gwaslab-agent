@@ -82,3 +82,21 @@ def test_match_no_valid_or_no_overlap(log):
     assert P._match_sumstats_with_ref_bim(ss, _ref([["1", "r", 999, "A", "G"]]), False, log) == 0
     assert "No valid chromosomes" in log.log_text
     assert "No matching CHR/POS" in log.log_text
+
+
+@pytest.mark.parametrize("storage", ["python", "pyarrow"])
+def test_match_preserves_rows_storage_and_first_compatible_id(storage, log):
+    # Repeated DataFrame labels and repeated genomic coordinates are independent.
+    ss = pd.DataFrame({
+        "SNPID": pd.array(["same", "swapped", "other", "no_ea", "no_pos", "no_chr"], dtype=f"string[{storage}]"),
+        "CHR": ["1", "1", "1", "1", "1", None],
+        "POS": pd.array([20, 20, 20, 20, None, 20], dtype="Int64"),
+        "EA": ["g", "A", "T", None, "G", "G"],
+        "NEA": ["a", "G", "A", "A", "A", "A"],
+    }, index=[8, 8, 3, 1, 2, 4])
+    ref = _ref([["1", "other-pair", 20, "A", "T"], ["1", "first", 20, "A", "G"],
+                ["1", "later", 20, "G", "A"], ["1", "missing", 20, None, "A"]])
+    assert P._match_sumstats_with_ref_bim(ss, ref, True, log) == 3
+    assert ss["SNPID_bim"].tolist() == ["first", "first", "other-pair", "no_ea", "no_pos", "no_chr"]
+    assert ss["SNPID_bim"].dtype == ss["SNPID"].dtype
+    assert ss.index.tolist() == [8, 8, 3, 1, 2, 4]

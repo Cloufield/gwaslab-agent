@@ -15,6 +15,7 @@ from gwaslab.common.log import Log
 from gwaslab.schema.status.boundary import frame_for_output
 from gwaslab.common.version import gwaslab_info
 from gwaslab.schema.dtypes import categorical_safe_str
+from gwaslab.schema.ssf import SSF_EFFECT_FIELDS, SSF_PVALUE_FIELDS, SSF_VARIANT_ID_PATTERN, ssf_field_order
 
 from gwaslab.io.sumstats.format_config import _print_format_info
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
@@ -128,8 +129,6 @@ to_csvargs : dict, optional
     Extra ``DataFrame.to_csv`` keyword arguments.
 to_tabular_kwargs : dict, optional
     Extra tabular writer keyword arguments.
-validate : bool, default False
-    Validate SSF output via ``gwas-ssf`` CLI with pandas fallback.
 chromosomes : Chromosomes, optional
     Species chromosome set used for the default ``xymt`` labels; human when omitted.
 log : gwaslab.Log
@@ -201,14 +200,16 @@ str
         
         for col, f in formats.items():
             if col in output.columns:
-                if col == "P" and (
-                    "MLOG10P" in output.columns
-                    or {"P_MANTISSA", "P_EXPONENT"}.issubset(output.columns)
-                ):
-                    if str(output[col].dtype) in _FLOAT_DTYPES:
-                        output[col] = _format_p_column(output, f, onetime_log)
-                elif str(output[col].dtype) in _FLOAT_DTYPES:
-                    output[col] = output[col].map(f.format)
+                values = output[col]
+                if str(values.dtype) in _FLOAT_DTYPES:
+                    if col == "P" and (
+                        "MLOG10P" in output.columns
+                        or {"P_MANTISSA", "P_EXPONENT"}.issubset(output.columns)
+                    ):
+                        formatted = _format_p_column(output, f, onetime_log)
+                    else:
+                        formatted = values.map(f.format)
+                    output[col] = formatted.where(values.notna()) if fmt == "ssf" else formatted
         
         onetime_log.write(" -Float statistics formats:")  
         keys=[]
@@ -311,6 +312,17 @@ def _format_p_column(output, fmt, log):
 
 
 ###################################################################################################################################################
+def _format_output_chromosomes(sumstats, meta, xymt, xymt_number, chr_prefix):
+    if "CHR" not in sumstats.columns:
+        return
+    if xymt_number is False and pd.api.types.is_integer_dtype(sumstats["CHR"]):
+        species = meta.get("gwaslab", {}).get("species") if isinstance(meta, dict) else None
+        labels = get_number_to_chr(xymt=xymt, prefix=chr_prefix, species=species)
+        sumstats["CHR"] = sumstats["CHR"].map(labels)
+    elif len(chr_prefix) > 0:
+        sumstats["CHR"] = chr_prefix + sumstats["CHR"].astype("string")
+
+
 def tofmt(sumstats,
           *,
           meta,
@@ -344,18 +356,10 @@ def tofmt(sumstats,
         if "SNPID" in sumstats.columns:
             log.write(' -Replacing SNPID separator from ":" to "_"...')
             sumstats["SNPID"] = sumstats["SNPID"].str.replace(":","_")
+        _prepare_ssf_alleles(sumstats)
     log.write(" -Start outputting sumstats in "+fmt+" format...")
     
-    if "CHR" in sumstats.columns:
-        # output X,Y,MT instead of 23,24,25
-        if xymt_number is False and pd.api.types.is_integer_dtype(sumstats["CHR"]):
-            # Get species from metadata if available, otherwise use default
-            species = meta.get("gwaslab", {}).get("species", None) if isinstance(meta, dict) else None
-            # Use species-aware get_number_to_chr (xymt is already set correctly from _to_format)
-            sumstats["CHR"]= sumstats["CHR"].map(get_number_to_chr(xymt=xymt, prefix=chr_prefix, species=species))
-        # add prefix to CHR
-        elif len(chr_prefix)>0:
-            sumstats["CHR"]= chr_prefix + sumstats["CHR"].astype("string")
+    _format_output_chromosomes(sumstats, meta, xymt, xymt_number, chr_prefix)
 
     ####################################################################################################################
     if fmt=="bed":
@@ -489,6 +493,8 @@ def tofmt(sumstats,
         # tabular 
         log.write(" -"+fmt+" format will be loaded...")
         meta_data, rename_dictionary, coalesce_groups = get_format_inverse_for_export(fmt)
+        if fmt == "ssf":
+            rename_dictionary.setdefault("Z", "z-score")
         _print_format_info(fmt=fmt, meta_data=meta_data,rename_dictionary=rename_dictionary,log=log, output=True)
         
         # determine if gzip or not / create path for output
@@ -504,6 +510,7 @@ def tofmt(sumstats,
             sumstats = frame_for_output(sumstats, legacy_status=legacy_status, log=log)
         sumstats,to_csvargs = _configure_output_cols_and_kwargs(
             sumstats, rename_dictionary, cols, no_status, path, meta_data, to_csvargs, log, coalesce_groups=coalesce_groups,
+            fmt=fmt,
         )
         
         log.write(" -Writing sumstats to: {}...".format(path))
@@ -609,6 +616,8 @@ def _configure_output_cols_and_kwargs(
     to_csvargs,
     log,
     coalesce_groups=None,
+    *,
+    fmt,
 ):
     if coalesce_groups is None:
         coalesce_groups = []
@@ -656,8 +665,48 @@ def _configure_output_cols_and_kwargs(
             if i not in col_order:
                 other_col.append(i)
         sumstats = sumstats[fixed_col + other_col]
+    if fmt == "ssf":
+        sumstats = _order_ssf_columns(sumstats)
     log.write(" -Output columns: {}".format(",".join(sumstats.columns)))
     return sumstats, to_csvargs
+
+
+def _prepare_ssf_alleles(sumstats):
+    """Normalize allele text and express the reference as EA or OA."""
+    for column in ("EA", "NEA"):
+        if column in sumstats.columns:
+            sumstats[column] = categorical_safe_str(sumstats[column]).str.upper()
+
+    if "REF" in sumstats.columns:
+        ref = categorical_safe_str(sumstats["REF"]).str.upper()
+        labels = ref.where(ref.isin(("EA", "OA")))
+        if {"EA", "NEA"}.issubset(sumstats.columns):
+            is_effect = ref.eq(sumstats["EA"]).fillna(False)
+            is_other = ref.eq(sumstats["NEA"]).fillna(False)
+            labels = labels.mask(is_effect & ~is_other, "EA").mask(is_other & ~is_effect, "OA")
+        sumstats["REF"] = labels
+
+
+def _primary_ssf_field(sumstats, choices):
+    present = [name for name in choices if name in sumstats.columns]
+    return next((name for name in present if sumstats[name].notna().any()), (present or choices)[0])
+
+
+def _order_ssf_columns(sumstats):
+    effect = _primary_ssf_field(sumstats, SSF_EFFECT_FIELDS)
+    significance = _primary_ssf_field(sumstats, SSF_PVALUE_FIELDS)
+    if effect == "z-score":
+        sumstats = sumstats.assign(standard_error="#NA")
+    if significance == "neg_log_10_p_value" and "p_value" in sumstats.columns:
+        # The alternative is entirely missing and would hide the populated field in upstream tools.
+        sumstats = sumstats.drop(columns="p_value")
+    if "variant_id" in sumstats.columns:
+        identifiers = categorical_safe_str(sumstats["variant_id"])
+        sumstats = sumstats.assign(variant_id=identifiers.where(identifiers.str.fullmatch(SSF_VARIANT_ID_PATTERN)))
+    required = ssf_field_order(effect, significance)
+    leading = [name for name in required if name in sumstats.columns]
+    trailing = [name for name in sumstats.columns if name not in required]
+    return sumstats[leading + trailing]
 
 
 def _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value, yaml_path, log):

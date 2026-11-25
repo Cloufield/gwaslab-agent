@@ -16,6 +16,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from _support.hypothesis_budget import examples
+
 from gwaslab.algorithm.core import conversions as cv
 
 N01 = NormalDist()
@@ -23,7 +25,7 @@ finite_z = st.floats(min_value=-37.0, max_value=37.0, allow_nan=False)
 moderate_z = st.floats(min_value=0.05, max_value=37.0, allow_nan=False)
 positive_se = st.floats(min_value=1e-4, max_value=10.0, allow_nan=False)
 mlog10p_values = st.floats(min_value=0.0, max_value=5000.0, allow_nan=False)
-PROPS = settings(max_examples=200, deadline=None)
+PROPS = settings(max_examples=examples(200), deadline=None)
 
 
 def p_oracle(z: float) -> float:

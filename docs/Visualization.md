@@ -87,6 +87,45 @@ formula and the differences between the QQ label and `get_gc`.
 
 ![MAF-stratified QQ plot](images/viz/qq_stratified.png)
 
+## Full Manhattan and MQQ examples { #full-manhattan-and-mqq-examples }
+
+Use the BBJ T2D study loaded above. Set the two locus aliases and use the same significance and
+highlight settings for both plots.
+
+```python
+--8<-- "examples/7_visualization/manhattan_qq.py:genome_highlights"
+--8<-- "examples/7_visualization/manhattan_qq.py:manhattan_full"
+```
+
+![Manhattan with labels and highlights](images/viz/manhattan_full.png)
+
+Reuse those settings for the Manhattan panel and set `stratified=True` to compare QQ curves
+across MAF bins.
+
+```python
+--8<-- "examples/7_visualization/manhattan_qq.py:mqq_full"
+```
+
+![Manhattan and stratified QQ](images/viz/mqq_full.png)
+
+[Manhattan in the Gallery](Gallery.md#manhattan_full) · [MQQ in the Gallery](Gallery.md#mqq_full) · Rebuild with
+`python examples/7_visualization/render_all.py manhattan_qq` from the repository root.
+
+## Genome-wide cis and trans associations { #genome-wide-cis-and-trans-associations }
+
+Start from the fixed-seed pairs made by `illustrative_eqtl()` in the example script. Pass the
+target coordinates as a separate gene table. GWASLab classifies variants against their target
+gene within the 500 kb cis window and uses point size for −log₁₀(P).
+
+```python
+--8<-- "examples/7_visualization/gallery_only.py:gwheatmap_full"
+```
+
+![Genome-wide cis and trans associations](images/viz/gwheatmap_full.png)
+
+[Gallery figure](Gallery.md#gwheatmap_full) · Rebuild with
+`python examples/7_visualization/render_all.py gallery_only` from the repository root.
+
 ## Command line
 
 ```bash

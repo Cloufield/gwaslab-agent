@@ -2,8 +2,10 @@
 
 from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional, Union, Dict, Tuple
+import json
 import os
-import gc
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.common.tools import require_r_package, require_tool
@@ -97,7 +99,6 @@ def _build_r_script(
     refine: str,
     L: int,
     susie_kwargs: str,
-    fillldna: bool,
     pipcs_basename: str,
     diagnostic_basename: str
 ) -> Tuple[str, str]:
@@ -114,7 +115,6 @@ Parameters
         refine: Refine parameter
         L: Number of effects
         susie_kwargs: Additional kwargs for susie_rss
-        fillldna: Fill NA values in LD matrix with 0
         pipcs_basename: Basename for PIPCS output file
         diagnostic_basename: Basename for diagnostic image
     
@@ -123,7 +123,7 @@ Returns
 """
     # Determine input format based on mode
     if mode == "z":
-        input_params = "z= sumstats$Z,"
+        input_params = "z = sumstats$Z"
         kriging_input = "sumstats$Z"
     else:
         input_params = "bhat = sumstats$BETA,shat = sumstats$SE"
@@ -144,12 +144,10 @@ Returns
     rscript = '''
 library(susieR)
 
-sumstats <- read.csv("{}", sep="\t")
+sumstats <- read.csv({}, sep="\t", colClasses=c(SNPID="character"))
+R <- as.matrix(read.csv({}, sep="\t", header=FALSE))
 
-R <- as.matrix(read.csv("{}", sep="\t", header=FALSE))
-{}
-
-n <- floor(mean(sumstats$N))
+n <- {}
 
 fitted_rss1 <- susie_rss({}, n = {}, R = R, max_iter = {}, min_abs_corr={}, refine = {}, L = {}{})
 
@@ -157,19 +155,19 @@ susie_fitted_summary <- summary(fitted_rss1)
 
 output <- susie_fitted_summary$vars
 output$SNPID <- sumstats$SNPID[susie_fitted_summary$vars$variable]
-output$LOCUS <- "{}"
-output$STUDY <- "{}"
+output$LOCUS <- {}
+output$STUDY <- {}
 
-write.csv(output, "{}", row.names = FALSE)
+write.csv(output, {}, row.names = FALSE)
 
-png(filename="{}")
+png(filename={})
 diagnostic <- kriging_rss({}, R, n=n)
 diagnostic$plot
 dev.off()
     '''.format(
-        sumstats,
-        ld_r_matrix,
-        "R[is.na(R)] <- 0" if fillldna else "",
+        json.dumps(sumstats),
+        json.dumps(ld_r_matrix),
+        n if n is not None else "floor(mean(sumstats$N))",
         input_params,
         n if n is not None else "n",
         max_iter,
@@ -177,10 +175,10 @@ dev.off()
         refine,
         L,
         susie_kwargs,
-        row["SNPID"],
-        row["STUDY"],
-        pipcs_basename,
-        diagnostic_basename,
+        json.dumps(row["SNPID"]),
+        json.dumps(row["STUDY"]),
+        json.dumps(pipcs_basename),
+        json.dumps(diagnostic_basename),
         kriging_input
     )
     
@@ -221,7 +219,7 @@ Returns
         return None
     
     pipcs_path = result.output_files[pipcs_file]
-    pip_cs = read_delimited(pipcs_path, sep=",")
+    pip_cs = read_delimited(pipcs_path, sep=",", dtype={"SNPID": "string"})
     pip_cs["LOCUS"] = row["SNPID"]
     pip_cs["STUDY"] = row["STUDY"]
     
@@ -230,8 +228,8 @@ Returns
     
     # Handle file deletion
     if delete:
-        os.remove(pipcs_file)
-        log.write("  -Removed output file: {}".format(pipcs_file))
+        os.remove(pipcs_path)
+        log.write("  -Removed output file: {}".format(pipcs_path))
     else:
         log.write("  -SuSieR result summary to: {}".format(pipcs_file))
     
@@ -311,7 +309,7 @@ def _run_susie_rss(
     min_abs_corr: float = 0.5,
     refine: bool = False,
     L: int = 10,
-    fillldna: bool = True,
+    fillldna: bool = False,
     n: Optional[int] = None,
     delete: bool = False,
     susie_args: str = "",
@@ -343,7 +341,7 @@ refine : bool
 L : int
     Maximum number of effects.
 fillldna : bool
-    Replace NA in the LD matrix with 0.
+    Fill symmetric, off-diagonal LD NaN pairs with zero.
 n : int, optional
     Sample size; the mean N of the locus file when omitted.
 delete : bool
@@ -362,15 +360,14 @@ Returns
 pandas.DataFrame
     PIP and credible set index (CREDIBLE_SET_INDEX) per variant, with LOCUS, STUDY, CHR, POS.
 """
-    # Early return if no file list
     if filelist is None:
         log.write(" -File path is None.")
         return pd.DataFrame()
     
-    filelist = read_delimited(filelist, sep="\t")
+    from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
+    filelist_df = read_ld_filelist(filelist)
     locus_pip_cs = pd.DataFrame()
     
-    # Check R and SuSieR versions
     require_tool(r, "R", log=log)
     require_r_package("susieR", r=r, log=log)
     
@@ -385,12 +382,12 @@ pandas.DataFrame
     result_manager = ResultManager(log=log)
     
     # Process each locus
-    for index, row in filelist.iterrows():
-        gc.collect()
+    for _, row in filelist_df.iterrows():
         
+        checked = read_locus_ld(row, filelist, fillldna=fillldna, log=log)
         study = row["STUDY"]
-        ld_r_matrix = row["LD_R_MATRIX"]
-        locus_sumstats = row["LOCUS_SUMSTATS"]
+        ld_r_matrix = str(checked.matrix_path)
+        locus_sumstats = str(checked.sumstats_path)
         
         # Prepare paths
         paths = _prepare_paths(row, locus_sumstats, study, out_dir, log)
@@ -400,37 +397,38 @@ pandas.DataFrame
         log.write("  -LD r matrix:{}".format(ld_r_matrix))
         log.write("  -output_prefix:{}".format(paths["output_prefix"]))
         
-        # Build R script
-        rscript, susie_rss_call = _build_r_script(
-            sumstats=locus_sumstats,
-            ld_r_matrix=ld_r_matrix,
-            row=row,
-            mode=mode,
-            n=n,
-            max_iter=max_iter,
-            min_abs_corr=min_abs_corr,
-            refine="TRUE" if refine else "FALSE",
-            L=L,
-            susie_kwargs=susie_args,
-            fillldna=fillldna,
-            pipcs_basename=paths["pipcs_basename"],
-            diagnostic_basename=paths["diagnostic_basename"]
-        )
-        
-        log.write("  -SuSieR script: {}".format(susie_rss_call))
-        
-        # Execute R script
-        log.write("  -Running SuSieR from command line...")
-        with log.muted():  # the R runner's own lines stay in the log, not on screen
-            result = runner.execute(
-                script_content=rscript,
-                expected_outputs=[paths["pipcs_file"], paths["diagnostic_file"]],
-                temp_prefix=f"susie_{study}_{row['SNPID']}",
-                temp_suffix=".R",
-                timeout=timeout,
-                working_dir=paths["working_dir"]
+        with TemporaryDirectory(prefix="gwaslab-susie-ld-") as directory:
+            staged_stats, staged_matrix = checked.stage_for_r(Path(directory), "locus")
+            # Build R script
+            rscript, susie_rss_call = _build_r_script(
+                sumstats=staged_stats,
+                ld_r_matrix=staged_matrix,
+                row=row,
+                mode=mode,
+                n=n,
+                max_iter=max_iter,
+                min_abs_corr=min_abs_corr,
+                refine="TRUE" if refine else "FALSE",
+                L=L,
+                susie_kwargs=susie_args,
+                pipcs_basename=paths["pipcs_basename"],
+                diagnostic_basename=paths["diagnostic_basename"]
             )
-        
+
+            log.write("  -SuSieR script: {}".format(susie_rss_call))
+
+            # Execute R script
+            log.write("  -Running SuSieR from command line...")
+            with log.muted():  # the R runner's own lines stay in the log, not on screen
+                result = runner.execute(
+                    script_content=rscript,
+                    expected_outputs=[paths["pipcs_file"], paths["diagnostic_file"]],
+                    temp_prefix=f"susie_{study}_{row['SNPID']}",
+                    temp_suffix=".R",
+                    timeout=timeout,
+                    working_dir=paths["working_dir"]
+                )
+
         # Trace result
         result_manager.trace(
             result=result,

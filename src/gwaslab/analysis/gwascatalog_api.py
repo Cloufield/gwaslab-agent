@@ -1,9 +1,9 @@
 """L3 analysis: fetch GWAS Catalog associations and their study/trait/variant metadata from the REST API."""
 
 import pandas as pd
-import numpy as np
 from typing import Tuple, Optional, Any
 
+from gwaslab.analysis.gwascatalog_effects import parse_catalog_effects
 from gwaslab.common.log import Log
 
 
@@ -11,7 +11,6 @@ from gwaslab.common.log import Log
 COLUMN_MAPPING = {
     'association_id': 'associationId',
     'p_value': 'pvalue',
-    'beta': 'betaNum',
     'or_per_copy_num': 'orPerCopyNum',
     'risk_frequency': 'riskFrequency',
     'standard_error': 'standardError',
@@ -166,27 +165,8 @@ pd.DataFrame
             if assoc_cols:
                 df['associationId'] = df[assoc_cols[0]]
     
-    # Ensure betaNum is numeric (handle cases where API returns strings)
-    # Check if betaNum exists, if not, try 'beta' field
-    beta_col = None
-    if 'betaNum' in df.columns:
-        beta_col = 'betaNum'
-    elif 'beta' in df.columns:
-        beta_col = 'beta'
-    
-    if beta_col:
-        # First check if values are strings that need parsing (e.g., "0.5526137 unit increase")
-        # Apply _extract_numeric_from_string BEFORE pd.to_numeric to handle direction keywords
-        if df[beta_col].dtype == 'object':
-            df[beta_col] = df[beta_col].apply(_extract_numeric_from_string)
-        
-        # Convert to numeric
-        df[beta_col] = pd.to_numeric(df[beta_col], errors='coerce')
-        
-        # Ensure we have betaNum column (rename if needed)
-        if beta_col != 'betaNum':
-            df['betaNum'] = df[beta_col]
-    
+    if "mapped_genes" in df:
+        df["geneName"] = df["mapped_genes"].map(_extract_genes)
     return df
 
 
@@ -281,8 +261,10 @@ Examples
     
     # Step 2: Get traits, studies, and variants for each unique association (if requested)
     if fetch_traits or fetch_studies or fetch_variants:
+        metadata_input = association if normalize_columns else _normalize_association_columns(association)
         traits, studies, variants = _fetch_metadata(
-            client, association, rsid, log, fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants
+            client, metadata_input, rsid, log,
+            fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants,
         )
     else:
         log.write("Skipping metadata fetch (traits, studies, variants) as requested")
@@ -317,45 +299,27 @@ Returns
 pd.DataFrame
     DataFrame with all associations
 """
-    association = pd.DataFrame()
+    records = []
     empty_variants = []
-    
-    for index, row in unique_sumstats.iterrows():
-        rs_id = row[rsid]
+    for rs_id in unique_sumstats[rsid]:
         log.write(f"Getting associations from GWAS Catalog for {rs_id}...")
-        
-        try:
-            associations_df = client.get_associations(rs_id=rs_id, get_all=True)
-            
-            if not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0:
-                empty_variants.append(rs_id)
-                continue
-            
-            # Add rsID column
-            associations_df[rsid] = rs_id
-            
-            # Extract risk allele
-            if 'snp_effect_allele' in associations_df.columns:
-                associations_df['RA'] = associations_df['snp_effect_allele'].apply(_extract_risk_allele)
-            
-            # Normalize column names (skip if normalize_columns=False for GCV2 format)
-            if normalize_columns:
-                associations_df = _normalize_association_columns(associations_df)
-            
-            # Extract gene names (only if normalizing)
-            if normalize_columns and 'mapped_genes' in associations_df.columns:
-                associations_df['geneName'] = associations_df['mapped_genes'].apply(_extract_genes)
-            
-            association = pd.concat([association, associations_df], ignore_index=True)
-            log.write("", show_time=False)
-            
-        except Exception as e:  # noqa: BLE001 — network query per variant: failure is logged and the variant skipped
-            log.warning(f"Error fetching associations for {rs_id}: {str(e)}")
+        associations = client.get_associations(rs_id=rs_id, get_all=True)
+        if associations.empty:
             empty_variants.append(rs_id)
-    
+            continue
+
+        associations = associations.assign(**{rsid: rs_id})
+        if "snp_effect_allele" in associations:
+            associations["RA"] = associations["snp_effect_allele"].apply(_extract_risk_allele)
+        if normalize_columns:
+            associations = _normalize_association_columns(associations)
+            if "beta" in associations:
+                associations["betaNum"] = parse_catalog_effects(associations)["BETA"]
+        records.append(associations)
+
     if empty_variants:
-        log.write(f"No associations found for {len(empty_variants)} variants: {empty_variants[:10]}...")
-    
+        log.write(f"No associations found for {len(empty_variants)} variants: {empty_variants[:10]}")
+    association = pd.concat(records, ignore_index=True) if records else pd.DataFrame()
     log.write(f"Retrieved {len(association)} associations from GWAS Catalog")
     return association
 
@@ -454,7 +418,7 @@ Returns
 list
     List of trait dictionaries
 """
-    efo_traits = _extract_scalar_value(row.get('efo_traits'))
+    efo_traits = row.get('efo_traits')
     
     if not isinstance(efo_traits, list):
         return []
@@ -465,7 +429,7 @@ list
             trait_row = {
                 'associationId': association_id,
                 'trait': trait_info.get('trait', trait_info.get('efo_trait', '')),
-                'shortForm': trait_info.get('shortForm', trait_info.get('short_form', '')),
+                'shortForm': trait_info.get('efo_id', trait_info.get('shortForm', trait_info.get('short_form', ''))),
             }
             trait_rows.append(trait_row)
     
@@ -559,44 +523,3 @@ Optional[dict]
     except Exception as e:  # noqa: BLE001 — network query: failure is logged and None returned
         log.warning(f"Error fetching variant for {rs_id_for_variant}: {str(e)}")
         return None
-
-
-def _extract_numeric_from_string(value: Any) -> Optional[float]:
-    """Extract numeric value from string that may contain units and direction.
-    
-Parameters
-----------
-value : Any
-    Value that might be a string like "0.0441029 unit increase" or
-    "0.5526137 unit decrease" or a number
-Returns
--------
-Optional[float]
-    Numeric value or None if extraction fails.
-    For strings containing "decrease", the value is negated.
-"""
-    if pd.isna(value) or value is None:
-        return None
-    
-    # If already numeric, return as is
-    if isinstance(value, (int, float, np.number)):
-        return float(value)
-    
-    # If string, try to extract number and direction
-    if isinstance(value, str):
-        import re
-        # Match pattern: optional sign, digits, optional decimal point, digits
-        match = re.search(r'([+-]?\d+\.?\d*)', value)
-        if match:
-            try:
-                numeric_value = float(match.group(1))
-                # Check for "decrease" keyword (case insensitive) to determine sign
-                if 'decrease' in value.lower():
-                    numeric_value = -abs(numeric_value)
-                elif 'increase' in value.lower():
-                    numeric_value = abs(numeric_value)
-                return numeric_value
-            except (ValueError, AttributeError):
-                pass
-    
-    return None

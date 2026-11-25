@@ -22,16 +22,16 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 ## Summary
 
-1 of 146 ops fully audited.
+1 of 164 ops fully audited.
 
 | Check | ✅ | ⬜ | n.a. |
 |---|---|---|---|
-| Contract | 1 | 145 | 0 |
-| Steps | 1 | 145 | 0 |
-| Maths | 1 | 47 | 98 |
-| Edges | 1 | 145 | 0 |
-| Params | 1 | 145 | 0 |
-| Docs | 1 | 145 | 0 |
+| Contract | 1 | 163 | 0 |
+| Steps | 1 | 163 | 0 |
+| Maths | 8 | 53 | 103 |
+| Edges | 1 | 163 | 0 |
+| Params | 1 | 163 | 0 |
+| Docs | 8 | 156 | 0 |
 
 ## guides/load-save/annotation-files.md
 
@@ -61,6 +61,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
 | `io.save` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |  |
+| `io.validate_ssf` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
 ## guides/qc/basic-check.md
 
@@ -160,6 +161,12 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | `analysis.clump` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.clump_multi` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
+## guides/loci/cojo.md
+
+| Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
+|---|---|---|---|---|---|---|---|---|
+| `analysis.run_cojo` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
+
 ## guides/loci/filter.md
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
@@ -216,7 +223,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
-| `analysis.run_ccgwas` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.run_ccgwas` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ | E49 |
 | `analysis.run_mtag` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
 ## guides/analysis/fine-mapping.md
@@ -240,15 +247,15 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
 | `analysis.run_magma` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
-| `analysis.run_scdrs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.run_scdrs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ | E50 |
 
 ## guides/analysis/genomic-sem.md
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
-| `analysis.estimate_gcov_by_ldsc` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
-| `analysis.fit_sem` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
-| `analysis.run_sem_gwas` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.estimate_gcov_by_ldsc` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
+| `analysis.fit_sem` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
+| `analysis.run_sem_gwas` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
 
 ## guides/analysis/heritability-and-power.md
 
@@ -278,7 +285,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
-| `analysis.run_two_sample_mr` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.run_two_sample_mr` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
 
 ## guides/analysis/meta-analysis.md
 
@@ -287,13 +294,31 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | `analysis.run_meta_regression` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `ops.run_meta_analysis` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | E42 |
 
+## guides/analysis/phenotype-processing.md
+
+| Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
+|---|---|---|---|---|---|---|---|---|
+| `phenotype.assemble` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |  |
+| `phenotype.pca` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
+| `phenotype.plot_ancestry_pcs` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |  |
+| `phenotype.plot_covariates` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |  |
+| `phenotype.plot_pcs` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |  |
+| `phenotype.prepare_gwas` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |  |
+| `phenotype.qc` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |  |
+
 ## guides/analysis/prs.md
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
 | `analysis.calculate_prs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.evaluate_prs` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.run_prscs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.score_pgs` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `io.read_prs` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `viz.plot_prs_comparison` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `viz.plot_prs_distribution` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `viz.plot_prs_quantiles` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `viz.plot_prs_roc` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
 ## guides/analysis/simulation.md
 
@@ -301,6 +326,12 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 |---|---|---|---|---|---|---|---|---|
 | `ops.simulate_sumstats_global` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | E45 |
 | `ops.simulate_sumstats_region` | A | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | E45 |
+
+## guides/analysis/smr.md
+
+| Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
+|---|---|---|---|---|---|---|---|---|
+| `analysis.run_smr` | A | ⬜ | ⬜ | ✅ | ⬜ | ⬜ | ✅ |  |
 
 ## guides/plot/catalog-heatmaps.md
 
@@ -416,10 +447,12 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | `reference.remove_local_record` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `reference.scan_downloaded_files` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
-## guides/reference-data/sample-data.md
+## Download.md
 
 | Op | Tier | Contract | Steps | Maths | Edges | Params | Docs | LOG |
 |---|---|---|---|---|---|---|---|---|
+| `reference.download_datasets` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `reference.download_pgs` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `reference.download_sumstats` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 
 ## concepts/status-codes.md

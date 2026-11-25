@@ -406,6 +406,14 @@ def test_round_trip_keeps_column_order_and_dtypes(tmp_path):
     pd.testing.assert_frame_equal(back.data, s.data)
 
 
+def test_round_trip_keeps_fractional_reported_sample_sizes(tmp_path):
+    study = gl.Sumstats(pd.DataFrame({"CHR": [1, 1], "POS": [100, 200]}), fmt="gwaslab", build="19", verbose=False)
+    study.data["N"] = pd.array([68458.9, pd.NA], dtype="Float64")
+    path = tmp_path / "fractional-sample-sizes.gsf"
+    study.save(fmt="gsf", out=path, verbose=False)
+    pd.testing.assert_series_equal(gl.load(path, verbose=False).data["N"], study.data["N"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

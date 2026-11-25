@@ -193,6 +193,76 @@ result = multi.run_meta_analysis()
 
 `filter_value_multi` filters `multi.data` in place; the component studies in `multi.studies` are not changed, and `multi.merge()` rebuilds the full wide table from them.
 
+## Comparison with METAL
+
+### Numerical agreement
+
+We compared inverse-variance fixed effects and heterogeneity on 500,000
+simulated variants across three cohorts. The first cohort had every variant.
+Each later cohort omitted about 3% of the variants and reported about 3% with
+the effect and other alleles swapped. We ran METAL 2020-05-05 with
+`SCHEME STDERR` and `ANALYZE HETEROGENEITY`, matched variants by marker ID,
+and expressed both outputs relative to the same effect allele. [METAL release](https://github.com/statgen/METAL/releases/tag/2020-05-05)
+
+![Six scatter plots of GWASLab v5 against METAL. Beta, SE, association P, Cochran’s Q and I² follow the diagonal. Effect allele frequency shows a small spread.](images/guides/meta-analysis/metal-scatter.png)
+
+Each panel shows 12,000 sampled variants. The dashed diagonal marks equality,
+and the maximum absolute difference is calculated across all 500,000 variants.
+Both tools agreed exactly on the variant set, sample size, degrees of freedom
+and aligned effect direction. With METAL set to print 17 decimal places for
+`Effect` and `StdErr`, the largest differences were about 4.2 × 10⁻¹⁷ for
+`BETA` and 1.0 × 10⁻¹⁷ for `SE`. In this run METAL printed association P values
+to four significant digits and Cochran’s Q to three decimal places. I² is
+shown as a percentage in both outputs. [METAL result writer](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L132-L161) · [Heterogeneity output](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L665-L676)
+
+For the 461 variants contributed by a single cohort, GWASLab left `P_HET`
+missing and METAL reported 1. METAL also reports 1 when Cochran’s Q is below
+10⁻⁷. [GWASLab calculations](calculations/meta-analysis.md) · [METAL heterogeneity test](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L665-L676)
+
+### How effect allele frequency is pooled
+
+For each variant, let $f_i$ be the frequency of the aligned effect allele in
+cohort $i$, $N_i$ its sample size for that variant, and $SE_i$ its effect standard
+error. Each tool sums over the cohorts it includes for that variant.
+
+**GWASLab** reports `EAF` as a sample-size-weighted mean.
+
+$$
+\mathrm{EAF}_{\mathrm{GWASLab}} = \frac{\sum_i N_i f_i}{\sum_i N_i}
+$$
+
+**METAL** reports `Freq1` as an inverse-variance-weighted mean when
+`SCHEME STDERR` and `AVERAGEFREQ ON` are enabled.
+
+$$
+\mathrm{Freq1}_{\mathrm{METAL}} = \frac{\sum_i f_i / SE_i^2}{\sum_i 1 / SE_i^2}
+$$
+
+For example, take two cohorts with aligned frequencies of 0.20 and 0.40,
+sample sizes of 1,000 and 3,000, and standard errors of 0.05 and 0.10.
+GWASLab gives more weight to the larger cohort and reports **0.35**. METAL
+gives more weight to the cohort with the smaller standard error and reports
+**0.24**. Both tools use inverse-variance weights for the pooled fixed effect.
+In the simulation above, the largest frequency difference was 1.95 percentage
+points. [GWASLab calculations](calculations/meta-analysis.md) · [METAL weights](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L1082-L1083) · [METAL frequency accumulation](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L1190-L1206)
+
+### Runtime and peak memory
+
+We timed fresh processes from uncompressed cohort TSVs to a written result TSV
+on an Apple M5 with 32 GB of memory. Each number is the median of three runs,
+with fixed effects and heterogeneity enabled in both tools.
+
+| Cohorts | Variants | GWASLab v5 time | METAL time | GWASLab v5 peak RSS | METAL peak RSS |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 500,000 | 4.26 s | 3.77 s | 814 MiB | 167 MiB |
+| 8 | 500,000 | 6.68 s | 8.02 s | 1,412 MiB | 167 MiB |
+
+In a separate comparison with the previous GWASLab implementation, the
+Polars update reduced merge time from 23.58 s to 5.31 s and fixed-effect meta
+time on an already merged table from 14.25 s to 5.01 s at 10 million variants.
+Peak RSS exceeded the project's target of 1.5 times input size in the
+in-memory benchmarks. [Benchmark and plot reproduction](https://github.com/Cloufield/gwaslab-v5/tree/main/benchmarks/multi)
+
 ## MR-MEGA (Meta-Regression for Genome-wide Association Studies)
 
 See [MR-MEGA](calculations/mr-mega.md) for the weighted regression and heterogeneity tests.

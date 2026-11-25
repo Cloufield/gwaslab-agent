@@ -10,14 +10,17 @@ from typing import TYPE_CHECKING
 
 from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
-from gwaslab.schema.genomic import MetadataSource
 from gwaslab.io.formats.plink import (
     PlinkFiles,
     PlinkFormat,
+    open_packed_bed_reader,
+    open_plink_genotype_reader,
+    pgen_may_have_dosages,
     read_plink_genotypes,
     write_plink_files,
 )
 from gwaslab.io.formats.plink_tables import read_bim, read_fam, read_psam, read_pvar
+from gwaslab.schema.genomic import MetadataSource
 
 if TYPE_CHECKING:
     import numpy as np
@@ -61,6 +64,11 @@ class PlinkDataset:
         return plink_variant_table(self._files, self.variants, declarations=(self._source,))
 
     @property
+    def metadata(self):
+        """Return the resolved species, build and population declarations."""
+        return self.variant_table.metadata
+
+    @property
     def samples(self) -> pd.DataFrame:
         """Read sample metadata in genotype column order."""
         reader = read_fam if self.fmt == "bfile" else read_psam
@@ -99,6 +107,25 @@ class PlinkDataset:
             sample_indices=sample_indices, dosage=dosage,
         )
 
+    def open_genotype_reader(self, *, sample_indices=None, sample_count=None):
+        """Open a reusable reader for successive hardcall batches in file order."""
+        return open_plink_genotype_reader(self._files, sample_count=len(self.samples) if sample_count is None else sample_count,
+                                          sample_indices=sample_indices)
+
+    @property
+    def may_have_dosages(self) -> bool:
+        """Return whether the binary fileset may contain stored dosage tracks."""
+        return self.fmt == "pfile" and pgen_may_have_dosages(self._files.genotypes)
+
+    def open_packed_hardcalls(self, *, sample_indices=None, sample_count=None, variant_count=None):
+        """Open packed BED calls for repeated indexed reads, with three uint64 words per 64 samples."""
+        return open_packed_bed_reader(
+            self._files,
+            sample_count=len(self.samples) if sample_count is None else sample_count,
+            variant_count=len(self.variants) if variant_count is None else variant_count,
+            sample_indices=sample_indices,
+        )
+
     def read(self, *, region=None, sample_ids=None, sample_indices=None, dosage=False) -> GenotypeBlock:
         """Read a region as a genotype block in file variant and sample order."""
         from gwaslab.io.formats.genotypes import read_plink_block, sample_indices_for_ids
@@ -111,18 +138,20 @@ class PlinkDataset:
                                 declarations=(self._source,), sample_indices=sample_indices, dosage=dosage)
 
     def read_calls(self, *, region=None, sample_ids=None, sample_indices=None) -> VariantCallBlock:
-        """Read PGEN hardcalls, phase and biallelic ALT1 dosages in file order."""
-        from gwaslab.io.formats.genotypes import read_pgen_calls, sample_indices_for_ids
+        """Read BED hardcalls or PGEN hardcalls, phase and biallelic ALT1 dosages."""
+        return next(self.iter_blocks(region=region, sample_ids=sample_ids, sample_indices=sample_indices,
+                                     mode="calls", block_size=None))
+
+    def iter_blocks(self, *, region=None, sample_ids=None, sample_indices=None, mode="counts", block_size=4096):
+        """Yield successive count, dosage or sample-call blocks in file order."""
+        from gwaslab.io.formats.genotypes import iter_plink_blocks, sample_indices_for_ids
         from gwaslab.schema.region import GenomicInterval
 
-        if self.fmt != "pfile":
-            raise UsageError("PLINK sample calls require a PGEN fileset. Use read() for BED counts.")
         interval = GenomicInterval.parse(region) if isinstance(region, str) else region
         samples = self.samples
         selection = sample_indices_for_ids(samples, sample_ids, sample_indices, source="PLINK fileset")
-        return read_pgen_calls(
-            self._files, self.variant_table, samples, interval=interval, sample_indices=selection,
-        )
+        return iter_plink_blocks(self._files, self.variant_table, samples, interval=interval,
+                                 sample_indices=selection, mode=mode, block_size=block_size)
 
     def write(
         self,
@@ -143,7 +172,8 @@ class PlinkDataset:
         biallelic: bool = False,
         threads: int = 1,
         plink2: str | Path = "plink2",
-        verbose: bool = True,
+        log: Log | None = None,
+        **legacy_options,
     ) -> PlinkDataset:
         """Filter or convert this fileset and write it to a new prefix with PLINK 2.
 
@@ -174,14 +204,20 @@ class PlinkDataset:
             Number of threads for PLINK 2.
         plink2 : str or Path, default "plink2"
             PLINK 2 executable name or path.
-        verbose : bool, default True
-            Show the PLINK 2 run output in the GWASLab log.
+        log : Log, optional
+            Logger for PLINK 2 output. Defaults to a new logger. The older
+            ``verbose`` keyword still controls the default logger.
 
         Returns
         -------
         PlinkDataset
             The written fileset, ready to read or use as a reference panel.
         """
+        show_output = legacy_options.pop("verbose", True)
+        if legacy_options:
+            raise TypeError(f"write() got an unexpected keyword argument {next(iter(legacy_options))!r}")
+        if log is None:
+            log = Log(verbose=show_output)
         if not isinstance(threads, Integral) or isinstance(threads, bool) or threads < 1:
             raise UsageError("threads must be a positive integer.")
         filters = []
@@ -223,6 +259,6 @@ class PlinkDataset:
         fmt = self.fmt if format is None else {"bed": "bfile", "pgen": "pfile"}[format]
         files = write_plink_files(self._files, out=out, fmt=fmt,
                                   filters=filters, threads=threads, plink2=plink2,
-                                  log=Log(verbose=verbose))
+                                  log=log)
         return PlinkDataset(files, self._source)
 

@@ -1,0 +1,104 @@
+{
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.36",
+  "python": "3.12.16",
+  "threads": 1,
+  "official_smr": "1.4.3",
+  "cases": {
+    "small": {
+      "samples": 512,
+      "blocks": 1,
+      "repeats": 1,
+      "official": {
+        "runs": [
+          {
+            "seconds": 0.15635960099999124,
+            "peak_rss_mib": 81.05859375
+          },
+          {
+            "seconds": 0.04686870999999826,
+            "peak_rss_mib": 81.109375
+          },
+          {
+            "seconds": 0.04165424599999312,
+            "peak_rss_mib": 81.109375
+          }
+        ],
+        "seconds": 0.04686870999999826,
+        "peak_rss_mib": 81.109375
+      },
+      "native": {
+        "runs": [
+          {
+            "seconds": 1.403578151000005,
+            "peak_rss_mib": 242.66796875
+          },
+          {
+            "seconds": 1.053690790999994,
+            "peak_rss_mib": 240.46484375
+          },
+          {
+            "seconds": 1.1742788170000011,
+            "peak_rss_mib": 240.43359375
+          }
+        ],
+        "seconds": 1.1742788170000011,
+        "peak_rss_mib": 240.46484375
+      },
+      "concordance": {
+        "probes_tested": 3,
+        "probes_with_heidi": 2,
+        "heidi_matches_at_output_precision": 2,
+        "max_abs_p_heidi_difference": 2.5068257025750995e-08,
+        "max_log10_p_heidi_difference": 2.2199509785991722e-08
+      }
+    },
+    "batch": {
+      "samples": 4096,
+      "blocks": 128,
+      "repeats": 10,
+      "official": {
+        "runs": [
+          {
+            "seconds": 0.5102391310000058,
+            "peak_rss_mib": 182.9296875
+          },
+          {
+            "seconds": 0.5167182609999941,
+            "peak_rss_mib": 182.9296875
+          },
+          {
+            "seconds": 0.5183530129999951,
+            "peak_rss_mib": 182.9296875
+          }
+        ],
+        "seconds": 0.5167182609999941,
+        "peak_rss_mib": 182.9296875
+      },
+      "native": {
+        "runs": [
+          {
+            "seconds": 2.4840536340000057,
+            "peak_rss_mib": 251.8046875
+          },
+          {
+            "seconds": 2.398452681000009,
+            "peak_rss_mib": 251.859375
+          },
+          {
+            "seconds": 2.372008531000006,
+            "peak_rss_mib": 251.359375
+          }
+        ],
+        "seconds": 2.398452681000009,
+        "peak_rss_mib": 251.8046875
+      },
+      "concordance": {
+        "probes_tested": 3840,
+        "probes_with_heidi": 2560,
+        "heidi_matches_at_output_precision": 2560,
+        "max_abs_p_heidi_difference": 4.939085551658451e-08,
+        "max_log10_p_heidi_difference": 1.5523440133335953e-07
+      }
+    }
+  }
+}

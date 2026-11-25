@@ -44,8 +44,13 @@ gwaslab list ops
 
     **Install the GWASLab plugin.** In DeepSeek Harness, open **Plugins → Add plugin**.
     Enter the absolute path to `plugins/gwaslab` inside your v5 checkout, or to a local
-    `gwaslab-dsh` plugin archive (`.tgz`). Select **Install**, reopen Harness if prompted,
-    and ask the agent to use the `gwaslab` skill. Verified with Harness `0.2.2-rc.3`.
+    `gwaslab-dsh-0.1.0.tgz` plugin archive. Select **Install**, reopen Harness if prompted,
+    and ask the agent to use the `gwaslab` skill. In the Harness CLI, the equivalent
+    command for a local archive is:
+
+    ```bash
+    dsh plugin --profile tui add ./gwaslab-dsh-0.1.0.tgz
+    ```
 
     **Manual skill installation.** [Copy the skill folder](#copy-the-skill-folder) into
     `.dsh/skills/` at your project root or `~/.dsh/skills/` for all projects.

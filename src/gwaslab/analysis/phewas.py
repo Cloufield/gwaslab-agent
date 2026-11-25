@@ -4,11 +4,15 @@ REST API access: ``analysis/gwascatalog_api``.
 """
 
 import pandas as pd
-import numpy as np
+from pathlib import Path
 from typing import Tuple, Optional, Any
 
 from gwaslab.common.log import Log
-from gwaslab.analysis.gwascatalog_api import _extract_numeric_from_string, get_associations_from_gwascatalog
+from gwaslab.analysis.gwascatalog_api import _normalize_association_columns, get_associations_from_gwascatalog
+from gwaslab.analysis.gwascatalog_effects import (
+    ALIGNED_FIELDS, EFFECT_FIELDS, align_catalog_effects, parse_catalog_effects, read_alignment_evidence,
+    reported_effect_alleles,
+)
 
 
 # ============================================================================
@@ -28,17 +32,13 @@ API_TO_GWASLAB_MAPPING = {
     # 'POS_GCV2': extracted from locations
     
     # Alleles
-    'risk_allele_base': 'EA_GCV2',  # Effect allele from GWAS Catalog
     'snp_effect_allele': 'snp_effect_allele_GCV2',  # Keep original for reference
+    'multi_snp_haplotype': 'multi_snp_haplotype_GCV2',
+    'snp_interaction': 'snp_interaction_GCV2',
     
-    # Statistics
-    'beta': 'BETA_GCV2',  # Will be converted to numeric
     'p_value': 'P_GCV2',
-    'risk_frequency': 'EAF_GCV2',  # Risk allele frequency
-    'ci_lower': 'BETA_95L_GCV2',
-    'ci_upper': 'BETA_95U_GCV2',
-    'range': 'range_GCV2',
-    
+    'snp_allele': 'snp_allele_GCV2',
+
     # Traits and genes
     'efo_traits': 'efo_traits_GCV2',  # Will be processed
     'reported_trait': 'reported_trait_GCV2',
@@ -52,20 +52,14 @@ API_TO_GWASLAB_MAPPING = {
     'bg_efo_traits': 'bg_efo_traits_GCV2',
 }
 
-# Default columns to include (all available by default)
-DEFAULT_GCV2_COLUMNS = [
-    'rsID_GCV2', 'CHR_GCV2', 'POS_GCV2', 'EA_GCV2', 'BETA_GCV2', 'P_GCV2',
-    'EAF_GCV2', 'BETA_95L_GCV2', 'BETA_95U_GCV2', 'associationId_GCV2',
-    'efo_traits_GCV2', 'reported_trait_GCV2', 'GENENAME_GCV2',
-    'KNOWN_PUBMED_ID_GCV2', 'KNOWN_AUTHOR_GCV2', 'accession_id_GCV2'
-]
-
 # Summary columns for final output (legacy)
 SUMMARY_COLUMNS = [
     'GWASCATALOG_TRAIT', 'associationId', 'rsID', 'geneName',
     'RA', 'RAF', 'Beta', 'Unit', 'P-value', 'cohort',
     'initialSampleSize', 'publicationInfo.pubmedId',
-    'functionalClass', 'gene.geneName'
+    'functionalClass', 'gene.geneName',
+    *[column for column in EFFECT_FIELDS if column not in ('BETA', 'BETA_UNIT')],
+    *ALIGNED_FIELDS, 'GC_Beta_GL_RA',
 ]
 
 
@@ -126,16 +120,15 @@ str
     return ', '.join(trait_names) if trait_names else ""
 
 
-def _transform_to_gcv2_format(df: pd.DataFrame, 
-                             columns: Optional[list] = None) -> pd.DataFrame:
+def _transform_to_gcv2_format(df: pd.DataFrame, effects: pd.DataFrame) -> pd.DataFrame:
     """Transform API response to GWASLab format with _GCV2 suffix.
     
 Parameters
 ----------
 df : pd.DataFrame
-    Association DataFrame from API
-columns : list, optional
-    List of _GCV2 columns to include. If None, includes all available.
+    Association DataFrame from API.
+effects : pd.DataFrame
+    Parsed and original effect fields.
 Returns
 -------
 pd.DataFrame
@@ -173,25 +166,57 @@ pd.DataFrame
             lambda x: ', '.join(x) if isinstance(x, list) else str(x) if x else ""
         )
     
-    # Convert BETA_GCV2 to numeric (extract from string if needed)
-    if 'BETA_GCV2' in result_df.columns:
-        result_df['BETA_GCV2'] = result_df['BETA_GCV2'].apply(_extract_numeric_from_string)
-        result_df['BETA_GCV2'] = pd.to_numeric(result_df['BETA_GCV2'], errors='coerce')
-    
-    # Convert EAF_GCV2 to numeric (handle 'NR' and other non-numeric values)
-    if 'EAF_GCV2' in result_df.columns:
-        result_df['EAF_GCV2'] = pd.to_numeric(result_df['EAF_GCV2'], errors='coerce')
-    
-    # Select columns if specified
+    result_df["rsID_GCV2"] = df["rsID"]
+    result_df["EA_GCV2"] = reported_effect_alleles(df)
+    effects = effects.rename(columns={"RAF": "EAF", "CI_TEXT": "range"})
+    return result_df.join(effects.add_suffix("_GCV2"))
+
+
+def _gcv2_summary(sumstats, associations, transformed, effects, evidence, columns):
+    first = transformed.drop_duplicates("rsID_GCV2", keep="first")
+    identifiers = pd.Series(first.index, index=first["rsID_GCV2"])
+    row_ids = sumstats["rsID"].map(identifiers)
+    aligned = align_catalog_effects(sumstats, row_ids, associations, effects, evidence)
+
+    keep = list(first) if columns is None else [column for column in columns if column in first]
+    by_variant = first[keep].set_index(first["rsID_GCV2"])
+    summary = sumstats.drop(columns=keep, errors="ignore").join(by_variant, on="rsID")
     if columns is not None:
-        available_cols = [col for col in columns if col in result_df.columns]
-        if available_cols:
-            result_df = result_df[available_cols]
+        aligned = aligned[[column for column in aligned if column in columns]]
+    return summary.assign(**{column: aligned[column].to_numpy() for column in aligned})
+
+
+def _legacy_output(sumstats, associations, effects, metadata, evidence):
+    traits, studies, variants = metadata
+    legacy = _normalize_association_columns(associations)
+    legacy["RA"] = reported_effect_alleles(associations)
+    legacy = legacy.join(effects.rename(columns={"BETA": "Beta", "BETA_UNIT": "Unit"}))
+    if not traits.empty:
+        labels = traits.groupby("associationId")[["trait", "shortForm"]].agg(", ".join)
+        legacy = legacy.join(labels, on="associationId")
+    else:
+        if "efo_traits" in associations:
+            legacy["trait"] = associations["efo_traits"].map(_extract_trait_names)
         else:
-            # If none of the requested columns exist, return empty with those columns
-            result_df = pd.DataFrame(columns=columns)
-    
-    return result_df
+            legacy["trait"] = ""
+        legacy["shortForm"] = ""
+
+    for extra in (studies, variants):
+        if not extra.empty:
+            fields = extra.columns.difference(legacy.columns)
+            legacy = legacy.join(extra.set_index("associationId")[fields], on="associationId")
+
+    legacy = legacy.rename(columns={"trait": "GWASCATALOG_TRAIT", "pvalue": "P-value"})
+    input_columns = [column for column in ("rsID", "CHR", "POS", "EA", "NEA", "BETA") if column in sumstats]
+    legacy = sumstats[input_columns].merge(legacy.assign(_catalog_row=legacy.index), on="rsID")
+    aligned = align_catalog_effects(legacy, legacy.pop("_catalog_row"), associations, effects, evidence)
+    legacy = legacy.join(aligned)
+    if "BETA" in legacy:
+        input_beta = pd.to_numeric(legacy["BETA"], errors="coerce")
+        beta = legacy["GC_Beta_GL_EA"]
+        legacy["GC_Beta_GL_RA"] = beta.where(input_beta.ge(0), -beta.where(input_beta.lt(0)))
+    summary = legacy[[column for column in (*input_columns, *SUMMARY_COLUMNS) if column in legacy]]
+    return legacy, summary.loc[:, ~summary.columns.duplicated()]
 
 
 # ============================================================================
@@ -201,12 +226,16 @@ pd.DataFrame
 def _extract_associations(
     sumstats: pd.DataFrame,
     *,
-                         log: Log, fetch_metadata: bool = False,
-                         fetch_traits: Optional[bool] = None,
-                         fetch_studies: Optional[bool] = None,
-                         fetch_variants: Optional[bool] = None,
-                         gcv2_columns: Optional[list] = None,
-                         use_gcv2_format: bool = True) -> Tuple[Optional[pd.DataFrame], Optional[pd.DataFrame]]:
+    log: Log,
+    fetch_metadata: bool = False,
+    fetch_traits: Optional[bool] = None,
+    fetch_studies: Optional[bool] = None,
+    fetch_variants: Optional[bool] = None,
+    gcv2_columns: Optional[list] = None,
+    use_gcv2_format: bool = True,
+    alignment_evidence: Optional[Path] = None,
+    build: str = "99",
+) -> Tuple[Optional[pd.DataFrame], Optional[pd.DataFrame]]:
     """Extract and process GWAS Catalog associations for variants in sumstats.
     
 Parameters
@@ -239,308 +268,33 @@ Note
 The input is limited to 100 unique variants to prevent excessive API calls.
 If more variants are provided, only the first 100 will be processed and a warning will be issued.
 """
-    rsid = "rsID"
-    # Set individual flags based on fetch_metadata if not explicitly set
-    if fetch_traits is None:
-        fetch_traits = fetch_metadata
-    if fetch_studies is None:
-        fetch_studies = fetch_metadata
-    if fetch_variants is None:
-        fetch_variants = fetch_metadata
-    
+    evidence = read_alignment_evidence(alignment_evidence, build)
     assoc, traits, studies, variants = get_associations_from_gwascatalog(
-        sumstats, log=log, fetch_traits=fetch_traits, fetch_studies=fetch_studies, fetch_variants=fetch_variants
+        sumstats, log=log, fetch_metadata=fetch_metadata, fetch_traits=fetch_traits,
+        fetch_studies=fetch_studies, fetch_variants=fetch_variants, normalize_columns=False,
     )
-    
-    if len(assoc) == 0:
-        log.write("No associations!")
+    if assoc.empty:
+        log.write("No associations found")
         return None, None
-    
-    # Transform to GCV2 format if requested
-    if use_gcv2_format:
-        log.write("Transforming associations to GWASLab GCV2 format...")
-        
-        # Get raw associations (before normalization) for proper GCV2 transformation
-        # Fetch raw associations without normalization
-        assoc_raw, _, _, _ = get_associations_from_gwascatalog(
-            sumstats, log=log, fetch_traits=False, fetch_studies=False, fetch_variants=False,
-            normalize_columns=False  # Skip normalization to get raw API format
-        )
-        
-        if len(assoc_raw) > 0:
-            assoc_gcv2 = _transform_to_gcv2_format(assoc_raw, columns=gcv2_columns)
-            log.write(f"Transformed {len(assoc_gcv2)} associations to GCV2 format")
-            
-            # Merge with sumstats on rsID for summary (one row per variant)
-            if rsid in sumstats.columns and 'rsID_GCV2' in assoc_gcv2.columns:
-                # Group by rsID to handle multiple associations per variant (take first) for merged summary
-                assoc_grouped = assoc_gcv2.groupby('rsID_GCV2').first().reset_index()
-                
-                # Merge GCV2 columns with sumstats
-                merged = pd.merge(
-                    sumstats,
-                    assoc_grouped,
-                    left_on=rsid,
-                    right_on='rsID_GCV2',
-                    how='left',
-                    suffixes=('', '_dup')
-                )
-                # Remove duplicate columns if any
-                merged = merged.loc[:, ~merged.columns.str.endswith('_dup')]
-                log.write(f"Merged {len(merged)} variants with GWAS Catalog associations (summary: first per variant)")
-                # Return ALL associations as full, merged as summary
-                return assoc_gcv2, merged
-            else:
-                log.warning("Cannot merge: rsID column mismatch")
-                return assoc_gcv2, assoc_gcv2
-        else:
-            log.write("No associations to transform")
-            return None, None
-    
-    # Legacy format processing
-    # Fix beta values (convert OR to beta if needed)
-    assoc = _fix_beta(assoc)
 
-    # Aggregate traits by associationId (if fetched)
-    if len(traits) > 0:
-        traits_agg = traits.groupby("associationId")[["trait", "shortForm"]].agg(
-            lambda x: ",".join(x)
-        ).reset_index()
-        assoc = pd.merge(assoc, traits_agg, on="associationId", how="left")
-    else:
-        # Add empty columns if traits were not fetched
-        if "trait" not in assoc.columns:
-            assoc["trait"] = ""
-        if "shortForm" not in assoc.columns:
-            assoc["shortForm"] = ""
-    
-    # Merge with studies (if fetched)
-    if len(studies) > 0:
-        assoc = pd.merge(assoc, studies, on="associationId", how="left")
-    
-    # Merge with variants (if fetched)
-    if len(variants) > 0:
-        assoc = pd.merge(assoc, variants, on="associationId", how="left")
-    
-    # Rename columns for consistency
-    # Only rename betaNum to Beta (not betaUnit, which contains strings)
-    rename_dict = {}
-    if "trait" in assoc.columns:
-        rename_dict["trait"] = "GWASCATALOG_TRAIT"
-    if "riskFrequency" in assoc.columns:
-        rename_dict["riskFrequency"] = "RAF"
-    # Only rename betaNum if it exists (don't use betaUnit which has strings)
-    if "betaNum" in assoc.columns:
-        rename_dict["betaNum"] = "Beta"
-    elif "beta" in assoc.columns:
-        rename_dict["beta"] = "Beta"
-    if "pvalue" in assoc.columns:
-        rename_dict["pvalue"] = "P-value"
-    if "betaUnit" in assoc.columns:
-        rename_dict["betaUnit"] = "Unit"
-    
-    if rename_dict:
-        assoc = assoc.rename(columns=rename_dict)
-    
-    # Ensure Beta column exists and is numeric (handle cases where it might be a string with units)
-    if "Beta" not in assoc.columns:
-        # Try to find numeric beta column (not betaUnit which is a string)
-        beta_cols = [col for col in assoc.columns 
-                    if 'beta' in col.lower() and 'unit' not in col.lower() and 'direction' not in col.lower()]
-        if beta_cols:
-            assoc["Beta"] = assoc[beta_cols[0]]
-        else:
-            # Create empty Beta column if not found
-            assoc["Beta"] = np.nan
-    
-    # Ensure Beta column is numeric (extract numbers from strings if needed)
-    assoc = _ensure_numeric_beta(assoc, beta_col="Beta")
-    
-    # Create summary DataFrame
-    available_cols = [col for col in SUMMARY_COLUMNS if col in assoc.columns]
-    assoc_summary = assoc[available_cols].copy()
-    
-    # Align beta values with sumstats
-    assoc_summary = _align_beta(sumstats, assoc_summary, log)
-    assoc = _align_beta(sumstats, assoc, log)
-    
-    return assoc, assoc_summary
+    effects = parse_catalog_effects(assoc)
+    if not use_gcv2_format:
+        return _legacy_output(sumstats, assoc, effects, (traits, studies, variants), evidence)
 
+    assoc_gcv2 = _transform_to_gcv2_format(assoc, effects)
+    join_key = assoc_gcv2.get("associationId_GCV2")
+    if not studies.empty:
+        metadata = studies.set_index("associationId")
+        for column in ("initialSampleSize", "cohort"):
+            assoc_gcv2[f"{column}_GCV2"] = join_key.map(metadata[column])
+    if not variants.empty:
+        assoc_gcv2["functionalClass_GCV2"] = join_key.map(variants.set_index("associationId")["functionalClass"])
+    if not traits.empty:
+        identifiers = traits.groupby("associationId")["shortForm"].agg(", ".join)
+        assoc_gcv2["trait_ids_GCV2"] = join_key.map(identifiers)
 
-# ============================================================================
-# Beta Processing Functions
-# ============================================================================
-
-def _fix_beta(association: pd.DataFrame) -> pd.DataFrame:
-    """Fix beta values by converting OR to beta or using range if beta is missing.
-    
-Parameters
-----------
-association : pd.DataFrame
-    Association DataFrame
-Returns
--------
-pd.DataFrame
-    Association DataFrame with fixed beta values
-"""
-    association = association.copy()
-    
-    # Initialize missing columns
-    for col in ["betaNum", "orPerCopyNum", "range"]:
-        if col not in association.columns:
-            association[col] = pd.NA
-    
-    # Convert OR to beta where beta is missing
-    is_or_available = association["betaNum"].isna() & association["orPerCopyNum"].notna()
-    association.loc[is_or_available, "betaNum"] = np.log(association.loc[is_or_available, "orPerCopyNum"])
-    
-    # Use range midpoint where both beta and OR are missing
-    is_range_available = (
-        association["betaNum"].isna() & 
-        association["orPerCopyNum"].isna() & 
-        association["range"].notna()
-    )
-    association.loc[is_range_available, "betaNum"] = association.loc[is_range_available, "range"].apply(_parse_range)
-    
-    return association
-
-
-def _parse_range(x: str) -> float:
-    """Parse range string and return midpoint of log-transformed values.
-    
-Parameters
-----------
-x : str
-    Range string like "[0.5-2.0]"
-Returns
--------
-float
-    Midpoint of log-transformed range
-"""
-    try:
-        range_list = x.strip("[|]").split("-")
-        if len(range_list) != 2:
-            return np.nan
-        
-        high = np.log(float(range_list[1]))
-        low = np.log(float(range_list[0]))
-        return (high + low) / 2
-    except (ValueError, IndexError, AttributeError):
-        return np.nan
-
-
-def _ensure_numeric_beta(df: pd.DataFrame, beta_col: str = "Beta") -> pd.DataFrame:
-    """Ensure Beta column is numeric, extracting numbers from strings if needed.
-    
-    Handles strings like "0.5526137 unit increase" or "0.5526137 unit decrease"
-    by extracting the numeric value and applying the appropriate sign.
-    
-Parameters
-----------
-df : pd.DataFrame
-    DataFrame with Beta column
-beta_col : str, optional
-    Name of the beta column (default: "Beta")
-Returns
--------
-pd.DataFrame
-    DataFrame with numeric Beta column
-"""
-    if beta_col not in df.columns:
-        return df
-    
-    df = df.copy()
-    
-    # Check if column contains strings
-    if df[beta_col].dtype == 'object':
-        # Apply _extract_numeric_from_string FIRST to handle strings like "0.5 unit increase/decrease"
-        # This must be done before pd.to_numeric to preserve the original string content
-        df[beta_col] = df[beta_col].apply(_extract_numeric_from_string)
-        # Convert to numeric
-        df[beta_col] = pd.to_numeric(df[beta_col], errors='coerce')
-    
-    return df
-
-
-def _align_beta(sumstats: pd.DataFrame, assoc_df: pd.DataFrame, 
-               log: Log) -> pd.DataFrame:
-    """Align beta values between GWAS Catalog and sumstats.
-    
-Parameters
-----------
-sumstats : pd.DataFrame
-    Summary statistics DataFrame
-assoc_df : pd.DataFrame
-    Association DataFrame from GWAS Catalog
-log : Log
-    Logging object
-Returns
--------
-pd.DataFrame
-    Association DataFrame with aligned beta values
-"""
-    # Merge with sumstats
-    log.write("Merging GWAS Catalog associations with Sumstats...")
-    
-    merge_cols = ["rsID", "CHR", "POS", "EA", "NEA", "BETA"]
-    available_cols = [col for col in merge_cols if col in sumstats.columns]
-    
-    if "rsID" not in available_cols:
-        log.warning("rsID column not found in sumstats, cannot merge")
-        return assoc_df
-    
-    assoc_df = pd.merge(
-        sumstats[available_cols], 
-        assoc_df, 
-        on="rsID", 
-        how="inner"
-    )
-    
-    # Ensure Beta column is numeric before calculations
-    assoc_df = _ensure_numeric_beta(assoc_df, beta_col="Beta")
-    
-    # Initialize aligned beta columns (ensure they're float type)
-    assoc_df["GC_Beta_GL_RA"] = np.nan
-    assoc_df["GC_Beta_GL_EA"] = np.nan
-    assoc_df["GC_Beta_GL_RA"] = assoc_df["GC_Beta_GL_RA"].astype(float)
-    assoc_df["GC_Beta_GL_EA"] = assoc_df["GC_Beta_GL_EA"].astype(float)
-    
-    # Determine risk allele from sumstats (allele with positive beta)
-    assoc_df["_GL_RA_BETA"] = assoc_df["BETA"].abs()
-    assoc_df["_GL_RA"] = assoc_df["EA"]
-    assoc_df["_GL_NRA"] = assoc_df["NEA"]
-    
-    # Flip if beta is negative
-    is_flipped = assoc_df["BETA"] < 0
-    assoc_df.loc[is_flipped, "_GL_RA"] = assoc_df.loc[is_flipped, "NEA"]
-    assoc_df.loc[is_flipped, "_GL_NRA"] = assoc_df.loc[is_flipped, "EA"]
-    
-    # Align with risk allele (RA)
-    is_matched = assoc_df["_GL_RA"] == assoc_df["RA"]
-    log.write(f" -GL_RA matched RA for {sum(is_matched)} variants")
-    # Ensure we're assigning numeric values
-    beta_values = pd.to_numeric(assoc_df.loc[is_matched, "Beta"], errors='coerce')
-    assoc_df.loc[is_matched, "GC_Beta_GL_RA"] = beta_values.values
-    
-    is_flipped_ra = assoc_df["_GL_NRA"] == assoc_df["RA"]
-    log.write(f" -GL_NRA matched RA for {sum(is_flipped_ra)} variants. Aligning...")
-    # Negate numeric values
-    beta_values_flipped = pd.to_numeric(assoc_df.loc[is_flipped_ra, "Beta"], errors='coerce')
-    assoc_df.loc[is_flipped_ra, "GC_Beta_GL_RA"] = -beta_values_flipped.values
-    
-    # Align with effect allele (EA)
-    is_matched_ea = assoc_df["EA"] == assoc_df["RA"]
-    log.write(f" -EA matched RA for {sum(is_matched_ea)} variants")
-    beta_values_ea = pd.to_numeric(assoc_df.loc[is_matched_ea, "Beta"], errors='coerce')
-    assoc_df.loc[is_matched_ea, "GC_Beta_GL_EA"] = beta_values_ea.values
-    
-    is_flipped_ea = assoc_df["NEA"] == assoc_df["RA"]
-    log.write(f" -NEA matched RA for {sum(is_flipped_ea)} variants. Aligning...")
-    beta_values_ea_flipped = pd.to_numeric(assoc_df.loc[is_flipped_ea, "Beta"], errors='coerce')
-    assoc_df.loc[is_flipped_ea, "GC_Beta_GL_EA"] = -beta_values_ea_flipped.values
-    
-    # Report unmatched
-    not_matched = (assoc_df["_GL_RA"] != assoc_df["RA"]) & (assoc_df["_GL_NRA"] != assoc_df["RA"])
-    log.write(f" -NEA and EA not matching RA for {sum(not_matched)} variants")
-    
-    return assoc_df
+    merged = _gcv2_summary(sumstats, assoc, assoc_gcv2, effects, evidence, gcv2_columns)
+    if gcv2_columns is not None:
+        assoc_gcv2 = assoc_gcv2[[column for column in gcv2_columns if column in assoc_gcv2]]
+    log.write(f"Merged {len(merged)} input rows with their first GWAS Catalog association")
+    return assoc_gcv2, merged

@@ -1,13 +1,13 @@
 # Diagram components
 
-Use these components for diagrams in the documentation. They share the site's
-light and dark theme. A dashed border marks an input or optional step. Every
-state has a text label.
+Choose a component for a sequence, a decision, or a package dependency. Each
+example shows the rendered diagram followed by its source, using the site's light and dark themes.
 
 ## Linear flow
 
-Use an ordered list when steps run in sequence. For an operation guide, use
-`<!-- gl:flow GROUP.OP -->` to generate the diagram from its numbered steps.
+Use an ordered list when steps run in sequence. A dashed border marks an input
+or optional step. In a task guide, generate the diagram from its numbered
+steps as described in [Edit a guide](edit-a-guide.md).
 
 <ol class="gl-diagram-flow" aria-label="Quality control example" role="list">
   <li class="gl-diagram-card gl-diagram-input">
@@ -84,4 +84,4 @@ a matching entry in the legend. Package names use the site's monospace font.
 ```
 
 For a working example with controls and a details panel, open the
-[architecture overview](../reference/architecture.md).
+[package architecture](../reference/architecture.md).

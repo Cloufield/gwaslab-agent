@@ -432,15 +432,6 @@ def _calibration_roots() -> List[Path]:
     return roots
 
 
-def _calibration_root() -> Path:
-    """Default runs directory for writes (benchmark harness); may not exist yet.
-"""
-    env = os.environ.get("GWASLAB_CALIBRATION_ROOT")
-    if env:
-        return Path(env)
-    return _user_calibration_runs()
-
-
 def load_calibration_runs(force: bool = False) -> List[dict]:
     global _CALIBRATION_CACHE
     if _CALIBRATION_CACHE is not None and not force:
@@ -582,7 +573,6 @@ def estimate_run_plan(
     variants_to_check: int = 0,
     cpu_tier: Optional[str] = None,
     storage_profile_override: Optional[str] = None,
-    log_subplans: bool = True,
 ) -> ReferenceRunPlan:
     compute = compute_profile or detect_compute_profile(cpu_tier=cpu_tier)
     info = ref_info
@@ -873,4 +863,3 @@ def snapshot_storage_for_json(path: str, storage_override: Optional[str] = None)
         "storage_profile_override": info.storage_override,
         "mount_fstype": info.mount_fstype,
     }
-

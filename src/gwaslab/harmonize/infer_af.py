@@ -625,7 +625,4 @@ Notes
     if not valid_palindromic_mask.any() and not valid_indel_mask.any():
         log.write(" -[Match and fill] No eligible palindromic SNPs or indels for strand inference")
 
-    # Note: strand_col is kept in the output for user reference
-    # It is not dropped here (unlike ALLELE_FLIPPED which is dropped in _infer_strand_with_annotation)
-
     return sumstats

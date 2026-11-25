@@ -6,6 +6,7 @@ from _support import genomicsem_case as case
 from gwaslab.algorithm.sem.fit import Ram, fit_dwls
 from gwaslab.algorithm.sem.gwas import (
     BatchRam,
+    analytic_gwas,
     commonfactor_gwas,
     convert_effects,
     fit_batch,
@@ -56,6 +57,34 @@ def test_commonfactor_gwas_matches_genomicsem(inputs):
     np.testing.assert_allclose(res.se[:, i], case.R_CF_GWAS[:, 1], rtol=1e-6)
     np.testing.assert_allclose(res.chisq, case.R_CF_GWAS[:, 2], rtol=1e-5)
     assert res.df == 3 and res.converged.all()
+
+
+def test_analytic_gwas_two_factors_and_invalid_se():
+    loadings = np.array([[1, 0], [0.7, 0], [0, 1], [0, 0.6]])
+    factor_cov = np.array([[1, 0.2], [0.2, 1]])
+    s = loadings @ factor_cov @ loadings.T + np.diag([0.4, 0.5, 0.6, 0.7])
+    v = np.eye(10) * 0.01
+    intercept = np.diag([0.9, 1.1, 1.2, 0.95])
+    intercept[0, 1] = intercept[1, 0] = 0.15
+    beta = np.array([[0.05, 0.03, -0.1, -0.05], [0.03, 0.02, 0.11, 0.06]])
+    se = np.array([[0.01, 0.02, 0.03, 0.04], [0.01, 0.02, 0, 0.04]])
+    model = ("F1 =~ 1*T1 + 0.7*T2; F2 =~ 1*T3 + 0.6*T4\n"
+             "F1 ~~ 1*F1; F2 ~~ 1*F2; F1 ~~ 0.2*F2\nF2 + F1 ~ SNP")
+    res = analytic_gwas(s, v, intercept, case.TRAITS, beta, se, model, batch_size=1)
+    assert res.lhs == ["F2", "F1"] and res.df == 2
+
+    sampling = intercept.copy()
+    np.fill_diagonal(sampling, np.maximum(np.diag(sampling), 1))
+    sampling *= np.outer(se[0], se[0])
+    weights = np.diag(1 / np.diag(sampling))
+    influence = np.linalg.solve(loadings.T @ weights @ loadings, loadings.T @ weights)
+    effect = influence @ beta[0]
+    residual = beta[0] - loadings @ effect
+    q = residual @ np.linalg.solve(intercept * np.outer(se[0], se[0]), residual)
+    np.testing.assert_allclose(res.est[0], effect[::-1])
+    np.testing.assert_allclose(res.se[0], np.sqrt(np.diag(influence @ sampling @ influence.T))[::-1])
+    np.testing.assert_allclose(res.chisq[0], q)
+    assert res.converged.tolist() == [True, False] and np.isnan(res.chisq[1])
 
 
 def test_user_gwas_matches_genomicsem(inputs):

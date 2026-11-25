@@ -19,12 +19,15 @@ def calls_vcf(tmp_path):
         '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
         '##FORMAT=<ID=GP,Number=G,Type=Float,Description="Probabilities">\n'
         '##FORMAT=<ID=DS,Number=A,Type=Float,Description="Dosages">\n'
+        '##FORMAT=<ID=HDS,Number=.,Type=Float,Description="Haplotype dosages">\n'
+        '##FORMAT=<ID=PS,Number=1,Type=Integer,Description="Phase set">\n'
         "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ts2\ts1\ts3\n"
         "chr1\t10\tmulti\tC\tA,G\t.\t.\t.\tGT:DS:GP\t1|2:1,1:0,0,0,0,1,0"
         "\t0|1/2:0.5,.:.\t0/.:.,0:0.25,.,0.75\n"
         "chr1\t11\thaploid\tC\tA\t.\t.\t.\tGT\t1\t.\t0\n"
         "chr1\t12\tno_gt\tC\tA\t.\t.\t.\tDS:GP\t0.25:0.75,0.25,0\t.:.\t0:1,0,0\n"
-        "chr1\t13\tref_only\tC\t.\t.\t.\t.\tGT\t0/0\t./.\t0\n",
+        "chr1\t13\tref_only\tC\t.\t.\t.\t.\tGT\t0/0\t./.\t0\n"
+        "chr1\t14\thds\tC\tA\t.\t.\t.\tGT:HDS:PS\t1|0:0.75,0.25:100\t0/0:.:.\t./.:.:.\n",
     )
     return path
 
@@ -53,6 +56,7 @@ def test_read_vcf_bcf_sample_calls(calls_vcf):
         assert block.variants.metadata.build.code == "38"
         multi, haploid, no_gt = block.calls
         assert [call.gt for call in multi] == ["1|2", "0|1/2", "0/."]
+        assert [call.ploidy for call in multi] == [2, 3, 2]
         assert multi[0].ds == (1.0, 1.0)
         assert multi[0].gp == (0, 0, 0, 0, 1, 0)
         assert multi[1].ds == (0.5, None)
@@ -64,11 +68,20 @@ def test_read_vcf_bcf_sample_calls(calls_vcf):
         assert no_gt[0].gp == (0.75, 0.25, 0)
         assert no_gt[1] == io.VariantCall()
 
+        chunks = list(dataset.iter_blocks(region="1:10-12", mode="calls", block_size=1))
+        assert tuple(row for chunk in chunks for row in chunk.calls) == block.calls
+        assert dataset.metadata.build == dataset.variant_table.metadata.build
+        dosages = dataset.read(region="1:10-12", dosage=True)
+        np.testing.assert_allclose(dosages.values, [[1, 0.5, np.nan], [1, np.nan, 0], [0.25, np.nan, 0]],
+                                   equal_nan=True)
+
         subset = dataset.read_calls(region="1:10-10", sample_indices=[1])
         assert subset.calls == ((multi[1],),)
         assert dataset.read_calls(region="1:11-11", sample_ids=[]).calls == ((),)
         assert dataset.read_calls(region="1:13-13").calls[0][0].gt == "0/0"
-        assert dataset.read_calls(region="1:14-14").calls == ()
+        assert dataset.read_calls(region="1:15-15").calls == ()
+        hds = dataset.read_calls(region="1:14-14").calls[0][0]
+        assert (hds.gt, hds.haplotype_dosages, hds.phase_set) == ("1|0", (0.75, 0.25), 100)
         with pytest.raises(UsageError, match="by ID or by index"):
             dataset.read_calls(sample_ids=["s2"], sample_indices=[0])
         with pytest.raises(InputError, match="Unknown VCF samples"):
@@ -116,6 +129,9 @@ def test_read_pgen_sample_calls(tmp_path):
     assert [call.alt1_dosage for call in dosage] == [0.25, 1.25, None]
     assert [call.gt for call in dosage] == [None, None, None]
     assert [call.alt1_dosage for call in hardcall] == [0, 1, 2]
+    assert [call.haplotype_dosages for call in dosage] == [(0.125, 0.125), (0.625, 0.625), None]
+    batches = dataset.iter_blocks(region="1:10-12", mode="calls", block_size=2)
+    assert tuple(row for batch in batches for row in batch.calls) == block.calls
     assert dataset.read_calls(region="1:10-10", sample_indices=[0, 2]).calls == ((multi[0], multi[2]),)
     assert dataset.read_calls(region="1:10-10", sample_ids=[]).calls == ((),)
     assert dataset.read_calls(region="2:10-10").calls == ()

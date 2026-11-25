@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import shutil
+from filecmp import cmp
 from pathlib import Path
 
 import matplotlib
@@ -40,14 +41,15 @@ LDSCORES = REF / "eas_ldscores"   # 1000 Genomes EAS LD scores, chr1-22
 
 
 def enter_work() -> None:
-    """Run in WORK, with the sample sumstats linked as ``bbj_t2d.txt.gz``."""
+    """Run in WORK, with the current sample sumstats copied to ``bbj_t2d.txt.gz``."""
     WORK.mkdir(parents=True, exist_ok=True)
     os.chdir(WORK)
     links = {"bbj_t2d.txt.gz": T2D, "messy.tsv": DIRTY, "hm3_rsid.txt.gz": RSID_TABLE,
              "1kg_eas_chr7.vcf.gz": VCF, "1kg_eas_chr7.vcf.gz.tbi": Path(f"{VCF}.tbi")}
     for name, src in links.items():
-        if not Path(name).exists():
-            shutil.copy(src, name)
+        dest = Path(name)
+        if not dest.exists() or (src == T2D and not cmp(src, dest, shallow=False)):
+            shutil.copy(src, dest)
     if not Path("chr7.fa.gz").exists():
         _write_chr7_only(FASTA, "chr7.fa.gz")
     if not Path("eas_ldscores").exists():

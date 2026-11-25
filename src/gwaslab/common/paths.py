@@ -327,8 +327,3 @@ Returns
     log.write( "Creating path: {}".format(path))
 
     return path
-
-def _process_out(out: str) -> tuple:
-    out_dirname = os.path.dirname(out)
-    out_basename = os.path.basename(out)
-    return out_dirname, out_basename

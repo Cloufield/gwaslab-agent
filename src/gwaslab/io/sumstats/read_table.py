@@ -122,11 +122,6 @@ def _load_sumstats_from_dataframe(*, sumstats=None, dtype_dictionary=None, renam
 
 
 #### helper #######################################################################
-def _isfile_casesensitive(path):
-    if not os.path.isfile(path): 
-        return False   # exit early
-    directory, filename = os.path.split(path)
-    return filename in os.listdir(directory)
 
 def _get_readargs_header(inpath, readargs, meta_data=None):
     if "vcf.gz" in inpath:
@@ -204,7 +199,7 @@ def _check_path_and_header(sumstats=None,
         inpath = sumstats
         
         try:
-            format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
+            raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, meta_data, readargs, log)
         
         except (FileNotFoundError, IndexError) as first_error:
             log.warning("Loading {} failed...Tesing if compressed/uncompressed...".format(inpath))
@@ -212,11 +207,11 @@ def _check_path_and_header(sumstats=None,
                 if inpath[-3:]==".gz":
                     inpath = inpath[:-3]
                     log.write(" -Trying to load {}...".format(inpath))
-                    format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
+                    raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, meta_data, readargs, log)
                 else:
                     inpath = inpath+".gz"
                     log.write(" -Trying to load {}...".format(inpath))
-                    format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log)
+                    raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, meta_data, readargs, log)
             except FileNotFoundError:
                 raise first_error  # neither the path nor its .gz twin exists: report the path given
             except (OSError, ValueError, KeyError) as e:
@@ -252,7 +247,6 @@ def _check_path_and_header(sumstats=None,
         ###################################################################################### 
     elif isinstance(sumstats, pd.DataFrame):
         inpath = None
-        format_cols = None
         inpath_chr_list = None
         inpath_chr_num_list = None
         ## loading data from dataframe
@@ -271,11 +265,10 @@ def _check_path_and_header(sumstats=None,
         if value in ["CHR"]:
             dtype_dictionary[key]="string"  
 
-    return inpath, inpath_chr_list, inpath_chr_num_list, format_cols, raw_cols, usecols, dtype_dictionary
+    return inpath, inpath_chr_list, inpath_chr_num_list, raw_cols, usecols, dtype_dictionary
 
-def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
+def _process_inpath_and_load_header(inpath, meta_data, readargs, log):
     
-    format_cols = None
     inpath_chr_list = None
     inpath_chr_num_list = None
 
@@ -290,10 +283,7 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
         readargs_header = _get_readargs_header(inpath=inpath_chr_list[0], readargs=readargs, meta_data=meta_data)
         row_one = read_delimited(inpath_chr_list[0], **readargs_header)
         raw_cols = row_one.columns
-        if fmt == "vcf":
-            format_cols = list(row_one["FORMAT"].str.split(":"))[0]
-            raw_cols = meta_data["format_fixed"] + [raw_cols[9]] + format_cols
-        return format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list
+        return raw_cols, inpath_chr_list, inpath_chr_num_list
 
     if "@" in inpath:
         log.write(" -Detected @ in path: load sumstats by each chromosome...")
@@ -327,10 +317,4 @@ def _process_inpath_and_load_header(inpath, fmt, meta_data,  readargs, log):
         row_one = read_delimited(inpath,**readargs_header)
         raw_cols = row_one.columns
 
-    if fmt=="vcf":
-        # expanded
-        format_cols = list(row_one["FORMAT"].str.split(":"))[0]
-        # fixed + study1 + expanded
-        raw_cols = meta_data["format_fixed"] + [raw_cols[9]] + format_cols
-
-    return format_cols, raw_cols, inpath_chr_list, inpath_chr_num_list
+    return raw_cols, inpath_chr_list, inpath_chr_num_list

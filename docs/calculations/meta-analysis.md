@@ -28,6 +28,8 @@ For $m$ contributing, independent studies with aligned effect estimates
 $b_i$ and standard errors $s_i>0$, $b_F$ is the fixed-effect estimate and
 $s_F$ its standard error. The pooled Wald statistic is $Z=b_F/s_F$ and its
 two-sided normal tail is $P=2[1-\Phi(|Z|)]$.
+All estimates for a variant use the same studies with finite BETA and SE,
+positive SE, and available N and EAF.
 
 #### Heterogeneity
 
@@ -38,9 +40,8 @@ I^2 &= \max\!\left(0,\frac{Q-(m-1)}{Q}\right)
 \end{aligned}
 $$
 
-The wide-table implementation computes Cochran's Q with the algebraically equivalent
-$\sum_i w_i b_i^2-(\sum_i w_i b_i)^2/W$. When $m\ge2$, `DOF` is $m-1$,
-and `P_HET` is $\Pr(\chi^2_{m-1}\ge Q)$. The $I^2$ expression applies when
+When $m\ge2$, `DOF` is $m-1$, and `P_HET` is $\Pr(\chi^2_{m-1}\ge Q)$.
+The $I^2$ expression applies when
 $Q>0$. The implementation uses zero when $Q=0$. `I2_HET` is a fraction, so
 $0.875$ represents $87.5\%$.
 
@@ -76,11 +77,9 @@ effect and standard error.
 | `N`, `EAF` | Sum of the sample sizes and sample-size-weighted effect allele frequency from the fixed-effect contributors. |
 | `DIRECTION` | One character per input study in order: `+`, `−` (stored as ASCII `-`), `0`, or `?` for an excluded study. |
 
-Fixed-effect and heterogeneity calculations require nonmissing BETA, SE,
-N and EAF, with SE strictly positive. If the fitted between-study variance
-is positive, the random-effects reweighting uses the available BETA and
-positive SE and can include a study missing N or EAF that was excluded
-from the fixed fit and its heterogeneity test.
+Fixed-effect, heterogeneity and random-effect calculations use the
+same eligible studies. Eligibility requires nonmissing BETA, SE, N and EAF,
+with SE strictly positive.
 
 ## Worked example
 
@@ -93,18 +92,30 @@ $\hat\tau^2=0.0175$, a random effect of 0.2 and a random-effects SE of 0.1.
 ## Boundary behavior
 
 - With only one eligible study, the fixed effect inherits its estimate and
-  SE, `DOF=0`, and the heterogeneity P is missing. With no eligible studies
-  the fixed output may include infinite SE, and the random-effects path
-  can raise an exception on missing intermediate values.
-- The wide-table implementation subtracts two weighted sums to compute Q.
-  Cancellation can distort Q for near-equal effects with very small SEs.
-  Duplicate wide-table rows with the same variant key are reduced to the first row.
+  SE, `DOF=0`, and the heterogeneity P is missing. With zero eligible studies,
+  both effect estimates and the heterogeneity statistics are missing,
+  except for `DOF=-1`.
+- Q is evaluated as the sum of weighted squared deviations from the
+  fixed-effect estimate. Duplicate wide-table rows with the same variant
+  key are reduced to the first row.
+
+## Effect comparisons and forest plots
+
+A forest plot can pool displayed study estimates within each group
+using the fixed-effect weights. Its displayed I² is a percentage.
+The two-study effect comparison aligns effects to a common allele and
+computes the one-degree-of-freedom Q for each pair with valid effects
+and positive SEs. It can report raw P or apply Benjamini–Hochberg or
+Bonferroni correction across the testable rows. With two testable rows,
+Bonferroni maps a raw P of 0.00468 to about 0.00936.
 
 ## Related operations
 
 - [`io.load_multi`](../reference/io.md#ioload_multi)
 - [`ops.run_meta_analysis`](../reference/ops.md#opsrun_meta_analysis)
 - [`analysis.run_meta_regression`](../reference/analysis.md#analysisrun_meta_regression)
+- [`viz.plot_forest`](../reference/viz.md#vizplot_forest)
+- [`viz.plot_compare_effect`](../reference/viz.md#vizplot_compare_effect)
 
 ## References
 

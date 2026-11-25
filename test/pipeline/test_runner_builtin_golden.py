@@ -41,24 +41,17 @@ def _read_table(path: Path) -> pd.DataFrame:
 
 
 def test_qc_standard(tmp_path):
+    """Check both removal policies and the deterministic default result."""
     from gwaslab.sumstats.sumstats import load_gsf
 
-    first = _run("qc-standard", tmp_path / "a")
-    out = load_gsf(str(tmp_path / "a" / "qc.gsf"), verbose=False)
-    assert_matches_golden(out.data, "pipeline/qc-standard", source=SOURCE)
-    second = _run("qc-standard", tmp_path / "b")
-    assert first["checksums"] == second["checksums"]
+    first = _run("qc-standard", tmp_path / "a", remove=True)
+    removed = load_gsf(tmp_path / "a" / "qc.gsf", verbose=False)
+    assert_matches_golden(removed.data, "pipeline/qc-standard", source=SOURCE)
+    assert _run("qc-standard", tmp_path / "b")["checksums"] == first["checksums"]
 
-
-def test_qc_standard_without_removal(tmp_path):
-    """remove=false skips removing bad CHR/POS/alleles and duplicates only: check_sanity still
-    drops out-of-range statistics, and fix_chr/fix_pos drop CHR < 1 and POS outliers."""
-    from gwaslab.sumstats.sumstats import load_gsf
-
+    # Sanity checks and hard coordinate limits still apply with remove=False.
     _run("qc-standard", tmp_path / "keep", remove=False)
-    _run("qc-standard", tmp_path / "remove", remove=True)
-    kept = load_gsf(str(tmp_path / "keep" / "qc.gsf"), verbose=False)
-    removed = load_gsf(str(tmp_path / "remove" / "qc.gsf"), verbose=False)
+    kept = load_gsf(tmp_path / "keep" / "qc.gsf", verbose=False)
     assert len(removed.data) < len(kept.data) < len(pd.read_csv(DIRTY, sep="\t"))
     assert_matches_golden(kept.data, "pipeline/qc-standard-keep", source=SOURCE)
 

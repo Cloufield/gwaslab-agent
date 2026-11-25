@@ -23,11 +23,8 @@ if SRC not in sys.path:
 
 from gwaslab.io.formats.fasta import (
     parse_fasta,
-    load_fasta_auto,
     load_fasta_filtered,
     load_and_build_fasta_records,
-    write_fasta,
-    FastaRecord,
 )
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.common.log import Log
@@ -470,38 +467,6 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         self.assertIn(2, starting_positions)
 
     # ========================================================================
-    # Tests for load_fasta_auto
-    # ========================================================================
-
-    def test_load_fasta_auto_as_seqrecord(self):
-        """Test load_fasta_auto returning FastaRecord objects."""
-        seq1 = self._make_sequence(100, seed=1)
-        seq2 = self._make_sequence(100, seed=2)
-        records = [("chr1", seq1), ("chr2", seq2)]
-        fasta_path = self._create_fasta_file("test_auto.fa.gz", records)
-        
-        result = list(load_fasta_auto(fasta_path, as_seqrecord=True))
-        
-        self.assertEqual(len(result), 2)
-        self.assertIsInstance(result[0], FastaRecord)
-        self.assertEqual(result[0].id, "chr1")
-        self.assertEqual(result[1].id, "chr2")
-
-    def test_load_fasta_auto_as_tuple(self):
-        """Test load_fasta_auto returning tuples."""
-        seq1 = self._make_sequence(100, seed=1)
-        seq2 = self._make_sequence(100, seed=2)
-        records = [("Chr1", seq1), ("ChrX", seq2)]
-        fasta_path = self._create_fasta_file("test_auto_tuple.fa.gz", records)
-        
-        result = list(load_fasta_auto(fasta_path, as_seqrecord=False))
-        
-        self.assertEqual(len(result), 2)
-        self.assertIsInstance(result[0], tuple)
-        self.assertEqual(result[0][0], "Chr1")
-        self.assertEqual(result[1][0], "ChrX")
-
-    # ========================================================================
     # Tests for mixed formats in same file
     # ========================================================================
 
@@ -608,24 +573,6 @@ class TestReadFastaChromosomeFormats(unittest.TestCase):
         self.assertIn("X", result)
         self.assertIn("Y", result)
         self.assertIn("MT", result)
-
-    def test_write_and_read_roundtrip(self):
-        """Test writing and reading FASTA file roundtrip."""
-        original_records = {
-            "chr1": self._make_sequence(100, seed=1),
-            "chrX": self._make_sequence(100, seed=23),
-            "chrMT": self._make_sequence(100, seed=25),
-        }
-        
-        fasta_path = os.path.join(self.tmpdir, "test_roundtrip.fa.gz")
-        write_fasta(original_records, fasta_path)
-        
-        result = parse_fasta(fasta_path, as_dict=True)
-        
-        self.assertEqual(len(result), 3)
-        for name, seq in original_records.items():
-            self.assertIn(name, result)
-            self.assertEqual(result[name], seq)
 
     def test_load_fasta_filtered_filtering(self):
         """Test that load_fasta_filtered correctly filters chromosomes."""

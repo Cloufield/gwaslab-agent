@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from matplotlib.collections import Collection
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.colors import to_hex
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
@@ -183,3 +184,17 @@ def test_effect_eaf_panel_spans_zero_to_one(data):
     fig = data["s"].plot_effect(variant_ids=list(data["df"]["SNPID"].iloc[:3]), verbose=False)
     eaf = next(ax for ax in fig.axes if ax.get_xlabel() == "Effect allele frequency")
     assert eaf.get_xlim() == (0.0, 1.0)  # bar lengths compare across figures
+
+
+def test_effect_side_panel_ticks_do_not_overlap(data):
+    study = data["s"].copy()
+    study.get_per_snp_r2(mode="q", var_y=100)
+    fig = study.plot_effect(variant_ids=study.data["SNPID"].head(6).tolist(),
+                            style_overrides={"figure.width": "double"}, verbose=False)
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    renderer = canvas.get_renderer()
+    eaf, r2 = fig.axes[1:]
+    eaf_labels = eaf.xaxis.get_tightbbox(renderer)
+    r2_labels = r2.xaxis.get_tightbbox(renderer)
+    assert eaf_labels.x1 < r2_labels.x0

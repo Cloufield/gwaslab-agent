@@ -70,22 +70,30 @@ dict
 
 
 @op(group="reference", input="none", output="value", topic="reference")
-def check_downloaded_ref(log: Optional["Log"] = None, verbose: bool = True) -> Dict[str, Any]:
+def check_downloaded_ref(
+    log: Optional["Log"] = None, verbose: bool = True, *, kind: Optional[str] = None,
+    source: Optional[str] = None,
+) -> Dict[str, Any]:
     """List the reference files already downloaded or added locally.
 
 Parameters
 ----------
 verbose : bool
     Write the list to the log.
+kind : str, optional
+    Filter by ``ref``, ``sumstats``, or ``pgs``.
+source : str, optional
+    Filter by registry source, such as ``gwas_catalog`` or ``pgs_catalog``.
 
 Returns
 -------
 dict
     Registry name -> local record (path, md5sum, ...).
 """
+    from gwaslab.common.log import Log
     from gwaslab.reference.download import check_downloaded_ref as _check_downloaded_ref
 
-    return _check_downloaded_ref(**_log_kw(log))
+    return _check_downloaded_ref(kind=kind, source=source, log=log if log is not None else Log(verbose=verbose))
 
 
 @op(group="reference", input="none", output="value", requires=["network"], topic="reference")
@@ -239,7 +247,7 @@ Parameters
 keyword : str
     Registry name of the record.
 delete_file : bool
-    Also delete the file and its ``.tbi`` index.
+    Also delete the data and sidecar files when no other record uses them.
 
 Returns
 -------
@@ -258,7 +266,7 @@ def scan_downloaded_files(
     directory: Optional[str] = None,
     recursive: bool = False,
 ) -> Any:
-    """Scan the data directory for unregistered files and match them to known references.
+    """Register identifiable local reference, GWAS Catalog and PGS Catalog files.
 
 Parameters
 ----------
@@ -271,8 +279,8 @@ recursive : bool
 
 Returns
 -------
-dict or bool
-    Matched files, or False when the directory cannot be read.
+bool
+    Whether the directory could be scanned.
 """
     from gwaslab.reference.download import scan_downloaded_files as _scan_downloaded_files
 
@@ -305,7 +313,7 @@ directory : str, optional
 filename : str, optional
     File name to save as; the catalog file name when None.
 harmonised : bool
-    Download the GWAS Catalog harmonised file instead of the submitted one.
+    Prefer the harmonised file when available. False selects the submitted file only.
 timeout : int
     Network timeout in seconds.
 chunk_size : int
@@ -320,9 +328,127 @@ Returns
 str
     Local path of the downloaded file.
 """
+    from gwaslab.common.log import Log
     from gwaslab.reference.gwascatalog.sumstats_download import download_sumstats as _download_sumstats
 
     return _download_sumstats(
         accession, output_dir=output_dir, directory=directory, filename=filename, harmonised=harmonised,
-        timeout=timeout, chunk_size=chunk_size, overwrite=overwrite, log=log,
+        timeout=timeout, chunk_size=chunk_size, overwrite=overwrite,
+        log=log if log is not None else Log(verbose=verbose),
     )
+
+
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
+def download_pgs(
+    accession: str,
+    *,
+    build: Optional[str] = None,
+    output_dir: Optional[str] = None,
+    filename: Optional[str] = None,
+    timeout: int = 60,
+    chunk_size: int = 1048576,
+    overwrite: bool = False,
+    verbose: bool = True,
+    log: Optional["Log"] = None,
+) -> str:
+    """Download and register a PGS Catalog scoring file by accession.
+
+Parameters
+----------
+accession : str
+    PGS Catalog score accession (``PGS...``).
+build : str, optional
+    Request harmonized positions in GRCh37 or GRCh38. Omit for the original file.
+output_dir : str, optional
+    Base directory for ``<output_dir>/<accession>/``. Defaults to the configured data directory.
+filename : str, optional
+    Local gzip filename. Defaults to the Catalog filename.
+timeout : int
+    Network timeout in seconds.
+chunk_size : int
+    Download chunk size in bytes.
+overwrite : bool
+    Download again when a local file already exists.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+str
+    Absolute path to the registered scoring file.
+"""
+    from gwaslab.common.log import Log
+    from gwaslab.reference.pgscatalog import download_pgs as _download_pgs
+
+    return _download_pgs(
+        accession, build=build, output_dir=output_dir, filename=filename, timeout=timeout,
+        chunk_size=chunk_size, overwrite=overwrite, log=log if log is not None else Log(verbose=verbose),
+    )[0]
+
+
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
+def download_datasets(
+    accessions: list[str],
+    *,
+    build: Optional[str] = None,
+    harmonised: bool = True,
+    output_dir: Optional[str] = None,
+    timeout: int = 60,
+    chunk_size: int = 1048576,
+    overwrite: bool = False,
+    verbose: bool = True,
+    log: Optional["Log"] = None,
+) -> list[dict]:
+    """Download and register GWAS and PGS Catalog datasets in accession order.
+
+Parameters
+----------
+accessions : list[str]
+    GCST study IDs and PGS score IDs. The two kinds can be mixed.
+build : str, optional
+    PGS files only. Request GRCh37 or GRCh38 harmonized positions; omit for originals.
+harmonised : bool
+    GWAS files only. Prefer harmonised data; False selects submitted files only.
+output_dir : str, optional
+    Base directory for accession subdirectories. Defaults to the configured data directory.
+timeout : int
+    Network timeout in seconds.
+chunk_size : int
+    Download chunk size in bytes.
+overwrite : bool
+    Download again when a local file already exists.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+list of dict
+    One record per input accession with status and either path and key or error details.
+"""
+    from gwaslab.common.errors import GwaslabError, InputError
+    from gwaslab.common.log import Log
+    from gwaslab.reference.catalog_data import GCST_ID, PGS_ID, check_download_options
+    from gwaslab.reference.gwascatalog.sumstats_download import download_sumstats_record
+    from gwaslab.reference.pgscatalog import download_pgs as _download_pgs
+
+    if not isinstance(accessions, (list, tuple)) or not accessions:
+        raise InputError("accessions must be a nonempty list of Catalog IDs")
+    check_download_options(None, timeout, chunk_size)
+    log = log if log is not None else Log(verbose=verbose)
+    options = dict(output_dir=output_dir, timeout=timeout, chunk_size=chunk_size, overwrite=overwrite, log=log)
+    results = []
+    for value in accessions:
+        accession = value.strip().upper() if isinstance(value, str) else value
+        try:
+            if isinstance(accession, str) and GCST_ID.fullmatch(accession):
+                path, key = download_sumstats_record(accession, harmonised=harmonised, **options)
+            elif isinstance(accession, str) and PGS_ID.fullmatch(accession):
+                path, key = _download_pgs(accession, build=build, **options)
+            else:
+                raise InputError(f"Invalid Catalog accession: {value!r}")
+        except (GwaslabError, OSError, ValueError, RuntimeError) as exc:
+            results.append({"accession": accession, "status": "error",
+                            "error": {"type": type(exc).__name__, "message": str(exc)}})
+        else:
+            results.append({"accession": accession, "status": "ok", "path": path, "key": key})
+    return results

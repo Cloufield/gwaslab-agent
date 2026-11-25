@@ -4,6 +4,8 @@ plot_manhattan, plot_qq, plot_mqq, plot_snp_density, plot_miami; v4 image snapsh
 not a baseline, so renders are checked on artist properties (fonts, sizes, palette).
 """
 
+from xml.etree import ElementTree
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -11,8 +13,10 @@ matplotlib.use("Agg")
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
+from PIL import Image
 
 import gwaslab as gl
 from gwaslab.common.errors import InputError, UsageError
@@ -23,6 +27,7 @@ from gwaslab.viz.prepare.label_positions import spread_positions
 from gwaslab.viz.layers.scatter import scatter
 from gwaslab.viz.layers.thresholds import diagonal, thresholds
 from gwaslab.viz.coords import GenomeCoord
+from gwaslab.viz.layout.save import save_figure
 from gwaslab.viz.prepare.density import snp_density
 from gwaslab.viz.prepare.genome import chromosome_spans
 from gwaslab.viz.prepare.manhattan import highlight_mask, lead_rows, mlog10p
@@ -297,16 +302,49 @@ def test_plot_snp_density_render(sumstats, width):
 
 
 @pytest.mark.parametrize("width", ["single", "double"])
-def test_plot_miami_render(width):
+@pytest.mark.parametrize("skip", [0, 3])
+def test_plot_miami_render(width, skip, tmp_path):
     s1 = gl.Sumstats(_sumstats(1), fmt="gwaslab", verbose=False)
     s2 = gl.Sumstats(_sumstats(2, chroms=(1, 2, 3, 4)), fmt="gwaslab", verbose=False)
     multi = gl.SumstatsMulti([s1, s2], names=["a", "b"], verbose=False)
-    fig = multi.plot_miami(per_study={"b": {"highlight": ["1:1"]}}, style_overrides={"figure.width": width},
+    overrides = {"figure.width": width, "axes.skip": skip}
+    fig = multi.plot_miami(per_study={"b": {"highlight": ["1:1"]}}, style_overrides=overrides,
                            verbose=False)
     _check_style(fig, width)
     top, bottom = fig.axes
     assert bottom.yaxis_inverted() and not top.yaxis_inverted()
     assert top.get_xlim() == bottom.get_xlim()
+    assert top.spines["bottom"].get_visible() and bottom.spines["top"].get_visible()
+    assert top.get_xticks() == pytest.approx(bottom.get_xticks())
+    canvas = FigureCanvasAgg(fig)
+    expected = ["1", "2", "3", "4", "X"]
+    for height_scale in (1, 1.5):
+        width_in, height_in = fig.get_size_inches()
+        fig.set_size_inches(width_in, height_in * height_scale)
+        canvas.draw()
+        assert [label.get_text() for label in top.get_xticklabels()] == expected
+        assert bottom.get_xticklabels() == []
+        y_mid = (top.bbox.ymin + bottom.bbox.ymax) / 2
+        for upper, lower in zip(top.xaxis.get_major_ticks(), bottom.xaxis.get_major_ticks(), strict=True):
+            assert upper.tick1line.get_visible() and lower.tick2line.get_visible()
+            assert not upper.tick2line.get_visible() and not lower.tick1line.get_visible()
+            assert upper.tick1line.get_markersize() == lower.tick2line.get_markersize()
+            assert upper.tick1line.get_markeredgewidth() == lower.tick2line.get_markeredgewidth()
+            assert upper.get_tickdir() == lower.get_tickdir()
+            bbox = upper.label1.get_window_extent(canvas.get_renderer())
+            x_tick = top.get_xaxis_transform().transform((upper.get_loc(), 0))[0]
+            assert (bbox.x0 + bbox.x1) / 2 == pytest.approx(x_tick, abs=0.01)
+            assert (bbox.y0 + bbox.y1) / 2 == pytest.approx(y_mid, abs=0.01)
+
+    style = resolve_style("gwaslab", overrides)
+    with Image.open(save_figure(fig, tmp_path / "miami.png", style)) as png:
+        assert png.format == "PNG"
+        png.verify()
+    svg = ElementTree.parse(save_figure(fig, tmp_path / "miami.svg", style))
+    texts = svg.findall(".//{http://www.w3.org/2000/svg}text")
+    chromosome_y = next(label.get("y") for label in texts if label.text == "X")
+    assert [label.text for label in texts if label.get("y") == chromosome_y] == expected
+
     with pytest.raises(UsageError):
         multi.plot_miami(per_study={"c": {"highlight": ["x"]}}, verbose=False)
     with pytest.raises(UsageError, match="cannot differ by study"):

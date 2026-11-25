@@ -29,6 +29,9 @@ topics:
   - id: annotation
     title: Genes and known loci
     description: Nearest genes, cis/trans, novelty against known loci, GWAS Catalog lookups, gene-level tests (MAGMA, scDRS).
+  - id: phenotype
+    title: Individual-level phenotypes
+    description: Summarize sample traits and prepare covariate-adjusted outcomes for GWAS.
   - id: prs
     title: Polygenic scores
     description: PRS-CS posterior effects and scoring target genotypes.

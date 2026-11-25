@@ -43,11 +43,17 @@ def test_block_bounds_cover_every_snp_once():
 
 
 def test_liability_factor_and_input_checks():
+    from gwaslab.algorithm.core.h2 import h2_obs_to_liab
     from gwaslab.algorithm.sem.ldsc_multi import ldsc_multi, liability_factor
+    from gwaslab.extension.ldsc.ldsc_regressions import h2_obs_to_liab as ldsc_h2_obs_to_liab
 
     assert liability_factor(None, 0.1) == 1.0
+    assert liability_factor(0.5, np.nan) == 1.0
+    assert ldsc_h2_obs_to_liab(.2, np.nan, np.nan) == .2
     # K = 0.1, P = 0.5: K^2 (1-K)^2 / (P (1-P) phi(Phi^-1(0.9))^2)
     assert liability_factor(0.5, 0.1) == pytest.approx(0.0081 / (0.25 * 0.17549833193248685 ** 2))
+    assert liability_factor(.5, 1e-20) == pytest.approx(.04557990437411697)
+    assert liability_factor(.5, 1e-20) == h2_obs_to_liab(1., .5, 1e-20) == ldsc_h2_obs_to_liab(1., .5, 1e-20)
     with pytest.raises(ValueError, match="two traits"):
         ldsc_multi(np.ones((300, 1)), np.ones((300, 1)), np.ones(300), 1.0)
     with pytest.raises(ValueError, match="n_snp"):

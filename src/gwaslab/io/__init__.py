@@ -2,6 +2,7 @@
 
 from gwaslab.io.genotypes import open_genotypes as open_genotypes
 from gwaslab.io.ld import read_ld as read_ld, write_ld as write_ld
+from gwaslab.io.prs import read_prs as read_prs
 from gwaslab.io.score import ScoreData as ScoreData, read_score as read_score
 from gwaslab.io.sumstats import read_sumstats as read_sumstats, write_sumstats as write_sumstats
 from gwaslab.io.table import read_table as read_table, write_table as write_table
@@ -18,6 +19,6 @@ from gwaslab.schema.genomic import VariantCall as VariantCall, VariantCallBlock 
 
 __all__ = [
     "ScoreData", "VariantCall", "VariantCallBlock", "open_genotypes", "open_sequence", "open_track", "read_annotation",
-    "read_intervals", "read_ld", "read_score", "read_sumstats", "read_table",
+    "read_intervals", "read_ld", "read_prs", "read_score", "read_sumstats", "read_table",
     "write_ld", "write_sequence", "write_sumstats", "write_table", "write_track",
 ]

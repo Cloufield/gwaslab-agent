@@ -4,7 +4,7 @@ import gc
 import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.common.tools import require_tool
-from gwaslab.analysis.ld_matrix import _extract_variants_in_locus
+from gwaslab.analysis.finemap_inputs import extract_variants_in_locus
 from gwaslab.ops.signals import get_lead
 from gwaslab.analysis.runners.r import RScriptRunner
 from gwaslab.analysis.runners.result_manager import ResultManager
@@ -82,7 +82,7 @@ Returns
             output_beta_cols.append("BETA_{}".format(i+1))
             output_se_cols.append("SE_{}".format(i+1))
 
-        matched_sumstats = _extract_variants_in_locus(
+        matched_sumstats = extract_variants_in_locus(
             sumstats_multi, 
             window_kb, 
             locus=(row["CHR"], row["POS"])

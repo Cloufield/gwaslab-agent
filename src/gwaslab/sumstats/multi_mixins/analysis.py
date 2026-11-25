@@ -44,7 +44,7 @@ class MultiAnalysisMixin(MultiSemMixin):
     """``analysis`` ops; mixed into ``SumstatsMulti``."""
 
     # ------------------------------------------------------------------ pairwise
-    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["CHR", "POS"], requires=["tool:plink2"], topic="select", see_also="finemap")
+    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["CHR", "POS"], topic="select", see_also="finemap")
     def clump_multi(
         self,
         *,
@@ -60,10 +60,12 @@ class MultiAnalysisMixin(MultiSemMixin):
         memory: Optional[int] = None,
         overwrite: bool = False,
         plink2: str = "plink2",
+        backend: Literal["plink2", "native"] = "plink2",
+        require_outcome: bool = False,
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
-        """Clump the variants of study 1 by LD with PLINK2 to select independent instruments.
+        """Clump the variants of study 1 by LD to select independent instruments.
 
 Parameters
 ----------
@@ -85,13 +87,17 @@ clump_kb : int
 scaled : bool
     Clump on MLOG10P_1 instead of P_1.
 threads : int
-    PLINK threads.
+    Worker threads.
 memory : int, optional
-    PLINK memory limit (MB).
+    Working memory limit (MiB).
 overwrite : bool
     Overwrite converted reference files.
 plink2 : str
     PLINK2 executable.
+backend : {"plink2", "native"}
+    Use PLINK 2 or the built-in backend for biallelic autosomal references.
+require_outcome : bool
+    Clump only rows with a finite outcome BETA_2 and a finite positive SE_2.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -107,12 +113,24 @@ pandas.DataFrame
         from gwaslab.io.table import write_table
 
         self._require_n(2, "analysis.clump_multi")
+        data = self.data
+        if require_outcome:
+            import numpy as np
+
+            from gwaslab.common.errors import InputError
+
+            if missing := {"BETA_2", "SE_2"} - set(data):
+                raise InputError(f"Clumping with require_outcome=True needs {', '.join(sorted(missing))}")
+            beta = pd.to_numeric(data["BETA_2"], errors="coerce")
+            se = pd.to_numeric(data["SE_2"], errors="coerce")
+            data = data.loc[np.isfinite(beta) & np.isfinite(se) & se.gt(0)]
+            self.log.write(f" -Excluded {len(self.data) - len(data):,} rows without usable outcome effects before clumping")
         with tempfile.TemporaryDirectory() as tmp:
             clumps, _raw, _plink_log = _clump(
-                self.data, vcf=self._panel(vcf), scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), p="P_1",
+                data, vcf=self._panel(vcf), scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), p="P_1",
                 mlog10p="MLOG10P_1", overwrite=overwrite, bfile=bfile, pfile=pfile, threads=threads, memory=memory,
                 clump_p1=clump_p1, clump_p2=clump_p2, clump_r2=clump_r2, clump_kb=clump_kb, delete=True,
-                log=self.log, plink2=plink2)
+                log=self.log, plink2=plink2, backend=backend, species=self.species, build=self.studies[0].build)
         if out is not None:
             write_table(clumps, out)
         return clumps
@@ -170,7 +188,7 @@ pandas.DataFrame
         return table
 
     @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"],
-        requires=["tool:plink2"], topic="cross_trait")
+        topic="cross_trait")
     def run_coloc_susie(
         self,
         *,
@@ -183,7 +201,7 @@ pandas.DataFrame
         lead_window_kb: int = 1000,
         types: Optional[List[str]] = None,
         sample_sizes: Optional[List[int]] = None,
-        fillldna: bool = True,
+        fillldna: bool = False,
         backend: Literal["python", "R"] = "python",
         sdy: Optional[List[float]] = None,
         coloc_kwargs: Optional[Dict[str, Any]] = None,
@@ -203,7 +221,8 @@ pandas.DataFrame
     ) -> pd.DataFrame:
         """Colocalize the two studies with coloc.abf and coloc.susie at each locus.
 
-Locus LD comes from PLINK and one panel; loci are study 1's leads unless ``loci`` is given.
+Both backends check signed, allele-aligned LD computed from one reference panel.
+Loci are study 1's leads unless ``loci`` is given.
 
 Parameters
 ----------
@@ -229,7 +248,7 @@ types : list of str, optional
 sample_sizes : list of int, optional
     Sample sizes of the two studies; mean N_1 / N_2 when omitted.
 fillldna : bool
-    Replace missing LD values with 0.
+    Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error.
 backend : str
     ``python`` (numpy port of coloc and susieR, no R) or ``R`` (Rscript); same table.
 sdy : list of float, optional
@@ -272,7 +291,6 @@ pandas.DataFrame
         from gwaslab.analysis.ld_matrix import _to_finemapping
         from gwaslab.io.table import write_table
         from gwaslab.analysis.coloc import _check_backend, _run_coloc_susie_backend
-
         self._require_n(2, "analysis.run_coloc_susie")
         ns = list(sample_sizes) if sample_sizes is not None else self.ns
         _check_backend(backend, r_args=(coloc_args, susie_args, d1_args, d2_args), ns=ns)
@@ -281,7 +299,7 @@ pandas.DataFrame
             path, _file, _plink_log = _to_finemapping(
                 self.data, study=self.group_name, bfile=bfile, pfile=pfile, vcf=self._panel(vcf), loci=loci, out=work,
                 plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level, lead_window_kb=lead_window_kb,
-                threads=threads, memory=memory, log=self.log, suffixes=self.suffixes)
+                threads=threads, memory=memory, log=self.log, suffixes=self.suffixes, fillldna=fillldna, species=self.species, build=self.build)
             result = _run_coloc_susie_backend(path, backend=backend, r=r, types=types, ns=tuple(ns), fillldna=fillldna,
                                               r_args=(coloc_args, susie_args, d1_args, d2_args),
                                               kwargs=(coloc_kwargs, susie_kwargs, sdy), out=work, log=self.log)
@@ -374,11 +392,11 @@ pandas.DataFrame
         return result
 
     @op(group="analysis", input="multi", n_inputs=2, output="files", needs=["SNPID", "EA", "NEA"],
-        requires=["tool:R:TwoSampleMR"], topic="cross_trait")
+        topic="cross_trait")
     def run_two_sample_mr(
         self,
         *,
-        instruments: Optional[Path] = None,
+        instruments: Path | pd.DataFrame | None = None,
         f_check: float = 10,
         n_exposure: Optional[int] = None,
         n_outcome: Optional[int] = None,
@@ -391,25 +409,29 @@ pandas.DataFrame
         ncontrol_outcome: Optional[int] = None,
         prevalence_outcome: Optional[float] = None,
         methods: Optional[List[str]] = None,
+        backend: Literal["python", "R"] = "python",
+        seed: Optional[int] = None,
         r: str = "Rscript",
+        strobe_mr: bool = False,
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> Dict[str, Path]:
-        """Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome.
+        """Two-sample Mendelian randomization with study 1 as exposure and study 2 as outcome.
 
 Parameters
 ----------
-instruments : Path, optional
-    Table of instruments with a SNPID column (e.g. from :meth:`clump_multi`); every
-    variant of the wide table when omitted.
+instruments : Path or pandas.DataFrame, optional
+    Instrument table with a SNPID column, such as the result of clump_multi.
+    Uses all variants of the wide table when omitted.
 f_check : float
-    Minimum F statistic of an instrument.
+    Keep instruments with F strictly above this threshold. The quantitative exposure F
+    assumes effects on a unit-variance phenotype, as in the R workflow.
 n_exposure : int, optional
     Sample size of the exposure, overriding N_1.
 n_outcome : int, optional
     Sample size of the outcome, overriding N_2.
 binary_exposure : bool
-    The exposure is binary.
+    Use liability-scale R² for a binary exposure. Supply cases, controls and prevalence.
 ncase_exposure : int, optional
     Cases of a binary exposure.
 ncontrol_exposure : int, optional
@@ -417,7 +439,8 @@ ncontrol_exposure : int, optional
 prevalence_exposure : float, optional
     Population prevalence of a binary exposure.
 binary_outcome : bool
-    The outcome is binary.
+    Use liability-scale R² for a binary outcome in the Steiger test. Supply cases,
+    controls and prevalence to run the test.
 ncase_outcome : int, optional
     Cases of a binary outcome.
 ncontrol_outcome : int, optional
@@ -426,9 +449,16 @@ prevalence_outcome : float, optional
     Population prevalence of a binary outcome.
 methods : list of str, optional
     TwoSampleMR method names; IVW, simple mode, weighted median, Egger, IVW-MRE and
-    weighted mode when omitted.
+    weighted mode when omitted. Python also supports ``mr_wald_ratio`` for one SNP.
+backend : {"python", "R"}
+    Native Python by default. Choose ``R`` to use Rscript and the TwoSampleMR package.
+seed : int, optional
+    Nonnegative random seed for bootstrap estimates in the Python backend. Uses system
+    entropy when omitted.
 r : str
-    Rscript executable.
+    Rscript executable for the R backend.
+strobe_mr : bool
+    Export a partially filled STROBE-MR checklist and retained instrument evidence as TSV.
 out : Path, optional
     Output directory (current directory when omitted).
 verbose : bool
@@ -438,23 +468,21 @@ Returns
 -------
 dict of str to Path
     Result file of each table (``mr``, ``heterogeneity``, ``pleiotropy``, ``singlesnp``,
-    ``leaveoneout``, ``directionality``) that was written.
+    ``leaveoneout``, ``directionality``) that was written. With ``strobe_mr=True``, also
+    returns ``strobe_mr`` and ``strobe_mr_instruments``. Returns an empty dictionary if no
+    usable instruments remain.
 """
-        from gwaslab.io.table import read_table
-        from gwaslab.analysis.r.twosample_mr import _run_two_sample_mr
+        from gwaslab.analysis.two_sample_mr import MRTrait, run_mr_workflow
 
         self._require_n(2, "analysis.run_two_sample_mr")
-        data = self.data
-        if instruments is not None:
-            ids = read_table(instruments)["SNPID"]
-            data = data.loc[data["SNPID"].isin(set(ids)), :]
-        files = _run_two_sample_mr(
-            data, r=r, out="./" if out is None else str(out), f_check=f_check, exposure1=self.names[0],
-            outcome2=self.names[1], n1=n_exposure, n2=n_outcome, binary1=binary_exposure, ncase1=ncase_exposure,
-            ncontrol1=ncontrol_exposure, prevalence1=prevalence_exposure, binary2=binary_outcome,
-            ncase2=ncase_outcome, ncontrol2=ncontrol_outcome, prevalence2=prevalence_outcome, methods=methods,
-            log=self.log)
-        return {k: Path(v) for k, v in (files or {}).items()}
+        exposure = MRTrait(self.names[0], n_exposure, binary_exposure, ncase_exposure,
+                           ncontrol_exposure, prevalence_exposure)
+        outcome = MRTrait(self.names[1], n_outcome, binary_outcome, ncase_outcome,
+                          ncontrol_outcome, prevalence_outcome)
+        report_metadata = (self.studies[0].meta, self.studies[1].meta) if strobe_mr else None
+        return run_mr_workflow(self.data, instruments=instruments, f_check=f_check, exposure=exposure,
+                               outcome=outcome, methods=methods, backend=backend, r=r, out=out, log=self.log,
+                               seed=seed, report_metadata=report_metadata)
 
     @op(group="analysis", input="multi", n_inputs=2, output="files", requires=["tool:R:CCGWAS"], topic="cross_trait")
     def run_ccgwas(
@@ -536,7 +564,7 @@ dict of str to Path
         *,
         filelist: Path,
         L: int = 10,
-        fillldna: bool = True,
+        fillldna: bool = False,
         mesusie_args: str = "",
         sample_sizes: Optional[List[int]] = None,
         delete: bool = False,
@@ -553,11 +581,14 @@ Parameters
 ----------
 filelist : Path
     File list of per-locus sumstats and per-study LD matrices written by
-    :meth:`calculate_ld_matrix_multi`.
+    :meth:`calculate_ld_matrix_multi`. The studies must use the same variant order and
+    effect alleles. ``STUDY`` labels, when present, must agree with the input study order
+    declared by ``SUBSTUDY``. Legacy files with missing LD declarations or order files issue a
+    warning. Supplied declarations and order files are always checked.
 L : int
     Maximum number of causal effects per locus.
 fillldna : bool
-    Replace missing LD values with 0.
+    Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error.
 mesusie_args : str
     Extra R arguments appended to ``meSuSie_core``.
 sample_sizes : list of int, optional
@@ -587,7 +618,7 @@ pandas.DataFrame
 
         self._require_n(2, "analysis.run_mesusie")
         result = _run_mesusie(
-            str(filelist), r=r, ns=list(sample_sizes) if sample_sizes is not None else self.ns, fillldna=fillldna,
+            str(filelist), study_names=self.names, r=r, ns=list(sample_sizes) if sample_sizes is not None else self.ns, fillldna=fillldna,
             delete=delete, log=self.log, timeout=timeout, show_diagnostic=show_diagnostic, L=L,
             mesusie_kwargs=mesusie_args, out=None if out_dir is None else str(out_dir), reference_data=self.data,
             group_name=self.group_name, study_name=self.group_name)
@@ -603,6 +634,7 @@ pandas.DataFrame
         bfile: Optional[List[str]] = None,
         pfile: Optional[List[str]] = None,
         vcf: Optional[List[str]] = None,
+        ld_bundle: Optional[List[str]] = None,
         loci: Optional[List[str]] = None,
         window_kb: int = 1000,
         sig_level: float = 5e-8,
@@ -618,17 +650,20 @@ pandas.DataFrame
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> Dict[str, Path]:
-        """Write per-locus sumstats and one PLINK LD matrix per study for multi-study fine-mapping.
+        """Write per-locus sumstats and allele-aligned LD matrices for multi-study fine-mapping.
 
 Parameters
 ----------
 bfile : list of str, optional
     Reference genotypes in PLINK1 format (``@`` is the chromosome), one per study or one
-    for all; give one of ``bfile``, ``pfile`` and ``vcf``.
+    for all.
 pfile : list of str, optional
     Reference genotypes in PLINK2 format, one per study or one for all.
 vcf : list of str, optional
-    Reference genotypes in VCF format, one per study or one for all; an ``"auto"`` entry is the study's 1000 Genomes panel.
+    Reference genotypes in VCF or BCF format, one per study or one for all. Use
+    ``"auto"`` for each study's 1000 Genomes panel.
+ld_bundle : list of str, optional
+    One ordered LD bundle per study, in input study order. Mutually exclusive with genotype inputs.
 loci : list of str, optional
     SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when
     omitted.
@@ -639,7 +674,7 @@ sig_level : float
 lead_window_kb : int
     Window of the lead extraction (kb).
 mode : str
-    PLINK LD flag (``r`` or ``r2``, optionally with modifiers such as ``r square``).
+    Export signed ``r`` (required by MESuSiE and MultiSuSiE) or squared ``r2``.
 exclude_hla : bool
     Skip loci in the HLA region.
 extra_plink_option : str
@@ -649,7 +684,7 @@ threads : int
 memory : int, optional
     PLINK memory limit (MB).
 overwrite : bool
-    Overwrite converted reference files.
+    Compatibility option. LD preparation reads the supplied reference files in place.
 plink : str
     PLINK 1.9 executable.
 plink2 : str
@@ -663,13 +698,21 @@ Returns
 -------
 dict of str to Path
     The file list (``filelist``) for :meth:`run_mesusie` and :meth:`run_multisusie_rss`;
-    empty when no locus was written.
+    empty when no locus was written. Studies that use the same reference share one
+    LD matrix per locus and have their own summary statistics files.
 """
         from gwaslab.analysis.match_ldmatrix import tofinemapping_m
+        from gwaslab.common.errors import InputError, UsageError
+
         require_human(self.species, "calculate_ld_matrix_multi", exclude_hla=exclude_hla)
+        if ld_bundle is not None and any(source is not None for source in (bfile, pfile, vcf)):
+            raise UsageError("ld_bundle is mutually exclusive with other LD sources")
+        if len({study.build for study in self.studies} - {"99"}) > 1:
+            raise InputError("Multi-study LD requires the same genome build for every study")
         path, _file, _plink_log = tofinemapping_m(
             self.data, studies=self.names, group=self.group_name, bfile=_per_study(bfile, self.n, "bfile"),
             pfile=_per_study(pfile, self.n, "pfile"), vcf=_per_study(self._panels(vcf), self.n, "vcf"), loci=loci,
+            ld_bundle=ld_bundle, species=self.species, build=self.build,
             out="./" if out is None else str(out), plink=plink, plink2=plink2, window_kb=window_kb,
             threads=threads, mode=mode, exclude_hla=exclude_hla,
             getlead_kwargs={"sig_level": sig_level, "window_kb": lead_window_kb}, memory=memory,
@@ -805,16 +848,20 @@ dict of str to Path
         single_population_mac_thresh: int = 20,
         multi_population_maf_thresh: float = 0,
         sample_sizes: Optional[List[int]] = None,
+        assume_aligned_ld: bool = False,
+        fillldna: bool = False,
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
-        """Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus.
+        """Fine-map each locus across ancestries with the optional MultiSuSiE Python backend.
 
 Parameters
 ----------
 filelist : Path
     File list of per-locus sumstats and per-study LD matrices written by
-    :meth:`calculate_ld_matrix_multi`.
+    :meth:`calculate_ld_matrix_multi`. Each locus must contain one row per input study
+    with signed r coded to EA and the same variant order and alleles across studies.
+    ``STUDY`` labels, when present, must agree with the input study order declared by ``SUBSTUDY``.
 rho : float
     Prior correlation of the causal effects across studies.
 L : int
@@ -834,7 +881,13 @@ single_population_mac_thresh : int
 multi_population_maf_thresh : float
     MAF below which a variant's effect is zeroed in all populations.
 sample_sizes : list of int, optional
-    Sample size of each study; mean N_i when omitted.
+    Sample sizes in input study order. Defaults to mean N_i from the studies or locus tables.
+assume_aligned_ld : bool
+    Allow missing LD declarations or order files for legacy inputs after verifying
+    signed r, effect-allele coding and SNP order. Supplied metadata and matrix values
+    are still checked.
+fillldna : bool
+    Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -848,13 +901,14 @@ pandas.DataFrame
         from gwaslab.analysis.multisusie import _run_multisusie_rss
         from gwaslab.io.table import write_table
 
-        with self.log.muted():
-            result = _run_multisusie_rss(
-                filepath=str(filelist), population_sizes=list(sample_sizes) if sample_sizes is not None else self.ns,
-                rho=rho, L=L, scaled_prior_variance=scaled_prior_variance, max_iter=max_iter, tol=tol,
-                coverage=coverage, min_abs_corr=min_abs_corr,
-                single_population_mac_thresh=single_population_mac_thresh,
-                multi_population_maf_thresh=multi_population_maf_thresh, log=self.log, reference_data=self.data, group_name=self.group_name, study_name=self.group_name)
+        result = _run_multisusie_rss(
+            filelist=filelist, study_names=self.names, population_sizes=sample_sizes if sample_sizes is not None else self.ns,
+            rho=rho, L=L, scaled_prior_variance=scaled_prior_variance, max_iter=max_iter, tol=tol,
+            coverage=coverage, min_abs_corr=min_abs_corr, assume_aligned_ld=assume_aligned_ld, fillldna=fillldna,
+            single_population_mac_thresh=single_population_mac_thresh,
+            multi_population_maf_thresh=multi_population_maf_thresh, log=self.log, reference_data=self.data,
+            group_name=self.group_name,
+        )
         if out is not None:
             write_table(result, out)
         return result
@@ -873,8 +927,10 @@ pandas.DataFrame
         """Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation).
 
 Effects are regressed on axes of genetic variation (MDS of allele-frequency distances
-between studies). Needs BETA_i, SE_i, EAF_i and N_i, and more than ``num_pcs + 2``
-studies.
+between studies). Each fitted variant needs BETA_i, SE_i and EAF_i in at least
+``num_pcs + 3`` studies, as in MR-MEGA v0.2. Variants below this limit carry
+``SmallCohortCount`` in ``Comments`` when at least one study contributes. N_i
+is optional and supplies the sample size and pooled EAF annotations.
 
 Parameters
 ----------

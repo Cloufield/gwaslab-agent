@@ -63,7 +63,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 | `MAF_CASE` | minor allele frequency in cases | Input (`snptest`) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
 | `MAF_CONTROL` | minor allele frequency in controls | Input (`snptest`) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
 | `RAF` | reference allele frequency (from reference VCF/BCF file) | [`infer_strand()`](harmonize.md#harmonizeinfer_strand) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
-| `DAF` | Difference between study EAF and the allele-matched reference frequency | [`check_af()`](harmonize.md#harmonizecheck_af) | — | `float64`<br><small>`frequency`</small> | [-1, 1] | — |
+| `DAF` | Difference between study EAF and the allele-matched reference frequency | [`check_af()`](harmonize.md#harmonizecheck_af) | — | `float64`<br><small>`allele_freq_difference`</small> | [-1, 1] | negated |
 
 ## Effect sizes and confidence intervals { #effect }
 
@@ -84,7 +84,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
-| `Z` | z score | Input (`plink2`, `vcf`)<br>[`fill_data()`](qc.md#qcfill_data), [`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | `z=` | `float64`<br><small>`stat_signed`</small> | [-9999, 9999] | negated |
+| `Z` | z score | Input (`plink2`, `ssf`)<br>[`fill_data()`](qc.md#qcfill_data), [`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | `z=` | `float64`<br><small>`stat_signed`</small> | [-9999, 9999] | negated |
 | `T` | t statistics | Input (`plink2`, `bgenie`) | `t=` | `float64`<br><small>`stat_signed`</small> | [-99999, 99999] | negated |
 | `CHISQ` | chi square | Input (`regenie`, `bolt_lmm`)<br>[`fill_data()`](qc.md#qcfill_data) | `chisq=` | `float64`<br><small>`stat_unsigned`</small> | [0, ∞] | — |
 | `F` | F statistics | Input (`plink2`, `plink2_firth`)<br>[`get_per_snp_r2()`](ops.md#opsget_per_snp_r2) | `f=` | `float64`<br><small>`stat_unsigned`</small> | [0, ∞] | — |
@@ -203,7 +203,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 | `STUDY` | study name | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`to_long()`](multi.md#multito_long) | — | `string`<br><small>`label`</small> | — | — |
 | `TRAIT` | trait name | Input (`eqtl_catalogue`, `eqtl_catalogue_permuted`) | — | `string`<br><small>`label`</small> | — | — |
 | `ANCESTRY` | ancestry or population group | Supplied ancestry label. `load(ancestry=…)` sets study metadata | — | `string`<br><small>`label`</small> | — | — |
-| `TEST` | test type | Input (`regenie_gene`) | `test=` | `string`<br><small>`label`</small> | — | — |
+| `TEST` | test type | Input (`regenie_gene`, `regenie_htp`) | `test=` | `string`<br><small>`label`</small> | — | — |
 | `FILE` | source file path | [`load()`](io.md#ioload)<br>Added for input paths with `*` or `?` | — | `string`<br><small>`label`</small> | — | — |
 
 ## Kinds
@@ -219,6 +219,7 @@ Each kind supplies default dtype, acceptance, range and swap rules. Individual h
 | `status` | `Int64` | int64 | — | — | per-variant STATUS code (schema/status); 64-bit, since v5 codes do not fit in 32 bits |
 | `allele_freq` | `float64` | float | [0, 1] | 1 − x | frequency of an allele named by EA or NEA |
 | `frequency` | `float64` | float | [0, 1] | — | frequency that does not depend on the EA/NEA order |
+| `allele_freq_difference` | `float64` | float | [-1, 1] | negated | signed difference in frequencies for the effect allele |
 | `effect_additive` | `float64` | float | [-100, 100] | negated | additive effect of EA |
 | `effect_ratio` | `float64` | float | [0, 100] | 1/x | ratio effect of EA |
 | `stat_signed` | `float64` | float | [-9999, 9999] | negated | signed test statistic of EA |

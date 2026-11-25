@@ -105,7 +105,8 @@ In a `pip` panel each credible set has its own colour (`credible_sets.colors`) a
 colour and marker of the lead nearest its top variant (within 250 kb) instead, matching the
 regional panel. The `Credible set` legend is a row
 above the panel when it is the top one (as in `plot_pipcs`), else beside its right edge,
-clear of the panel above.
+clear of the panel above. Set `title` on a `pip` panel to label its summary statistics
+source or fine-mapping method on the y axis.
 
 Legends and colour bars are placed by the panel core after every panel is drawn: a row
 above the panel, beside its right edge, a band inside its top (arc scores) or its
@@ -115,9 +116,10 @@ moves beside the panel when another panel sits above it; the r² bar or bars of 
 panel move into a band inside its top instead, since the recombination axis holds the
 right edge.
 
-Kinds and layer panels mix freely over a region; the r² legend is drawn once, on the top
-regional panel, and every other panel gets a line at the lead variants when the style sets
-`ld.lead_line`:
+Kinds and layer panels mix freely over a region. Panels with computed LD share a single r²
+legend on the first of those panels when their reference variants and order match.
+When the references or their order differ, each panel with computed LD gets its own legend.
+The style setting `ld.lead_line` marks the lead variants with vertical lines.
 
 ```yaml
 region: "7:126753550-127753550"
@@ -154,6 +156,53 @@ panels:
   - {kind: association, data: t2d, title: T2D, anno: GENENAME}
   - {kind: association, data: bmi, title: BMI}
 ```
+
+## Gene track with feature names and highlight { #gene-track-with-feature-names-and-highlight }
+
+Use the Ensembl GRCh37 GTF subset in `examples/tutorial/pax4.grch37.gtf`. Use `gene_name` to
+label the models and highlight the gene containing the BBJ lead.
+
+```python
+--8<-- "examples/7_visualization/panels.py:track_full"
+```
+
+![Gene track with PAX4 highlighted](images/viz/track_full.png)
+
+[Gallery figure](Gallery.md#track_full) · Rebuild with
+`python examples/7_visualization/render_all.py panels` from the repository root.
+
+## Scored and filtered arcs { #scored-and-filtered-arcs }
+
+The fixed-seed BEDPE contacts in the example script are illustrative. Filter contacts scoring
+below 8, keep up to five by score and use the colour bar to read their scores. The vertical line
+marks the PAX4 lead.
+
+```python
+--8<-- "examples/7_visualization/gallery_only.py:arc_input"
+--8<-- "examples/7_visualization/gallery_only.py:arc_full"
+```
+
+![Filtered BEDPE contacts with scores](images/viz/arc_full.png)
+
+[Gallery figure](Gallery.md#arc_full) · Rebuild with
+`python examples/7_visualization/render_all.py gallery_only` from the repository root.
+
+## Posterior inclusion probabilities and credible sets
+
+The example uses the BBJ T2D PAX4 window with two illustrative credible sets.
+Each set gets a distinct marker and colour. Variants outside the sets appear in grey.
+The script derives PIPs from the association strengths in each window for this example.
+
+```python
+--8<-- "examples/7_visualization/gallery_only.py:pipcs"
+```
+
+![Two illustrative credible sets at PAX4](images/viz/pipcs.png)
+
+[Gallery figure](Gallery.md#pipcs) · Rebuild with
+`python examples/7_visualization/render_all.py gallery_only` from the repository root.
+
+For multiple aligned tracks, see the [regional association, PIP and gene example](ComplexFigures.md#two-signals-fine-mapped).
 
 ## Command line
 

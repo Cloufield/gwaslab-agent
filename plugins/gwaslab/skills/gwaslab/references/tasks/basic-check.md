@@ -8,7 +8,7 @@ variant gets a STATUS code that records what was found.
 
 Open the QC decision tree
 
-- Op `qc.basic_check`: CLI `gwaslab qc basic-check`, Python `Sumstats.basic_check()`
+- Op `qc.basic_check`: CLI `gwaslab qc check`, Python `ss.qc()`
 - Input sumstats → output sumstats; needs —
 - All parameters: `gwaslab describe qc.basic_check`
 

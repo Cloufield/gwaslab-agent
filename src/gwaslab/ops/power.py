@@ -2,21 +2,33 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import Optional, Tuple
 
 import pandas as pd
 
 from gwaslab.algorithm.core.power import (
+    PowerInputError,
     power_binary,
     power_contour_at_target,
     power_grid_binary,
     power_grid_quantitative,
     power_quantitative,
 )
-from gwaslab.common.errors import UsageError
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 
 
+@contextmanager
+def power_input_errors():
+    """Report invalid numerical inputs using the public GWASLab error type."""
+    try:
+        yield
+    except PowerInputError as exc:
+        raise InputError(str(exc)) from exc
+
+
+@power_input_errors()
 def get_power(
     *,
     mode: str = "b",
@@ -55,6 +67,7 @@ def _contour_table(grid, eafs, betas, target, log):
     return pd.DataFrame(pairs, columns=[0, 1], dtype=float)
 
 
+@power_input_errors()
 def get_beta(
     *,
     mode: str = "q",
@@ -76,6 +89,7 @@ def get_beta(
     return _contour_table(grid, eafs, betas, t, log)
 
 
+@power_input_errors()
 def get_beta_binary(
     *,
     prevalence: Optional[float] = None,

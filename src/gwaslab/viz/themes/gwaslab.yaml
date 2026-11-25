@@ -68,6 +68,11 @@ colorbar:
 # categorical palette (the logo blues first)
 palette: ["#597FBD", "#CB132D", "#008000", "#FDA400", "#AD5691", "#74BAD3", "#800080", "#000000"]
 
+distribution:
+  group_width: 0.8
+  box_fraction: 0.8
+  overlap_alpha: 0.5
+
 chromosome:
   colors: ["#597FBD", "#74BAD3"]
 

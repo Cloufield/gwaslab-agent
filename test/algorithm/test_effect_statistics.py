@@ -15,13 +15,15 @@ import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
+from _support.hypothesis_budget import examples
+
 from gwaslab.algorithm.core.ess import metal_effective_sample_size
 from gwaslab.algorithm.finemapping.abf import log_abf_from_summary, pip_from_log_abf
 from gwaslab.algorithm.finemapping.winners_curse import _selection_threshold, winners_curse_correct
 from gwaslab.algorithm.heterogeneity.meta import cochran_q_from_studies, fixed_effect_meta
 from gwaslab.algorithm.population.fst import fst_from_allele_frequencies
 
-PROPS = settings(max_examples=150, deadline=None)
+PROPS = settings(max_examples=examples(150), deadline=None)
 freq = st.floats(min_value=0.0, max_value=1.0)
 beta_s = st.floats(min_value=-2.0, max_value=2.0)
 se_s = st.floats(min_value=0.005, max_value=1.0)

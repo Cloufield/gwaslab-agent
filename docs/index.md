@@ -1,108 +1,240 @@
-<div class="gl-hero" markdown>
+---
+hide:
+  - navigation
+---
 
-# GWASLab v5 for agents
+<div class="gl-home-intro" markdown>
 
-<p class="gl-hero__tagline"><strong>Rebuilt from the ground up for AI agents.</strong>
-Coding agents can discover available operations, check what each step requires, and run
-reproducible workflows for GWAS summary statistics.</p>
+# GWASLab v5
 
-[Ask your agent to install GWASLab](get-started/agents.md){ .md-button .md-button--primary }
-[Install GWASLab v5](get-started/install.md#v5-development-checkout){ .md-button }
-[Run the quick start](#quick-start){ .md-button }
+Prepare individual phenotypes for GWAS, find loci in summary statistics and compare results across studies. Researchers and coding agents can run the same analyses and draw figures in Python or from the command line.
 
-</div>
+[Run the quick start](#quick-start){ .md-button .md-button--primary }
+[Set up an agent](get-started/agents.md){ .md-button }
 
-## How agents work with GWASLab
-
-- **Discover operations.** `gwaslab list ops` lists what GWASLab can do.
-  `gwaslab describe qc.basic_check` shows the parameters and requirements for a specific operation.
-- **Read results and errors.** Each invocation returns one JSON object with a status and,
-  as applicable, output paths, warnings, or an error. See the [CLI output format](CLI.md#machine-contract).
-- **Reproduce a workflow.** [GSF checkpoints](GSF_Format.md) record the steps applied to the data.
-  Export that history as a [YAML pipeline](CLI.md#from-a-chain-of-commands-to-a-pipeline) to rerun it.
-
-## What do you want to do?
-
-Follow the [v5 tutorial](tutorial/index.md), browse the [task guides](guides/index.md),
-or [run a complete workflow](examples/index.md).
-
-<div class="grid cards" markdown>
-
--   :material-file-import-outline:{ .lg } **Load and export**
-
-    ---
-
-    Read any common format by name (`plink2`, `regenie`, `ssf`, …) and write LDSC, METAL,
-    VCF and more.
-
-    [Load sumstats](guides/load-save/load.md) · [Save and export](guides/load-save/save.md)
-
--   :material-check-decagram-outline:{ .lg } **Quality control**
-
-    ---
-
-    Standardize IDs, chromosomes, positions and alleles; remove bad and duplicated variants.
-
-    [Basic check](guides/qc/basic-check.md)
-
--   :material-swap-horizontal:{ .lg } **Harmonize**
-
-    ---
-
-    Align alleles to a reference genome, assign rsIDs, infer strand, lift over builds.
-
-    [Harmonization and liftover workflow](examples/harmonization-liftover.md)
-
--   :material-map-marker-radius-outline:{ .lg } **Find loci**
-
-    ---
-
-    Lead variants, novel loci against the GWAS Catalog, clumping and LD proxies.
-
-    [Lead variants](guides/loci/lead-variants.md)
-
--   :material-function-variant:{ .lg } **Analyse**
-
-    ---
-
-    LDSC heritability and genetic correlation, meta-analysis, fine-mapping, MR.
-
-    [LDSC workflow](examples/ldsc.md) · [Meta-analysis workflow](examples/meta-analysis.md)
-
--   :material-chart-scatter-plot:{ .lg } **Plot**
-
-    ---
-
-    Manhattan, QQ, regional, Miami and forest plots in one journal-ready style.
-
-    [Regional plot](guides/plot/regional-plot.md) · [Gallery](Gallery.md)
+[Install GWASLab](get-started/install.md#v5-development-checkout) · [Follow the tutorial](tutorial/index.md) · [Explore by task](#explore-by-task)
 
 </div>
 
-## Figures
+!!! note "A note from the maintainer"
 
-<div class="grid cards" markdown>
+    GWASLab v5 builds on v4 and was developed through vibe coding. I designed the architecture and planned the features. AI generated all the code for v5.
 
--   ![Manhattan and QQ plot](images/viz/mqq.png)
+## GWASLab v5 architecture
 
-    [Manhattan + QQ](Visualization.md)
+Arrows point toward lower-level dependencies.
 
--   ![Regional plot with LD](images/viz/region_ld.png)
+<ol class="gl-diagram-flow gl-home-architecture" aria-label="GWASLab v5 architecture layers" role="list">
+  <li class="gl-diagram-card">
+    <span class="gl-diagram-label" data-tone="info">L5</span>
+    <span>
+      <strong class="gl-diagram-title">Entry points</strong>
+      The Python entry point, command-line interface and operation catalog used by coding agents.
+    </span>
+  </li>
+  <li class="gl-diagram-card">
+    <span class="gl-diagram-label" data-tone="info">L4</span>
+    <span>
+      <strong class="gl-diagram-title">Analysis objects and pipelines</strong>
+      <code>Sumstats</code>, <code>SumstatsMulti</code> and <code>Phenotype</code> expose operations. The pipeline runner executes workflows defined in YAML.
+    </span>
+  </li>
+  <li class="gl-diagram-card">
+    <span class="gl-diagram-label" data-tone="info">L3</span>
+    <span>
+      <strong class="gl-diagram-title">Analysis and visualization</strong>
+      Implements statistical methods such as fine-mapping and meta-analysis, integrates external tools and builds figures.
+    </span>
+  </li>
+  <li class="gl-diagram-card">
+    <span class="gl-diagram-label" data-tone="info">L2</span>
+    <span>
+      <strong class="gl-diagram-title">Table operations</strong>
+      Standardizes tables, aligns alleles, filters variants and merges studies.
+    </span>
+  </li>
+  <li class="gl-diagram-card">
+    <span class="gl-diagram-label" data-tone="info">L1</span>
+    <span>
+      <strong class="gl-diagram-title">I/O and references</strong>
+      Reads and writes summary statistics, genotypes and LD data. Provides reference panels and annotations.
+    </span>
+  </li>
+  <li class="gl-diagram-card">
+    <span class="gl-diagram-label" data-tone="info">L0</span>
+    <span>
+      <strong class="gl-diagram-title">Algorithms and shared foundations</strong>
+      Provides numerical algorithms, shared data schemas, operation registration and logging.
+    </span>
+  </li>
+</ol>
 
-    [Regional plot](guides/plot/regional-plot.md)
+[Explore the package architecture](reference/architecture.md#package-dependencies)
 
--   ![Miami plot](images/viz/miami.png)
+## How the data fit together
 
-    [Miami plot](MiamiPlot.md)
+### Examples with one or more studies
+
+<figure class="gl-study-map" aria-label="Single-study and multi-study analyses and their results" markdown>
+<div class="gl-study-origin gl-diagram-card" markdown>
+
+**One [`Sumstats`](SumstatsObject.md) per study**<br>
+Load each file to map its columns. Run [QC](guides/qc/basic-check.md) and [reference harmonization](examples/harmonization-liftover.md) as needed.
 
 </div>
+<div class="gl-study-children gl-study-groups" markdown>
+<div class="gl-study-group" markdown>
+<div class="gl-study-junction gl-diagram-card" markdown>
+
+**Use one `Sumstats` directly**
+
+</div>
+<div class="gl-study-children" markdown>
+<div class="gl-study-path" markdown>
+
+#### 1 study
+
+Which loci are associated with type 2 diabetes?
+
+[![BioBank Japan type 2 diabetes Manhattan and QQ plots](images/tutorial/mqq.png)](tutorial/04-genome-wide.md)
+
+[`get_lead()`](examples/lead-variants-plots.md) finds **75 lead variants**. [`plot_mqq()`](tutorial/04-genome-wide.md) draws the genome-wide scan and QQ plot.
+
+</div>
+</div>
+</div>
+<div class="gl-study-group" markdown>
+<div class="gl-study-junction gl-diagram-card" markdown>
+
+**Merge two or more `Sumstats` into [`SumstatsMulti`](guides/load-save/multiple-studies.md)**<br>
+Match variants on the same genome build and align effect alleles.
+
+</div>
+<div class="gl-study-children" markdown>
+<div class="gl-study-path" markdown>
+
+#### 2 studies
+
+Where do BMI and height show association peaks?
+
+[![Mirrored BioBank Japan BMI and height association scans](images/tutorial/bmi_height_miami.png)](tutorial/09-several-studies.md#compare-significance-and-effects)
+
+[`plot_miami()`](tutorial/09-several-studies.md#compare-significance-and-effects) mirrors the two scans. For one trait across two simulated cohorts, [`run_meta_analysis()`](examples/meta-analysis.md) gives β = 0.1082 per G allele at `1:100`.
+
+</div>
+<div class="gl-study-path" markdown>
+
+#### 3+ studies
+
+Where do peaks line up across type 2 diabetes, BMI and height?
+
+[![Enlarge the stacked Manhattan plots for BioBank Japan type 2 diabetes, BMI and height](images/viz/bbj_three_traits_stacked.png)](images/viz/bbj_three_traits_stacked.png)
+
+[`plot_stacked()` example](MiamiPlot.md#three-bbj-studies) draws one panel per study on a shared chromosome axis.
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+
+When starting with several raw files, `gl.load_multi()` loads each study before merging them.
+
+### Individual-level phenotypes
+
+<figure class="gl-study-map" aria-label="Preparing one trait or a matrix of traits" markdown>
+<div class="gl-study-origin gl-diagram-card" markdown>
+
+**One [`Phenotype`](phenotype/index.md) for the cohort**<br>
+Store traits and covariates in one row per person. For repeated visits, first summarize measurements with [`PhenotypeStudy`](phenotype/worked-example.md#choose-one-phenotype-per-person).
+
+</div>
+<div class="gl-study-children" markdown>
+<div class="gl-study-path" markdown>
+
+#### One trait
+
+**QC and normalization**
+
+[![Systolic blood pressure in the same people before and after Z-score standardization](phenotype/example/sbp_normalization.png)](phenotype/index.md#check-and-normalize-one-trait)
+
+Check missingness and the observed range of systolic blood pressure with [`qc()` and `outliers()`](phenotype/index.md#check-and-normalize-one-trait). Use [`transform()`](phenotype/index.md#check-and-normalize-one-trait) to create a Z-score or rank-based inverse normal score.
+
+</div>
+<div class="gl-study-path" markdown>
+
+#### Multiple traits
+
+**Normalize across batches**
+
+[![Simulated left and right hippocampal volumes in three scan batches before and after median centering](phenotype/example/mri_batch_centering.png)](phenotype/index.md#center-mri-traits-within-scan-batches)
+
+In this simulated MRI cohort, inspect missing measurements by brain region and scan batch. Then use [`median_center()`](phenotype/index.md#center-mri-traits-within-scan-batches) to subtract each region’s within-batch median. The centered columns retain their volume units and can be used for [phenotype PCA](phenotype/index.md#compute-phenotype-pcs-or-evaluate-a-score).
+
+</div>
+</div>
+</figure>
+
+## Explore by task
+
+<div class="gl-home-tasks" markdown>
+<section class="gl-diagram-card" markdown>
+
+### Load data and references
+
+Read [summary statistics](guides/load-save/load.md) and [genotype files](GenomicIO.md), prepare [reference panels](Download.md) and [gene annotations](GTF.md), and [export results](guides/load-save/save.md) as GSF checkpoints or exchange formats.
+
+</section>
+<section class="gl-diagram-card" markdown>
+
+### Check and harmonize variants
+
+[Filter variants](QC&Filtering.md), [convert statistics](Conversion.md) and inspect the [QC report](QC_Report.md). [Align alleles to a reference](Harmonization.md), [assign rsIDs](AssignrsID.md), [infer the genome build](InferBuild.md) or [lift coordinates between builds](LiftOver.md).
+
+</section>
+<section class="gl-diagram-card" markdown>
+
+### Find and interpret loci
+
+[Find lead variants and nearby genes](tutorial/05-loci.md), check [known loci](ExtractNovel.md) or [clump variants](Clumping.md). Use [LD proxies](LDProxy.md) and [LD matrices](tutorial/06-locus.md) to investigate a signal, then [fine-map a credible set](tutorial/07-finemap.md).
+
+</section>
+<section class="gl-diagram-card" markdown>
+
+### Estimate effects and compare studies
+
+Estimate [heritability and genetic correlation](examples/ldsc.md), calculate [power](tutorial/08-heritability.md) or [simulate summary statistics](calculations/summary-statistics-simulation.md). Compare traits and cohorts with [meta-analysis](examples/meta-analysis.md), [colocalization](calculations/colocalization.md), [Mendelian randomization](guides/analysis/mendelian-randomization.md) or [Genomic SEM](guides/analysis/genomic-sem.md).
+
+</section>
+<section class="gl-diagram-card" markdown>
+
+### Prepare phenotypes and evaluate scores
+
+[Process repeat visits](phenotype/worked-example.md), [adjust traits for medication or covariates](phenotype/adjustment.md) and [select GWAS samples](phenotype/index.md). For polygenic scores, [estimate weights and score genotypes](guides/analysis/prs.md) or [evaluate scores against observed traits](guides/analysis/prs.md#evaluate-individual-scores).
+
+</section>
+<section class="gl-diagram-card" markdown>
+
+### Plot and assemble figures
+
+Draw [genome-wide](Visualization.md), [regional](guides/plot/regional-plot.md) or [cross-study plots](MiamiPlot.md). Add [tracks and panels](PanelSystem.md) and [assemble a composite figure](ComplexFigures.md) for export.
+
+</section>
+</div>
+
+<div class="gl-thumbs gl-home-figures" markdown>
+
+[![Genome-wide association signals and a QQ plot](images/viz/mqq.png) Manhattan and QQ](Gallery.md#mqq)
+[![Regional association signal colored by LD](images/viz/region_ld.png) Regional LD](Gallery.md#region_ld)
+[![Two studies plotted on opposite sides of a Miami plot](images/viz/miami.png) Cross-study Miami](Gallery.md#miami)
+
+</div>
+
+[Search all operations](reference/explorer.md) · [Browse workflow examples](examples/index.md) · [Open the figure gallery](Gallery.md)
 
 ## Quick start
 
-Run either example from the root of the [v5 checkout](get-started/install.md#v5-development-checkout)
-with the `viz` extra installed. Both use the bundled Biobank Japan type 2 diabetes
-summary statistics in GRCh37 and write `checked.gsf`, `leads.tsv` and `mqq.png` under
-`examples/workflows/output/quickstart/`.
+From the root of the [v5 checkout](get-started/install.md#v5-development-checkout), install the plotting extra with `python -m pip install -e ".[viz]"`. Both examples read the bundled Biobank Japan type 2 diabetes summary statistics on GRCh37. They write a QC checkpoint (`checked.gsf`), a lead-variant table (`leads.tsv`) and a Manhattan and QQ figure (`mqq.png`) to `examples/workflows/output/quickstart/`.
 
 === "Python"
 
@@ -133,25 +265,20 @@ summary statistics in GRCh37 and write `checked.gsf`, `leads.tsv` and `mqq.png` 
     gwaslab viz plot-mqq --in "$OUT/checked.gsf" --out "$OUT/mqq.png"
     ```
 
-[Command-line reference](CLI.md) · [Find an operation](reference/explorer.md)
+### Run with a coding agent
 
-## Upgrading from v4
+After the [agent setup](get-started/agents.md), try this prompt with the checkpoint from the quick start.
 
-[Migrating from the v4 CLI](CLI.md#migrating-from-the-v4-cli) ·
-[Moving old pickle checkpoints to GSF](GSF_Format.md#from-pickle-to-gsf)
+> List available operations with `gwaslab list ops` and inspect the QC parameters with `gwaslab describe qc.basic_check`. Export the history of `examples/workflows/output/quickstart/checked.gsf` to YAML. Replay its QC steps on the original BBJ file in a new output directory and report the run status.
+
+[Export and replay a pipeline](CLI.md#from-a-chain-of-commands-to-a-pipeline) · [CLI results and errors](CLI.md#machine-contract) · [More agent prompts](get-started/agents/examples.md)
 
 ## Project
 
-- **Cite**: He, Y., Koido, M., Shimmori, Y., Kamatani, Y. (2023). GWASLab: a Python package
-  for processing and visualizing GWAS summary statistics. *Jxiv* 2023-5.
-  [doi:10.51094/jxiv.370](https://doi.org/10.51094/jxiv.370). More in [Citing](PaperReference.md).
-- **Changes**: [Update logs](UpdateLogs.md) · [Known issues](KnownIssues.md)
-- **Development**: [Architecture](reference/architecture.md) · [Module tree](reference/modules.md) ·
-  [How the docs are built](dev/docs-architecture.md)
-- **License**: [GPL-3.0-only](LICENSE.md)
-- **Contact**: [GitHub](https://github.com/Cloufield/gwaslab-v5) ·
-  [Blog (Chinese)](https://gwaslab.com/) · gwaslab@gmail.com
-- **Sample data**: BBJ type 2 diabetes, [JENGER](http://jenger.riken.jp/) (Suzuki et al.
-  2019, *Nat Genet* 51:379–386).
-- **Thanks** to @sup3rgiu, @soumickmj, @gmauro, @jhchung, @sroener, @bwaxse, @joshchiou and
+- **Upgrading from v4** · [CLI migration](CLI.md#migrating-from-the-v4-cli) · [Convert pickle checkpoints to GSF](GSF_Format.md#from-pickle-to-gsf)
+- **Cite GWASLab** · [Citation and BibTeX](PaperReference.md) · [Sample studies](PaperReference.md#sample-studies) · [License and data terms](LICENSE.md)
+- **Releases and development** · [Update logs](UpdateLogs.md) · [Development](dev/index.md)
+- **Contact** · [GitHub](https://github.com/Cloufield/gwaslab-v5) · [Blog (Chinese)](https://gwaslab.com/) · [gwaslab@gmail.com](mailto:gwaslab@gmail.com)
+
+Thanks to @sup3rgiu, @soumickmj, @gmauro, @jhchung, @sroener, @bwaxse, @joshchiou and
   @laleoarrow for code contributions, and @wangyiyisheng for feedback.

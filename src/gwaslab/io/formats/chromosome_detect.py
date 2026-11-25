@@ -204,23 +204,8 @@ Returns
         except _READ_ERRORS:
             return self._detect_contigs(vcf_path, "generic")
 
-    def _detect_gtf_format(self, path: str) -> Tuple[str, str]:
-        return self._detect_contigs(path, "gtf")
-
-    def _detect_fasta_format(self, path: str) -> Tuple[str, str]:
-        return self._detect_contigs(path, "fasta")
-
-    def _detect_chain_format(self, path: str) -> Tuple[str, str]:
-        return self._detect_contigs(path, "chain")
-
     def _detect_plink_format(self, path: str) -> Tuple[str, str]:
         return "numeric", ""
-
-    def _detect_bed_format(self, path: str) -> Tuple[str, str]:
-        return self._detect_contigs(path, "bed")
-
-    def _detect_generic_format(self, path: str) -> Tuple[str, str]:
-        return self._detect_contigs(path, "generic")
 
     def _extract_prefix(self, chrom: str) -> str:
         """Extract chr prefix from chromosome string.

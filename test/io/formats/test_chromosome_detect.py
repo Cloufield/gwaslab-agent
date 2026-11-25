@@ -247,22 +247,22 @@ def test_vcf_numeric_contigs_without_records(mapper, tmp_path):
 
 def test_gtf_skips_comment_lines(mapper, tmp_path):
     path = _write(tmp_path / "a.gtf", "#!genome-build GRCh38\n#chr\n1\ts\tgene\t1\t2\t.\t+\t.\tx\n")
-    assert mapper._detect_gtf_format(path) == ("numeric", "")
+    assert mapper._detect_contigs(path, "gtf") == ("numeric", "")
 
 
 def test_gtf_gz(mapper, tmp_path):
     path = _write_gz(tmp_path / "a.gtf.gz", "chrX\ts\tgene\t1\t2\t.\t+\t.\tx\n")
-    assert mapper._detect_gtf_format(path) == ("chr", "chr")
+    assert mapper._detect_contigs(path, "gtf") == ("chr", "chr")
 
 
 def test_gtf_only_comments_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.gtf", "# nothing here\n")
-    assert mapper._detect_gtf_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "gtf") == ("string", "")
 
 
 def test_gtf_bad_gzip_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.gtf.gz", "chr1\ts\tgene\n")
-    assert mapper._detect_gtf_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "gtf") == ("string", "")
 
 
 # ---------------------------------------------------------------------------
@@ -271,23 +271,23 @@ def test_gtf_bad_gzip_returns_string(mapper, tmp_path):
 
 def test_fasta_header_first_word(mapper, tmp_path):
     path = _write(tmp_path / "a.fa", ">chr1 AC:CM000663.2 LN:248956422\nACGT\n>chr2\nACGT\n")
-    assert mapper._detect_fasta_format(path) == ("chr", "chr")
+    assert mapper._detect_contigs(path, "fasta") == ("chr", "chr")
 
 
 @pytest.mark.parametrize("name", ["a.fa.gz", "a.fa.bgz"])
 def test_fasta_compressed(mapper, tmp_path, name):
     path = _write_gz(tmp_path / name, ">1\nACGT\n>2\nACGT\n")
-    assert mapper._detect_fasta_format(path) == ("numeric", "")
+    assert mapper._detect_contigs(path, "fasta") == ("numeric", "")
 
 
 def test_fasta_without_headers_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.fa", "ACGT\nACGT\n")
-    assert mapper._detect_fasta_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "fasta") == ("string", "")
 
 
 def test_fasta_bad_gzip_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.fa.gz", ">chr1\nACGT\n")
-    assert mapper._detect_fasta_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "fasta") == ("string", "")
 
 
 # ---------------------------------------------------------------------------
@@ -297,22 +297,22 @@ def test_fasta_bad_gzip_returns_string(mapper, tmp_path):
 def test_chain_uses_target_name(mapper, tmp_path):
     # Target (tName, 3rd field) is numeric although the query is chr-prefixed.
     path = _write(tmp_path / "a.chain", "chain 100 1 10 + 0 10 chr1 10 + 0 10 1\n10\n\n")
-    assert mapper._detect_chain_format(path) == ("numeric", "")
+    assert mapper._detect_contigs(path, "chain") == ("numeric", "")
 
 
 def test_chain_gz(mapper, tmp_path):
     path = _write_gz(tmp_path / "a.chain.gz", "chain 100 CHR1 10 + 0 10 1 10 + 0 10 1\n")
-    assert mapper._detect_chain_format(path) == ("chr", "CHR")
+    assert mapper._detect_contigs(path, "chain") == ("chr", "CHR")
 
 
 def test_chain_without_chain_lines_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.chain", "chain 1\n10\n0\n")
-    assert mapper._detect_chain_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "chain") == ("string", "")
 
 
 def test_chain_bad_gzip_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.chain.gz", "chain 1 chr1 10\n")
-    assert mapper._detect_chain_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "chain") == ("string", "")
 
 
 # ---------------------------------------------------------------------------
@@ -372,22 +372,22 @@ def test_plink_corrupt_zst_defaults_numeric(mapper, tmp_path):
 )
 def test_bed_formats(mapper, tmp_path, text, expected):
     path = _write(tmp_path / "a.bed", text)
-    assert mapper._detect_bed_format(path) == expected
+    assert mapper._detect_contigs(path, "bed") == expected
 
 
 def test_bed_gz(mapper, tmp_path):
     path = _write_gz(tmp_path / "a.bed.gz", "chrX\t0\t10\n")
-    assert mapper._detect_bed_format(path) == ("chr", "chr")
+    assert mapper._detect_contigs(path, "bed") == ("chr", "chr")
 
 
 def test_bed_empty_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.bed", "")
-    assert mapper._detect_bed_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "bed") == ("string", "")
 
 
 def test_bed_with_track_line(mapper, tmp_path):
     path = _write(tmp_path / "a.bed", "track name=x\nchr1\t0\t10\nchr2\t0\t10\n")
-    assert mapper._detect_bed_format(path) == ("chr", "chr")
+    assert mapper._detect_contigs(path, "bed") == ("chr", "chr")
 
 
 # ---------------------------------------------------------------------------
@@ -396,23 +396,23 @@ def test_bed_with_track_line(mapper, tmp_path):
 
 def test_generic_first_column(mapper, tmp_path):
     path = _write(tmp_path / "a.tsv", "chr1 100\n\nchr2 200\n")
-    assert mapper._detect_generic_format(path) == ("chr", "chr")
+    assert mapper._detect_contigs(path, "generic") == ("chr", "chr")
 
 
 def test_generic_gz(mapper, tmp_path):
     path = _write_gz(tmp_path / "a.txt.gz", "1\t100\n2\t200\n")
-    assert mapper._detect_generic_format(path) == ("numeric", "")
+    assert mapper._detect_contigs(path, "generic") == ("numeric", "")
 
 
 def test_generic_empty_returns_string(mapper, tmp_path):
     path = _write(tmp_path / "a.txt", "")
-    assert mapper._detect_generic_format(path) == ("string", "")
+    assert mapper._detect_contigs(path, "generic") == ("string", "")
 
 
 def test_generic_undecodable_returns_string(mapper, tmp_path):
     path = tmp_path / "a.bin"
     path.write_bytes(b"\xff\xfe\x00\x81\x82\x83\n")
-    assert mapper._detect_generic_format(str(path)) == ("string", "")
+    assert mapper._detect_contigs(str(path), "generic") == ("string", "")
 
 
 # ---------------------------------------------------------------------------

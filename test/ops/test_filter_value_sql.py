@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 
 from _support import edge_cases
 from _support.compare import assert_stats_close, unchanged
+from _support.hypothesis_budget import examples
 from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.ops.filter import filter_value
@@ -118,7 +119,7 @@ def oracle(tree) -> pd.Series:
     return left & right if kind == "and" else left | right
 
 
-@settings(max_examples=300, deadline=None)
+@settings(max_examples=examples(300), deadline=None)
 @given(expressions())
 def test_sql_filter_matches_three_valued_oracle(expr_tree):
     expr, tree = expr_tree

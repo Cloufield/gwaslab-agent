@@ -1,10 +1,8 @@
-"""Shared per-test timing log for unittest and pytest runners."""
+"""Per-test timing log for pytest."""
 
 from __future__ import annotations
 
 import re
-import time
-import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import IO, Literal, Optional
@@ -159,49 +157,3 @@ def get_timing_log() -> TimingLog:
 
 def outcome_to_status(outcome: str) -> str:
     return _PYTEST_OUTCOME_TO_STATUS.get(outcome, outcome.upper())
-
-
-class TimedTextTestResult(unittest.TextTestResult):
-    """TextTestResult that records per-test duration to the shared timing log."""
-
-    def startTest(self, test: unittest.TestCase) -> None:  # noqa: N802
-        self._test_started_at = time.perf_counter()
-        super().startTest(test)
-
-    def _elapsed(self) -> float:
-        return time.perf_counter() - self._test_started_at
-
-    def _log(self, test: unittest.TestCase, status: str) -> None:
-        get_timing_log().record(self._elapsed(), status, test.id())
-
-    def addSuccess(self, test: unittest.TestCase) -> None:  # noqa: N802
-        super().addSuccess(test)
-        self._log(test, "PASS")
-
-    def addFailure(self, test: unittest.TestCase, err) -> None:  # noqa: N802
-        super().addFailure(test, err)
-        self._log(test, "FAIL")
-
-    def addError(self, test: unittest.TestCase, err) -> None:  # noqa: N802
-        super().addError(test, err)
-        self._log(test, "ERROR")
-
-    def addSkip(self, test: unittest.TestCase, reason: str) -> None:  # noqa: N802
-        super().addSkip(test, reason)
-        self._log(test, "SKIP")
-
-    def addExpectedFailure(self, test: unittest.TestCase, err) -> None:  # noqa: N802
-        super().addExpectedFailure(test, err)
-        self._log(test, "XFAIL")
-
-    def addUnexpectedSuccess(self, test: unittest.TestCase) -> None:  # noqa: N802
-        super().addUnexpectedSuccess(test)
-        self._log(test, "XPASS")
-
-
-class TimedTextTestRunner(unittest.TextTestRunner):
-    """TextTestRunner that uses TimedTextTestResult."""
-
-    def __init__(self, **kwargs) -> None:
-        kwargs.setdefault("resultclass", TimedTextTestResult)
-        super().__init__(**kwargs)

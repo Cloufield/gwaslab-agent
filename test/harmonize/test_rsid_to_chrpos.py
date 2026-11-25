@@ -11,6 +11,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import pandas as pd
+import pytest
 
 # Check if pytables is available (required for HDF5 operations)
 try:
@@ -265,6 +266,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         if os.path.exists(self.temp_dir):
             shutil.rmtree(self.temp_dir)
     
+    @pytest.mark.manual_io
     def test_rsid_to_chrpos_with_hdf5_directory(self):
         """Test rsid_to_chrpos using HDF5 directory."""
         # Load sumstats
@@ -370,6 +372,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         # Valid rsIDs may or may not get assigned depending on whether they exist in reference
         # (This is acceptable - the test VCF may not contain these specific rsIDs)
     
+    @pytest.mark.manual_io
     def test_rsid_to_chrpos_with_multiple_threads(self):
         """Test that rsid_to_chrpos works correctly with multiple threads."""
         # Load sumstats
@@ -419,6 +422,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         # Verify no data loss
         self.assertGreater(len(gl.data), 0, "No data should be lost with multiple threads")
     
+    @pytest.mark.manual_io
     def test_rsid_to_chrpos_index_based_matching(self):
         """Test that index-based matching works correctly for rsID lookup."""
         # Load sumstats
@@ -484,6 +488,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
                 "Matched POS values should be positive integers"
             )
     
+    @pytest.mark.manual_io
     def test_rsid_to_chrpos_preserves_existing_data(self):
         """Test that rsid_to_chrpos doesn't overwrite existing CHR/POS unnecessarily."""
         # Load sumstats
@@ -548,6 +553,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
                 "Most existing POS values should remain non-NA"
             )
     
+    @pytest.mark.manual_io
     def test_rsid_to_chrpos_with_chr_column_available(self):
         """Test that rsid_to_chrpos uses 'by chromosome' strategy when CHR is available."""
         # Load sumstats
@@ -607,6 +613,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
         # Just verify the function ran without error - POS assignment depends on HDF5 content
         self.assertGreaterEqual(assigned_pos, 0, "POS assignment depends on whether rsIDs exist in HDF5 reference")
     
+    @pytest.mark.manual_io
     def test_rsid_to_chrpos_without_chr_column(self):
         """Test that rsid_to_chrpos uses 'search all chromosomes' strategy when CHR is missing."""
         # Load sumstats
@@ -701,6 +708,7 @@ class TestRsidToChrposHDF5(unittest.TestCase):
 
 
 @unittest.skipIf(not PYTABLES_AVAILABLE, "pytables (tables) is required for HDF5 operations")
+@pytest.mark.manual_io
 class TestRsidToChrposWorkflow(unittest.TestCase):
     """Test complete workflow: VCF -> HDF5 -> rsid_to_chrpos."""
     

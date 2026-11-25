@@ -10,10 +10,26 @@ import re
 from typing import Any
 
 CROSS_LAYER = {"contract", "compat", "perf"}
-VENDORED = ("extension/gwas_sumstats_tools/", "extension/ldsc/", "extension/mrmega/",
-            "extension/multisusie/")
+CROSS_LAYER_FILES = {
+    "api/test_end_to_end_example.py",
+    "api/test_end_to_end_sources.py",
+    "api/test_non_human_workflow.py",
+    "api/test_tutorial_v5.py",
+}
+COVERAGE_TARGETS = {
+    "api/test_catalog.py": {"catalog.py", "cli/catalog_build.py"},
+    "harmonize/test_harmonization_workflow_decisions.py": {"harmonize/", "harmonize/harmonize.py"},
+    "harmonize/test_liftover.py": {"algorithm/core/liftover.py"},
+    "harmonize/test_lookup_progress.py": {"harmonize/lookup_table.py"},
+    "io/test_genotype_calls.py": {"io/bgen.py"},
+    "ops/test_signals_annotation.py": {"algorithm/core/gene_intervals.py"},
+    "phenotype/test_median_center.py": {"ops/phenotype.py"},
+    "phenotype/test_study.py": {"ops/visits.py"},
+    "qc/test_qc_workflow_decisions.py": {"qc/"},
+}
+VENDORED = ("extension/gwas_sumstats_tools/", "extension/ldsc/", "extension/mrmega/")
 DEPENDENCIES = {"tool", "extra", "reference"}
-TAGS = {"network", "slow", "perf", "snapshot"}
+TAGS = {"network", "slow", "perf", "snapshot", "manual_io"}
 WORKFLOWS = {
     "QCDecisionTree": ("QC", "qc-"),
     "HarmonizationDecisionTree": ("Harmonization", "harm-"),
@@ -85,6 +101,8 @@ def test_paths(root: Path) -> list[Path]:
 
 
 def covers(test: str, module: str) -> bool:
+    if module in COVERAGE_TARGETS.get(test, ()):
+        return True
     test_dir, name = test.rsplit("/", 1) if "/" in test else ("", test)
     stem = name.removeprefix("test_").removesuffix(".py")
     if test_dir and not module.startswith(test_dir + "/"):
@@ -145,8 +163,8 @@ def _read_tests(path: Path, root: Path, known: dict[str, str]):
             continue
         tags = sorted({mark for mark, _ in marks if mark in TAGS})
         dependencies = sorted({f"{mark}: {arg}" for mark, args in marks if mark in DEPENDENCIES for arg in args})
-        if {"network", "perf", "snapshot"} & set(tags):
-            raise ValueError(f"{rel}:{node.lineno}: docs_case must run offline without snapshot or performance checks")
+        if {"network", "perf", "snapshot", "manual_io"} & set(tags):
+            raise ValueError(f"{rel}:{node.lineno}: docs_case must run offline in the automatic suite")
         if len(curated) != 1 or not curated[0] or curated[0][0] not in known:
             raise ValueError(f"{rel}:{node.lineno}: docs_case must name one existing module")
         module, *branches = curated[0]

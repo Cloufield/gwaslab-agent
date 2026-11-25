@@ -117,7 +117,6 @@ Read the [v5 tutorial](docs/tutorial/index.md), [task guides](docs/guides/index.
 ## Issues
 
 - GWASLab is currently under active development, with frequent updates.
-- Note: Known issues are documented at [Known issues](docs/KnownIssues.md).
 
 ## How to cite
 - GWASLab preprint: He, Y., Koido, M., Shimmori, Y., Kamatani, Y. (2023). GWASLab: a Python package for processing and visualizing GWAS summary statistics. Preprint at Jxiv, 2023-5. https://doi.org/10.51094/jxiv.370

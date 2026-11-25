@@ -146,6 +146,12 @@ Agent/human blocks (2.6) are added on the first page that needs an agent decisio
 5. Ops move from `op_owners.yaml` to the page front matter; `AUDIT.md` cells and LOG ids.
 6. `gwaslab dev check` and the page's tests pass; site checked in the browser; commit.
 
+## Release packaging
+
+- [ ] Include the original UCSC liftOver README with the GRCh37 ↔ GRCh38 chain files
+  in each distributed archive. Check the archive contents against the
+  [upstream redistribution terms](https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/).
+
 ## Agent integrations
 
 - [x] Use `gwaslab list ops` in the shared skill and setup docs to check CLI compatibility.
@@ -157,9 +163,9 @@ Agent/human blocks (2.6) are added on the first page that needs an agent decisio
   `plugins/gwaslab/`. In isolated DeepSeek Harness `0.2.2-rc.3` profiles, verify
   installation from a local archive via **Plugins → Add plugin**, and verify skill
   discovery, bundled guide loading, and CLI invocation through the installed profile.
-- [ ] Publish the bundle under the project's npm account or attach a versioned archive
-  to a GWASLab release. For a release archive, stage the bundle manifest, patch and
-  `skills/gwaslab/` alongside the root `LICENSE` before running `npm pack`. Verify
-  installation from the public source before adding that route to Agent setup.
-- [ ] Bump Python distribution metadata at the v5 release and repeat the setup smoke
-  test with the released build.
+- [x] Build the `gwaslab-dsh-0.1.0.tgz` archive from the manifest, patch, skill and
+  root `LICENSE`. Verify local installation and skill discovery in Harness.
+- [x] Set Python distribution metadata to 5.0.0 with a Python 3.12 minimum. Smoke-test
+  the built wheel in a clean 3.12 environment.
+- [ ] After the v5 source is public, attach the archive to the v5 Release. Verify
+  installation from the public URL and the released wheel before updating Agent setup.

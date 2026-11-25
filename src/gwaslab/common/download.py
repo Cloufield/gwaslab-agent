@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+from time import monotonic
 from typing import TYPE_CHECKING, Any, Mapping, Optional
+from urllib.parse import urlsplit
 
 from gwaslab.common.errors import DependencyError
 from gwaslab.common.log import Log
@@ -45,6 +47,7 @@ def http_get(
     stream: bool = False,
     session: Optional["requests.Session"] = None,
     check: bool = True,
+    allow_redirects: bool = True,
 ) -> "requests.Response":
     """GET ``url`` and return the response.
 
@@ -63,6 +66,8 @@ def http_get(
     check : bool
         Raise :class:`NetworkError` for an HTTP error status (4xx, 5xx); when false the
         caller reads ``status_code`` itself.
+    allow_redirects : bool
+        Follow redirects. When false, redirects also raise if ``check`` is true.
 
     Raises
     ------
@@ -73,11 +78,12 @@ def http_get(
 
     get = session.get if session is not None else requests.get
     try:
-        response = get(url, params=params, headers=headers, timeout=timeout, stream=stream, allow_redirects=True)
+        response = get(url, params=params, headers=headers, timeout=timeout, stream=stream,
+                       allow_redirects=allow_redirects)
     except requests.exceptions.RequestException as exc:
         raise NetworkError(f"request failed: {url} ({exc})",
                            hint_command="check the network connection and try again") from exc
-    if check and response.status_code >= 400:
+    if check and (response.status_code >= 400 or (not allow_redirects and response.is_redirect)):
         response.close()
         raise NetworkError(f"HTTP {response.status_code} from {response.url}")
     return response
@@ -91,11 +97,33 @@ def get_json(url: str, **kwargs: Any) -> Any:
     NetworkError
         The request failed, or the body is not JSON.
     """
-    response = http_get(url, **kwargs)
+    with http_get(url, **kwargs) as response:
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise NetworkError(f"response from {response.url} is not JSON") from exc
+
+
+def ebi_file_request(request, url: str, *, log: Log, **kwargs):
+    """Try HTTPS, then HTTP on a connection failure to the EMBL-EBI file host."""
+    import requests
+
+    parsed = urlsplit(url)
+    if parsed.netloc.lower() != "ftp.ebi.ac.uk" or not parsed.path.startswith("/pub/databases/"):
+        return request(url, **kwargs), url
+
+    secure_url = parsed._replace(scheme="https").geturl()
     try:
-        return response.json()
-    except ValueError as exc:
-        raise NetworkError(f"response from {response.url} is not JSON") from exc
+        return request(secure_url, allow_redirects=False, **kwargs), secure_url
+    except NetworkError as exc:
+        cause = exc.__cause__
+        if not isinstance(cause, (requests.exceptions.ConnectionError, requests.exceptions.Timeout)):
+            raise
+        if isinstance(cause, requests.exceptions.SSLError):
+            raise
+        fallback_url = parsed._replace(scheme="http").geturl()
+        log.warning(f" -HTTPS connection failed. Retrying over HTTP: {fallback_url}")
+        return request(fallback_url, allow_redirects=False, **kwargs), fallback_url
 
 
 def ensure_directory(dir_path: str) -> str:
@@ -112,10 +140,15 @@ def stream_download(
     chunk_size: int = 1024 * 1024,
     overwrite: bool = True,
     session: Optional["requests.Session"] = None,
+    allow_redirects: bool = True,
+    *,
+    progress_log: Optional[Log] = None,
+    label: Optional[str] = None,
 ) -> str:
     """Download ``url`` to ``output_path`` through a ``.part`` file renamed when complete.
 
-    Returns the output path. An existing file is kept when ``overwrite`` is false.
+    Return the output path, keeping an existing file when ``overwrite`` is false.
+    A supplied log shows progress under ``label`` or the output filename.
 
     Raises
     ------
@@ -126,13 +159,33 @@ def stream_download(
 
     if not overwrite and os.path.exists(output_path):
         return output_path
+    log = progress_log
+    show_progress = log is not None and log.shows_info
+    name = label or os.path.basename(output_path)
+    if show_progress:
+        log.write(f" -Downloading {name}")
+        log.stream.flush()
+    written = 0
     tmp_path = output_path + ".part"
     try:
-        with http_get(url, timeout=timeout, stream=True, session=session) as response:
+        with http_get(url, timeout=timeout, stream=True, session=session,
+                      allow_redirects=allow_redirects) as response:
+            if show_progress:
+                headers = getattr(response, "headers", {})
+                length = headers.get("Content-Length", "")
+                total = int(length) if length.isdecimal() and headers.get("Content-Encoding", "identity") == "identity" else 0
+                next_update = monotonic() + 5
             with open(tmp_path, "wb") as handle:
                 for chunk in response.iter_content(chunk_size=chunk_size):
                     if chunk:
-                        handle.write(chunk)
+                        written += handle.write(chunk)
+                        if show_progress and (now := monotonic()) >= next_update:
+                            amount = f"{written / 1048576:.1f} MiB"
+                            if total:
+                                amount += f" / {total / 1048576:.1f} MiB ({written / total:.0%})"
+                            log.write(f" -Downloading {name}: {amount}")
+                            log.stream.flush()
+                            next_update = now + 5
     except BaseException as exc:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
@@ -140,6 +193,9 @@ def stream_download(
             raise NetworkError(f"download interrupted: {url} ({exc})") from exc
         raise
     os.replace(tmp_path, output_path)
+    if show_progress:
+        log.write(f" -Downloaded {name} ({written:,} bytes)")
+        log.stream.flush()
     return output_path
 
 

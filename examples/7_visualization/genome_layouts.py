@@ -18,6 +18,35 @@ LOCI = [
 ]
 
 
+# --8<-- [start:phenogram_ancestry_subtype]
+def phenogram_ancestry_subtype(out="phenogram_ancestry_subtype.png"):
+    # One row per illustrative report at a GRCh37 position.
+    loci = pd.DataFrame([
+        (2, 630_000, "Locus A", "AFR", "Subtype 1"),
+        (2, 630_000, "Locus A", "EAS", "Subtype 1"),
+        (2, 630_000, "Locus A", "EAS", "Subtype 2"),
+        (2, 630_000, "Locus A", "EAS", "Subtype 2"),  # duplicate report
+        (3, 12_390_000, "Locus B", "EUR", "Subtype 2"),
+        (6, 20_680_000, "Locus C", "AFR", "Subtype 3"),
+        (7, 127_250_000, "Locus D", "EAS", "Subtype 2"),
+        (10, 114_760_000, "Locus E", "EUR", "Subtype 1"),
+        (11, 2_850_000, "Locus F", "AFR", "Subtype 3"),
+        (23, 78_000_000, "Locus X", "EUR", "Subtype 3"),
+    ], columns=["CHR", "POS", "label", "ancestry", "subtype"])
+    study = gl.Sumstats(loci, fmt="gwaslab", build="19", other=["label", "ancestry", "subtype"])
+    fig = study.plot_phenogram(
+        extract_leads=False, anno="label", shape="subtype", color="ancestry",
+        include_sex_chr=True, only_annotated_chr=True,
+        style_overrides={"figure.width": "double", "phenogram.ncols": 4,
+                         "phenogram.colors": ["#0072B2", "#D55E00", "#009E73"],
+                         "phenogram.markers": ["o", "s", "^"], "phenogram.fontweight": "bold",
+                         "phenogram.halo_width": 0},
+        out=out,
+    )
+    return fig
+# --8<-- [end:phenogram_ancestry_subtype]
+
+
 def main():
     to_fig_dir()
     s = t2d()
@@ -49,6 +78,8 @@ def main():
         style_overrides={"figure.width": "double", "phenogram.fontstyle": "italic"},
         out="phenogram_shape_color.png")
     # --8<-- [end:phenogram_shape_color]
+
+    phenogram_ancestry_subtype()
 
 
 if __name__ == "__main__":

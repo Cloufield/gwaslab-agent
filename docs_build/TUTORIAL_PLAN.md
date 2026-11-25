@@ -31,8 +31,8 @@ run on chr7.
 | ✅ | 6 One locus | `get_ld_matrix_from_vcf` (returns r²) | regional plot with LD, LD block (LD links moved to 10: needs the panel system) |
 | ✅ | 7 Fine-mapping | ABF; SuSiE L=1 (= ABF) and L=10 via plink2 ID-converted bfile + `calculate_ld_matrix` + `run_susie_rss`; the 127.23 Mb "second signal" turns out to be the lead's shadow (conditional z −4.9); lead drops out of CS1 at L=10 (reference-LD sensitivity); built-in SuSiE vs `backend="R"` (PIP Δ < 1e-9, same CS; skipped without susieR); SuSiE skipped without plink | PIP/CS, kriging diagnostic (python backend draws it), `plot_panels` regional+pip+genes |
 | ✅ | 8 Heritability and power | LDSC h2 with explicit `eas_ldscores/@` (liability with samp/pop prevalence, observed); intercept 1.09, ratio 0.19 answers ch2 λGC; trumpet of the 75 leads (`t2d_loci.tsv`, hue CLASS); `get_power` for PAX4; `plot_power` by n_case | trumpet, power curves |
-| ⬜ | 9 Several studies (download) | BMI vs height, `get_lead_multi`, rg | Miami, stacked, compare_effect, effect_multi / forest, rg |
-| ⬜ | 10 Compose and save | panels, styles, `save` (SSF, GSF), `io history --as-pipeline` | publication figure + CLI pipeline |
+| ✅ | 9 Several studies (download) | BMI vs height, `get_lead_multi`, rg | Miami, stacked, compare_effect, effect_multi / forest |
+| ✅ | 10 Compose and save | panels, styles, `save` (SSF, GSF), `io history --as-pipeline` | vector publication figure + CLI pipeline |
 
 About 20 figures; the other gallery variants stay in the gallery and the plot guides.
 

@@ -7,15 +7,16 @@ Every op runs from Python and from the command line, with the same parameters: `
 | Op | Python | Input | Output | Summary |
 |---|---|---|---|---|
 | [`calculate_ld_matrix`](#analysiscalculate_ld_matrix) | `ss.calculate_ld_matrix` | sumstats | files | Write per-locus sumstats and PLINK LD matrices for fine-mapping. |
-| [`calculate_ld_matrix_multi`](#analysiscalculate_ld_matrix_multi) | `ms.calculate_ld_matrix_multi` | multi | files | Write per-locus sumstats and one PLINK LD matrix per study for multi-study fine-mapping. |
+| [`calculate_ld_matrix_multi`](#analysiscalculate_ld_matrix_multi) | `ms.calculate_ld_matrix_multi` | multi | files | Write per-locus sumstats and allele-aligned LD matrices for multi-study fine-mapping. |
 | [`calculate_prs`](#analysiscalculate_prs) | `ss.calculate_prs` | sumstats | table | Score target genotypes with PLINK2 using the effects in the sumstats. |
-| [`clump`](#analysisclump) | `ss.clump` | sumstats | table | Clump significant variants by LD with PLINK2 (per chromosome). |
-| [`clump_multi`](#analysisclump_multi) | `ms.clump_multi` | multi | table | Clump the variants of study 1 by LD with PLINK2 to select independent instruments. |
+| [`clump`](#analysisclump) | `ss.clump` | sumstats | table | Clump significant variants by LD using PLINK 2 or the built-in backend. |
+| [`clump_multi`](#analysisclump_multi) | `ms.clump_multi` | multi | table | Clump the variants of study 1 by LD to select independent instruments. |
 | [`estimate_gcov_by_ldsc`](#analysisestimate_gcov_by_ldsc) | `ms.estimate_gcov_by_ldsc` | multi | table | Estimate the genetic covariance matrix of all studies by multivariable LDSC (Genomic SEM). |
 | [`estimate_h2_by_ldsc`](#analysisestimate_h2_by_ldsc) | `ss.estimate_h2_by_ldsc` | sumstats | table | Estimate SNP heritability with LD score regression on the HapMap3 variants. |
 | [`estimate_h2_cts_by_ldsc`](#analysisestimate_h2_cts_by_ldsc) | `ss.estimate_h2_cts_by_ldsc` | sumstats | table | Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG). |
 | [`estimate_partitioned_h2_by_ldsc`](#analysisestimate_partitioned_h2_by_ldsc) | `ss.estimate_partitioned_h2_by_ldsc` | sumstats | table | Partition heritability by functional annotation with stratified LD score regression. |
 | [`estimate_rg_by_ldsc`](#analysisestimate_rg_by_ldsc) | `ss.estimate_rg_by_ldsc` | sumstats | table | Estimate genetic correlations with other traits by cross-trait LD score regression. |
+| [`evaluate_prs`](#analysisevaluate_prs) | `gl.evaluate_prs` | none | files | Evaluate individual polygenic scores against quantitative or binary traits. |
 | [`extract_ld_matrix`](#analysisextract_ld_matrix) | `ss.extract_ld_matrix` | sumstats | files | Write per-locus sumstats and LD matrices extracted from precomputed LD files. |
 | [`extract_with_ld_proxy`](#analysisextract_with_ld_proxy) | `ms.extract_with_ld_proxy` | multi | table | Extract variants of study 1 from the wide table, replacing missing ones by an LD proxy. |
 | [`fit_sem`](#analysisfit_sem) | `ms.fit_sem` | multi | table | Fit a structural equation model to the genetic covariance matrix (Genomic SEM). |
@@ -23,10 +24,11 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`get_cs_lead`](#analysisget_cs_lead) | `ss.get_cs_lead` | sumstats | table | Return the variant with the highest PIP in each credible set. |
 | [`get_novel`](#analysisget_novel) | `ss.get_novel` | sumstats | table | Mark lead variants as novel or known by distance to known loci. |
 | [`get_proxy`](#analysisget_proxy) | `ss.get_proxy` | sumstats | table | Find LD proxies in the sumstats for a list of variants, using a reference VCF. |
-| [`gwascatalog_trait`](#analysisgwascatalog_trait) | `gl.gwascatalog_trait` | none | sumstats | Fetch the associations reported in the GWAS Catalog for an EFO trait. |
+| [`gwascatalog_trait`](#analysisgwascatalog_trait) | `gl.gwascatalog_trait` | none | sumstats | Fetch curated GWAS Catalog associations for a trait via REST API v2. |
 | [`infer_ancestry`](#analysisinfer_ancestry) | `ss.infer_ancestry` | sumstats | value | Infer the closest 1000 Genomes population from EAF by mean Fst. |
 | [`process_vcf_to_hfd5`](#analysisprocess_vcf_to_hfd5) | `gl.process_vcf_to_hfd5` | none | files | Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup. |
 | [`run_ccgwas`](#analysisrun_ccgwas) | `ms.run_ccgwas` | multi | files | Case-case GWAS between two case-control studies with CC-GWAS (R). |
+| [`run_cojo`](#analysisrun_cojo) | `ss.run_cojo` | sumstats | table | Run conditional association or stepwise COJO on autosomal variants. |
 | [`run_coloc_abf`](#analysisrun_coloc_abf) | `ms.run_coloc_abf` | multi | table | Colocalize the two studies with coloc.abf (single causal variant) at each locus; no LD needed. |
 | [`run_coloc_susie`](#analysisrun_coloc_susie) | `ms.run_coloc_susie` | multi | table | Colocalize the two studies with coloc.abf and coloc.susie at each locus. |
 | [`run_hyprcoloc`](#analysisrun_hyprcoloc) | `ms.run_hyprcoloc` | multi | table | Multi-trait colocalization of all studies with HyPrColoc (R) at each locus. |
@@ -34,12 +36,13 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`run_mesusie`](#analysisrun_mesusie) | `ms.run_mesusie` | multi | table | Cross-ancestry fine-mapping of the two studies with MESuSiE (R). |
 | [`run_meta_regression`](#analysisrun_meta_regression) | `ms.run_meta_regression` | multi | table | Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation). |
 | [`run_mtag`](#analysisrun_mtag) | `ms.run_mtag` | multi | files | Multi-trait analysis of all studies with MTAG (command line). |
-| [`run_multisusie_rss`](#analysisrun_multisusie_rss) | `ms.run_multisusie_rss` | multi | table | Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus. |
-| [`run_prscs`](#analysisrun_prscs) | `ss.run_prscs` | sumstats | files | Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats. |
+| [`run_multisusie_rss`](#analysisrun_multisusie_rss) | `ms.run_multisusie_rss` | multi | table | Fine-map each locus across ancestries with the optional MultiSuSiE Python backend. |
+| [`run_prscs`](#analysisrun_prscs) | `ss.run_prscs` | sumstats | files | Run external PRS-CS to estimate posterior effects from HapMap3 variants. |
 | [`run_scdrs`](#analysisrun_scdrs) | `ss.run_scdrs` | sumstats | files | Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scores. |
 | [`run_sem_gwas`](#analysisrun_sem_gwas) | `ms.run_sem_gwas` | multi | sumstats | Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant. |
+| [`run_smr`](#analysisrun_smr) | `ss.run_smr` | sumstats | table | Test cis molecular QTLs against a GWAS with single-instrument SMR and HEIDI. |
 | [`run_susie_rss`](#analysisrun_susie_rss) | `ss.run_susie_rss` | sumstats | table | Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets. |
-| [`run_two_sample_mr`](#analysisrun_two_sample_mr) | `ms.run_two_sample_mr` | multi | files | Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome. |
+| [`run_two_sample_mr`](#analysisrun_two_sample_mr) | `ms.two_sample_mr` | multi | files | Two-sample Mendelian randomization with study 1 as exposure and study 2 as outcome. |
 | [`score_pgs`](#analysisscore_pgs) | `gl.score_pgs` | none | table | Score target genotypes using a local additive PGS Catalog scoring file. |
 
 ## analysis.calculate_ld_matrix
@@ -55,12 +58,12 @@ Write per-locus sumstats and PLINK LD matrices for fine-mapping.
 === "CLI"
 
     ```bash
-    gwaslab analysis calculate-ld-matrix --in s.gsf --out PATH
+    gwaslab finemap calculate-ld-matrix --in s.gsf --out result
     ```
 
-input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requires `tool:plink`.
+input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile``, ``vcf`` and ``bgen``. |
 | `pfile` | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
@@ -72,7 +75,7 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requ
 | `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
 | `lead_window_kb` | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
-| `mode` | `--mode` | str | `"r"` | PLINK LD flag (``r`` or ``r2``, optionally with modifiers such as ``r square``). |
+| `mode` | `--mode` | str | `"r"` | Export signed LD (``r``, required by SuSiE RSS) or squared LD (``r2``). Both matrix axes follow the exported locus summary statistics order. The legacy ``square`` and ``gz`` modifiers are also accepted. |
 | `exclude_hla` | `--exclude-hla` | bool | `false` | Skip loci in the HLA region. |
 | `extra_plink_option` | `--extra-plink-option` | str | `""` | Extra PLINK options. |
 | `threads` | `--threads` | int | `1` | PLINK threads. |
@@ -83,9 +86,11 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requ
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.calculate_ld_matrix_multi
 
-Write per-locus sumstats and one PLINK LD matrix per study for multi-study fine-mapping.
+Write per-locus sumstats and allele-aligned LD matrices for multi-study fine-mapping.
 
 === "Python"
 
@@ -96,27 +101,28 @@ Write per-locus sumstats and one PLINK LD matrix per study for multi-study fine-
 === "CLI"
 
     ```bash
-    gwaslab analysis calculate-ld-matrix-multi --in a.gsf --in b.gsf \
-      --out PATH
+    gwaslab finemap calculate-ld-matrix-multi --in a.gsf --in b.gsf \
+      --out result
     ```
 
 input `multi` (n_inputs >=2); output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `bfile` | `--bfile` | list[str] | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome), one per study or one for all; give one of ``bfile``, ``pfile`` and ``vcf``. |
+| `bfile` | `--bfile` | list[str] | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome), one per study or one for all. |
 | `pfile` | `--pfile` | list[str] | `null` | Reference genotypes in PLINK2 format, one per study or one for all. |
-| `vcf` | `--vcf` | list[str] | `null` | Reference genotypes in VCF format, one per study or one for all; an ``"auto"`` entry is the study's 1000 Genomes panel. |
+| `vcf` | `--vcf` | list[str] | `null` | Reference genotypes in VCF or BCF format, one per study or one for all. Use ``"auto"`` for each study's 1000 Genomes panel. |
+| `ld_bundle` | `--ld-bundle` | list[str] | `null` | One ordered LD bundle per study, in input study order. Mutually exclusive with genotype inputs. |
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
 | `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
 | `lead_window_kb` | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
-| `mode` | `--mode` | str | `"r"` | PLINK LD flag (``r`` or ``r2``, optionally with modifiers such as ``r square``). |
+| `mode` | `--mode` | str | `"r"` | Export signed ``r`` (required by MESuSiE and MultiSuSiE) or squared ``r2``. |
 | `exclude_hla` | `--exclude-hla` | bool | `false` | Skip loci in the HLA region. |
 | `extra_plink_option` | `--extra-plink-option` | str | `""` | Extra PLINK options. |
 | `threads` | `--threads` | int | `1` | PLINK threads. |
 | `memory` | `--memory` | int | `null` | PLINK memory limit (MB). |
-| `overwrite` | `--overwrite` | bool | `false` | Overwrite converted reference files. |
+| `overwrite` | `--overwrite` | bool | `false` | Compatibility option. LD preparation reads the supplied reference files in place. |
 | `plink` | `--plink` | str | `"plink"` | PLINK 1.9 executable. |
 | `plink2` | `--plink2` | str | `"plink2"` | PLINK 2 executable. |
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
@@ -135,29 +141,32 @@ Score target genotypes with PLINK2 using the effects in the sumstats.
 === "CLI"
 
     ```bash
-    gwaslab analysis calculate-prs --in s.gsf --out PATH
+    gwaslab prs calculate-prs --in s.gsf --out result.tsv
     ```
 
-input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`; requires `tool:plink2`.
+input `sumstats`; output `table`; requires `tool:plink2`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Target genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `pfile` | `--pfile` | str | `null` | Target genotypes in PLINK2 format. |
 | `vcf` | `--vcf` | str | `null` | Target genotypes in VCF format. |
+| `weights` | `--weights` | path | `null` | Score weights in GWASLab columns, such as the lead table from clump. Uses all rows of the study when omitted. |
 | `id_to_use` | `--id-to-use` | str | `null` | Variant ID column matched to the target IDs; CHR, POS and alleles when omitted. |
-| `mode` | `--mode` | str | `null` | Extra ``--score`` modifiers (for example ``center``). |
+| `mode` | `--mode` | str | `null` | PLINK 2 scoring modifiers. The default uses BETA and mean imputation. Use ``se`` to propagate independent per-variant SE values. |
 | `threads` | `--threads` | int | `1` | PLINK threads. |
 | `memory` | `--memory` | int | `null` | PLINK memory limit (MB). |
-| `overwrite` | `--overwrite` | bool | `false` | Overwrite converted target files. |
-| `plink` | `--plink` | str | `"plink"` | PLINK 1.9 executable. |
+| `overwrite` | `--overwrite` | bool | `false` | Legacy option. VCF conversion uses a fresh temporary PGEN fileset. |
+| `plink` | `--plink` | str | `"plink"` | Legacy option. PLINK 2 reads both BED and PGEN inputs. |
 | `plink2` | `--plink2` | str | `"plink2"` | PLINK 2 executable. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.clump
 
-Clump significant variants by LD with PLINK2 (per chromosome).
+Clump significant variants by LD using PLINK 2 or the built-in backend.
 
 === "Python"
 
@@ -168,12 +177,12 @@ Clump significant variants by LD with PLINK2 (per chromosome).
 === "CLI"
 
     ```bash
-    gwaslab analysis clump --in s.gsf --out PATH
+    gwaslab loci clump --in s.gsf --out result.tsv
     ```
 
-input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:plink2`.
+input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `pfile` | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
@@ -183,16 +192,19 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:pl
 | `clump_r2` | `--clump-r2` | float | `0.01` | r2 threshold of clumping. |
 | `clump_kb` | `--clump-kb` | int | `250` | Clumping window (kb). |
 | `scaled` | `--scaled` | bool | `false` | Clump on MLOG10P instead of P. |
-| `threads` | `--threads` | int | `1` | PLINK threads. |
-| `memory` | `--memory` | int | `null` | PLINK memory limit (MB). |
+| `threads` | `--threads` | int | `1` | Worker threads. |
+| `memory` | `--memory` | int | `null` | Working memory limit (MiB). |
 | `overwrite` | `--overwrite` | bool | `false` | Overwrite converted reference files. |
 | `plink2` | `--plink2` | str | `"plink2"` | PLINK2 executable. |
+| `backend` | `--backend` | str ['plink2', 'native'] | `"plink2"` | Use PLINK 2 or the built-in backend for biallelic autosomal references. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.clump_multi
 
-Clump the variants of study 1 by LD with PLINK2 to select independent instruments.
+Clump the variants of study 1 by LD to select independent instruments.
 
 === "Python"
 
@@ -203,12 +215,12 @@ Clump the variants of study 1 by LD with PLINK2 to select independent instrument
 === "CLI"
 
     ```bash
-    gwaslab analysis clump-multi --in a.gsf --in b.gsf --out PATH
+    gwaslab loci clump-multi --in a.gsf --in b.gsf --out result.tsv
     ```
 
-input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`; requires `tool:plink2`.
+input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `pfile` | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
@@ -218,10 +230,12 @@ input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`; requires `tool:p
 | `clump_r2` | `--clump-r2` | float | `0.01` | r2 threshold of clumping. |
 | `clump_kb` | `--clump-kb` | int | `250` | Clumping window (kb). |
 | `scaled` | `--scaled` | bool | `false` | Clump on MLOG10P_1 instead of P_1. |
-| `threads` | `--threads` | int | `1` | PLINK threads. |
-| `memory` | `--memory` | int | `null` | PLINK memory limit (MB). |
+| `threads` | `--threads` | int | `1` | Worker threads. |
+| `memory` | `--memory` | int | `null` | Working memory limit (MiB). |
 | `overwrite` | `--overwrite` | bool | `false` | Overwrite converted reference files. |
 | `plink2` | `--plink2` | str | `"plink2"` | PLINK2 executable. |
+| `backend` | `--backend` | str ['plink2', 'native'] | `"plink2"` | Use PLINK 2 or the built-in backend for biallelic autosomal references. |
+| `require_outcome` | `--require-outcome` | bool | `false` | Clump only rows with a finite outcome BETA_2 and a finite positive SE_2. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
@@ -238,13 +252,13 @@ Estimate the genetic covariance matrix of all studies by multivariable LDSC (Gen
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-gcov-by-ldsc --in a.gsf --in b.gsf \
-      --out PATH
+    gwaslab heritability estimate-gcov-by-ldsc --in a.gsf --in b.gsf \
+      --out result.tsv
     ```
 
 input `multi`; output `table`; needs `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome LD score files (``folder/`` or ``folder/@``); ``"auto"``: the 1000 Genomes LD scores of the studies' shared ancestry (EUR or EAS). |
 | `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of weight LD score files; the LD scores themselves when omitted (as GenomicSEM). |
@@ -271,12 +285,13 @@ Estimate SNP heritability with LD score regression on the HapMap3 variants.
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-h2-by-ldsc --in s.gsf --out PATH
+    gwaslab heritability estimate-h2-by-ldsc --in s.gsf \
+      --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome reference LD score files (``@`` is the chromosome); ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS; registered with ``add_local_data("1kg_eur_ldscores", folder)``). |
 | `w_ld_chr` | `--w-ld-chr` | str | `null` | Prefix of per-chromosome regression weight LD score files; ``"auto"`` as for ``ref_ld_chr``. |
@@ -297,6 +312,8 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.estimate_h2_cts_by_ldsc
 
 Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG).
@@ -304,24 +321,20 @@ Test cell-type-specific heritability enrichment with LD score regression (LDSC-S
 === "Python"
 
     ```python
-    ss.estimate_h2_cts_by_ldsc(
-        ref_ld_chr=REF_LD_CHR,
-        ref_ld_chr_cts=REF_LD_CHR_CTS,
-        w_ld_chr=W_LD_CHR,
-    )
+    ss.estimate_h2_cts_by_ldsc(ref_ld_chr=REF_LD_CHR, ref_ld_chr_cts=REF_LD_CHR_CTS, w_ld_chr=W_LD_CHR)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-h2-cts-by-ldsc --in s.gsf \
+    gwaslab heritability estimate-h2-cts-by-ldsc --in s.gsf \
       --ref-ld-chr REF_LD_CHR --ref-ld-chr-cts REF_LD_CHR_CTS \
-      --w-ld-chr W_LD_CHR --out PATH
+      --w-ld-chr W_LD_CHR --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | required | Prefix of per-chromosome baseline LD score files. |
 | `ref_ld_chr_cts` | `--ref-ld-chr-cts` | str | required | LDSC ``.ldcts`` file listing the cell-type-specific annotations. |
@@ -333,6 +346,8 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.estimate_partitioned_h2_by_ldsc
 
 Partition heritability by functional annotation with stratified LD score regression.
@@ -340,22 +355,19 @@ Partition heritability by functional annotation with stratified LD score regress
 === "Python"
 
     ```python
-    ss.estimate_partitioned_h2_by_ldsc(
-        ref_ld_chr=REF_LD_CHR,
-        w_ld_chr=W_LD_CHR,
-    )
+    ss.estimate_partitioned_h2_by_ldsc(ref_ld_chr=REF_LD_CHR, w_ld_chr=W_LD_CHR)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-partitioned-h2-by-ldsc --in s.gsf \
-      --ref-ld-chr REF_LD_CHR --w-ld-chr W_LD_CHR --out PATH
+    gwaslab heritability estimate-partitioned-h2-by-ldsc --in s.gsf \
+      --ref-ld-chr REF_LD_CHR --w-ld-chr W_LD_CHR --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | required | Prefix of per-chromosome annotation LD score files. |
 | `w_ld_chr` | `--w-ld-chr` | str | required | Prefix of per-chromosome regression weight LD score files; ``"auto"``: the 1000 Genomes LD scores of the study's ancestry (EUR or EAS). |
@@ -368,6 +380,8 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 | `match_allele` | `--match-allele` | bool | `true` | Require alleles to match HapMap3. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.estimate_rg_by_ldsc
 
@@ -382,13 +396,13 @@ Estimate genetic correlations with other traits by cross-trait LD score regressi
 === "CLI"
 
     ```bash
-    gwaslab analysis estimate-rg-by-ldsc --in s.gsf \
-      --other-traits OTHER_TRAITS --out PATH
+    gwaslab heritability estimate-rg-by-ldsc --in s.gsf \
+      --other-traits OTHER_TRAITS --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `other_traits` | `--other-traits` | list[str] | required | Other traits as GSF file paths (``Sumstats`` objects are also accepted in Python). |
 | `trait_names` | `--trait-names` | list[str] | `null` | Names of this trait followed by the other traits; their traits (else study names) when omitted. |
@@ -400,6 +414,46 @@ input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 | `match_allele` | `--match-allele` | bool | `true` | Require alleles to match HapMap3. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
+## analysis.evaluate_prs
+
+Evaluate individual polygenic scores against quantitative or binary traits.
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    gl.evaluate_prs(data=DATA, scores=SCORES, traits=TRAITS)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab prs evaluate-prs --data DATA --scores SCORES \
+      --traits '{"NAME":"COLUMN"}' --out result
+    ```
+
+input `none`; output `files`; requires `extra:statsmodels`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `data` | `--data` | path | required | Score file or joined sample table. Python also accepts a DataFrame. |
+| `scores` | `--scores` | list[str] | required | Score columns to compare on the same sample. |
+| `traits` | `--traits` | dict | required | Phenotype names mapped to quantitative or binary. |
+| `phenotypes` | `--phenotypes` | path | `null` | Separate phenotype table keyed by IID and optional FID, or DataFrame in Python. |
+| `covariates` | `--covariates` | path | `null` | Separate covariate table with sample IDs, or DataFrame in Python. |
+| `covars` | `--covars` | list[str] | `null` | Numeric adjustment columns. Omit for an intercept-only baseline. |
+| `cases` | `--cases` | dict | `null` | Case label per binary phenotype. Default encoding is 1 for cases and 0 for controls. |
+| `id_map` | `--id-map` | path | `null` | Score IDs mapped to TARGET_IID and optional TARGET_FID in the trait tables. |
+| `prevalence` | `--prevalence` | dict | `null` | Population prevalence per binary trait for liability-scale R². |
+| `standardize` | `--standardize` | bool | `true` | Express continuous score effects per population SD within the analysis sample. |
+| `groups` | `--groups` | int | `null` | Number of equal-frequency score groups. |
+| `probabilities` | `--probabilities` | list[float] | `null` | Custom quantile boundaries including 0 and 1. |
+| `reference_group` | `--reference-group` | int | `1` | One-based reference group for adjusted categorical contrasts. |
+| `out` | `--out` | path | `null` | Output directory for metrics.tsv, quantiles.tsv and roc.tsv. Required for file input. |
 
 ## analysis.extract_ld_matrix
 
@@ -414,19 +468,20 @@ Write per-locus sumstats and LD matrices extracted from precomputed LD files.
 === "CLI"
 
     ```bash
-    gwaslab analysis extract-ld-matrix --in s.gsf \
-      --ld-map-path LD_MAP_PATH --ld-path LD_PATH --out PATH
+    gwaslab finemap extract-ld-matrix --in s.gsf \
+      --ld-map-path LD_MAP_PATH --ld-path LD_PATH --out result
     ```
 
 input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ld_map_path` | `--ld-map-path` | str | required | Variant map of the LD matrix (``@`` is the chromosome). |
 | `ld_path` | `--ld-path` | str | required | LD matrix file (``@`` is the chromosome). |
 | `ld_fmt` | `--ld-fmt` | str ['npz', 'txt'] | `"npz"` | LD matrix format. |
-| `ld_if_square` | `--ld-if-square` | bool | `false` | The stored matrix is square (otherwise triangular). |
-| `ld_if_add_T` | `--ld-if-add-T` | bool | `false` | Add the transpose to make a triangular matrix full. |
+| `ld_statistic` | `--ld-statistic` | str ['r', 'r2'] | `null` | Statistic of the input LD matrix. For signed ``r``, the map's EA is the counted allele. Omit for legacy LD without a statistic declaration. |
+| `ld_if_square` | `--ld-if-square` | bool | `false` | Square the input correlations, producing ``r2``. |
+| `ld_if_add_T` | `--ld-if-add-T` | bool | `false` | Reflect one stored triangle while keeping its diagonal. |
 | `ld_map_rename_dic` | `--ld-map-rename-dic` | dict | `null` | Rename map columns to SNPID, CHR, POS, EA and NEA. |
 | `ld_map_kwargs` | `--ld-map-kwargs` | dict | `null` | Extra ``pandas.read_csv`` arguments for the map. |
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted. |
@@ -436,6 +491,8 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 | `exclude_hla` | `--exclude-hla` | bool | `false` | Skip loci in the HLA region. |
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.extract_with_ld_proxy
 
@@ -450,13 +507,13 @@ Extract variants of study 1 from the wide table, replacing missing ones by an LD
 === "CLI"
 
     ```bash
-    gwaslab analysis extract-with-ld-proxy --in a.gsf --in b.gsf \
-      --variant-ids VARIANT_IDS --vcf VCF --out PATH
+    gwaslab loci extract-with-ld-proxy --in a.gsf --in b.gsf \
+      --variant-ids VARIANT_IDS --vcf VCF --out result.tsv
     ```
 
 input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:tabix`, `extra:allel`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | required | SNPIDs to extract (e.g. lead variants of study 1). |
 | `vcf` | `--vcf` | str | required | Reference genotypes (bgzipped, tabix-indexed VCF); ``"auto"``: the 1000 Genomes panel of the studies. |
@@ -479,12 +536,13 @@ Fit a structural equation model to the genetic covariance matrix (Genomic SEM).
 === "CLI"
 
     ```bash
-    gwaslab analysis fit-sem --in a.gsf --in b.gsf --out PATH
+    gwaslab heritability fit-sem --in a.gsf --in b.gsf \
+      --out result.tsv
     ```
 
 input `multi`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `model` | `--model` | str | `null` | lavaan model, e.g. ``"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1"``; one common factor of all studies when omitted. Operators ``=~ ~ ~~ :=``, labels, ``==`` and ``<``/``>`` bounds. |
 | `gcov` | `--gcov` | path | `null` | Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``; the one of the last ``estimate_gcov_by_ldsc`` when omitted. |
@@ -506,12 +564,12 @@ Look up the GWAS Catalog associations of the variants (by rsID, at most 100).
 === "CLI"
 
     ```bash
-    gwaslab analysis get-associations --in s.gsf --out PATH
+    gwaslab annotation get-associations --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `rsID`; requires `network`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `fetch_metadata` | `--fetch-metadata` | bool | `false` | Also fetch traits, studies and variants (more API calls). |
 | `fetch_traits` | `--fetch-traits` | bool | `null` | Fetch traits; follows ``fetch_metadata`` when omitted. |
@@ -519,8 +577,11 @@ input `sumstats`; output `table`; needs `rsID`; requires `network`.
 | `fetch_variants` | `--fetch-variants` | bool | `null` | Fetch variants; follows ``fetch_metadata`` when omitted. |
 | `gcv2_columns` | `--gcv2-columns` | list[str] | `null` | Columns kept in the GCV2 format. |
 | `use_gcv2_format` | `--use-gcv2-format` | bool | `true` | Return the GWASLab GCV2 format. |
+| `alignment_evidence` | `--alignment-evidence` | path | `null` | TSV with verified GRCh38 study-specific allele, strand and model information. Aligned effects are only produced for rows that match this evidence. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.get_cs_lead
 
@@ -535,15 +596,17 @@ Return the variant with the highest PIP in each credible set.
 === "CLI"
 
     ```bash
-    gwaslab analysis get-cs-lead --in s.gsf --out PATH
+    gwaslab finemap get-cs-lead --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `pipcs` | `--pipcs` | path | `null` | PIP and credible set table (as written by :meth:`run_susie_rss`); the stored ``pipcs`` when omitted. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.get_novel
 
@@ -558,12 +621,12 @@ Mark lead variants as novel or known by distance to known loci.
 === "CLI"
 
     ```bash
-    gwaslab analysis get-novel --in s.gsf --out PATH
+    gwaslab annotation get-novel --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `known_path` | `--known-path` | path | `null` | Whitespace-separated table of known loci with CHR and POS (optional SNPID, PUBMEDID, AUTHOR, EFOID and ``group_key``). |
 | `efo` | `--efo` | list[str] | `null` | EFO IDs, MONDO IDs or trait names whose GWAS Catalog associations are the known loci. |
@@ -587,6 +650,8 @@ input `sumstats`; output `table`; needs `CHR`, `POS`.
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.get_proxy
 
 Find LD proxies in the sumstats for a list of variants, using a reference VCF.
@@ -600,13 +665,13 @@ Find LD proxies in the sumstats for a list of variants, using a reference VCF.
 === "CLI"
 
     ```bash
-    gwaslab analysis get-proxy --in s.gsf --snplist SNPLIST \
-      --ref-path REF_PATH --out PATH
+    gwaslab loci get-proxy --in s.gsf --snplist SNPLIST \
+      --ref-path REF_PATH --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requires `extra:allel`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `snplist` | `--snplist` | list[str] | required | SNPIDs to find proxies for. |
 | `ref_path` | `--ref-path` | path | required | Reference genotype VCF (bgzipped and indexed). |
@@ -617,28 +682,32 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requ
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.gwascatalog_trait
 
-Fetch the associations reported in the GWAS Catalog for an EFO trait.
+Fetch curated GWAS Catalog associations for a trait via REST API v2.
 
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.gwascatalog_trait(efo=EFO)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis gwascatalog-trait --efo EFO --out s.gsf
+    gwaslab annotation gwascatalog-trait --efo EFO --out result.gsf
     ```
 
 input `none`; output `sumstats`; requires `network`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `efo` | `--efo` | str | required | EFO trait identifier (for example ``EFO_0001360``). |
-| `source` | `--source` | str | `"NCBI"` | Source of the genomic contexts used for gene names (``NCBI`` or ``Ensembl``). |
+| `efo` | `--efo` | str | required | Current ontology identifier (for example ``MONDO_0005148``) or trait name. |
+| `source` | `--source` | str | `"NCBI"` | Legacy genomic-context argument. REST API v2 association records provide Catalog mapped genes without source-specific genomic contexts. |
 | `sig_level` | `--sig-level` | float | `5e-08` | Keep associations with P below this level. |
 | `show_child_traits` | `--show-child-traits` | bool | `true` | Include associations of child traits. |
 | `use_cache` | `--use-cache` | bool | `true` | Read a cached response from ``cache_dir`` when available. |
@@ -658,17 +727,19 @@ Infer the closest 1000 Genomes population from EAF by mean Fst.
 === "CLI"
 
     ```bash
-    gwaslab analysis infer-ancestry --in s.gsf
+    gwaslab harmonize infer-ancestry --in s.gsf
     ```
 
 input `sumstats`; output `value`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Allele frequency table with CHR, POS, REF, ALT and one column per population. |
 | `ref_name` | `--ref-name` | str ['1kg_hm3_hg19_eaf', '1kg_hm3_hg38_eaf'] | `null` | Registered allele frequency reference; with neither, the downloaded PAN panel is used when available, otherwise the bundled core panel. |
 | `build` | `--build` | str | `null` | Genome build (``19`` or ``38``); defaults to the build of the sumstats. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.process_vcf_to_hfd5
 
@@ -677,18 +748,20 @@ Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.process_vcf_to_hfd5(vcf=VCF)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis process-vcf-to-hfd5 --vcf VCF
+    gwaslab harmonize process-vcf-to-hfd5 --vcf VCF --out result
     ```
 
 input `none`; output `files`; requires `tool:bcftools`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `vcf` | `--vcf` | path | required | Indexed reference VCF/BCF (``.tbi`` or ``.csi`` next to it). |
 | `directory` | `--directory` | path | `null` | Output directory; defaults to the directory of ``vcf``. |
@@ -712,13 +785,13 @@ Case-case GWAS between two case-control studies with CC-GWAS (R).
 === "CLI"
 
     ```bash
-    gwaslab analysis run-ccgwas --in a.gsf --in b.gsf \
-      --n-cases N_CASES --n-controls N_CONTROLS --out PATH
+    gwaslab cross-trait ccgwas --in a.gsf --in b.gsf --n-cases 1 1 \
+      --n-controls 1 1 --out result
     ```
 
 input `multi` (n_inputs 2); output `files`; requires `tool:R:CCGWAS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `n_cases` | `--n-cases` | list[int] | required | Cases of study 1 and study 2. |
 | `n_controls` | `--n-controls` | list[int] | required | Controls of study 1 and study 2. |
@@ -731,6 +804,40 @@ input `multi` (n_inputs 2); output `files`; requires `tool:R:CCGWAS`.
 | `r` | `--r` | str | `"Rscript"` | Rscript executable. |
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.run_cojo
+
+Run conditional association or stepwise COJO on autosomal variants.
+
+=== "Python"
+
+    ```python
+    ss.run_cojo()
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab loci run-cojo --in s.gsf --out result.tsv
+    ```
+
+input `sumstats`; output `table`; needs `EA`, `NEA`, `EAF`, `BETA`, `SE`, `N`; requires `extra:pgenlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `bfile` | `--bfile` | path | `null` | PLINK BED reference prefix. Supply exactly one of bfile and pfile. |
+| `pfile` | `--pfile` | path | `null` | PLINK PGEN reference prefix. Biallelic hardcalls are used for LD. |
+| `condition_on` | `--condition-on` | list[str] | `null` | PLINK reference SNP IDs to condition on. All must pass matching and filters. |
+| `cojo_slct` | `--cojo-slct` | bool | `false` | Select independent signals by stepwise conditional and joint analysis. Supply either this switch or condition_on. |
+| `sig_level` | `--sig-level` | float | `5e-08` | P-value threshold for entering and staying in the stepwise model. |
+| `window_kb` | `--window-kb` | int | `10000` | LD is set to zero between chromosomes and at distances of this many kb or more. |
+| `collinear` | `--collinear` | float | `0.9` | Maximum multiple R² between a SNP and the conditioning set. |
+| `diff_freq` | `--diff-freq` | float | `0.2` | Exclude variants whose study and reference effect-allele frequencies differ by this amount or more. |
+| `batch_size` | `--batch-size` | int | `256` | Maximum number of reference variants decoded per batch. |
+| `out` | `--out` | path | `null` | Write the result table as TSV, compressed TSV or Parquet. |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.run_coloc_abf
 
@@ -745,12 +852,13 @@ Colocalize the two studies with coloc.abf (single causal variant) at each locus;
 === "CLI"
 
     ```bash
-    gwaslab analysis run-coloc-abf --in a.gsf --in b.gsf --out PATH
+    gwaslab cross-trait coloc-abf --in a.gsf --in b.gsf \
+      --out result.tsv
     ```
 
 input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
 | `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
@@ -778,12 +886,13 @@ Colocalize the two studies with coloc.abf and coloc.susie at each locus.
 === "CLI"
 
     ```bash
-    gwaslab analysis run-coloc-susie --in a.gsf --in b.gsf --out PATH
+    gwaslab cross-trait coloc-susie --in a.gsf --in b.gsf \
+      --out result.tsv
     ```
 
-input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:plink2`.
+input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
 | `pfile` | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
@@ -794,7 +903,7 @@ input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; require
 | `lead_window_kb` | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
 | `types` | `--types` | list[str] | `null` | coloc trait types of the two studies (``cc`` or ``quant``); ``["cc", "cc"]`` when omitted. |
 | `sample_sizes` | `--sample-sizes` | list[int] | `null` | Sample sizes of the two studies; mean N_1 / N_2 when omitted. |
-| `fillldna` | `--fillldna` | bool | `true` | Replace missing LD values with 0. |
+| `fillldna` | `--fillldna` | bool | `false` | Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error. |
 | `backend` | `--backend` | str ['python', 'R'] | `"python"` | ``python`` (numpy port of coloc and susieR, no R) or ``R`` (Rscript); same table. |
 | `sdy` | `--sdy` | list[float] | `null` | Trait sd of each study, needed for ``quant`` traits (python backend). |
 | `coloc_kwargs` | `--coloc-kwargs` | dict | `null` | coloc.susie arguments, e.g. ``p12`` or ``overlap_min`` (python backend). |
@@ -825,12 +934,13 @@ Multi-trait colocalization of all studies with HyPrColoc (R) at each locus.
 === "CLI"
 
     ```bash
-    gwaslab analysis run-hyprcoloc --in a.gsf --in b.gsf --out PATH
+    gwaslab cross-trait hyprcoloc --in a.gsf --in b.gsf \
+      --out result.tsv
     ```
 
 input `multi` (n_inputs >=2); output `table`; requires `tool:R:hyprcoloc`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; joint lead variants (smallest P over the studies) when omitted. |
 | `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
@@ -853,13 +963,13 @@ Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis.
 === "CLI"
 
     ```bash
-    gwaslab analysis run-magma --in s.gsf --ref-path REF_PATH \
-      --gene-loc GENE_LOC --out PATH
+    gwaslab annotation run-magma --in s.gsf --ref-path REF_PATH \
+      --gene-loc GENE_LOC --out result
     ```
 
 input `sumstats`; output `files`; needs `CHR`, `POS`, `P`, `N`; requires `tool:magma`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | required | PLINK prefix of the MAGMA LD reference. |
 | `gene_loc` | `--gene-loc` | path | required | MAGMA gene location file. |
@@ -874,6 +984,8 @@ input `sumstats`; output `files`; needs `CHR`, `POS`, `P`, `N`; requires `tool:m
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.run_mesusie
 
 Cross-ancestry fine-mapping of the two studies with MESuSiE (R).
@@ -887,17 +999,17 @@ Cross-ancestry fine-mapping of the two studies with MESuSiE (R).
 === "CLI"
 
     ```bash
-    gwaslab analysis run-mesusie --in a.gsf --in b.gsf \
-      --filelist FILELIST --out PATH
+    gwaslab finemap run-mesusie --in a.gsf --in b.gsf \
+      --filelist FILELIST --out result.tsv
     ```
 
 input `multi` (n_inputs 2); output `table`; requires `tool:R:MESuSiE`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. |
+| `filelist` | `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. The studies must use the same variant order and effect alleles. ``STUDY`` labels, when present, must agree with the input study order declared by ``SUBSTUDY``. Legacy files with missing LD declarations or order files issue a warning. Supplied declarations and order files are always checked. |
 | `L` | `--L` | int | `10` | Maximum number of causal effects per locus. |
-| `fillldna` | `--fillldna` | bool | `true` | Replace missing LD values with 0. |
+| `fillldna` | `--fillldna` | bool | `false` | Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error. |
 | `mesusie_args` | `--mesusie-args` | str | `""` | Extra R arguments appended to ``meSuSie_core``. |
 | `sample_sizes` | `--sample-sizes` | list[int] | `null` | Sample sizes of the two studies; mean N_1 / N_2 when omitted. |
 | `delete` | `--delete` | bool | `false` | Delete the per-locus result files after reading. |
@@ -921,13 +1033,13 @@ Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementat
 === "CLI"
 
     ```bash
-    gwaslab analysis run-meta-regression --in a.gsf --in b.gsf \
-      --out PATH
+    gwaslab cross-trait meta-regression --in a.gsf --in b.gsf \
+      --out result.tsv
     ```
 
 input `multi` (n_inputs >=2); output `table`; needs `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `num_pcs` | `--num-pcs` | int | `2` | Number of axes of genetic variation. |
 | `use_genomic_control` | `--use-genomic-control` | bool | `true` | Genomic-control correction of the input standard errors. |
@@ -949,13 +1061,13 @@ Multi-trait analysis of all studies with MTAG (command line).
 === "CLI"
 
     ```bash
-    gwaslab analysis run-mtag --in a.gsf --in b.gsf --mtag MTAG \
-      --out PATH
+    gwaslab cross-trait mtag --in a.gsf --in b.gsf --mtag MTAG \
+      --out result
     ```
 
 input `multi` (n_inputs >=2); output `files`; requires `tool:python`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `mtag` | `--mtag` | str | required | Path of ``mtag.py``. |
 | `python` | `--python` | str | `"python"` | Python executable of the MTAG environment. |
@@ -971,7 +1083,7 @@ input `multi` (n_inputs >=2); output `files`; requires `tool:python`.
 
 ## analysis.run_multisusie_rss
 
-Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each locus.
+Fine-map each locus across ancestries with the optional MultiSuSiE Python backend.
 
 === "Python"
 
@@ -982,15 +1094,15 @@ Multi-ancestry fine-mapping of all studies with MultiSuSiE RSS (Python) at each 
 === "CLI"
 
     ```bash
-    gwaslab analysis run-multisusie-rss --in a.gsf --in b.gsf \
-      --filelist FILELIST --out PATH
+    gwaslab finemap multisusie --in a.gsf --in b.gsf \
+      --filelist FILELIST --out result.tsv
     ```
 
 input `multi` (n_inputs >=2); output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. |
+| `filelist` | `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. Each locus must contain one row per input study with signed r coded to EA and the same variant order and alleles across studies. ``STUDY`` labels, when present, must agree with the input study order declared by ``SUBSTUDY``. |
 | `rho` | `--rho` | float | `0.75` | Prior correlation of the causal effects across studies. |
 | `L` | `--L` | int | `10` | Maximum number of causal effects per locus. |
 | `scaled_prior_variance` | `--scaled-prior-variance` | float | `0.2` | Prior variance of an effect, scaled by the phenotype variance. |
@@ -1000,13 +1112,15 @@ input `multi` (n_inputs >=2); output `table`.
 | `min_abs_corr` | `--min-abs-corr` | float | `0` | Minimum absolute correlation within a credible set. |
 | `single_population_mac_thresh` | `--single-population-mac-thresh` | int | `20` | Minor allele count below which a variant's effect is zeroed in a single population. |
 | `multi_population_maf_thresh` | `--multi-population-maf-thresh` | float | `0` | MAF below which a variant's effect is zeroed in all populations. |
-| `sample_sizes` | `--sample-sizes` | list[int] | `null` | Sample size of each study; mean N_i when omitted. |
+| `sample_sizes` | `--sample-sizes` | list[int] | `null` | Sample sizes in input study order. Defaults to mean N_i from the studies or locus tables. |
+| `assume_aligned_ld` | `--assume-aligned-ld` | bool | `false` | Allow missing LD declarations or order files for legacy inputs after verifying signed r, effect-allele coding and SNP order. Supplied metadata and matrix values are still checked. |
+| `fillldna` | `--fillldna` | bool | `false` | Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_prscs
 
-Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats.
+Run external PRS-CS to estimate posterior effects from HapMap3 variants.
 
 === "Python"
 
@@ -1017,17 +1131,19 @@ Estimate PRS-CS posterior effect sizes from the HapMap3 variants of the sumstats
 === "CLI"
 
     ```bash
-    gwaslab analysis run-prscs --in s.gsf --ref-dir REF_DIR \
-      --bim-prefix BIM_PREFIX --out PATH
+    gwaslab prs run-prscs --in s.gsf --ref-dir REF_DIR \
+      --bim-prefix BIM_PREFIX --out result
     ```
 
-input `sumstats`; output `files`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`; requires `extra:h5py`.
+input `sumstats`; output `files`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`; requires `tool:prscs`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_dir` | `--ref-dir` | path | required | PRS-CS LD reference directory. |
 | `bim_prefix` | `--bim-prefix` | str | required | Prefix of the target PLINK ``.bim`` file. |
-| `n_gwas` | `--n-gwas` | int | `null` | GWAS sample size; median N when omitted. |
+| `prscs` | `--prscs` | path | `null` | Path to the external ``PRScs.py`` script. Defaults to the ``prscs`` executable on PATH. |
+| `python` | `--python` | str | `null` | Python executable for ``PRScs.py``. Defaults to the current Python interpreter. |
+| `n_gwas` | `--n-gwas` | int | `null` | GWAS sample size, or the rounded median N when omitted. |
 | `a` | `--a` | float | `1` | Gamma-gamma prior parameter a. |
 | `b` | `--b` | float | `0.5` | Gamma-gamma prior parameter b. |
 | `phi` | `--phi` | float | `null` | Global shrinkage; learned from the data when omitted. |
@@ -1038,12 +1154,14 @@ input `sumstats`; output `files`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`;
 | `beta_std` | `--beta-std` | bool | `false` | Return standardized effect sizes. |
 | `write_psi` | `--write-psi` | bool | `false` | Write the posterior local shrinkage. |
 | `write_pst` | `--write-pst` | bool | `false` | Write the posterior samples. |
-| `seed` | `--seed` | int | `null` | Random seed. |
+| `seed` | `--seed` | int | `null` | Random seed, 123 when omitted. |
 | `threads` | `--threads` | int | `1` | Chromosomes run in parallel, one worker process each. |
 | `build` | `--build` | str | `null` | Genome build of the HapMap3 match; the sumstats build when omitted. |
 | `match_allele` | `--match-allele` | bool | `true` | Require alleles to match HapMap3. |
 | `out` | `--out` | path | `null` | Prefix of the output files, e.g. ``results/bmi`` writes ``results/bmi_pst_eff_a1_b0.5_phiauto_chr1.txt``; ``prscs`` in the current directory when omitted. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.run_scdrs
 
@@ -1058,13 +1176,13 @@ Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scor
 === "CLI"
 
     ```bash
-    gwaslab analysis run-scdrs --in s.gsf --h5ad-file H5AD_FILE \
-      --out PATH
+    gwaslab annotation run-scdrs --in s.gsf --h5ad-file H5AD_FILE \
+      --out result
     ```
 
 input `sumstats`; output `files`; requires `tool:scdrs`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `h5ad_file` | `--h5ad-file` | path | required | Single-cell data (``.h5ad``). |
 | `zscore_file` | `--zscore-file` | path | `null` | MAGMA gene z-score file of the trait. |
@@ -1085,6 +1203,8 @@ input `sumstats`; output `files`; requires `tool:scdrs`.
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.run_sem_gwas
 
 Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant.
@@ -1098,24 +1218,69 @@ Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any para
 === "CLI"
 
     ```bash
-    gwaslab analysis run-sem-gwas --in a.gsf --in b.gsf --out s.gsf
+    gwaslab heritability run-sem-gwas --in a.gsf --in b.gsf \
+      --out result.gsf
     ```
 
 input `multi`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `model` | `--model` | str | `null` | lavaan model with ``SNP`` as a variable, e.g. ``"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1\nF1 ~ SNP"``; the common factor of all studies (first loading 1) regressed on SNP when omitted. |
 | `parameter` | `--parameter` | str | `null` | Parameter reported as BETA and SE, e.g. ``F1~SNP``; the first latent variable regressed on SNP when omitted. |
 | `gcov` | `--gcov` | path | `null` | Covariance structure saved by ``estimate_gcov_by_ldsc(save_gcov=...)``. |
 | `trait_types` | `--trait-types` | list[str] | `null` | Per study ``continuous`` (BETA standardised from P and N), ``binary`` (BETA = log OR and its SE) or ``linprob`` (binary trait analysed by a linear model: P and effective N); ``binary`` for studies with a sample prevalence in their metadata, else ``continuous``. |
-| `fix_measurement` | `--fix-measurement` | bool | `true` | Fix the model without SNP at its estimates (all but variances), as GenomicSEM. |
+| `fix_measurement` | `--fix-measurement` | bool | `true` | For an iterative user model, fix the no-SNP model at its estimates (all but variances). |
 | `std_lv` | `--std-lv` | bool | `false` | Scale latent variables by fixing their variances to 1. |
 | `gc` | `--gc` | str | `"standard"` | Correct the SNP SEs by the LDSC intercepts: ``standard`` (√intercept), ``conserv`` (intercept) or ``none``. |
 | `maf_filter` | `--maf-filter` | float | `0.01` | Drop variants with MAF (mean EAF of the studies, folded) below this. |
-| `snp_se` | `--snp-se` | float | `0.0005` | SE of the SNP variance. |
+| `snp_se` | `--snp-se` | float | `0.0005` | SE of the SNP variance for the iterative estimator. |
 | `batch_size` | `--batch-size` | int | `20000` | Variants fitted together. |
+| `analytic` | `--analytic` | bool | `false` | Fit first-order factor loadings once without SNP and estimate effects in closed form. Requires ``fix_measurement=True`` and ``gc="standard"``. Report one factor's effect and the omnibus Q across all traits in the model. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.run_smr
+
+Test cis molecular QTLs against a GWAS with single-instrument SMR and HEIDI.
+
+=== "Python"
+
+    ```python
+    ss.run_smr(qtl_build=QTL_BUILD)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab cross-trait smr --in s.gsf --qtl-build QTL_BUILD \
+      --out result.tsv
+    ```
+
+input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `qtl_build` | `--qtl-build` | str | required | Genome build shared by the QTL, GWAS and LD coordinates. |
+| `qtl` | `--qtl` | path | `null` | Molecular QTL long table in TSV, CSV or Parquet. Provide either qtl or besd. |
+| `besd` | `--besd` | path | `null` | Prefix of the molecular QTL .besd, .esi and .epi fileset. |
+| `bfile` | `--bfile` | path | `null` | PLINK BED reference prefix. Choose one LD source when running HEIDI. |
+| `pfile` | `--pfile` | path | `null` | PLINK PGEN reference prefix. Uses biallelic hardcalls. |
+| `ld` | `--ld` | path | `null` | GWASLab LD bundle with signed correlations and declared allele coding. |
+| `heidi` | `--heidi` | bool | `true` | Test heterogeneity among cis-QTL instruments. Set false to run SMR alone. |
+| `cis_window_kb` | `--cis-window-kb` | int | `2000` | Inclusive cis window on either side of each probe position in kb. |
+| `p_qtl_smr` | `--p-qtl-smr` | float | `5e-08` | Maximum two-sided QTL P value of the lead instrument. |
+| `p_qtl_heidi` | `--p-qtl-heidi` | float | `0.0015654` | QTL P-value threshold for HEIDI candidate SNPs. |
+| `ld_lower_r2` | `--ld-lower-r2` | float | `0.05` | Lower r-squared bound between the lead and each HEIDI candidate. |
+| `ld_upper_r2` | `--ld-upper-r2` | float | `0.9` | Upper r-squared bound for pruning HEIDI candidates. |
+| `heidi_min_snps` | `--heidi-min-snps` | int | `3` | Minimum number of SNPs required for HEIDI, including its anchor. |
+| `heidi_max_snps` | `--heidi-max-snps` | int | `20` | Maximum number of SNPs used for HEIDI, including its anchor. |
+| `max_ld_snps` | `--max-ld-snps` | int | `500` | Maximum number of candidate SNPs considered for HEIDI LD pruning. |
+| `diff_freq` | `--diff-freq` | float | `0.2` | Maximum absolute difference between any pair of available effect-allele frequencies. |
+| `batch_size` | `--batch-size` | int | `64` | Maximum number of PLINK variants decoded per block. |
+| `out` | `--out` | path | `null` | Write the result to TSV, CSV or Parquet. |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
 
 ## analysis.run_susie_rss
 
@@ -1130,21 +1295,21 @@ Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets.
 === "CLI"
 
     ```bash
-    gwaslab analysis run-susie-rss --in s.gsf --out PATH
+    gwaslab finemap susie --in s.gsf --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | path | `null` | File list written by :meth:`calculate_ld_matrix` or :meth:`extract_ld_matrix`; the one from the last such call when omitted. |
+| `filelist` | `--filelist` | path | `null` | File list written by :meth:`calculate_ld_matrix` or :meth:`extract_ld_matrix`; the one from the last such call when omitted. LD must be signed r in summary-statistics order and coded to EA. Legacy files with missing LD declarations or order files issue a warning. Supplied declarations and order files are always checked. |
 | `mode` | `--mode` | str ['bs', 'z'] | `"bs"` | ``bs`` uses BETA and SE; ``z`` uses Z. |
 | `L` | `--L` | int | `10` | Maximum number of causal effects per locus. |
 | `max_iter` | `--max-iter` | int | `100` | Maximum IBSS iterations. |
 | `min_abs_corr` | `--min-abs-corr` | float | `0.5` | Minimum absolute correlation within a credible set. |
 | `refine` | `--refine` | bool | `false` | Refine the SuSiE fit. |
 | `sample_size` | `--sample-size` | int | `null` | Sample size; median N of each locus when omitted. |
-| `fillldna` | `--fillldna` | bool | `true` | Replace missing LD values with 0. |
+| `fillldna` | `--fillldna` | bool | `false` | Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error. |
 | `backend` | `--backend` | str ['python', 'R'] | `"python"` | ``python`` (built in) or ``R`` (susieR through Rscript). |
 | `susie_kwargs` | `--susie-kwargs` | dict | `null` | Extra ``susie_rss`` arguments for the python backend, such as ``{"coverage": 0.9}``. |
 | `susie_args` | `--susie-args` | str | `""` | Extra R arguments appended to the ``susie_rss`` call (R backend). |
@@ -1152,45 +1317,50 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
 | `out_dir` | `--out-dir` | path | `null` | Directory of the per-locus result files (next to the inputs when omitted). |
 | `r` | `--r` | str | `"Rscript"` | Rscript executable (R backend). |
 | `timeout` | `--timeout` | float | `null` | Timeout of the R script in seconds (R backend). |
-| `show_diagnostic` | `--show-diagnostic` | bool | `true` | Check LD consistency with ``kriging_rss`` and save its plot (observed against expected z) next to each locus's PIP table; the python backend also logs lambda and possible allele flips. |
+| `show_diagnostic` | `--show-diagnostic` | bool | `true` | Run the ``kriging_rss`` consistency diagnostic after LD input validation and save the plot of observed versus expected z next to each locus's PIP table. The Python backend also logs lambda and possible allele flips. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
+CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
 ## analysis.run_two_sample_mr
 
-Two-sample Mendelian randomization with TwoSampleMR (R): study 1 exposure, study 2 outcome.
+Two-sample Mendelian randomization with study 1 as exposure and study 2 as outcome.
 
 === "Python"
 
     ```python
-    ms.run_two_sample_mr()
+    ms.two_sample_mr()
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis run-two-sample-mr --in a.gsf --in b.gsf \
-      --out PATH
+    gwaslab cross-trait two-sample-mr --in a.gsf --in b.gsf \
+      --out result
     ```
 
-input `multi` (n_inputs 2); output `files`; needs `SNPID`, `EA`, `NEA`; requires `tool:R:TwoSampleMR`.
+input `multi` (n_inputs 2); output `files`; needs `SNPID`, `EA`, `NEA`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `instruments` | `--instruments` | path | `null` | Table of instruments with a SNPID column (e.g. from :meth:`clump_multi`); every variant of the wide table when omitted. |
-| `f_check` | `--f-check` | float | `10` | Minimum F statistic of an instrument. |
+| `instruments` | `--instruments` | path | `null` | Instrument table with a SNPID column, such as the result of clump_multi. Uses all variants of the wide table when omitted. |
+| `f_check` | `--f-check` | float | `10` | Keep instruments with F strictly above this threshold. The quantitative exposure F assumes effects on a unit-variance phenotype, as in the R workflow. |
 | `n_exposure` | `--n-exposure` | int | `null` | Sample size of the exposure, overriding N_1. |
 | `n_outcome` | `--n-outcome` | int | `null` | Sample size of the outcome, overriding N_2. |
-| `binary_exposure` | `--binary-exposure` | bool | `false` | The exposure is binary. |
+| `binary_exposure` | `--binary-exposure` | bool | `false` | Use liability-scale R² for a binary exposure. Supply cases, controls and prevalence. |
 | `ncase_exposure` | `--ncase-exposure` | int | `null` | Cases of a binary exposure. |
 | `ncontrol_exposure` | `--ncontrol-exposure` | int | `null` | Controls of a binary exposure. |
 | `prevalence_exposure` | `--prevalence-exposure` | float | `null` | Population prevalence of a binary exposure. |
-| `binary_outcome` | `--binary-outcome` | bool | `false` | The outcome is binary. |
+| `binary_outcome` | `--binary-outcome` | bool | `false` | Use liability-scale R² for a binary outcome in the Steiger test. Supply cases, controls and prevalence to run the test. |
 | `ncase_outcome` | `--ncase-outcome` | int | `null` | Cases of a binary outcome. |
 | `ncontrol_outcome` | `--ncontrol-outcome` | int | `null` | Controls of a binary outcome. |
 | `prevalence_outcome` | `--prevalence-outcome` | float | `null` | Population prevalence of a binary outcome. |
-| `methods` | `--methods` | list[str] | `null` | TwoSampleMR method names; IVW, simple mode, weighted median, Egger, IVW-MRE and weighted mode when omitted. |
-| `r` | `--r` | str | `"Rscript"` | Rscript executable. |
+| `methods` | `--methods` | list[str] | `null` | TwoSampleMR method names; IVW, simple mode, weighted median, Egger, IVW-MRE and weighted mode when omitted. Python also supports ``mr_wald_ratio`` for one SNP. |
+| `backend` | `--backend` | str ['python', 'R'] | `"python"` | Native Python by default. Choose ``R`` to use Rscript and the TwoSampleMR package. |
+| `seed` | `--seed` | int | `null` | Nonnegative random seed for bootstrap estimates in the Python backend. Uses system entropy when omitted. |
+| `r` | `--r` | str | `"Rscript"` | Rscript executable for the R backend. |
+| `strobe_mr` | `--strobe-mr` | bool | `false` | Export a partially filled STROBE-MR checklist and retained instrument evidence as TSV. |
 | `out` | `--out` | path | `null` | Output directory (current directory when omitted). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
@@ -1201,19 +1371,21 @@ Score target genotypes using a local additive PGS Catalog scoring file.
 === "Python"
 
     ```python
+    import gwaslab as gl
+
     gl.score_pgs(path=PATH, target_build=TARGET_BUILD)
     ```
 
 === "CLI"
 
     ```bash
-    gwaslab analysis score-pgs --path PATH --target-build TARGET_BUILD \
-      --out PATH
+    gwaslab prs score-pgs --path PATH --target-build TARGET_BUILD \
+      --out result.tsv
     ```
 
 input `none`; output `table`; requires `tool:plink2`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `path` | `--path` | path | required | Local original or harmonized PGS Catalog scoring file. |
 | `target_build` | `--target-build` | str | required | Genome assembly of the target genotypes. |

@@ -177,6 +177,13 @@ aborts the whole call; the R script retried them one by one) and returns a resul
 (13 with a negative-variance warning). Added: per-SNP `NEGATIVE_VARIANCE` column (lavaan's
 warning), and the Heywood warning only says "not identified" when most SNPs are affected.
 
+**Closed-form GWAS (2026-11-25).** `run_sem_gwas(analytic=True)` implements the fixed-loading
+estimator from de la Fuente et al. (2026). It supports the common factor and first-order user
+models with free latent SNP effects. The no-SNP measurement fit runs once, and weighted
+regression, sandwich SEs and omnibus Q are computed in batches. BETA, SE and Q were checked
+against R `userGWAS(analytic=TRUE)` on a four-trait simulation.
+[Estimator and benchmark](docs/guides/analysis/genomic-sem.md#closed-form-estimation-on-simulated-traits)
+
 ## Design in GWASLab
 
 ```
@@ -251,7 +258,7 @@ result saved with `saveRDS` (needs `rdata`/`pyreadr`, extra dependency).
 
 ## Not in scope (for now)
 HDL instead of LDSC (`hdl()`), stratified enrichment (`enrich`, `s_ldsc`), `paLDSC`,
-TWAS mode, MPI, `userGWAS(analytic = TRUE)` (`userGWASa.r`, not studied), multiple groups.
+TWAS mode, MPI, multiple groups.
 
 ## Open questions
 1. ~~Op names and the gcov file format~~ (part 2: `fit_sem`, JSON).

@@ -13,10 +13,13 @@ import numpy as np
 import pandas as pd
 from matplotlib.ticker import FuncFormatter
 
-from gwaslab.viz.layers.regression import reference_lines, regression
-from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layers.distribution import histogram, series_style
 from gwaslab.viz.layers.legend import draw_key
+from gwaslab.viz.layers.regression import reference_lines, regression
+from gwaslab.viz.layers.scatter import scatter
+from gwaslab.viz.layout.figure import make_figure
 from gwaslab.viz.prepare.compare import af_points, fit_line
+from gwaslab.viz.prepare.distribution import histogram_counts
 from gwaslab.viz.themes import Style, resolve_style, style_context
 
 #: Width of the allele-frequency histogram bins.
@@ -48,17 +51,13 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
     pts = af_points(data, x=x, y=y, threshold=threshold)
     fit = fit_line(pts["X"], pts["Y"])
     sc = st.section("scatter")
-    palette = st["palette"]
     with style_context(st):
         fig, (ax, ax_h) = make_figure(st, ncols=2, aspect=0.5, wspace=0.45)
         inl, out = pts.loc[~pts["OUTLIER"]], pts.loc[pts["OUTLIER"]]
-        ax.scatter(inl["X"], inl["Y"], s=sc["size"] ** 2, c=st["chromosome.colors"][0], marker=sc["marker"],
-                   alpha=sc["alpha"], linewidths=sc["edgewidth"], rasterized=sc["rasterized"],
-                   label=f"|difference| ≤ {threshold:g}")
-        if len(out):
-            ax.scatter(out["X"], out["Y"], s=st["highlight.size"] ** 2, c=st["highlight.colors"][0],
-                       marker=sc["marker"], linewidths=sc["edgewidth"], rasterized=sc["rasterized"],
-                       label=f"|difference| > {threshold:g}")
+        scatter(ax, inl, sc, x="X", y="Y", colors=st["chromosome.colors"],
+                label=f"|difference| ≤ {threshold:g}", keep_empty=True)
+        scatter(ax, out, {**sc, "size": st["highlight.size"]}, x="X", y="Y",
+                colors=st["highlight.colors"], label=f"|difference| > {threshold:g}")
         th = st.section("thresholds")
         reference_lines(ax, None, {**th, "linestyle": th["suggestive_linestyle"]}, diagonal=1.0, origin=(0, threshold))
         reference_lines(ax, None, {**th, "linestyle": th["suggestive_linestyle"]}, diagonal=1.0, origin=(threshold, 0))
@@ -78,7 +77,8 @@ def plot_af_comparison(data: pd.DataFrame, *, x: str, y: str, xlabel: str, ylabe
         hi = max(1.0, np.ceil(both.max() / BIN) * BIN) if len(both) else 1.0
         bins = np.arange(lo, hi + BIN / 2, BIN)
         for i, (col, lab) in enumerate((("X", xlabel), ("Y", ylabel))):
-            ax_h.hist(pts[col], bins=bins, color=palette[i], alpha=0.5, label=lab, linewidth=sc["edgewidth"])
+            histogram(ax_h, histogram_counts(pts[col], bins), series_style(st, i),
+                      filled=True, overlap=True, label=lab)
         ax_h.set_xlabel("Allele frequency")
         ax_h.set_ylabel("Variants")
         ax_h.yaxis.set_major_formatter(FuncFormatter(_count_label))

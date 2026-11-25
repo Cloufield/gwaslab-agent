@@ -1,20 +1,16 @@
-"""Reference HDF5 code preserves order while reading only intersecting blocks."""
+"""Read rsID lookup groups from the reference store."""
 
-import numpy as np
+import pandas as pd
 import pytest
 
-from gwaslab.io.formats.hdf import iter_prscs_blocks
+from gwaslab.io.formats.hdf import open_rsid_store, read_rsid_group, rsid_group_key
 
 
-@pytest.mark.extra("h5py")
-def test_reads_selected_prscs_rows_in_file_order(tmp_path):
-    import h5py
-
-    path = tmp_path / "ldblk_1kg_chr1.hdf5"
-    with h5py.File(path, "w") as stream:
-        block = stream.create_group("blk_1")
-        block["snplist"] = np.array([b"rs3", b"rs1", b"rs2"])
-        block["ldblk"] = np.array([[1, 0.2, -0.4], [0.2, 1, 0.3], [-0.4, 0.3, 1]])
-    [(ids, values)] = iter_prscs_blocks(tmp_path, "1kg", 1, variant_ids=["rs2", "rs3"])
-    assert ids.tolist() == ["rs3", "rs2"]
-    np.testing.assert_array_equal(values, [[1, -0.4], [-0.4, 1]])
+@pytest.mark.extra("tables")
+def test_reads_present_rsid_group_and_returns_none_for_missing_group(tmp_path):
+    path = tmp_path / "rsids.h5"
+    expected = pd.DataFrame({"rsID": [101], "CHR": [1], "POS": [100]})
+    with open_rsid_store(path, mode="w") as store:
+        store.put(rsid_group_key(1), expected)
+    pd.testing.assert_frame_equal(read_rsid_group(path, 1), expected)
+    assert read_rsid_group(path, 2) is None

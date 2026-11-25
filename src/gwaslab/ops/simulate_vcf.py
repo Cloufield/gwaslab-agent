@@ -318,8 +318,6 @@ tuple
             return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
         # Extract numpy arrays directly from Polars (much faster than converting to Pandas)
         block_pos = block_slice["POS"].to_numpy().astype(np.int64)
-        block_nea = block_slice["NEA"].to_numpy()
-        block_ea = block_slice["EA"].to_numpy()
         block_chr = block_slice["CHR"].to_numpy()
         block_eaf = block_slice["EAF"].to_numpy()
         # Need block_df for EAF lookup later, but only create if needed
@@ -329,8 +327,6 @@ tuple
         if len(block_df) == 0:
             return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
         block_pos = block_df["POS"].values.astype(np.int64)
-        block_nea = block_df["NEA"].values
-        block_ea = block_df["EA"].values
         block_chr = block_df["CHR"].values
         block_eaf = block_df["EAF"].values
     
@@ -453,7 +449,6 @@ tuple
     # Step 1: Transpose genotype matrix
     # n_alt is (n_variants, n_samples), we need (n_samples, n_variants) for standardization
     G = n_alt_poly.T.astype(np.float64, copy=False)  # Shape: (n_samples, n_variants)
-    n_samples = G.shape[0]
     
     # Step 2: Compute sample-based standardization: X = (G - μ) / σ
     # where μ and σ are computed from the actual genotype matrix (not theoretical HWE)

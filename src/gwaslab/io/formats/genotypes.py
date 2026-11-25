@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
+from functools import partial
 from itertools import chain
+from numbers import Integral
 from pathlib import Path
 
 import numpy as np
@@ -11,8 +14,8 @@ import pandas as pd
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.io.formats.contigs import open_variant_file
 from gwaslab.io.formats.plink import (
-    _open_plink_genotypes,
     _plink_indices,
+    open_plink_genotype_reader,
     read_plink_genotypes,
     read_pvar_assembly_labels,
 )
@@ -50,28 +53,44 @@ def _variant_records(handle, interval, contig):
 
 
 def read_vcf_block(path, interval: GenomicInterval | None, *, declarations=(), sample_ids=None,
-                   count_any_alt=False) -> GenotypeBlock:
+                   count_any_alt=False, dosage=False) -> GenotypeBlock:
     """Read VCF/BCF GT in source order, counting ALT1 and preserving all ALT labels."""
-    def counts(record, samples):
-        return [_alt_count(record.samples[sample].get("GT"), count_any_alt) for sample in samples]
-
-    variants, samples, values = _read_vcf(
-        path, interval, declarations, sample_ids, counts, count_any_alt=count_any_alt,
-    )
-    matrix = np.asarray(values, dtype=np.float64).reshape(len(variants.data), len(samples))
-    return GenotypeBlock(variants, samples, matrix, "observed_ploidy")
+    return next(iter_vcf_blocks(path, interval, declarations=declarations, sample_ids=sample_ids,
+                                mode="dosage" if dosage else "counts", count_any_alt=count_any_alt))
 
 
 def read_vcf_calls(path, interval: GenomicInterval | None, *, declarations=(), sample_ids=None) -> VariantCallBlock:
     """Read VCF/BCF GT, DS and GP in file order."""
-    variants, samples, calls = _read_vcf(
-        path, interval, declarations, sample_ids, _vcf_calls, include_reference_records=True,
-    )
-    return VariantCallBlock(variants, samples, tuple(calls))
+    return next(iter_vcf_blocks(path, interval, declarations=declarations, sample_ids=sample_ids, mode="calls"))
 
 
-def _read_vcf(path, interval, declarations, sample_ids, read_row, *,
-              count_any_alt=False, include_reference_records=False):
+def genotype_block_size(block_size, mode):
+    if mode not in ("counts", "dosage", "calls"):
+        raise UsageError("Genotype block mode must be 'counts', 'dosage' or 'calls'")
+    if block_size is None:
+        return None
+    if isinstance(block_size, bool) or not isinstance(block_size, Integral) or block_size <= 0:
+        raise UsageError("Genotype block size must be a positive integer")
+    return int(block_size)
+
+
+def iter_vcf_blocks(path, interval, *, declarations=(), sample_ids=None, mode="counts",
+                    block_size=None, count_any_alt=False):
+    block_size = genotype_block_size(block_size, mode)
+    read_row = _vcf_calls if mode == "calls" else partial(_vcf_counts, dosage=mode == "dosage",
+                                                            count_any_alt=count_any_alt)
+    for variants, samples, values in iter_vcf_rows(path, interval, declarations, sample_ids, read_row,
+                                                    count_any_alt=count_any_alt, block_size=block_size,
+                                                    include_reference_records=mode == "calls"):
+        if mode == "calls":
+            yield VariantCallBlock(variants, samples, tuple(values))
+        else:
+            matrix = np.asarray(values, dtype=np.float64).reshape(len(variants.data), len(samples))
+            yield GenotypeBlock(variants, samples, matrix, "observed_ploidy")
+
+
+def iter_vcf_rows(path, interval, declarations, sample_ids, read_row, *, block_size=None,
+                  count_any_alt=False, include_reference_records=False, accept=None):
     path = Path(path)
     if not path.is_file():
         raise InputError(f"reference VCF not found: {path}")
@@ -95,17 +114,26 @@ def _read_vcf(path, interval, declarations, sample_ids, read_row, *,
         contig = resolve_contig(interval.contig, contigs, metadata.species, build) if contigs and interval is not None else None
         if contigs:
             records = _variant_records(handle, interval, contig)
-        variants, values = _collect_vcf(
+        sample_table = pd.DataFrame({"IID": pd.Series(samples, dtype="string")})
+        for variants, values in _collect_vcf(
             records, interval, contig, metadata, samples, read_row,
-            count_any_alt, include_reference_records,
-        )
-    return VariantTable(variants, metadata), pd.DataFrame({"IID": samples}), values
+            count_any_alt, include_reference_records, block_size, accept,
+        ):
+            yield VariantTable(variants, metadata), sample_table, values
+
+
+_VCF_COLUMNS = ["CONTIG", "CHR", "POS", "ID", "REF", "ALTS", "COUNTED_ALLELE", "OTHER_ALLELE"]
 
 
 def _collect_vcf(records, interval, contig, metadata, samples, read_row,
-                 count_any_alt, include_reference_records):
+                 count_any_alt, include_reference_records, block_size, accept):
     rows, values = [], []
+    emitted = False
+    # A headerless regional scan needs all matching contig labels to resolve aliases.
+    deferred = contig is None and interval is not None
     build = metadata.build.code if metadata.build else None
+    chrom_codes = {}
+    source_index = -1
     for record in records:
         if interval is not None and not interval.start <= record.start < interval.end:
             continue
@@ -118,18 +146,29 @@ def _collect_vcf(records, interval, contig, metadata, samples, read_row,
         alts = record.alts or ()
         if not alts and not include_reference_records:
             continue
+        source_index += 1
         counted = (",".join(alts) if count_any_alt else alts[0]) if alts else None
-        chrom = contig_number(record.contig, metadata.species, build) if metadata.species else None
+        if record.contig not in chrom_codes:
+            chrom_codes[record.contig] = contig_number(record.contig, metadata.species, build) if metadata.species else None
+        chrom = chrom_codes[record.contig]
+        if accept is not None and not accept(source_index):
+            continue
         other = record.ref if count_any_alt or len(alts) == 1 else None
         rows.append((record.contig, chrom, record.pos, record.id, record.ref, alts, counted, other))
         values.append(read_row(record, samples))
-    if contig is None and interval is not None:
+        if not deferred and block_size is not None and len(rows) == block_size:
+            yield pd.DataFrame(rows, columns=_VCF_COLUMNS), values
+            emitted = True
+            rows, values = [], []
+    if deferred:
         matched = resolve_contig(interval.contig, (row[0] for row in rows), metadata.species, build)
         selected = [i for i, row in enumerate(rows) if row[0] == matched]
         rows = [rows[i] for i in selected]
         values = [values[i] for i in selected]
-    variants = pd.DataFrame(rows, columns=["CONTIG", "CHR", "POS", "ID", "REF", "ALTS", "COUNTED_ALLELE", "OTHER_ALLELE"])
-    return variants, values
+    if rows or not emitted:
+        step = block_size or max(1, len(rows))
+        for start in range(0, max(1, len(rows)), step):
+            yield pd.DataFrame(rows[start:start + step], columns=_VCF_COLUMNS), values[start:start + step]
 
 
 def _vcf_calls(record, samples):
@@ -148,7 +187,12 @@ def _vcf_calls(record, samples):
         gp = _vcf_numeric_field(fields.get("GP"))
         if gp is not None and not isinstance(gp, tuple):
             gp = (gp,)
-        calls.append(VariantCall(gt=gt, ds=ds, gp=gp))
+        hds = _vcf_numeric_field(fields.get("HDS"))
+        if hds is not None and not isinstance(hds, tuple):
+            hds = (hds,)
+        ploidy = len(re.split(r"[/|]", gt.lstrip("/|"))) if gt not in (None, ".") else None
+        calls.append(VariantCall(gt=gt, ds=ds, gp=gp, ploidy=ploidy,
+                                 phase_set=fields.get("PS"), haplotype_dosages=hds))
     return tuple(calls)
 
 
@@ -166,6 +210,42 @@ def _alt_count(call, count_any_alt):
     return call.count(1)
 
 
+def _vcf_counts(record, samples, *, dosage, count_any_alt):
+    values = []
+    biallelic = len(record.alts or ()) == 1
+    for sample in samples:
+        fields = record.samples[sample]
+        gt = fields.get("GT")
+        ds = fields.get("DS") if dosage else None
+        if isinstance(ds, tuple):
+            ds = ds[0] if ds else None
+        elif not biallelic:
+            ds = None
+        ploidy = len(gt) if gt and (len(gt) > 1 or gt[0] is not None) else None
+        if ds is None or not np.isfinite(ds) or ds < 0 or (ploidy is not None and ds > ploidy):
+            ds = _alt_count(gt, count_any_alt)
+        values.append(ds)
+    return values
+
+
+def vcf_diploid_row(record, samples):
+    """Return ALT1 counts and signed heterozygote phase for a biallelic GT record."""
+    row = np.empty((2, len(samples)), dtype=np.int8)
+    row[0] = -9
+    row[1] = 0
+    for i, sample in enumerate(samples):
+        fields = record.samples[sample]
+        gt = fields.get("GT")
+        if not gt or all(allele is None for allele in gt):
+            continue
+        if len(gt) != 2 or None in gt or any(allele not in (0, 1) for allele in gt):
+            return None
+        row[0, i] = gt[0] + gt[1]
+        if fields.phased:
+            row[1, i] = gt[0] - gt[1]
+    return row
+
+
 def plink_variant_table(files, variants, *, declarations=()) -> VariantTable:
     """Resolve ordered variant metadata from a PLINK sidecar without loading genotypes."""
     variants = variants.copy()
@@ -180,10 +260,9 @@ def plink_variant_table(files, variants, *, declarations=()) -> VariantTable:
         variants["CONTIG"].unique(), *declarations, *sources, contig_source=f"{files.variants} contigs",
     )
     build = metadata.build.code if metadata.build else None
-    variants["CHR"] = [
-        contig_number(value, metadata.species, build) if metadata.species else None
-        for value in variants["CONTIG"]
-    ]
+    chrom_codes = {value: contig_number(value, metadata.species, build) if metadata.species else None
+                   for value in variants["CONTIG"].dropna().unique()}
+    variants["CHR"] = variants["CONTIG"].map(chrom_codes)
     variants["ID"] = variants["SNPID"]
     if files.fmt == "bfile":
         variants["COUNTED_ALLELE"] = variants["EA"]
@@ -191,9 +270,13 @@ def plink_variant_table(files, variants, *, declarations=()) -> VariantTable:
         variants["REF"] = pd.NA
         variants["ALTS"] = pd.NA
     else:
-        variants["ALTS"] = variants["ALT"].map(lambda value: tuple(value.split(",")) if pd.notna(value) else ())
-        variants["COUNTED_ALLELE"] = variants["ALTS"].str[0]
-        variants["OTHER_ALLELE"] = variants["REF"].where(variants["ALTS"].str.len() == 1)
+        alt = variants["ALT"]
+        multiallelic = alt.str.contains(",", regex=False, na=False)
+        variants["ALTS"] = alt.map(lambda value: tuple(value.split(",")) if pd.notna(value) else ())
+        counted = alt.copy()
+        counted.loc[multiallelic] = variants.loc[multiallelic, "ALTS"].str[0]
+        variants["COUNTED_ALLELE"] = counted
+        variants["OTHER_ALLELE"] = variants["REF"].where(alt.notna() & ~multiallelic)
     return VariantTable(variants, metadata)
 
 
@@ -203,7 +286,7 @@ def read_plink_block(files, variants, samples, *, interval=None, declarations=()
     table = plink_variant_table(files, variants, declarations=declarations)
     indices = region_indices(table, interval)
     variants = table.data if indices is None else table.data.iloc[indices]
-    selector = _plink_indices(sample_indices, len(samples), "Sample")
+    selector = _plink_indices(sample_indices, len(samples), "Sample", allow_empty=True)
     selected_samples = samples if selector is None else samples.iloc[selector]
     if variants.empty or selected_samples.empty:
         values = np.empty((len(variants), len(selected_samples)), dtype=float)
@@ -242,34 +325,65 @@ def sample_indices_for_ids(samples, sample_ids, sample_indices, *, source):
     return np.flatnonzero(found).tolist()
 
 
-def read_pgen_calls(files, table, samples, *, interval=None, sample_indices=None) -> VariantCallBlock:
-    """Read ordered PGEN allele pairs, phase and available biallelic dosages."""
+def iter_plink_blocks(files, table, samples, *, interval=None, sample_indices=None,
+                      mode="counts", block_size=None):
+    """Decode successive PLINK blocks through one handle and the same sidecar tables."""
+    block_size = genotype_block_size(block_size, mode)
     indices = region_indices(table, interval)
-    variants = table.data if indices is None else table.data.iloc[indices]
+    if indices is None:
+        indices = np.arange(len(table.data), dtype=np.uint32)
     selector = _plink_indices(sample_indices, len(samples), "Sample", allow_empty=True)
-    selected_samples = samples if selector is None else samples.iloc[selector]
-    calls = tuple(() for _ in range(len(variants))) if selected_samples.empty else ()
-    if not variants.empty and not selected_samples.empty:
-        variant_indices = range(len(variants)) if indices is None else indices
-        with _open_plink_genotypes(files, len(samples), selector) as (reader, _):
-            calls = tuple(_pgen_calls(reader, index, len(selected_samples), len(alts) == 1)
-                          for index, alts in zip(variant_indices, variants["ALTS"]))
-    return VariantCallBlock(VariantTable(variants.reset_index(drop=True), table.metadata),
-                            selected_samples.reset_index(drop=True), calls)
+    selected = (samples if selector is None else samples.iloc[selector]).reset_index(drop=True)
+    step = block_size or max(1, len(indices))
+    if not len(indices) or selected.empty:
+        for start in range(0, max(1, len(indices)), step):
+            rows = table.data.iloc[indices[start:start + step]].reset_index(drop=True)
+            variants = VariantTable(rows, table.metadata)
+            if mode == "calls":
+                yield VariantCallBlock(variants, selected, ((),) * len(rows))
+            else:
+                yield GenotypeBlock(variants, selected, np.empty((len(rows), len(selected))), "diploid")
+        return
+    with open_plink_genotype_reader(files, sample_count=len(samples), sample_indices=selector) as reader:
+        for start in range(0, len(indices), step):
+            batch = indices[start:start + step]
+            rows = table.data.iloc[batch].reset_index(drop=True)
+            variants = VariantTable(rows, table.metadata)
+            if mode == "calls":
+                calls = _bed_calls(reader.read(batch)) if files.fmt == "bfile" else _pgen_calls(reader, batch, rows)
+                yield VariantCallBlock(variants, selected, calls)
+            else:
+                values = reader.read(batch, dosage=mode == "dosage").astype(np.float32, copy=False)
+                values[values == -9] = np.nan
+                yield GenotypeBlock(variants, selected, values, "diploid")
 
 
-def _pgen_calls(reader, index, sample_count, biallelic):
-    alleles = np.empty(sample_count * 2, dtype=np.int32)
-    phased = np.empty(sample_count, dtype=np.uint8)
-    reader.read_alleles_and_phasepresent(index, alleles, phased)
-    dosages = np.full(sample_count, -9, dtype=np.float32)
-    if biallelic:
-        reader.read_dosages(index, dosages)
-    calls = []
-    for (first, second), has_phase, dosage in zip(alleles.reshape(-1, 2), phased, dosages):
-        gt = None
-        if first >= 0 and second >= 0:
-            separator = "|" if has_phase and first != second else "/"
-            gt = f"{first}{separator}{second}"
-        calls.append(VariantCall(gt=gt, alt1_dosage=float(dosage) if dosage >= 0 else None))
-    return tuple(calls)
+def _bed_calls(counts):
+    calls = (VariantCall(gt="0/0"), VariantCall(gt="0/1"), VariantCall(gt="1/1"))
+    missing = VariantCall()
+    return tuple(tuple(calls[count] if count >= 0 else missing for count in row) for row in counts)
+
+
+def _pgen_calls(reader, indices, rows):
+    alleles, phase = reader.allele_pairs(indices)
+    biallelic = rows["ALTS"].str.len().to_numpy() == 1
+    dosages = np.full(phase.shape, -9, dtype=np.float32)
+    haplotypes = np.full(alleles.shape, -9, dtype=np.float32)
+    if biallelic.any():
+        dosages[biallelic] = reader.read(indices[biallelic], dosage=True)
+        phased_dosages = reader.haplotype_dosages(indices[biallelic])
+        if phased_dosages is not None:
+            haplotypes[biallelic] = phased_dosages
+    return tuple(tuple(_plink_call(pair, has_phase, dosage, hds)
+                       for pair, has_phase, dosage, hds in zip(*row, strict=True))
+                 for row in zip(alleles, phase, dosages, haplotypes, strict=True))
+
+
+def _plink_call(pair, has_phase, dosage, hds):
+    first, second = pair
+    gt = None
+    if first >= 0 and second >= 0:
+        separator = "|" if has_phase and first != second else "/"
+        gt = f"{first}{separator}{second}"
+    return VariantCall(gt=gt, alt1_dosage=float(dosage) if dosage >= 0 else None,
+                       haplotype_dosages=tuple(map(float, hds)) if hds[0] >= 0 else None)

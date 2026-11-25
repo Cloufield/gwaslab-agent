@@ -185,27 +185,12 @@ Notes
             else:
                 return [] if not numpy else np.array([])
         
-        # Get values for the specified region
-        values = bw.values(chrom, start, end, numpy=numpy)
-        
-        if as_dataframe:
-            # Convert to DataFrame with intervals
-            # Get intervals instead of per-base values for more efficient representation
-            intervals = bw.intervals(chrom, start, end)
-            
-            if intervals is None or len(intervals) == 0:
-                # No data in this region
-                return pd.DataFrame(columns=["chrom", "start", "end", "value"])
-            
-            # Convert intervals to DataFrame
-            # intervals is a list of tuples: [(start, end, value), ...]
-            df = pd.DataFrame(intervals, columns=["start", "end", "value"])
-            df.insert(0, "chrom", chrom)
-            return df
-        else:
-            # Return raw values (list or numpy array)
-            return values
-    
+        if not as_dataframe:
+            return bw.values(chrom, start, end, numpy=numpy)
+        intervals = bw.intervals(chrom, start, end) or ()
+        frame = pd.DataFrame(intervals, columns=["start", "end", "value"])
+        frame.insert(0, "chrom", chrom)
+        return frame
     finally:
         bw.close()
 

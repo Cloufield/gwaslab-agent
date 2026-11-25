@@ -134,12 +134,12 @@ def draw_region_panel(ax, window: pd.DataFrame, style: Style, *, sig_level: floa
         lead_labels(ax, labels, style.section("labels"))
 
 
-def _missing_r2(window: pd.DataFrame) -> bool:
+def has_missing_ld(window: pd.DataFrame) -> bool:
     """Some variant other than the leads has no r² (the key then shows "NA")."""
     return bool(np.isnan(window.loc[~window["LEAD"], "R2"].to_numpy(dtype=float)).any())
 
 
-def r2_key(window: pd.DataFrame, lead_label: Optional[str] = None):
+def r2_key(window: pd.DataFrame, lead_label: Optional[str] = None, *, show_missing: bool | None = None):
     """The r² key of a regional panel, drawn by the panel core (``layout.keys``).
 
     A colour bar (``ld.legend: colorbar``, one lead), framed bars (one per lead) or a key of
@@ -148,10 +148,12 @@ def r2_key(window: pd.DataFrame, lead_label: Optional[str] = None):
     from gwaslab.viz.layout.keys import Key
 
     leads = lead_names(window)
+    if show_missing is None:
+        show_missing = has_missing_ld(window)
 
     def draw(fig, ax, style, slot):
         ld_legend(ax, None, region_style_section(style), lead_label=lead_label or leads[0],
-                  show_missing=_missing_r2(window), leads=leads if len(leads) > 1 else None,
+                  show_missing=show_missing, leads=leads if len(leads) > 1 else None,
                   inside=slot == "top")
 
     return Key(draw, slot="above", fallback="top")
@@ -181,6 +183,17 @@ def ordered_leads(window: pd.DataFrame) -> pd.DataFrame:
 def lead_names(window: pd.DataFrame) -> list:
     """Variant ID (``SNPID``, ``rsID`` or ``CHR:POS``) of every lead, in lead order."""
     return [variant_name(row) for _, row in ordered_leads(window).iterrows()]
+
+
+def lead_signature(window: pd.DataFrame) -> tuple | None:
+    """Ordered lead identities by position and allele pair, when the alleles are known."""
+    columns = ["CHR", "POS", "EA", "NEA"]
+    if not set(columns).issubset(window.columns):
+        return None
+    leads = ordered_leads(window)[columns]
+    if leads.isna().to_numpy().any():
+        return None
+    return tuple((chrom, pos, frozenset((ea, nea))) for chrom, pos, ea, nea in leads.itertuples(index=False, name=None))
 
 
 def lead_colors(window: pd.DataFrame, style: Style) -> Optional[list]:
@@ -228,7 +241,7 @@ def regional_panel(window: pd.DataFrame, *, sig_level: float, labels: Optional[p
                    legend: bool = True,
                    ylabel: str = MLOG10P_LABEL, recombination: Optional[pd.DataFrame] = None,
                    recombination_ylabel: bool = True, height_ratio: float = STUDY_RATIO,
-                   lead_label: Optional[str] = None) -> Panel:
+                   lead_label: Optional[str] = None, legend_show_missing: bool | None = None) -> Panel:
     """LD-coloured association panel of one study (marks its own lead; ``marks=False``).
 
     ``recombination`` (``POS``/``RATE``) adds the rate on a twin y axis behind the points;
@@ -246,7 +259,7 @@ def regional_panel(window: pd.DataFrame, *, sig_level: float, labels: Optional[p
                           lead_label=lead_label)
 
     return Panel(draw=draw, height_ratio=height_ratio, marks=False,
-                 keys=[r2_key(window, lead_label)] if legend else [])
+                 keys=[r2_key(window, lead_label, show_missing=legend_show_missing)] if legend else [])
 
 
 def genes_panel(track: pd.DataFrame, window: Tuple[int, int], height_ratio: float) -> Panel:
@@ -258,7 +271,8 @@ def genes_panel(track: pd.DataFrame, window: Tuple[int, int], height_ratio: floa
 
 
 def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO,
-              leads: Optional[Callable[[], Sequence[Tuple[float, Optional[str], Optional[str]]]]] = None) -> Panel:
+              leads: Optional[Callable[[], Sequence[Tuple[float, Optional[str], Optional[str]]]]] = None,
+              *, title: str | None = None) -> Panel:
     """Fine-mapping PIPs coloured by credible set (``prepare.credible_sets.pip_points``).
 
     ``leads`` returns ``(position, colour, marker)`` of the figure's leads when the panel is
@@ -275,7 +289,7 @@ def pip_panel(pts: pd.DataFrame, height_ratio: float = PIP_RATIO,
         pairs = pair_sets_with_leads(pts, [p for p, _, _ in coloured])
         draw_pipcs(ax, pts, style, set_styles={cs: coloured[i][1:] for cs, i in pairs.items()})
 
-    return Panel(draw=draw, height_ratio=height_ratio,
+    return Panel(draw=draw, height_ratio=height_ratio, ylabel=title,
                  keys=[Key(lambda fig, ax, style, slot: pip_legend(ax, pts, style, slot), slot="above")])
 
 
@@ -286,6 +300,7 @@ def lead_marks(positions: Iterable[float], style: Style, colors: Optional[Sequen
 
 
 __all__ = ["HEADROOM", "HEADROOM_LABELS", "PIP_RATIO", "STUDY_ASPECT", "STUDY_RATIO", "draw_region_panel",
-           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "lead_colors", "lead_lines", "lead_marks", "lead_markers", "lead_scores", "r2_key",
-           "lead_names", "lead_positions", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
+           "check_leads", "gene_track", "gene_track_ratio", "genes_panel", "has_ld", "has_missing_ld",
+           "lead_colors", "lead_lines", "lead_marks", "lead_markers", "lead_scores", "r2_key",
+           "lead_names", "lead_positions", "lead_signature", "ordered_leads", "pip_panel", "region_labels", "region_style_section",
            "regional_panel", "variant_name"]

@@ -176,15 +176,16 @@ pandas.DataFrame
         maf_filter: float = 0.01,
         snp_se: float = 0.0005,
         batch_size: int = 20000,
+        analytic: bool = False,
         verbose: bool = True,
     ) -> "Sumstats":
         """Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any parameter) per variant.
 
-A numpy port of ``GenomicSEM::commonfactorGWAS()`` (no ``model``) and ``userGWAS()``: each
-study's effects are first converted as ``sumstats()`` does, then S and V are extended by the
-SNP and the model is fitted to every variant. All variants of a batch are fitted together,
-which is about 100-250 times faster than GenomicSEM on one core. Run
-``estimate_gcov_by_ldsc`` first, or pass a saved covariance structure.
+Each study's effects are converted as GenomicSEM's ``sumstats()`` does. The default
+estimator fits a model to each variant's extended S and V in batches. With
+``analytic=True``, one measurement fit supplies fixed loadings for a closed-form weighted
+regression of each variant's trait effects. Run ``estimate_gcov_by_ldsc`` first, or pass a
+saved covariance structure.
 
 Parameters
 ----------
@@ -201,7 +202,7 @@ trait_types : list of str, optional
     its SE) or ``linprob`` (binary trait analysed by a linear model: P and effective N);
     ``binary`` for studies with a sample prevalence in their metadata, else ``continuous``.
 fix_measurement : bool
-    Fix the model without SNP at its estimates (all but variances), as GenomicSEM.
+    For an iterative user model, fix the no-SNP model at its estimates (all but variances).
 std_lv : bool
     Scale latent variables by fixing their variances to 1.
 gc : str
@@ -210,9 +211,13 @@ gc : str
 maf_filter : float
     Drop variants with MAF (mean EAF of the studies, folded) below this.
 snp_se : float
-    SE of the SNP variance.
+    SE of the SNP variance for the iterative estimator.
 batch_size : int
     Variants fitted together.
+analytic : bool
+    Fit first-order factor loadings once without SNP and estimate effects in closed form.
+    Requires ``fix_measurement=True`` and ``gc="standard"``. Report one factor's effect and
+    the omnibus Q across all traits in the model.
 verbose : bool
     Write progress to the log.
 
@@ -221,7 +226,7 @@ Returns
 Sumstats
     BETA, SE, Z, P of the parameter, EAF, Q_SNP (heterogeneity: the SNP's effects not
     explained by the factor), Q_SNP_DF, P_Q_SNP, CONVERGED, NEGATIVE_VARIANCE (a Heywood case
-    for that SNP: unstable estimates, lavaan warns); for a user model also the model
+    for that SNP in an iterative fit); for an iterative user model also the model
     χ² (CHISQ_MODEL, DF_MODEL, P_MODEL, AIC_MODEL).
 """
         import numpy as np
@@ -247,7 +252,7 @@ Sumstats
         self.log.write(f" -Trait types: {', '.join(f'{n}={t}' for n, t in zip(names, trait_types))}")
         out = _run_sem_gwas(self.data, s=s, v=v, i=i, names=names, kinds=list(trait_types), model=model,
                             parameter=parameter, fix_measurement=fix_measurement, std_lv=std_lv, gc=gc,
-                            maf_filter=maf_filter, snp_se=snp_se, batch_size=batch_size, log=self.log)
+                            maf_filter=maf_filter, snp_se=snp_se, batch_size=batch_size, analytic=analytic, log=self.log)
         extra = ["Q_SNP", "Q_SNP_DF", "P_Q_SNP", "CONVERGED", "NEGATIVE_VARIANCE", "CHISQ_MODEL", "DF_MODEL", "P_MODEL", "AIC_MODEL"]
         return Sumstats(out, fmt="gwaslab", other=[c for c in extra if c in out.columns],
                         study=f"{self.group_name}_sem", build=self.build, verbose=verbose)

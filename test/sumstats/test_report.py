@@ -7,6 +7,7 @@ using a subset of the T2D BBJ dataset.
 
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -31,9 +32,12 @@ class TestReportGeneration(unittest.TestCase):
     def setUpClass(cls):
         """Set up test data once for all tests."""
         cls.test_data_path = "examples/0_sample_data/t2d_bbj.txt.gz"
-        cls.vcf_path = "/home/user/.gwaslab/EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz"
-        cls.test_output_dir = Path("test/output/reports")
-        cls.test_output_dir.mkdir(parents=True, exist_ok=True)
+        from gwaslab.reference.download import get_default_directory
+
+        cls.vcf_path = str(Path(get_default_directory()) / "EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz")
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls._tmp.cleanup)
+        cls.test_output_dir = Path(cls._tmp.name)
         
         # Check if required files exist
         test_data_path_obj = Path(cls.test_data_path)

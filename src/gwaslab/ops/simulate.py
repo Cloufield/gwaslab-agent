@@ -231,9 +231,7 @@ Notes
         if col not in df.columns:
             raise ValueError(f"VCF must provide column '{col}'")
     
-    # Extract position array and count variants
-    # DataFrame is already sorted by POS from _read_vcf_variants
-    pos = df["POS"].to_numpy().astype(np.int64)
+    # Count variants
     m = df.height
     
     if m == 0:
@@ -275,8 +273,6 @@ Notes
         df = df[keep_indices]
         m = df.height
         log.write(f" -After thinning: {m} variants remaining")
-    
-    pos = df["POS"].to_numpy().astype(np.int64)
     
     # -------------------------------------------------------------------------
     # Step 1: Setup sample sizes (N and N_eff) for each variant

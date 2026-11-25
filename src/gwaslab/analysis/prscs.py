@@ -1,259 +1,147 @@
-"""PRS-CS on the HapMap3 rows of a sumstats: reference panel, allele matching, LD blocks, output files.
+"""Prepare GWASLab sumstats and run an external PRS-CS installation."""
 
-The sampler is :func:`gwaslab.algorithm.prs.prscs.prscs_gibbs` (numpy rewrite of PRS-CS);
-this module reads the PRS-CS reference directory (``snpinfo_*_hm3`` and
-``ldblk_*_chr<N>.hdf5``) and the target ``.bim``, matches the three variant sets with the
-rules of PRS-CS (strand flips and allele swaps), and writes the ``_pst_eff`` files in the
-PRS-CS layout.
-
-Reference: T Ge, CY Chen, Y Ni, YCA Feng, JW Smoller. Polygenic Prediction via Bayesian
-Regression and Continuous Shrinkage Priors. Nature Communications, 10:1776, 2019.
-"""
 from __future__ import annotations
 
-from gwaslab.io.formats.tabular import read_delimited, write_delimited
-
-import os
-import time
-from concurrent.futures import ProcessPoolExecutor
+import shutil
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
-from gwaslab.algorithm.prs.prscs import prscs_gibbs, symmetrize_ld
+from gwaslab.common.errors import DependencyError, InputError, OpError
+from gwaslab.common.process import run_process
+from gwaslab.io.formats.plink_tables import read_bim
+from gwaslab.io.formats.tabular import write_delimited
 
 if TYPE_CHECKING:
     from gwaslab.common.log import Log
 
-DEFAULT_SEED = 123
-_COMP = str.maketrans("ATGC", "TACG")
-_ATGC = ["A", "T", "G", "C"]
+
+def _prscs_command(prscs: Path | None, python: str | None) -> list[str]:
+    if prscs is None:
+        executable = shutil.which("prscs")
+        if executable is not None:
+            return [executable]
+        raise DependencyError("PRS-CS is required; pass prscs= with the path to PRScs.py")
+    script = Path(prscs).expanduser()
+    if not script.is_file():
+        raise DependencyError(f"PRS-CS script not found: {script}")
+    return [python or sys.executable, str(script)]
 
 
-def _panel(ref_dir: str) -> str:
-    """``1kg`` or ``ukbb`` from the reference directory name, as PRS-CS decides it."""
-    base = os.path.basename(os.path.normpath(ref_dir))
-    for panel in ("1kg", "ukbb"):
-        if panel in base:
-            return panel
-    raise ValueError(f"PRS-CS reference directory name must contain '1kg' or 'ukbb': {ref_dir}")
+def _prepare_inputs(sumstats: pd.DataFrame, bim_prefix: str, work: Path, chromosomes: list[int]) -> None:
+    stats = sumstats[["rsID", "EA", "NEA", "BETA", "SE"]].dropna()
+    stats = stats.rename(columns={"rsID": "SNP", "EA": "A1", "NEA": "A2"})
+    valid = np.isfinite(stats["BETA"]) & np.isfinite(stats["SE"]) & (stats["SE"] > 0)
+    write_delimited(stats.loc[valid], work / "sumstats.tsv", sep="\t", index=False)
 
-
-def _key(snp: pd.Series, a1: pd.Series, a2: pd.Series) -> np.ndarray:
-    return (snp + ":" + a1 + ":" + a2).to_numpy()
-
-
-def _comp(allele: pd.Series) -> pd.Series:
-    return allele.str.translate(_COMP)
-
-
-def _four_keys(snp: pd.Series, a1: pd.Series, a2: pd.Series) -> list[np.ndarray]:
-    """Keys of (a1, a2), (a2, a1), complement (a1, a2) and complement (a2, a1), in this order."""
-    c1, c2 = _comp(a1), _comp(a2)
-    return [_key(snp, a1, a2), _key(snp, a2, a1), _key(snp, c1, c2), _key(snp, c2, c1)]
-
-
-def _match(ref: pd.DataFrame, vld: pd.DataFrame, sst: pd.DataFrame, n_gwas: float) -> pd.DataFrame:
-    """Variants in the reference, target and sumstats, aligned to the target alleles.
-
-    The rules of PRS-CS ``parse_sumstats``: a variant is kept when its target alleles match
-    the reference and the sumstats alleles up to a strand flip or a swap; BETA is the
-    standardized effect of the target A1; FLP is -1 where the reference LD must be
-    sign-flipped. Rows are in reference order.
-    """
-    sst = sst[sst["A1"].isin(_ATGC) & sst["A2"].isin(_ATGC)]
-    ref = ref[ref["A1"].isin(_ATGC) & ref["A2"].isin(_ATGC)]
-    ref_keys = _four_keys(ref["SNP"], ref["A1"], ref["A2"])
-    sst_keys = _four_keys(sst["SNP"], sst["A1"], sst["A2"])
-    vld_keys = pd.Index(_key(vld["SNP"], vld["A1"], vld["A2"]))
-    comm = vld_keys[vld_keys.isin(np.concatenate(ref_keys)) & vld_keys.isin(np.concatenate(sst_keys))]
-    comm = set(comm)
-
-    def isin(keys: np.ndarray) -> np.ndarray:
-        return pd.Series(keys).isin(comm).to_numpy()
-
-    pos = isin(sst_keys[0]) | isin(sst_keys[2])
-    neg = ~pos & (isin(sst_keys[1]) | isin(sst_keys[3]))
-    z = sst["BETA"].to_numpy(dtype=float) / sst["SE"].to_numpy(dtype=float) / np.sqrt(n_gwas)
-    eff = pd.Series(np.where(pos, z, -z), index=sst["SNP"].to_numpy())[pos | neg]
-    eff = eff[np.isfinite(eff.to_numpy())]
-    eff = eff[~eff.index.duplicated(keep="last")]
-
-    hit = [isin(k) for k in ref_keys]
-    which = np.select(hit, [0, 1, 2, 3], default=-1)
-    keep = (which >= 0) & ref["SNP"].isin(eff.index).to_numpy()
-    ref, which = ref[keep], which[keep]
-    swapped = (which == 1) | (which == 3)
-    a1 = np.where(which >= 2, _comp(ref["A1"]), ref["A1"])
-    a2 = np.where(which >= 2, _comp(ref["A2"]), ref["A2"])
-    maf = ref["MAF"].to_numpy(dtype=float)
-    return pd.DataFrame({
-        "SNP": ref["SNP"].to_numpy(), "BP": ref["BP"].to_numpy(),
-        "A1": np.where(swapped, a2, a1), "A2": np.where(swapped, a1, a2),
-        "MAF": np.where(swapped, 1.0 - maf, maf),
-        "BETA": eff.loc[ref["SNP"]].to_numpy(),
-        "FLP": np.where(swapped, -1.0, 1.0),
-    })
-
-
-def _ld_blocks(ref_dir: str, panel: str, chrom: int, matched: pd.DataFrame) -> tuple[pd.DataFrame, list[np.ndarray]]:
-    """LD blocks of the matched variants (allele-aligned, symmetrized) and the variants in block order."""
-    from gwaslab.io.formats.hdf import iter_prscs_blocks
-
-    row = pd.Series(np.arange(len(matched)), index=matched["SNP"].to_numpy())
-    row = row[~row.index.duplicated(keep="first")]
-    order, blocks = [], []
-    flip = matched["FLP"].to_numpy()
-    for snps, values in iter_prscs_blocks(ref_dir, panel, chrom, variant_ids=row.index):
-        rows = row.loc[snps].to_numpy()
-        blocks.append(symmetrize_ld(values * np.outer(flip[rows], flip[rows])))
-        order.append(rows)
-    rows = np.concatenate(order) if order else np.array([], dtype=int)
-    return matched.iloc[rows].reset_index(drop=True), blocks
-
-
-def _write(path: str, chrom: int, variants: pd.DataFrame, values: np.ndarray) -> None:
-    """Rows of ``CHR SNP BP A1 A2 value...`` as PRS-CS writes them (``%.6e``)."""
-    out = pd.DataFrame({"CHR": chrom, "SNP": variants["SNP"].to_numpy(), "BP": variants["BP"].astype(int).to_numpy(),
-                        "A1": variants["A1"].to_numpy(), "A2": variants["A2"].to_numpy()})
-    vals = pd.DataFrame(values if values.ndim == 2 else values[:, None])
-    write_delimited(pd.concat([out, vals], axis=1), path, sep="\t", header=False, index=False, float_format="%.6e")
-
-
-def _prscs_chrom(job: dict) -> dict:
-    """Match, load LD, sample and write one chromosome (runs in a worker process)."""
-    t0 = time.time()
-    chrom, prm = job["chrom"], job["param"]
-    matched = _match(job["ref"], job["vld"], job["sst"], prm["n_gwas"])
-    variants, blocks = _ld_blocks(prm["ref_dir"], prm["panel"], chrom, matched)
-    info = {"chrom": chrom, "n_matched": len(variants), "file": None}
-    if len(variants) == 0:
-        return info
-    fit = prscs_gibbs(variants["BETA"].to_numpy(), blocks, prm["n_gwas"], a=prm["a"], b=prm["b"],
-                      phi=prm["phi"], n_iter=prm["n_iter"], n_burnin=prm["n_burnin"], thin=prm["thin"],
-                      seed=[prm["seed"], chrom], keep_samples=prm["write_pst"])
-    values = fit.samples if prm["write_pst"] else fit.beta
-    if not prm["beta_std"]:
-        maf = variants["MAF"].to_numpy()
-        scale = np.sqrt(2.0 * maf * (1.0 - maf))
-        values = values / (scale[:, None] if values.ndim == 2 else scale)
-    tag = f"a{int(prm['a'])}_b{prm['b']:.1f}_phi{prm['phi_str']}_chr{chrom}.txt"
-    info["file"] = prm["out_dir"] + "_pst_eff_" + tag
-    _write(info["file"], chrom, variants, values)
-    if prm["write_psi"]:
-        write_delimited(variants[["SNP"]].assign(PSI=fit.psi), prm["out_dir"] + "_pst_psi_" + tag, sep="\t", header=False,
-                                                     index=False, float_format="%.6e")
-    info.update(phi=fit.phi, seconds=time.time() - t0)
-    return info
+    # Upstream expects integer chromosome labels, including on rows outside its current chromosome.
+    bim = read_bim(f"{bim_prefix}.bim")
+    labels = bim["CHR"].astype("string").str.replace(r"^chr", "", case=False, regex=True)
+    chrom = pd.to_numeric(labels, errors="coerce")
+    keep = chrom.isin(chromosomes)
+    bim = bim.loc[keep].copy()
+    bim["CHR"] = chrom[keep].astype(int)
+    write_delimited(bim[["CHR", "SNPID", "CM", "POS", "EA", "NEA"]],
+                    work / "target.bim", sep="\t", header=False, index=False)
 
 
 def _run_prscs(
-        sumstats: pd.DataFrame,
-        *,
-        ref_dir: str | None = None,
-        bim_prefix: str | None = None,
-        a: float = 1,
-        b: float = 0.5,
-        phi: float | None = None,
-        n_gwas: int | None = None,
-        n_iter: int = 1000,
-        n_burnin: int = 500,
-        thin: int = 5,
-        out_dir: str = "./",
-        chrom: list[int] | None = None,
-        beta_std: bool = False,
-        write_psi: bool = False,
-        write_pst: bool = False,
-        seed: int | None = None,
-        log: Log,
-        threads: int = 1) -> dict[str, str]:
-    """Run PRS-CS (posterior SNP effects under continuous shrinkage priors).
+    sumstats: pd.DataFrame,
+    *,
+    ref_dir: Path,
+    bim_prefix: str,
+    prscs: Path | None = None,
+    python: str | None = None,
+    a: float = 1,
+    b: float = 0.5,
+    phi: float | None = None,
+    n_gwas: int | None = None,
+    n_iter: int = 1000,
+    n_burnin: int = 500,
+    thin: int = 5,
+    out: Path,
+    chromosomes: list[int] | None = None,
+    beta_std: bool = False,
+    write_psi: bool = False,
+    write_pst: bool = False,
+    seed: int | None = None,
+    log: Log,
+    threads: int = 1,
+) -> dict[str, Path]:
+    """Run PRS-CS and return the posterior-effect paths by chromosome."""
+    command = _prscs_command(prscs, python)
+    ref_dir = Path(ref_dir).expanduser().absolute()
+    if not ref_dir.is_dir():
+        raise InputError(f"PRS-CS reference directory not found: {ref_dir}")
+    if not any(panel in ref_dir.name for panel in ("1kg", "ukbb")):
+        raise InputError(f"PRS-CS reference directory name must contain '1kg' or 'ukbb': {ref_dir}")
 
-Parameters
-----------
-sumstats : pandas.DataFrame
-    Summary statistics with rsID, CHR, POS, EA, NEA, BETA and SE (N when ``n_gwas`` is omitted).
-ref_dir : str
-    PRS-CS LD reference directory (``ldblk_1kg_*`` or ``ldblk_ukbb_*``).
-bim_prefix : str
-    PLINK ``.bim`` prefix of the validation (target) genotypes.
-a, b : float
-    Gamma-gamma prior parameters.
-phi : float, optional
-    Global shrinkage parameter; learned from the data when omitted.
-n_gwas : int, optional
-    GWAS sample size; the median of N when omitted.
-n_iter, n_burnin, thin : int
-    MCMC iterations, burn-in and thinning.
-out_dir : str
-    Output prefix of the posterior effect files.
-chrom : list of int, optional
-    Chromosomes to process (1-22 when omitted).
-beta_std : bool
-    Report standardized effects.
-write_psi : bool
-    Write the posterior local shrinkage parameters.
-write_pst : bool
-    Write the posterior samples.
-seed : int, optional
-    Random seed (123 when omitted); each chromosome draws from its own stream of it.
-log : Log
-    Logger.
-threads : int
-    Chromosomes processed in parallel.
-
-Returns
--------
-dict
-    ``{"chr<N>": path}`` of the posterior effect files that were written.
-"""
     if n_gwas is None:
-        if "N" not in sumstats.columns:
-            raise ValueError("PRS-CS needs n_gwas= or an N column")
-        n_gwas = float(np.nanmedian(sumstats["N"].to_numpy(dtype=float)))
-        log.write(f" -n_gwas not given; using the median N: {n_gwas:.0f}")
-    chrom_list = list(range(1, 23)) if chrom is None else [int(c) for c in chrom]
-    panel = _panel(ref_dir)
-    log.write(f" -Running PRS-CS ({panel} panel, {n_iter} iterations, {len(chrom_list)} chromosomes)...")
+        if "N" not in sumstats:
+            raise InputError("PRS-CS needs n_gwas= or an N column")
+        n_gwas = sumstats["N"].median()
+        if pd.isna(n_gwas) or not np.isfinite(n_gwas):
+            raise InputError("PRS-CS needs n_gwas= or an N column with a valid sample size")
+        n_gwas = round(n_gwas)
+        log.write(f" -n_gwas not given; using the rounded median N: {n_gwas}")
+    if n_gwas <= 0:
+        raise InputError("PRS-CS needs a positive n_gwas")
 
-    ref = read_delimited(os.path.join(ref_dir, f"snpinfo_{panel}_hm3"), sep=r"\s+",
-                      dtype={"SNP": str, "A1": str, "A2": str})
-    vld = read_delimited(bim_prefix + ".bim", sep=r"\s+", header=None, usecols=[0, 1, 4, 5],
-                      names=["CHR", "SNP", "A1", "A2"], dtype=str)
-    vld["CHR"] = pd.to_numeric(vld["CHR"].str.replace("chr", "", case=False), errors="coerce")
-    sst = pd.DataFrame({"SNP": sumstats["rsID"].astype("string"), "A1": sumstats["EA"].astype("string"),
-                        "A2": sumstats["NEA"].astype("string"), "BETA": sumstats["BETA"], "SE": sumstats["SE"]})
+    chroms = list(range(1, 23)) if chromosomes is None else list(dict.fromkeys(chromosomes))
+    if any(chrom not in range(1, 23) for chrom in chroms):
+        raise InputError("PRS-CS chromosomes must be between 1 and 22")
+    if not chroms:
+        return {}
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    phi_tag = "auto" if phi is None else f"{phi:.0e}"
+    workers = max(1, min(threads, len(chroms)))
+    log.write(f" -Running external PRS-CS on {len(chroms)} chromosome(s) with {workers} worker(s)")
+    with TemporaryDirectory(prefix=".prscs-", dir=out.parent) as tmp:
+        work = Path(tmp)
+        _prepare_inputs(sumstats, bim_prefix, work, chroms)
+        args = command + [
+            f"--ref_dir={ref_dir}", f"--bim_prefix={work / 'target'}",
+            f"--sst_file={work / 'sumstats.tsv'}", f"--out_dir={work / 'fit'}",
+            f"--n_gwas={n_gwas}", f"--a={a}", f"--b={b}", f"--n_iter={n_iter}",
+            f"--n_burnin={n_burnin}", f"--thin={thin}", f"--beta_std={beta_std}",
+            f"--write_psi={write_psi}", f"--write_pst={write_pst}",
+            f"--seed={123 if seed is None else seed}",
+        ]
+        if phi is not None:
+            args.append(f"--phi={phi}")
 
-    param = {"ref_dir": ref_dir, "panel": panel, "n_gwas": float(n_gwas), "a": a, "b": b, "phi": phi, "n_iter": n_iter,
-                 "n_burnin": n_burnin, "thin": thin, "out_dir": out_dir, "beta_std": beta_std, "write_psi": write_psi,
-                 "write_pst": write_pst, "seed": DEFAULT_SEED if seed is None else int(seed),
-                 "phi_str": "auto" if phi is None else f"{phi:1.0e}"}
-    # Sumstats rows are matched by rsID to the reference variants of each chromosome, like PRS-CS.
-    jobs = []
-    for c in chrom_list:
-        ref_c = ref[ref["CHR"] == c]
-        jobs.append({"chrom": c, "param": param, "ref": ref_c, "vld": vld[vld["CHR"] == c],
-                     "sst": sst[sst["SNP"].isin(ref_c["SNP"])]})
+        if workers == 1:
+            log.write(run_process([*args, "--chrom=" + ",".join(map(str, chroms))], check=True).output.rstrip())
+        else:
+            commands = [[*args, f"--chrom={chrom}"] for chrom in chroms]
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for result in pool.map(partial(run_process, check=True), commands):
+                    log.write(result.output.rstrip())
 
-    workers = max(1, min(threads, len(jobs), os.cpu_count() or 1))
-    if workers > 1:
-        log.write(f" -Processing chromosomes in {workers} worker processes")
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(_prscs_chrom, jobs))
-    else:
-        results = []
-        for job in jobs:
-            log.write(f" -Chromosome {job['chrom']}...")
-            results.append(_prscs_chrom(job))
-
-    outputs = {}
-    for info in results:
-        if info["file"] is None:
-            log.write(f" -Chromosome {info['chrom']}: no variant in the reference, target and sumstats; skipped")
-            continue
-        phi_msg = f", estimated phi {info['phi']:.2e}" if phi is None else ""
-        log.write(f" -Chromosome {info['chrom']}: {info['n_matched']} variants{phi_msg} ({info['seconds']:.1f} s)")
-        outputs[f"chr{info['chrom']}"] = info["file"]
-    log.write(" -Finished PRS-CS.")
+        outputs = {}
+        files = {}
+        for chrom in chroms:
+            tag = f"a{int(a)}_b{b:.1f}_phi{phi_tag}_chr{chrom}.txt"
+            effects = work / f"fit_pst_eff_{tag}"
+            if not effects.is_file():
+                raise OpError(f"PRS-CS did not write the expected effects file for chromosome {chrom}")
+            if effects.stat().st_size == 0:
+                log.write(f" -Chromosome {chrom}: no variant in the reference, target and sumstats; skipped")
+                continue
+            files[effects] = out.with_name(f"{out.name}_pst_eff_{tag}")
+            outputs[f"chr{chrom}"] = files[effects]
+            if write_psi:
+                shrinkage = work / f"fit_pst_psi_{tag}"
+                if not shrinkage.is_file():
+                    raise OpError(f"PRS-CS did not write the expected shrinkage file for chromosome {chrom}")
+                files[shrinkage] = out.with_name(f"{out.name}_pst_psi_{tag}")
+        for source, destination in files.items():
+            source.replace(destination)
     return outputs

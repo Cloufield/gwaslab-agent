@@ -39,11 +39,11 @@ def main():
     # --8<-- [end:trumpet]
 
     # --8<-- [start:power]
-    gl.get_power(mode="b", genotype_or=1.318, daf=0.908,
+    gl.get_power(mode="b", genotype_or=1.318, daf=0.0919,
                  n_case=5000, n_control=5000, prevalence=0.1)
     # --8<-- [end:power]
     for nc, nn in [(N_CASE, N_CONTROL), (5000, 5000)]:
-        p = gl.get_power(mode="b", genotype_or=1.318, daf=0.908, n_case=nc, n_control=nn,
+        p = gl.get_power(mode="b", genotype_or=1.318, daf=0.0919, n_case=nc, n_control=nn,
                          prevalence=0.1, verbose=False)
         print(f"power n_case={nc} n_control={nn}: {p:.3f}")
 

@@ -8,21 +8,61 @@ Based on sample notebook examples from the GWAS Catalog API documentation.
 """
 
 import os
+import re
+import tempfile
 import hashlib
 import numpy as np
 import pandas as pd
-from gwaslab.io.formats.tabular import read_json_frame, write_json_frame
 import json
 import time
-from datetime import datetime
-from typing import Optional, Dict, List, Any, Union, Callable
+from contextlib import suppress
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import quote, urlsplit
+from typing import Optional, Dict, List, Any, Union
 from gwaslab.common.download import NetworkError, http_get, http_session
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
+from gwaslab.schema.chromosomes import get_chr_to_number
 
-_CATALOG_KWARGS_RESERVED = frozenset({"page", "efo_id", "efo_trait", "rs_id"})
-_GET_ASSOCIATIONS_QUERY_KEYS = frozenset({
-    "sort", "direction", "show_child_traits", "extended_geneset", "accession_id", "size",
-})
+_CATALOG_KWARGS_RESERVED = frozenset({"page", "efo_id", "efo_trait", "rs_id", "show_child_trait", "show_child_traits"})
+_TRAIT_ID = re.compile(r"[A-Z][A-Z0-9]*_[A-Z0-9]*[0-9]")
+_TRANSIENT_STATUS = {408, 429, 500, 502, 503, 504}
+_PVALUE_COLUMNS = ("p_value", "pvalue", "p")
+_KNOWN_COLUMNS = ["SNPID", "CHR", "POS", "P", "BETA", "SE", "OR", "TRAIT",
+                  "REPORT_GENENAME", "PUBMEDID", "AUTHOR", "STUDY", "CATALOG_EA",
+                  "OR_TEXT", "OR_PER_COPY_NUM", "CI_LOWER", "CI_UPPER", "CI_TEXT", "RAF_TEXT"]
+
+
+def _retry_delay(retry_after: str, attempt: int) -> float:
+    if retry_after.isdecimal():
+        return float(retry_after)
+    if retry_after:
+        try:
+            when = parsedate_to_datetime(retry_after)
+            return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return float(2 ** attempt)
+
+
+def _first_value(row: pd.Series, *columns: str) -> Any:
+    for column in columns:
+        value = row.get(column)
+        if isinstance(value, (list, tuple, np.ndarray)):
+            if len(value):
+                return value
+        elif pd.notna(value) and value != "":
+            return value
+    return None
+
+
+def _joined_value(row: pd.Series, *columns: str) -> Optional[str]:
+    value = _first_value(row, *columns)
+    if isinstance(value, (list, tuple, np.ndarray)):
+        return ", ".join(map(str, value))
+    return str(value) if value is not None else None
+
 
 
 def _merge_catalog_query_params(
@@ -62,6 +102,8 @@ def _v2_cache_path(
     datestring = datetime.now().strftime("%Y%m%d")
     cache_key = json.dumps(
         {
+            "version": 3,  # Earlier requests did not apply the v2 child-trait filter.
+            "trait": efo,
             "sig_level": sig_level,
             "show_child_traits": show_child_traits,
             "size": size,
@@ -73,7 +115,8 @@ def _v2_cache_path(
         default=str,
     )
     suffix = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:8]
-    name = "GWASCatalog_v2_{}_associationsByTraitSummary_text_{}_{}.json".format(efo, datestring, suffix)
+    trait_filename = re.sub(r"[^A-Za-z0-9_. -]", "_", efo)[:100]
+    name = f"GWASCatalog_v2_{trait_filename}_associationsByTraitSummary_text_{datestring}_{suffix}.json"
     return os.path.join(cache_dir, name)
 
 
@@ -127,129 +170,136 @@ rate_limit_delay : float, optional
         self,
         endpoint: str,
         params: Optional[Dict[str, Any]] = None,
-        suppress_request_logging: bool = False
+        suppress_request_logging: bool = False,
+        *,
+        required: bool = False,
+        allow_not_found: bool = False,
     ) -> Optional[Dict[str, Any]]:
-        """Make a GET request to the API endpoint with rate limiting.
-        
-Parameters
-----------
-endpoint : str
-    API endpoint path (e.g., "/v2/studies", "/v2/associations")
-params : dict, optional
-    Query parameters
-suppress_request_logging : bool, optional
-    If True, suppress detailed request/response logging (default: False)
-Returns
--------
-        dict or None
-            JSON response as a dictionary, or None if the request fails
-"""
-        # Rate limiting: ensure minimum delay between requests
-        current_time = time.time()
-        time_since_last = current_time - self._last_request_time
-        if time_since_last < self.rate_limit_delay:
-            sleep_time = self.rate_limit_delay - time_since_last
-            time.sleep(sleep_time)
-        self._last_request_time = time.time()
-        
+        """Fetch JSON, retrying transient errors when a result is required."""
         full_url = f"{self.base_url}{endpoint}"
-        
-        try:
+        attempts = 3 if required else 1
+        for attempt in range(attempts):
+            elapsed = time.monotonic() - self._last_request_time
+            if self._last_request_time and elapsed < self.rate_limit_delay:
+                time.sleep(self.rate_limit_delay - elapsed)
+            self._last_request_time = time.monotonic()
             if not suppress_request_logging:
                 self.log.write(f"Requesting: {full_url}")
                 if params:
                     self.log.write(f"Parameters: {params}")
-                
-            response = http_get(full_url, params=params, timeout=self.timeout, session=self.session, check=False)
-            
-            if response.status_code == 200:
-                if not suppress_request_logging:
-                    self.log.write(f"Status code: {response.status_code}")
-                return response.json()
+
+            retry_after = ""
+            try:
+                response = http_get(full_url, params=params, timeout=self.timeout, session=self.session, check=False)
+            except NetworkError as exc:
+                error = exc
+                retryable = True
             else:
-                # Always log errors
-                self.log.warning(f"Error: Received status code {response.status_code}")
-                self.log.warning(f"URL: {response.url}")
-                self.log.warning(f"Response: {response.text}")
+                status = response.status_code
+                if status == 200:
+                    if not suppress_request_logging:
+                        self.log.write(f"Status code: {status}")
+                    try:
+                        payload = response.json()
+                    except ValueError as exc:
+                        if required:
+                            raise NetworkError(f"Invalid GWAS Catalog JSON from {full_url}") from exc
+                        self.log.warning(f"Invalid GWAS Catalog JSON from {full_url}")
+                        return None
+                    if isinstance(payload, dict):
+                        return payload
+                    if required:
+                        raise NetworkError(f"Unexpected GWAS Catalog response from {full_url}")
+                    return None
+                if status == 404 and allow_not_found:
+                    return None
+                error = NetworkError(f"HTTP {status} from GWAS Catalog: {response.url}")
+                retryable = status in _TRANSIENT_STATUS
+                retry_after = getattr(response, "headers", {}).get("Retry-After", "").strip()
+                if not required:
+                    self.log.warning(f"Response: {response.text}")
+
+            self.log.warning(str(error))
+            if not required:
                 return None
-                
-        except NetworkError as e:
-            # Always log errors
-            self.log.warning(f"An error occurred: {e}")
-            return None
-    
+            if not retryable or attempt + 1 == attempts:
+                raise error
+            backoff = _retry_delay(retry_after, attempt)
+            if backoff > 60:
+                raise NetworkError(f"{error}. Retry after {backoff:.0f} seconds.") from error
+            time.sleep(backoff)
+        return None
+
     def _get_all_pages(
         self,
         endpoint: str,
         params: Optional[Dict[str, Any]] = None,
         page_size: int = 200,
-        delay: float = 0.1
+        delay: float = 0.5,
     ) -> List[Dict[str, Any]]:
-        """Retrieve all pages of results from a paginated endpoint.
-        
-Parameters
-----------
-endpoint : str
-    API endpoint path
-params : dict, optional
-    Query parameters
-page_size : int, optional
-    Number of items per page (default: 200)
-delay : float, optional
-    Delay between requests in seconds (default: 0.1)
-Returns
--------
-        list
-            List of all items from all pages
-"""
+        """Fetch a complete collection or raise when its pages cannot be verified."""
+        params = {**(params or {}), "size": page_size}
         all_items = []
+        total_pages = None
+        total_elements = None
         current_page = 0
-        total_pages = 1  # Initialize to 1 to start the loop
-        
-        # Set page size in params
-        if params is None:
-            params = {}
-        params["size"] = page_size
-        
-        while current_page < total_pages:
-            params["page"] = current_page
-            
-            # Suppress detailed request logging for pages 2 onwards
-            suppress_logging = (current_page > 0)
-            data = self._make_request(endpoint, params, suppress_request_logging=suppress_logging)
-            
-            if data and '_embedded' in data:
-                # Extract items from embedded resources
-                embedded_key = list(data['_embedded'].keys())[0] if data['_embedded'] else None
-                if embedded_key:
-                    items = data['_embedded'][embedded_key]
-                    all_items.extend(items)
-                
-                # Update total pages from first response
-                if current_page == 0:
-                    total_pages = data.get('page', {}).get('totalPages', 1)
-                    total_elements = data.get('page', {}).get('totalElements', 0)
-                    self.log.write(f"Found {total_elements} total items across {total_pages} pages")
-                
-                # For page 1, show full details. For subsequent pages, show simplified progress
-                if current_page == 0:
-                    self.log.write(f"Page {current_page + 1}/{total_pages} processed. Collected {len(all_items)} items so far.")
-                else:
-                    # Show progress every 20 pages or on the last page, with simplified message
-                    if (current_page + 1) % 20 == 0 or (current_page + 1) == total_pages:
-                        self.log.write(f"Page {current_page + 1}/{total_pages}... ({len(all_items)} items)")
-                
-                current_page += 1
-                
-                if delay > 0:
-                    time.sleep(delay)  # Be polite to the API
-            else:
-                self.log.warning("No more data or an error occurred. Stopping.")
-                break
-        
+        next_endpoint = None
+
+        while total_pages is None or current_page < total_pages:
+            page_params = None if next_endpoint else {**params, "page": current_page}
+            data = self._make_request(
+                next_endpoint or endpoint, page_params,
+                suppress_request_logging=current_page > 0, required=True,
+            )
+            page = data.get("page")
+            if not isinstance(page, dict):
+                raise NetworkError(f"Missing GWAS Catalog pagination for {endpoint}, page {current_page}")
+            pages, count = page.get("totalPages"), page.get("totalElements")
+            if (not isinstance(pages, int) or pages < 0
+                    or not isinstance(count, int) or count < 0
+                    or (pages == 0 and count != 0)
+                    or page.get("number", current_page) != current_page):
+                raise NetworkError(f"Invalid GWAS Catalog pagination for {endpoint}, page {current_page}")
+            if current_page == 0:
+                total_pages, total_elements = pages, count
+                self.log.write(f"Found {total_elements} total items across {total_pages} pages")
+            elif (pages, count) != (total_pages, total_elements):
+                raise NetworkError(f"GWAS Catalog result count changed while fetching {endpoint}")
+
+            embedded = data.get("_embedded", {})
+            items = next(iter(embedded.values()), []) if isinstance(embedded, dict) else None
+            if (not isinstance(items, list) or (not items and total_elements)
+                    or any(not isinstance(item, dict) for item in items)):
+                raise NetworkError(f"Incomplete GWAS Catalog response for {endpoint}, page {current_page}")
+            all_items.extend(items)
+            current_page += 1
+            next_href = data.get("_links", {}).get("next", {}).get("href")
+            next_endpoint = None
+            if next_href:
+                next_url = urlsplit(next_href)
+                expected_url = urlsplit(self.base_url + endpoint)
+                if (current_page >= total_pages or not next_url.query
+                        or next_url._replace(query="", fragment="") != expected_url):
+                    raise NetworkError(f"Invalid GWAS Catalog next link for {endpoint}, page {current_page - 1}")
+                next_endpoint = f"{endpoint}?{next_url.query}"
+            if current_page == 1:
+                self.log.write(f"Page {current_page}/{total_pages} processed. Collected {len(all_items)} items so far.")
+            elif current_page % 20 == 0 or current_page == total_pages:
+                self.log.write(f"Page {current_page}/{total_pages}... ({len(all_items)} items)")
+            if delay > 0:
+                time.sleep(delay)
+
+        if len(all_items) != total_elements:
+            raise NetworkError(
+                f"Incomplete GWAS Catalog result for {endpoint}: expected {total_elements}, got {len(all_items)}"
+            )
+        if endpoint == "/v2/associations":
+            ids = [item["association_id"] for item in all_items if "association_id" in item]
+            if len(ids) != len(set(ids)):
+                raise NetworkError("GWAS Catalog returned duplicate association IDs across pages")
         self.log.write(f"Retrieved {len(all_items)} total items")
         return all_items
-    
+
     # ============================================================================
     # Studies Endpoints
     # ============================================================================
@@ -315,7 +365,7 @@ Returns
             if gxe is not None:
                 params["gxe"] = gxe
             if show_child_traits is not None:
-                params["show_child_traits"] = show_child_traits
+                params["show_child_trait"] = show_child_traits
                 
             if get_all:
                 items = self._get_all_pages(endpoint, params=params)
@@ -350,7 +400,7 @@ Returns
         size: Optional[int] = None,
         get_all: bool = False,
         extra_params: Optional[Dict[str, Any]] = None,
-    ) -> Union[pd.DataFrame, Dict[str, Any], List[Dict[str, Any]]]:
+    ) -> pd.DataFrame:
         """Retrieve GWAS associations from the catalog.
         
 Parameters
@@ -381,8 +431,9 @@ get_all : bool, optional
     If True, retrieve all pages (default: False)
 Returns
 -------
-        pandas.DataFrame, dict, or list
-            Association data as DataFrame (if multiple) or dict/list (if single)
+pandas.DataFrame
+    Association records. A successful query with no matches returns an empty table.
+    Failed or incomplete requests raise NetworkError.
 """
         endpoint = "/v2/associations"
         params = {}
@@ -399,14 +450,14 @@ Returns
             params["sort"] = sort
         if direction:
             params["direction"] = direction
-        if show_child_traits is not None:
-            params["show_child_traits"] = show_child_traits
         if extended_geneset is not None:
             params["extended_geneset"] = extended_geneset
         if extra_params:
             for key, val in extra_params.items():
                 if val is not None:
-                    params[key] = val
+                    params["show_child_trait" if key == "show_child_traits" else key] = val
+        if show_child_traits is not None:
+            params["show_child_trait"] = show_child_traits
             
         if get_all:
             items = self._get_all_pages(endpoint, params=params, page_size=size or 200)
@@ -417,12 +468,14 @@ Returns
             if size is not None:
                 params["size"] = size
                 
-            response = self._make_request(endpoint, params=params)
-            if response and '_embedded' in response:
-                items = response['_embedded']['associations']
-                return self._associations_to_dataframe(items) if items else pd.DataFrame()
-            return response if response else {}
-    
+            response = self._make_request(endpoint, params=params, required=True)
+            items = response.get("_embedded", {}).get("associations")
+            if isinstance(items, list):
+                return self._associations_to_dataframe(items)
+            if response.get("page", {}).get("totalElements") == 0:
+                return pd.DataFrame()
+            raise NetworkError("GWAS Catalog association response is missing its records")
+
     # ============================================================================
     # Variants (SNPs) Endpoints
     # ============================================================================
@@ -495,7 +548,7 @@ Returns
         page: Optional[int] = None,
         size: Optional[int] = None,
         get_all: bool = False
-    ) -> Union[pd.DataFrame, Dict[str, Any], List[Dict[str, Any]]]:
+    ) -> pd.DataFrame:
         """Search for EFO traits by free text query.
         
         This endpoint allows you to search for traits by name. For example, searching
@@ -514,8 +567,8 @@ get_all : bool, optional
     If True, retrieve all pages (default: False)
 Returns
 -------
-        pandas.DataFrame, dict, or list
-            Trait data as DataFrame (if multiple) or dict/list (if single)
+pandas.DataFrame
+    Matching traits with their Catalog ontology identifiers and labels.
             
 Examples
 --------
@@ -523,11 +576,11 @@ Examples
         >>> traits = client.search_traits("COVID-19")
         >>> traits = client.search_traits("diabetes", get_all=True)
 """
-        endpoint = "/v2/efoTraits"
-        params = {"query": query}
+        endpoint = "/v2/efo-traits"
+        params = {"efo_trait": query}
         
         if get_all:
-            items = self._get_all_pages(endpoint, params=params)
+            items = self._get_all_pages(endpoint, params=params, page_size=size or 200)
             return self._traits_to_dataframe(items) if items else pd.DataFrame()
         else:
             if page is not None:
@@ -535,12 +588,14 @@ Examples
             if size is not None:
                 params["size"] = size
                 
-            response = self._make_request(endpoint, params=params)
-            if response and '_embedded' in response:
-                items = response['_embedded']['efoTraits']
-                return self._traits_to_dataframe(items) if items else pd.DataFrame()
-            return response if response else {}
-    
+            response = self._make_request(endpoint, params=params, required=True)
+            items = response.get("_embedded", {}).get("efo_traits")
+            if isinstance(items, list):
+                return self._traits_to_dataframe(items)
+            if response.get("page", {}).get("totalElements") == 0:
+                return pd.DataFrame()
+            raise NetworkError("GWAS Catalog trait response is missing its records")
+
     def get_trait(self, efo_id: str) -> Dict[str, Any]:
         """Get a specific EFO trait by its ID.
         
@@ -553,8 +608,8 @@ Returns
         dict
             Trait information dictionary
 """
-        endpoint = f"/v2/efoTraits/{efo_id}"
-        response = self._make_request(endpoint)
+        endpoint = f"/v2/efo-traits/{quote(efo_id, safe='')}"
+        response = self._make_request(endpoint, required=True, allow_not_found=True)
         return response if response else {}
     
     # ============================================================================
@@ -680,7 +735,7 @@ Returns
         
         # Parse snp_effect_allele if present
         if 'snp_effect_allele' in df.columns:
-            risk_allele_str = df['snp_effect_allele'].str[0]
+            risk_allele_str = df['snp_effect_allele'].str[0].astype('string')
             split_allele = risk_allele_str.str.split('-', n=1, expand=True)
             if len(split_allele.columns) >= 2:
                 df['variant_rsID'] = split_allele[0]
@@ -811,16 +866,21 @@ Returns
         return None, None
     
     def _write_v2_cache(self, df: pd.DataFrame, cache_dir: str, path: str) -> None:
-        """Write a v2 result to the cache; a failed write is logged and never loses the result."""
+        """Publish a complete cache file atomically. Cache errors leave the result usable."""
+        temporary_path = None
         try:
             os.makedirs(cache_dir, exist_ok=True)
-            write_json_frame(df, path, orient="split", date_format="iso")
-        except Exception as e:  # noqa: BLE001 — the cache is optional: any write error is logged
-            self.log.write(" -Could not write cache {}: {}".format(path, e))
-            try:
-                os.remove(path)  # a half-written file would be read back next time
-            except OSError:
-                pass
+            records = df.astype(object).where(df.notna(), None).to_dict(orient="records")
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=cache_dir, delete=False) as handle:
+                temporary_path = handle.name
+                json.dump(records, handle, allow_nan=False)
+            os.replace(temporary_path, path)
+        except (OSError, TypeError, ValueError, OverflowError, RuntimeError) as exc:
+            self.log.write(f" -Could not write cache {path}: {exc}")
+        finally:
+            if temporary_path:
+                with suppress(OSError):
+                    os.remove(temporary_path)
 
     def get_known_variants_for_trait(
         self,
@@ -833,411 +893,128 @@ Returns
         sort: Optional[str] = None,
         direction: Optional[str] = None,
         catalog_kwargs: Optional[Dict[str, Any]] = None,
-        legacy_fallback: Optional[Callable[..., Any]] = None,
     ) -> pd.DataFrame:
-        """Retrieve known variants from GWAS Catalog API v2 for a given EFO trait.
-        
-        Retrieves associations and returns them in the format expected by _get_novel.
-        EFO and MONDO identifiers are sent via the API's efo_id parameter; trait
-        names use efo_trait.
-        
-Parameters
-----------
-efo : str
-    EFO ID (e.g., "EFO_0001360"), MONDO ID (e.g., "MONDO_0005148"), or
-    trait name (e.g., "type 2 diabetes mellitus"). EFO and MONDO use
-    efo_id; names use efo_trait.
-sig_level : float
-    P-value threshold for filtering associations (default: 5e-8)
-show_child_traits : bool
-    If True, include child traits in results (default: True)
-use_cache : bool
-    If True, use cache for API v2 results and when falling back to legacy API (default: True)
-cache_dir : str
-    Directory for cache files; v2 cache uses ``GWASCatalog_v2_{efo}_associationsByTraitSummary_text_{date}_{suffix}.json`` (default: "./")
-size : int
-    Page size for paginated bulk download (default: 200)
-sort : str, optional
-    API sort field (e.g., ``"p_value"``). Default ``None`` omits API sort and sorts locally.
-direction : str, optional
-    Sort direction when ``sort`` is set: ``"asc"`` or ``"desc"``
-catalog_kwargs : dict, optional
-    Extra ``/v2/associations`` query parameters (e.g., ``extended_geneset=True``).
-    Must not include ``page``, ``efo_id``, ``efo_trait``, or ``rs_id``.
-legacy_fallback : callable, optional
-    Legacy GWAS Catalog API v1 retriever, called as
-    ``legacy_fallback(efo, source="NCBI", sig_level=..., show_child_traits=...,
-    use_cache=..., cache_dir=..., verbose=..., log=...)`` and returning a
-    DataFrame of known variants. Used when API v2 fails, or returns nothing for a
-    MONDO ID. If None, no fallback is attempted.
-Returns
--------
-        pd.DataFrame
-            DataFrame with columns: SNPID, CHR, POS, P, BETA, SE, OR, TRAIT,
-            REPORT_GENENAME, PUBMEDID, AUTHOR, STUDY
-"""
-        self.log.write(" -Querying GWAS Catalog API v2 for trait: {}...".format(efo))
+        """Retrieve the mappable significant associations for a Catalog trait.
 
-        query_params = _merge_catalog_query_params(
-            size=size, sort=sort, direction=direction, catalog_kwargs=catalog_kwargs
-        )
-        api_sort = query_params.get("sort")
-        page_size = int(query_params.get("size", 200))
-        cache_path_kwargs = dict(
-            size=page_size,
-            sort=api_sort,
-            direction=query_params.get("direction"),
-            catalog_kwargs=catalog_kwargs,
-        )
-
+        Identifiers such as MONDO_0005148 are sent as efo_id. Trait names are
+        sent as efo_trait. Only complete, successfully parsed results are cached.
+        A zero-result query for an unknown trait raises InputError.
+        """
+        efo = efo.strip()
+        if not efo:
+            raise InputError("A GWAS Catalog trait ID or name is required")
+        params = _merge_catalog_query_params(size, sort, direction, catalog_kwargs)
+        api_sort = params.get("sort")
         if api_sort is not None:
             self.log.warning(
-                "GWAS Catalog API sort={!r} may drop or duplicate associations during pagination "
-                "on large traits; prefer sort=None (default) for complete bulk downloads. "
-                "See examples/bug/GWAS_Catalog_sort_pagination_bug_report.md".format(api_sort),
+                f"GWAS Catalog API sort={api_sort!r} may drop or duplicate associations during pagination. "
+                "Omit sort for complete bulk downloads."
             )
-        
-        if use_cache:
-            p = _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs)
-            if os.path.isfile(p):
-                try:
-                    df = read_json_frame(p, orient="split", dtype=False, convert_dates=False)
-                    if isinstance(df, pd.DataFrame):
-                        self.log.write(" -Loaded {} variants from cache: {}".format(len(df), p))
-                        return df
-                except (OSError, ValueError):
-                    pass
-        
-        try:
-            assoc_query = {
-                k: query_params[k]
-                for k in _GET_ASSOCIATIONS_QUERY_KEYS
-                if k in query_params
-            }
-            assoc_query["show_child_traits"] = show_child_traits
-            extra_params = {
-                k: v for k, v in query_params.items()
-                if k not in _GET_ASSOCIATIONS_QUERY_KEYS
-            }
 
-            # Bulk download without API sort by default: sort=p_value + pagination can drop/duplicate rows.
-            if efo.startswith("EFO_") or efo.startswith("MONDO_"):
-                associations_df = self.get_associations(
-                    efo_id=efo,
-                    get_all=True,
-                    extra_params=extra_params or None,
-                    **assoc_query,
-                )
-            else:
-                associations_df = self.get_associations(
-                    efo_trait=efo,
-                    get_all=True,
-                    extra_params=extra_params or None,
-                    **assoc_query,
-                )
-            
-            if api_sort is None and isinstance(associations_df, pd.DataFrame) and len(associations_df) > 0:
-                associations_df = self._sort_associations_df_by_pvalue(associations_df)
-            
-            # Fallback: retry first page only if bulk pagination returned nothing.
-            if not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0:
-                self.log.write(" -Retrying with efo_id/efo_trait and show_child_traits only (bulk request returned no rows)...")
-                params = {"efo_id": efo, "show_child_traits": show_child_traits} if (efo.startswith("EFO_") or efo.startswith("MONDO_")) else {"efo_trait": efo, "show_child_traits": show_child_traits}
-                data = self._make_request("/v2/associations", params=params)
-                if data and "_embedded" in data and "associations" in data["_embedded"]:
-                    items = data["_embedded"]["associations"]
-                    associations_df = self._sort_associations_df_by_pvalue(
-                        self._associations_to_dataframe(items)
-                    )
-                else:
-                    associations_df = pd.DataFrame()
-            
-            # If no results for MONDO, try legacy API v1 as fallback
-            if (not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0) and efo.startswith("MONDO_"):
-                self.log.write(" -No results from API v2, falling back to old API v1 for MONDO ID...")
-                # Fallback to old API which supports MONDO IDs directly
-                try:
-                    if legacy_fallback is None:
-                        raise RuntimeError("no legacy API v1 retriever (legacy_fallback) was given")
-                    known = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
-                                            show_child_traits=show_child_traits,
-                                            use_cache=use_cache, cache_dir=cache_dir,
-                                            verbose=self.log.shows_info, log=self.log)
-                    if isinstance(known, pd.DataFrame) and len(known) > 0:
-                        self.log.write(" -Retrieved {} variants using old API v1".format(len(known)))
-                        return known
-                except Exception as e2:  # noqa: BLE001 — fallback to the v1 API: failure is logged
-                    self.log.write(" -Fallback to old API also failed: {}".format(str(e2)))
-            
-            if not isinstance(associations_df, pd.DataFrame) or len(associations_df) == 0:
-                self.log.write(" -No associations found for trait: {}".format(efo))
-                if use_cache:
-                    self._write_v2_cache(pd.DataFrame(), cache_dir, _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
-                return pd.DataFrame()
-            
-            self.log.write(" -Retrieved {} associations from API".format(len(associations_df)))
-            
-            # Debug: show available columns
-            if self.log.shows_info:
-                self.log.write(" -Available columns: {}".format(list(associations_df.columns)[:10]))
-            
-            # Filter by p-value
-            pval_col = None
-            for col in ['p_value', 'pvalue', 'p']:
-                if col in associations_df.columns:
-                    pval_col = col
-                    break
-            
-            if pval_col:
-                associations_df[pval_col] = pd.to_numeric(associations_df[pval_col], errors='coerce')
-                before_filter = len(associations_df)
-                associations_df = associations_df[associations_df[pval_col] < sig_level].copy()
-                self.log.write(" -Filtered to {} associations with p < {} (from {})".format(len(associations_df), sig_level, before_filter))
-            else:
-                self.log.write(" -Warning: No p-value column found, skipping p-value filter")
-            
-            if len(associations_df) == 0:
-                if use_cache:
-                    self._write_v2_cache(pd.DataFrame(), cache_dir, _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
-                return pd.DataFrame()
-            
-            # Extract CHR and POS from locations and build records
-            records = []
-            skipped_no_rsid = 0
-            skipped_no_location = 0
-            
-            for idx, row in associations_df.iterrows():
-                try:
-                    # Extract variant rsID - try multiple column names
-                    rsid = None
-                    for col in ['variant_rsID', 'rsid', 'rs_id', 'snp_id']:
-                        if col in row.index:
-                            val = row[col]
-                            # Handle Series/array values - extract scalar value
-                            try:
-                                if hasattr(val, '__len__') and not isinstance(val, str):
-                                    if len(val) > 0:
-                                        val = val.iloc[0] if hasattr(val, 'iloc') else val[0]
-                                    else:
-                                        continue
-                                # Check if value is valid (not None, not NaN)
-                                if val is not None and pd.notna(val):
-                                    rsid = str(val)
-                                    break
-                            except (TypeError, ValueError, AttributeError, IndexError):
-                                continue
-                    
-                    # Try extracting from snp_effect_allele if still no rsid
-                    if not rsid and 'snp_effect_allele' in row.index:
-                        val = row['snp_effect_allele']
-                        # Handle Series/array values - extract scalar value
-                        try:
-                            if hasattr(val, '__len__') and not isinstance(val, str):
-                                if len(val) > 0:
-                                    val = val.iloc[0] if hasattr(val, 'iloc') else val[0]
-                                else:
-                                    val = None
-                            if val is not None and pd.notna(val):
-                                if isinstance(val, list) and len(val) > 0:
-                                    allele_str = val[0]
-                                    if isinstance(allele_str, str) and '-' in allele_str:
-                                        rsid = allele_str.split('-')[0]
-                                elif isinstance(val, str) and '-' in val:
-                                    rsid = val.split('-')[0]
-                        except (TypeError, ValueError, AttributeError, IndexError):
-                            pass
-                    
-                    if not rsid:
-                        skipped_no_rsid += 1
-                        continue
-                    
-                    # Extract CHR and POS from locations
-                    chr_val, pos_val = None, None
-                    
-                    # Try locations column
-                    if 'locations' in row.index:
-                        val = row['locations']
-                        # Handle different data types that locations might be stored as
-                        try:
-                            # If it's already a string (e.g., "12:111803962"), use it directly
-                            if isinstance(val, str):
-                                chr_val, pos_val = self._extract_chr_pos_from_locations(val)
-                            # If it's a list, get the first element
-                            elif isinstance(val, list):
-                                if len(val) > 0:
-                                    # First element might be a string or another list
-                                    first_elem = val[0]
-                                    if isinstance(first_elem, str):
-                                        chr_val, pos_val = self._extract_chr_pos_from_locations(first_elem)
-                                    elif isinstance(first_elem, list) and len(first_elem) > 0:
-                                        chr_val, pos_val = self._extract_chr_pos_from_locations(first_elem[0])
-                                    else:
-                                        # Try to extract from the list itself
-                                        chr_val, pos_val = self._extract_chr_pos_from_locations(val)
-                                else:
-                                    val = None
-                            # If it's a pandas Series, get the value
-                            elif hasattr(val, 'iloc'):
-                                if len(val) > 0:
-                                    series_val = val.iloc[0]
-                                    if isinstance(series_val, (list, str)):
-                                        chr_val, pos_val = self._extract_chr_pos_from_locations(series_val)
-                                    else:
-                                        chr_val, pos_val = self._extract_chr_pos_from_locations(val)
-                                else:
-                                    val = None
-                            # If it's some other array-like object
-                            elif hasattr(val, '__len__') and not isinstance(val, str):
-                                if len(val) > 0:
-                                    array_val = val[0] if hasattr(val, '__getitem__') else None
-                                    if array_val is not None:
-                                        chr_val, pos_val = self._extract_chr_pos_from_locations(array_val)
-                                else:
-                                    val = None
-                            
-                            # If we still don't have chr/pos, try the original value
-                            if (not chr_val or not pos_val) and val is not None and pd.notna(val):
-                                chr_val, pos_val = self._extract_chr_pos_from_locations(val)
-                        except (TypeError, ValueError, AttributeError, IndexError):
-                            pass
-                    
-                    if not chr_val or not pos_val:
-                        skipped_no_location += 1
-                        continue
-                    
-                    # Extract other metadata
-                    pval = None
-                    for col in ['p_value', 'pvalue', 'p']:
-                        if col in row.index:
-                            val = row[col]
-                            try:
-                                # Handle Series/array values
-                                if hasattr(val, '__len__') and not isinstance(val, str):
-                                    if len(val) > 0:
-                                        val = val.iloc[0] if hasattr(val, 'iloc') else val[0]
-                                    else:
-                                        continue
-                                if val is not None and pd.notna(val):
-                                    pval = val
-                                    break
-                            except (TypeError, ValueError, AttributeError, IndexError):
-                                continue
-                    
-                    beta = row.get('beta', None) or row.get('betaNum', None)
-                    se = row.get('standard_error', None) or row.get('se', None) or row.get('standardError', None)
-                    or_val = row.get('or_per_copy_num', None) or row.get('or', None) or row.get('orPerCopyNum', None)
-                    
-                    # Extract trait information
-                    trait = None
-                    for col in ['reported_trait', 'trait', 'disease_trait']:
-                        if col in row.index:
-                            val = row[col]
-                            # Handle Series/array values - extract scalar value
-                            try:
-                                if hasattr(val, 'iloc'):
-                                    if len(val) == 0:
-                                        continue
-                                    val = val.iloc[0]
-                                if isinstance(val, (list, tuple, np.ndarray)):
-                                    if len(val) == 0:
-                                        continue
-                                    val = list(val)
-                                if isinstance(val, list) or (val is not None and pd.notna(val)):
-                                    if isinstance(val, list):
-                                        trait = ', '.join([str(t) for t in val])
-                                    else:
-                                        trait = str(val)
-                                    break
-                            except (TypeError, ValueError, AttributeError, IndexError):
-                                continue
-                    
-                    # Extract gene information
-                    gene = None
-                    for col in ['mapped_genes', 'gene', 'genes', 'mappedGenes']:
-                        if col in row.index:
-                            val = row[col]
-                            # Handle Series/array values - extract scalar value
-                            try:
-                                if hasattr(val, 'iloc'):
-                                    if len(val) == 0:
-                                        continue
-                                    val = val.iloc[0]
-                                if isinstance(val, (list, tuple, np.ndarray)):
-                                    if len(val) == 0:
-                                        continue
-                                    val = list(val)
-                                if isinstance(val, list) or (val is not None and pd.notna(val)):
-                                    if isinstance(val, list):
-                                        gene = ', '.join([str(g) for g in val])
-                                    else:
-                                        gene = str(val)
-                                    break
-                            except (TypeError, ValueError, AttributeError, IndexError):
-                                continue
-                    
-                    # Extract study information
-                    pubmed_id = row.get('pubmed_id', None) or row.get('pubmedId', None)
-                    author = row.get('first_author', None) or row.get('author', None) or row.get('firstAuthor', None)
-                    study_title = row.get('study_accession', None) or row.get('accession_id', None) or row.get('studyAccession', None)
-                
-                    records.append({
-                        'SNPID': rsid,
-                        'CHR': chr_val,
-                        'POS': pos_val,
-                        'P': pval,
-                        'BETA': beta,
-                        'SE': se,
-                        'OR': or_val,
-                        'TRAIT': trait,
-                        'REPORT_GENENAME': gene,
-                        'PUBMEDID': pubmed_id,
-                        'AUTHOR': author,
-                        'STUDY': study_title
-                    })
-                except Exception as e:  # noqa: BLE001 — per-row guard over API records: the row is skipped and logged
-                    self.log.write(" -Warning: Error processing association row {}: {}".format(idx, str(e)))
-                    continue
-            
-            if skipped_no_rsid > 0:
-                self.log.write(" -Skipped {} associations without valid rsID".format(skipped_no_rsid))
-            if skipped_no_location > 0:
-                self.log.write(" -Skipped {} associations without valid CHR/POS".format(skipped_no_location))
-            
-            if len(records) == 0:
-                if use_cache:
-                    self._write_v2_cache(pd.DataFrame(), cache_dir, _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
-                return pd.DataFrame()
-            
-            result_df = pd.DataFrame(records)
-            self.log.write(" -Successfully extracted {} variants with CHR/POS".format(len(result_df)))
-            if use_cache:
-                self._write_v2_cache(result_df, cache_dir,
-                                     _v2_cache_path(cache_dir, efo, sig_level, show_child_traits, **cache_path_kwargs))
-            return result_df
-            
-        except Exception as e:  # noqa: BLE001 — v2 API failure falls back to the v1 API and is logged
-            self.log.write(" -Error retrieving data from GWAS Catalog API v2: {}. Falling back to old API...".format(str(e)))
-            # Fallback to old API
+        cache_path = _v2_cache_path(
+            cache_dir, efo, sig_level, show_child_traits, size=size, sort=api_sort,
+            direction=params.get("direction"), catalog_kwargs=catalog_kwargs,
+        )
+        if use_cache and os.path.isfile(cache_path):
             try:
-                if legacy_fallback is None:
-                    raise RuntimeError("no legacy API v1 retriever (legacy_fallback) was given")
-                known_Sumstats = legacy_fallback(efo, source="NCBI", sig_level=sig_level,
-                                                   show_child_traits=show_child_traits,
-                                                   use_cache=use_cache, cache_dir=cache_dir,
-                                                   verbose=self.log.shows_info, log=self.log)
-                known = known_Sumstats.data if hasattr(known_Sumstats, 'data') else known_Sumstats
-                if isinstance(known, pd.DataFrame) and len(known) > 0:
-                    self.log.write(" -Retrieved {} variants using old API v1".format(len(known)))
-                    return known.copy()
-            except Exception as e2:  # noqa: BLE001 — fallback to the v1 API: failure is logged
-                self.log.write(" -Fallback to old API also failed: {}".format(str(e2)))
-            
-            return pd.DataFrame()
+                with open(cache_path, encoding="utf-8") as handle:
+                    records = json.load(handle)
+                if isinstance(records, list) and all(isinstance(row, dict) and set(_KNOWN_COLUMNS) <= row.keys()
+                                                     for row in records):
+                    df = pd.DataFrame.from_records(records, columns=_KNOWN_COLUMNS)
+                    self.log.write(f" -Loaded {len(df)} variants from cache: {cache_path}")
+                    return df
+            except (OSError, ValueError):
+                pass
+
+        is_id = _TRAIT_ID.fullmatch(efo.upper()) is not None
+        if is_id:
+            params["efo_id"] = efo.upper()
+        else:
+            params["efo_trait"] = efo
+        self.log.write(f" -Querying GWAS Catalog API v2 for trait: {efo}...")
+        associations = self.get_associations(
+            get_all=True, extra_params=params, size=size, show_child_traits=show_child_traits,
+        )
+
+        if associations.empty:
+            trait_exists = bool(self.get_trait(efo.upper())) if is_id else not self.search_traits(efo, size=1).empty
+            if not trait_exists:
+                raise InputError(
+                    f"GWAS Catalog trait {efo!r} was not found. Search the Catalog for its current trait ID."
+                )
+            result = pd.DataFrame(columns=_KNOWN_COLUMNS)
+        else:
+            if api_sort is None:
+                associations = self._sort_associations_df_by_pvalue(associations)
+            result = self._known_variants(associations, sig_level)
+
+        if use_cache:
+            self._write_v2_cache(result, cache_dir, cache_path)
+        return result
+
+    def _known_variants(self, associations: pd.DataFrame, sig_level: float) -> pd.DataFrame:
+        pcol = next((column for column in _PVALUE_COLUMNS if column in associations), None)
+        if pcol is not None:
+            pvalues = pd.to_numeric(associations[pcol], errors="coerce")
+            if pvalues.isna().all():
+                raise NetworkError("GWAS Catalog returned associations without usable P values")
+            associations = associations.loc[pvalues.lt(sig_level)].copy()
+            associations[pcol] = pvalues.loc[associations.index]
+        else:
+            self.log.warning(" -No p-value column found, skipping p-value filter")
+
+        records = []
+        missing_locations = 0
+        chromosomes = get_chr_to_number(max_chr=22)
+        for _, row in associations.iterrows():
+            location = row.get("locations")
+            while isinstance(location, list) and len(location) == 1:
+                location = location[0]
+            chrom, pos = self._extract_chr_pos_from_locations(location)
+            if chrom is None or chrom.upper() not in chromosomes or pos is None:
+                missing_locations += 1
+                continue
+
+            rsid = _first_value(row, "variant_rsID", "rsid", "rs_id", "snp_id")
+            if isinstance(rsid, (list, tuple, np.ndarray)):
+                rsid = rsid[0]
+            reported_alleles = row.get("snp_effect_allele")
+            complex_association = any(pd.api.types.is_bool(row.get(flag)) and row[flag]
+                                      for flag in ("multi_snp_haplotype", "snp_interaction"))
+            single_effect_allele = (isinstance(reported_alleles, list) and len(reported_alleles) == 1
+                                    and not complex_association)
+            records.append({
+                "SNPID": str(rsid) if rsid is not None else f"{chrom}:{pos}",
+                "CHR": chrom,
+                "POS": pos,
+                "P": row.get(pcol) if pcol else None,
+                "BETA": _first_value(row, "beta", "betaNum"),
+                "SE": _first_value(row, "standard_error", "se", "standardError"),
+                "OR": _first_value(row, "or_value", "or_per_copy_num", "or", "orPerCopyNum"),
+                "TRAIT": _joined_value(row, "reported_trait", "trait", "disease_trait"),
+                "REPORT_GENENAME": _joined_value(row, "mapped_genes", "gene", "genes", "mappedGenes"),
+                "PUBMEDID": _first_value(row, "pubmed_id", "pubmedId"),
+                "AUTHOR": _first_value(row, "first_author", "author", "firstAuthor"),
+                "STUDY": _first_value(row, "study_accession", "accession_id", "studyAccession"),
+                "CATALOG_EA": _first_value(row, "risk_allele_base") if single_effect_allele else None,
+                "OR_TEXT": _first_value(row, "or_value", "or", "orPerCopyNum"),
+                "OR_PER_COPY_NUM": _first_value(row, "or_per_copy_num"),
+                "CI_LOWER": _first_value(row, "ci_lower"),
+                "CI_UPPER": _first_value(row, "ci_upper"),
+                "CI_TEXT": _first_value(row, "range"),
+                "RAF_TEXT": _first_value(row, "risk_frequency"),
+            })
+
+        if missing_locations:
+            self.log.warning(f" -Skipped {missing_locations} associations without valid CHR/POS")
+        if len(associations) and not records:
+            raise InputError("GWAS Catalog returned significant associations without usable locations")
+        return pd.DataFrame.from_records(records, columns=_KNOWN_COLUMNS)
 
 
 # ---------------------------------------------------------------------------------------------
-# REST API v1: associations of an EFO trait (legacy endpoint, used by gl.gwascatalog_trait and
-# as the fallback of get_novel)
+# Legacy v1 response reader retained for existing callers.
 # ---------------------------------------------------------------------------------------------
 
 V1_URL = "https://www.ebi.ac.uk/gwas/rest/api/efoTraits/"

@@ -238,7 +238,6 @@ int
         return 0
 
 from typing import Optional, List, Dict, Union
-from gwaslab.common.log import Log
 
 def process_vcf_to_hfd5(vcf: str,
                         *,

@@ -52,6 +52,7 @@ def main():
     subprocess.run(["plink2", "--vcf", "1kg_eas_chr7.vcf.gz",
                     "--set-all-var-ids", "@:#_$r_$a",
                     "--new-id-max-allele-len", "100", "missing",
+                    "--mac", "1",
                     "--make-bed", "--out", "1kg_eas_chr7_ids"], check=True)
     # --8<-- [end:ref]
 

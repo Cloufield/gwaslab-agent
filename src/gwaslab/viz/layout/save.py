@@ -64,6 +64,7 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
         style = resolve_style(style if style is not None else "gwaslab")
     out = Path(out)
     fmt = output_format(out, style)
+    out.parent.mkdir(parents=True, exist_ok=True)
     # the theme's rc params too: text keeps the generic family "sans-serif", resolved at
     # draw time, so saving outside the theme's context would fall back to DejaVu Sans
     rc = {

@@ -70,6 +70,25 @@ recover a finite positive standard error from a rounded zero P or a zero effect.
 
 </div>
 
+<div class="calc-card calc-card--method" markdown="block">
+
+### Odds ratio and Wald limits
+
+For a log-odds effect $b$ and its SE $s$, exponentiate the estimate
+and both endpoints of the 95% Wald interval.
+
+$$
+\mathrm{OR}=e^b,\qquad
+(\mathrm{OR}_{L},\mathrm{OR}_{U})
+=\left(e^{b-\Phi^{-1}(0.975)s},\,e^{b+\Phi^{-1}(0.975)s}\right).
+$$
+
+**Sources** [NIST, the standard normal distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3661.htm)
+
+**Implementation** `gwaslab.algorithm.core.conversions.betase_to_or_95l`
+
+</div>
+
 ## How GWASLab chooses inputs
 
 When the source columns are already available, `fill_data` uses the following
@@ -84,9 +103,13 @@ priorities. A later pass can use a column produced earlier. With
 | `MLOG10P` | `Z`, then `BETA` and `SE`, then `CHISQ` with `DOF`, then `P`. With `CHISQ` alone, an intermediate float64 P is used. |
 | `SE` | `BETA` and `P`, then `OR` and upper 95% bound, then `OR` and lower 95% bound |
 
-For a 95% Wald interval on an odds ratio, SE is the distance from the
-log odds ratio to the chosen log interval endpoint divided by
-$\Phi^{-1}(0.975)\approx 1.96$.
+## Effect scale and Wald intervals
+
+To recover BETA, take the natural log of OR. To recover SE from
+`OR_95L` or `OR_95U`, divide the distance from the log OR to the
+chosen log endpoint by $\Phi^{-1}(0.975)\approx1.96$.
+Swapping effect alleles reciprocates the OR and reciprocates and
+exchanges the interval bounds.
 
 ## Worked example
 
@@ -122,3 +145,4 @@ P underflows to zero.
 - [SciPy normal distribution](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html), including the survival and log-survival functions.
 - [SciPy chi-square distribution and inverse survival function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chi2.html).
 - [SciPy inverse complementary error function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.erfcinv.html).
+- [NIST, the standard normal distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3661.htm).

@@ -20,6 +20,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
+from gwaslab.common.errors import UsageError
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.common.log import Log
 
@@ -309,13 +310,12 @@ class TestProcessPlinkInputFiles(unittest.TestCase):
     
     def test_error_no_input_file(self):
         """Test error handling when no input file is provided."""
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaisesRegex(UsageError, "Provide a bfile"):
             _process_plink_input_files(
                 chrlist=self.chrlist,
                 log=self.log
             )
         
-        self.assertIn("You need to provide one from bfile, pfile, bgen, vcf", str(context.exception))
     
     def test_multiple_chromosomes(self):
         """Test processing with multiple chromosomes (if available)."""

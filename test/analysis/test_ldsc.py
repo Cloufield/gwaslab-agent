@@ -3,6 +3,7 @@ import sys
 import unittest
 
 import matplotlib
+import pytest
 matplotlib.use("Agg")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
@@ -13,6 +14,7 @@ if SRC not in sys.path:
 from gwaslab.sumstats.sumstats import Sumstats
 
 
+@pytest.mark.manual_io
 class TestLDSC(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures"""

@@ -4,15 +4,14 @@ from gwaslab.io.formats.tabular import read_delimited
 from typing import Union, Optional, List, Dict, Any
 import numpy as np
 import pandas as pd
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.sumstats.load import _preformat
 from gwaslab.schema.build import _process_build
-from gwaslab.qc.build import _check_build
 from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
 from gwaslab.qc.sort import sort_coordinate
 from gwaslab.ops.signals import get_lead
 from gwaslab.reference.gwascatalog.client import GWASCatalogClient
-from gwaslab.analysis.gwascatalog import gwascatalog_trait
 
 def _get_known_variants_from_gwascatalog(
     client: Any,
@@ -45,9 +44,9 @@ sig_level : float
 show_child_traits : bool
     If True, include child traits in GWAS Catalog results (default: True)
 use_cache : bool
-    If True, use cache when falling back to legacy GWAS Catalog API (default: True)
+    If True, use a cached result from a complete GWAS Catalog lookup.
 cache_dir : str
-    Directory for cache files when using legacy API (default: "./")
+    Directory for cached Catalog results (default: "./").
 log : Log
     Logging object
 Returns
@@ -60,7 +59,6 @@ pd.DataFrame
     knownsig = client.get_known_variants_for_trait(
         efo=efo, sig_level=sig_level, show_child_traits=show_child_traits,
         use_cache=use_cache, cache_dir=cache_dir, size=size, sort=sort, direction=direction, catalog_kwargs=catalog_kwargs,
-        legacy_fallback=gwascatalog_trait,
     )
     
     if len(knownsig) == 0:
@@ -77,7 +75,7 @@ pd.DataFrame
     with known_log.muted():
         known_data = _preformat(sumstats=knownsig, fmt="gwaslab",
                                 other=['REPORT_GENENAME', 'TRAIT', 'STUDY', 'PUBMEDID', 'AUTHOR'],
-                                study="Study_1", build="99",
+                                study="Study_1", build="38",
                                 log=known_log)
     with known_log.muted():
         known_data = fix_pos(known_data, log=known_log)
@@ -86,6 +84,9 @@ pd.DataFrame
     with known_log.muted():
         known_data = sort_coordinate(known_data, log=known_log)
 
+    known_data = known_data.dropna(subset=["CHR", "POS"])
+    if known_data.empty:
+        raise InputError(f"GWAS Catalog trait {efo!r} returned no usable chromosome and position pairs")
     log.write(" -Processed {} unique variants from GWAS Catalog".format(len(known_data)))
 
     return known_data
@@ -188,11 +189,6 @@ Notes
         xymt = ["X", "Y", "MT"]
     insumstats = sumstats
 
-    if "SNPID" in insumstats.columns:
-        variant_id = "SNPID"
-    else:
-        variant_id = "rsID"
-
     build = _process_build(build, log=log)
     # When build is hg19, liftover to hg38 first (GWAS catalog and downstream steps use hg38)
     with log.muted():
@@ -236,8 +232,8 @@ Notes
     ############################################################################################
     knownsig = pd.DataFrame()
     if efo:
-        # For GWAS catalog, checking if sumstats build is hg38
-        _check_build(target_build="38" ,build=build ,log=log)
+        if build != "38":
+            raise InputError("GWAS Catalog comparisons need an explicit GRCh37 or GRCh38 genome build")
         
         # Use new GWAS Catalog API v2 client
         client = GWASCatalogClient(log=log)

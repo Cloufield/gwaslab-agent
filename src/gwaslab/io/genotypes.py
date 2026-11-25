@@ -7,7 +7,12 @@ import pandas as pd
 
 from gwaslab.common.errors import UsageError
 from gwaslab.io.formats.contigs import open_variant_file
-from gwaslab.io.formats.genotypes import _vcf_metadata, read_vcf_block, read_vcf_calls
+from gwaslab.io.formats.genotypes import (
+    _vcf_metadata,
+    iter_vcf_blocks,
+    read_vcf_block,
+    read_vcf_calls,
+)
 from gwaslab.io.formats.plink import resolve_plink_files
 from gwaslab.io.plink import PlinkDataset
 from gwaslab.io.registry import resolve_format
@@ -38,15 +43,18 @@ class VariantDataset:
     @property
     def variants(self) -> pd.DataFrame:
         """Read variant metadata without loading genotype values."""
-        return self.read(sample_ids=[]).variants.data
+        return self.variant_table.data
+
+    @property
+    def variant_table(self):
+        """Read ordered variant data with its resolved genomic declarations."""
+        return self.read(sample_ids=[]).variants
 
     def read(self, *, region=None, sample_ids=None, sample_indices=None, dosage=False):
-        """Read ordered GT counts, with an optional region and sample selection."""
-        if dosage:
-            raise UsageError("Stored dosage reads require a PLINK fileset")
+        """Read ordered GT counts or ALT1 dosages with hardcall fallback."""
         return read_vcf_block(
             self.path, _interval(region), declarations=(self.metadata_source,),
-            sample_ids=self._sample_ids(sample_ids, sample_indices),
+            sample_ids=self._sample_ids(sample_ids, sample_indices, allow_empty=True), dosage=dosage,
         )
 
     def read_calls(self, *, region=None, sample_ids=None, sample_indices=None) -> VariantCallBlock:
@@ -55,6 +63,12 @@ class VariantDataset:
             self.path, _interval(region), declarations=(self.metadata_source,),
             sample_ids=self._sample_ids(sample_ids, sample_indices, allow_empty=True),
         )
+
+    def iter_blocks(self, *, region=None, sample_ids=None, sample_indices=None, mode="counts", block_size=4096):
+        """Yield successive count, dosage or sample-call blocks in file order."""
+        return iter_vcf_blocks(self.path, _interval(region), declarations=(self.metadata_source,),
+                               sample_ids=self._sample_ids(sample_ids, sample_indices, allow_empty=True),
+                               mode=mode, block_size=block_size)
 
     def _sample_ids(self, sample_ids, sample_indices, *, allow_empty=False):
         if sample_ids is not None and sample_indices is not None:

@@ -36,9 +36,19 @@ def figures(manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [{**f, "section": s["title"]} for s in manifest["sections"] for f in s["figures"]]
 
 
-def _shape(image: str) -> str:
+def image_path(f: Dict[str, Any]) -> str:
+    """Image path relative to docs, including figures supplied by the worked examples."""
+    return f.get("asset", f"images/viz/{f['image']}.png")
+
+
+def snippet_path(ref: str) -> str:
+    """Resolve a gallery example or a downloadable script from the docs tree."""
+    return ref if ref.startswith("docs/") else f"examples/7_visualization/{ref}"
+
+
+def _shape(f: Dict[str, Any]) -> str:
     """``wide``, ``mid`` or ``tall`` from the PNG header, to size the figure on the page."""
-    head = (IMAGES / f"{image}.png").read_bytes()[16:24]
+    head = (REPO / "docs" / image_path(f)).read_bytes()[16:24]
     ratio = int.from_bytes(head[:4], "big") / int.from_bytes(head[4:], "big")
     return "wide" if ratio > 2 else "mid" if ratio > 1.2 else "tall"
 
@@ -50,35 +60,43 @@ def _shown(section: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def _thumbs(section: Dict[str, Any]) -> List[str]:
     """One row group of the overview: a thumbnail per figure, linking to its entry."""
-    links = [f"[![{f['caption']}](images/viz/{f['image']}.png){{ loading=lazy }}"
+    links = [f"[![{f['caption']}]({image_path(f)}){{ loading=lazy }}"
              f"<span>{f['caption']}</span>](#{f['image']})" for f in _shown(section)]
     return ['<div class="gl-thumbs" markdown>', "", f"**{section['title']}**", "", *links, "", "</div>", ""]
 
 
 def _entry(f: Dict[str, Any]) -> List[str]:
     """One figure: heading, call and guide, what it shows, the image, how it is drawn, the code."""
-    meta = [f"`{f['op']}`"] + ([f"`{f['detail']}`"] if f.get("detail") else [])
+    meta = [f"`{name}`" for name in ([f["op"]] if "op" in f else f["layers"])] + ([f"`{f['detail']}`"] if f.get("detail") else [])
     if f.get("guide"):
         meta.append(f"[Guide]({f['guide']})")
     if f.get("illustrative"):
         meta.append("*illustrative data*")
-    script, snippet = f["code"].split(":")
+    snippets = [*f.get("setup", []), f["code"]]
     return [f"### {f['caption']} {{ #{f['image']} }}", "",
             '<p class="gl-meta" markdown>' + " · ".join(meta) + "</p>", "",
             f["about"].strip(), "",
-            f"![{f['caption']}](images/viz/{f['image']}.png){{ .gl-fig .gl-{_shape(f['image'])} loading=lazy }}", "",
+            f"![{f['caption']}]({image_path(f)}){{ .gl-fig .gl-{_shape(f)} loading=lazy }}", "",
             f"*How it is drawn.* {f['method'].strip()}", "",
             '??? example "Code"', "",
             "    ```python",
-            f'    --8<-- "examples/7_visualization/{script}:{snippet}"',
+            *(f'    --8<-- "{snippet_path(snippet)}"' for snippet in snippets),
             "    ```", ""]
 
 
 def render_page(manifest: Dict[str, Any]) -> str:
     lines = ["# Gallery", "",
              "<!-- Written by examples/7_visualization/gallery.py from gallery.yaml; do not edit. -->", "",
-             manifest["intro"].strip(), "", '<div class="gl-overview" markdown>', ""]
+             manifest["intro"].strip(), ""]
     sections = [s for s in manifest["sections"] if _shown(s)]
+    lines += ["## Full examples", "",
+              "Each example combines compatible options in one figure. The guides show how to prepare the inputs.", "",
+              "| Category | Plot |", "| --- | --- |"]
+    for section in sections:
+        links = [f"[{f['caption']}](#{f['image']})" for f in _shown(section) if f.get("full_example")]
+        if links:
+            lines.append(f"| {section['title']} | {' · '.join(links)} |")
+    lines += ["", '<div class="gl-overview" markdown>', ""]
     for section in sections:
         lines += _thumbs(section)
     lines += ["</div>", ""]
@@ -100,9 +118,9 @@ def page(check: bool = False) -> int:
     return 0
 
 
-def _old_image(ref: str, name: str) -> bytes:
+def _old_image(ref: str, path: Path) -> bytes:
     """Bytes of docs/images/viz/<name> at ``ref``; empty when it did not exist."""
-    out = subprocess.run(["git", "show", f"{ref}:docs/images/viz/{name}"], cwd=REPO, capture_output=True)
+    out = subprocess.run(["git", "show", f"{ref}:{path.relative_to(REPO).as_posix()}"], cwd=REPO, capture_output=True)
     return out.stdout if out.returncode == 0 else b""
 
 
@@ -112,11 +130,14 @@ def review(ref: str = "HEAD") -> int:
     for sub in ("old", "new"):  # images copied next to the HTML, linked relatively
         shutil.rmtree(REVIEW / sub, ignore_errors=True)
         (REVIEW / sub).mkdir(parents=True)
-    captions = {f["image"]: (f["section"], f["caption"], f["op"]) for f in figures(load())}
+    entries = figures(load())
+    captions = {f["image"]: (f["section"], f["caption"], f.get("op") or ", ".join(f["layers"])) for f in entries}
+    paths = set(IMAGES.glob("*.png"))
+    paths.update(REPO / "docs" / image_path(f) for f in entries if f.get("asset"))
     changed, same = [], []
-    for path in sorted(IMAGES.glob("*.png")):
+    for path in sorted(p for p in paths if p.is_file()):
         shutil.copyfile(path, REVIEW / "new" / path.name)
-        old = _old_image(ref, path.name)
+        old = _old_image(ref, path)
         if old == path.read_bytes():
             same.append(path)
             continue
@@ -138,7 +159,7 @@ def review(ref: str = "HEAD") -> int:
                     f'</figure></div></div>')
     tiles = [f'<figure class="tile"><img src="new/{p.name}"><figcaption>{label(p)}</figcaption></figure>'
              for p in same]
-    missing = sorted(set(captions) - {p.stem for p in IMAGES.glob("*.png")})
+    missing = sorted(set(captions) - {p.stem for p in paths if p.is_file()})
     doc = f"""<!doctype html><meta charset="utf-8"><title>Gallery review</title>
 <style>
 body{{font:14px system-ui,sans-serif;margin:16px;background:#fff;color:#222}}

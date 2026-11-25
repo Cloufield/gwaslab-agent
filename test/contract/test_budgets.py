@@ -1,8 +1,8 @@
-"""Start-up budgets (ARCHITECTURE.md §7.4), measured in fresh interpreters.
+"""Start-up import contracts and timing budgets (ARCHITECTURE.md §7.4).
 
-Times are medians of several runs. On a loaded machine set ``GWASLAB_BUDGET_FACTOR``
-(e.g. ``3``) to scale every budget. Under pytest-xdist the other workers load the machine, so the
-default factor there is 2 (the heavy-module checks stay strict); run this file alone for exact budgets.
+Import checks use one fresh interpreter per probe. With ``GWASLAB_PERF=1``, timing tests
+take the median of five runs. ``GWASLAB_BUDGET_FACTOR`` scales timing budgets and defaults
+to 2 under pytest-xdist and 1 otherwise.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ IMPORT_BUDGET_S = 0.5
 HEAVY = ("matplotlib", "seaborn", "scipy", "pysam", "h5py", "allel", "requests", "polars")
 
 
-def _python(code: str) -> dict:
+def _python(code: str) -> dict | list[str]:
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=ENV, cwd=REPO,
                           timeout=120)
     assert proc.returncode == 0, proc.stderr
@@ -53,17 +53,28 @@ sys.argv = ["gwaslab", *{args!r}]
 with contextlib.redirect_stdout(io.StringIO()):
     try:
         main()
-    except SystemExit:
-        pass
+    except SystemExit as exc:
+        if exc.code != 0:
+            raise
 print(json.dumps(sorted(m for m in sys.modules if m == "gwaslab" or m.startswith("gwaslab."))))
 """
 
 
-@pytest.mark.parametrize("args", [["version"], ["list", "ops"], ["describe", "qc.fix_chr"]],
-                         ids=["version", "list-ops", "describe"])
-def test_cli_metadata_commands_are_fast_and_import_no_gwaslab(args):
+CLI_METADATA_ARGS = pytest.mark.parametrize(
+    "args", [["version"], ["list", "ops"], ["describe", "qc.fix_chr"]],
+    ids=["version", "list-ops", "describe"],
+)
+
+
+@CLI_METADATA_ARGS
+def test_cli_metadata_commands_import_no_gwaslab(args):
     loaded = _python(_CLI_MODULES.format(args=args))
     assert loaded == [], f"gwaslab {' '.join(args)} imported {loaded}"
+
+
+@pytest.mark.perf
+@CLI_METADATA_ARGS
+def test_cli_metadata_commands_meet_startup_budget(args):
     wall = _cli_wall(args)
     print(f"gwaslab {' '.join(args)}: median {wall:.3f} s over {RUNS} runs")
     assert wall < CLI_BUDGET_S * FACTOR, f"gwaslab {' '.join(args)} took {wall:.3f} s (budget {CLI_BUDGET_S} s)"
@@ -80,9 +91,13 @@ print(json.dumps({{"time": elapsed, "heavy": [m for m in heavy if m in sys.modul
 
 
 def test_import_gwaslab_is_light():
-    runs = [_python(_IMPORT.format(heavy=HEAVY)) for _ in range(RUNS)]
-    elapsed = statistics.median(r["time"] for r in runs)
-    heavy = runs[-1]["heavy"]
-    print(f"import gwaslab: median {elapsed:.3f} s over {RUNS} runs; heavy modules loaded: {heavy}")
-    assert not heavy, f"import gwaslab loaded {heavy} (median {elapsed:.3f} s)"
+    result = _python(_IMPORT.format(heavy=HEAVY))
+    assert not result["heavy"], f"import gwaslab loaded {result['heavy']}"
+
+
+@pytest.mark.perf
+def test_import_gwaslab_meets_startup_budget():
+    probe = _IMPORT.format(heavy=HEAVY)
+    elapsed = statistics.median(_python(probe)["time"] for _ in range(RUNS))
+    print(f"import gwaslab: median {elapsed:.3f} s over {RUNS} runs")
     assert elapsed < IMPORT_BUDGET_S * FACTOR, f"import gwaslab took {elapsed:.3f} s (budget {IMPORT_BUDGET_S} s)"

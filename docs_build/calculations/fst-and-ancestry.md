@@ -23,12 +23,13 @@ When both are fixed at the same allele, $H_T=0$ and the per-variant
 comparison is missing.
 
 `infer_ancestry` joins the study to a human reference panel by chromosome
-and position, complementing study EAF when EA is the panel ALT. It returns
+and position and requires both alleles to match in either order. It
+complements study EAF when EA is the panel ALT, since the reference
+population columns count REF. It returns
 the closest label among the populations represented in that panel. Interpret
 this as a study-level frequency comparison that depends on matched variants,
 genome build, allele orientation and the reference populations.
-The current join can retain incompatible allele pairs at matching coordinates,
-so use allele-matched input.
+Zero overlap with compatible alleles and valid EAF raises an input error.
 
 ## Related operations
 

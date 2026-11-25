@@ -4,7 +4,6 @@ import pandas as pd
 import re
 from gwaslab.common.log import Log
 from gwaslab.schema.chromosomes import get_chr_to_number
-from gwaslab.common.kwargs import normalize_series_inputs
 
 def _parse_flanking(flanking_str: str) -> int:
     '''Parse flanking value, supporting both base pairs and kilobases.
@@ -173,43 +172,3 @@ def _normalize_region(
         start, end = end, start
     log.write(" -Normalized region: (CHR={}, START={}, END={})".format(chrom, start, end))
     return (chrom, start, end)
-
-@normalize_series_inputs(keys=["highlight","pinpoint","anno_set"])
-def _normalize_group(
-    items: Union[str, List[str], List[List[str]]],
-    *,
-    colors: Union[str, List[str]],
-    item_name: str,
-    log: Log,
-    is_chrpos_mode: bool = False
-) -> Tuple[List[Union[str, List[str]]], Union[str, List[str]]]:
-    """Helper to normalize and log highlight/pinpoint groups.
-"""
-    # 1. Single string -> list
-    if isinstance(items, str):
-        items = [items]
-
-    # 2. Check if grouped (list of lists/tuples) or flat (list of strings)
-    #    Note: If empty list is passed, access to items[0] would fail, 
-    #    but the calling code usually checks len(items) > 0.
-    is_grouped = pd.api.types.is_list_like(items[0])
-
-    if is_grouped and (not is_chrpos_mode):
-        # If grouped, ensure we have enough colors
-        if not isinstance(colors, list):
-             colors = [colors] * len(items)
-        
-        if len(items) != len(colors):
-            log.warning(f"Number of {item_name} groups does not match number of provided colors.")
-        
-        # Log each group with its assigned color
-        for i, item_set in enumerate(items):
-            color_i = colors[i % len(colors)]
-            log.write(f" -Set {i + 1} {item_name}s ({color_i}) : " + ",".join(item_set))
-    else:
-        # Flat list or chr:pos mode
-        # If is_grouped is True here, it implies is_chrpos_mode is True (for highlight)
-        content_str = items if is_grouped else ",".join(items)
-        log.write(f" -{item_name.capitalize()}s ({colors}): {content_str}")
-    
-    return items, colors

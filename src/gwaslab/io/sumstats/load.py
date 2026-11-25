@@ -4,8 +4,11 @@ Reading files and headers: ``io/sumstats/read_table``; format configs and column
 ``io/sumstats/format_config``.
 """
 
-import pandas as pd
 import gc
+from collections import Counter
+
+import pandas as pd
+from gwaslab.schema.chromosomes import non_human_refseq_accessions
 from gwaslab.schema.headers import order as header_order
 from gwaslab.schema.build import _process_build
 from gwaslab.schema.dtypes import check_datatype
@@ -21,7 +24,8 @@ from gwaslab.io.sumstats.read_table import _check_path_and_header, _load_sumstat
 
 #### Helper functions for _preformat #######################################################################
 
-def _initialize_preformat_parameters(*, readargs=None, kwreadargs=None, log=None, other=None, exclude=None, include=None):
+def _initialize_preformat_parameters(*, tab_fmt, readargs=None, kwreadargs=None, log=None,
+                                     other=None, exclude=None, include=None):
     """Initialize and validate parameters for preformatting.
 """
     if readargs is None:
@@ -29,6 +33,8 @@ def _initialize_preformat_parameters(*, readargs=None, kwreadargs=None, log=None
     if kwreadargs is None:
         kwreadargs = dict()
     readargs = readargs | kwreadargs
+    if tab_fmt == "csv":
+        readargs.setdefault("sep", ",")
     
     if log is None:
         log = Log()
@@ -57,14 +63,40 @@ def _check_unique_targets(usecols, rename_dictionary):
                          "map them with the column parameters (e.g. snpid=, rsid=) or drop one with exclude=")
 
 
-def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=None, vcf_usecols=None, usecols=None,
+def _warn_if_non_human_chromosomes(chromosomes, log):
+    """Look for specific non-human labels while the input spellings are still available."""
+    if chromosomes is None or pd.api.types.is_numeric_dtype(chromosomes.dtype):
+        return
+    labels = Counter()
+    for value, count in chromosomes.value_counts(sort=False).items():
+        if count and isinstance(value, str):
+            label = value.strip().upper().removeprefix("CHR")
+            if label in ("Z", "W") or label.startswith("NC_"):
+                labels[label] += count
+
+    evidence = []
+    sex_chromosomes = [label for label in ("Z", "W") if labels[label]]
+    sex_rows = sum(labels[label] for label in sex_chromosomes)
+    if sex_rows >= 3:
+        evidence.append(f"{sex_rows:,} rows on {'/'.join(sex_chromosomes)}")
+    accessions = {label for label in labels if label.startswith("NC_")}
+    if accessions:
+        matches = accessions & non_human_refseq_accessions()
+        if matches:
+            evidence.append(f"non-human RefSeq accession {min(matches)}")
+    if evidence:
+        log.warning(f"Possible non-human coordinates ({', '.join(evidence)}).",
+                    "Specify species= and build= before QC if the study uses a non-human reference.")
+
+
+def _postprocess_sumstats(*, sumstats=None, fmt=None, study=None, vcf_usecols=None, usecols=None,
                          rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, species="homo sapiens", log=None):
     """Apply post-processing steps to loaded sumstats.
 """
     # Handle VCF format
     if fmt == "vcf":
-        sumstats = _parse_vcf_study(sumstats, format_cols, study, vcf_usecols, log=log)
-        usecols = vcf_usecols
+        sumstats = _parse_vcf_study(sumstats, study, vcf_usecols, log=log)
+        usecols = sumstats.columns
     
     # Log column information
     usecols_set = set(usecols)
@@ -76,6 +108,9 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, format_cols=None, study=No
 
     # Rename columns
     sumstats = sumstats.rename(columns=rename_dictionary)
+    if species is None:
+        _warn_if_non_human_chromosomes(sumstats.get("CHR"), log)
+        species = "homo sapiens"
     
     # Add constant numeric values if provided
     if isinstance(n, int):
@@ -313,7 +348,7 @@ study : str, optional, default "Study_1"
 build : str, optional
     Genome build version (e.g., '19' and '38').
 species : str, default "homo sapiens"
-    species
+    Species name. None assumes human and warns on evidence of non-human chromosome labels.
 other : list, optional
     Additional columns in the raw file to load.
 chrom_pat : str, optional
@@ -346,8 +381,10 @@ Raises
 """
     # Step 1: Initialize parameters
     readargs, log, other, exclude, include = _initialize_preformat_parameters(
-        readargs=readargs, kwreadargs=kwreadargs, log=log, other=other, exclude=exclude, include=include
+        tab_fmt=tab_fmt, readargs=readargs, kwreadargs=kwreadargs, log=log, other=other, exclude=exclude, include=include
     )
+    if fmt == "cojo" and tab_fmt == "tsv":
+        readargs.setdefault("sep", r"\s+")
     
     # Step 2: Handle parquet format (must be done before other processing)
     if tab_fmt == "parquet":
@@ -370,7 +407,7 @@ Raises
     dtype_dictionary = {}
     
     # Step 4: Check path and header, get available columns
-    inpath, inpath_chr_list, inpath_chr_num_list, format_cols, raw_cols, usecols, dtype_dictionary = _check_path_and_header(
+    inpath, inpath_chr_list, inpath_chr_num_list, raw_cols, usecols, dtype_dictionary = _check_path_and_header(
         sumstats, fmt, meta_data, readargs, usecols, dtype_dictionary, rename_dictionary, log
     )
     
@@ -391,21 +428,19 @@ Raises
     )
     
     # Step 6: Handle VCF format special case
+    # VCF FORMAT fields are row-dependent. Filter the decoded fields, keeping
+    # the fixed columns and sample available for the decoder.
     vcf_usecols = None
     if fmt == "vcf":
-        vcf_usecols = usecols.copy()
-        usecols = meta_data["format_fixed"]
-        if study is not None:
-            usecols = usecols + [study]
-        else:
-            study = raw_cols[9]
-            usecols = usecols + [study]
-    
-    # Step 7: Apply include/exclude filters
-    usecols = _apply_column_filters(
-        include=include, exclude=exclude, usecols=usecols, 
-        rename_dictionary=rename_dictionary, log=log
-    )
+        study, vcf_usecols = _select_vcf_study(
+            raw_cols, study, rename_dictionary, include=include, exclude=exclude, log=log,
+        )
+        usecols = meta_data["format_fixed"] + [study]
+    else:
+        usecols = _apply_column_filters(
+            include=include, exclude=exclude, usecols=usecols,
+            rename_dictionary=rename_dictionary, log=log,
+        )
     
     # Step 8: Load data
     sumstats = _load_sumstats_data(
@@ -415,21 +450,49 @@ Raises
     )
     
     sumstats = _postprocess_sumstats(
-        sumstats=sumstats, fmt=fmt, format_cols=format_cols, study=study, vcf_usecols=vcf_usecols, usecols=usecols,
+        sumstats=sumstats, fmt=fmt, study=study, vcf_usecols=vcf_usecols, usecols=usecols,
         rename_dictionary=rename_dictionary, n=n, ncase=ncase, ncontrol=ncontrol, 
         build=build, status=status, neaf=neaf, species=species, log=log
     )
     
     return sumstats
 
-def _parse_vcf_study(sumstats,format_cols,study,vcf_usecols,log):
-    log.write(" -Parsing based on FORMAT: ", format_cols)
-    log.write(" -Parsing vcf study : ", study)
-    sumstats[format_cols] = sumstats[study].str.split(":",expand=True).values
-    sumstats = sumstats.drop(["FORMAT",study],axis=1)
-    sumstats = sumstats[ vcf_usecols]
-    gc.collect()
-    return sumstats
+
+def _select_vcf_study(raw_cols, study, rename_dictionary, *, include, exclude, log):
+    studies = list(raw_cols[9:])
+    if not studies:
+        raise ValueError("GWAS-VCF requires at least one study column")
+    study = studies[0] if study is None else study
+    if study not in studies:
+        raise ValueError(f"GWAS-VCF study {study!r} not found. Set study= to one of: {', '.join(studies)}")
+    fields = _apply_column_filters(
+        include=include, exclude=exclude, usecols=list(rename_dictionary),
+        rename_dictionary=rename_dictionary, log=log,
+    )
+    return study, fields
+
+
+def _parse_vcf_study(sumstats, study, vcf_usecols, log):
+    log.write(" -Parsing GWAS-VCF study: ", study)
+    selected = set(vcf_usecols)
+    decoded = {}
+    for layout, rows in sumstats.groupby("FORMAT", sort=False).groups.items():
+        fields = layout.split(":")
+        if not selected.intersection(fields):
+            continue
+        values = sumstats.loc[rows, study].astype("string").str.split(":", expand=True)
+        if len(values.columns) > len(fields):
+            raise ValueError(f"GWAS-VCF sample has more fields than FORMAT {layout!r}")
+        for index, name in enumerate(fields):
+            if name in selected:
+                column = values[index] if index in values else pd.Series(pd.NA, index=rows, dtype="string")
+                decoded.setdefault(name, []).append(column.replace(".", pd.NA))
+    data = sumstats.drop(columns=["FORMAT", study])
+    for name, parts in decoded.items():
+        column = pd.concat(parts).reindex(data.index)
+        # The file-level ID remains available on rows without a study-level ID.
+        data[name] = column.fillna(data[name]) if name == "ID" else column
+    return data[[name for name in vcf_usecols if name in data]]
 
 def _process_neaf(sumstats,log):
     log.write(" -NEAF is specified...") 

@@ -2,6 +2,9 @@
 
 **GSF (GWASLab Standard Format)** is an efficient, columnar storage format specifically designed for GWAS summary statistics. **GSF is based on Apache Parquet format**, providing optimal compression, fast I/O performance, and support for predicate pushdown filtering.
 
+For CLI handoffs, multi-study files and pipeline resume, see
+[GSF and pipeline checkpoints](concepts/intermediate-files.md#gsf-and-pipeline-checkpoints).
+
 ## Overview
 
 GSF format is GWASLab's native storage format based on **Apache Parquet**. It is optimized for:
@@ -47,13 +50,10 @@ Other supported compression codecs:
 
 ## Column Organization
 
-GSF files organize columns in an optimal order for GWAS data:
-
-1. **Information columns**: SNPID, CHR, POS, EA, NEA, STATUS, rsID
-2. **Statistics columns**: EAF, BETA, SE, P, OR, Z, etc.
-3. **Other columns**: Any additional columns in the dataset
-
-This ordering improves compression efficiency by grouping similar data types together.
+In a single-file GSF, columns follow the order of the input table. The table
+can include variant identifiers, coordinates, alleles, `STATUS`, statistics
+and additional columns. The pandas index is omitted. In a partitioned GSF,
+partition columns are represented in the directory paths.
 
 ## Data Type Optimization
 

@@ -34,14 +34,10 @@ References
 ----------
 [Nei (1973)](https://pubmed.ncbi.nlm.nih.gov/4519626/). Analysis of gene diversity in subdivided populations. PNAS, 70(12), 3321–3323.
 """
-    q_1 = 1.0 - p_1
-    q_2 = 1.0 - p_2
-    p_t = (p_1 + p_2) / 2.0
-    q_t = 1.0 - p_t
-    hs_1 = 2.0 * p_1 * q_1
-    hs_2 = 2.0 * p_2 * q_2
-    hs = (hs_1 + hs_2) / 2.0
-    ht = 2.0 * p_t * q_t
-    if ht == 0:
+    alt_sum = p_1 + p_2
+    ref_sum = (1.0 - p_1) + (1.0 - p_2)
+    if alt_sum == 0 or ref_sum == 0:
         return float("nan")
-    return (ht - hs) / ht
+    # This is (p_1 - p_2)^2 / (alt_sum * ref_sum), without subtracting heterozygosities.
+    difference = p_1 - p_2
+    return (difference / alt_sum) * (difference / ref_sum)

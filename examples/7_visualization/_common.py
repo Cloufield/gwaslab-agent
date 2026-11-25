@@ -34,6 +34,7 @@ VCF = str(REPO / "test" / "ref" / "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
 BMI = str(SAMPLE / "bbj_bmi.txt.gz")
 HEIGHT = str(SAMPLE / "bbj_height.txt.gz")
 RG_TABLE = str(SAMPLE / "toy_data" / "input_rg.txt")
+PAX4_GTF = REPO / "examples" / "tutorial" / "pax4.grch37.gtf"
 
 
 def to_fig_dir() -> None:

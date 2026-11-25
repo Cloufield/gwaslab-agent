@@ -12,6 +12,10 @@ are computed on (SNP, ...) arrays, starting from a template fit; a SNP that does
 is refitted alone. Sandwich SEs, the model χ² and Q_SNP are computed per SNP as GenomicSEM
 does.
 
+The optional analytic estimator follows de la Fuente et al. (2026),
+doi:10.64898/2026.06.03.729606, and GenomicSEM's ``userGWAS(analytic=TRUE)``.
+It fits the measurement model once and estimates SNP effects by weighted regression.
+
 References
 ----------
 Grotzinger AD, Rhemtulla M, de Vlaming R, et al. (2019). Genomic structural equation
@@ -37,6 +41,8 @@ from gwaslab.algorithm.sem.fit import Ram, _bounds, fit_dwls, vech_pairs
 from gwaslab.algorithm.sem.model import (
     ModelSyntaxError,
     ParTable,
+    _number,
+    _parse,
     build,
     compile_defined,
     renumber,
@@ -409,7 +415,7 @@ def _batch_delta(fdef, theta: np.ndarray, vcov: np.ndarray) -> tuple[np.ndarray,
 
 @dataclass
 class GwasResult:
-    """Per-SNP results of :func:`user_gwas` or :func:`commonfactor_gwas`."""
+    """Per-SNP results of the iterative or analytic Genomic SEM GWAS."""
 
     lhs: list[str]
     op: list[str]
@@ -667,6 +673,154 @@ names : list of str
     Trait names.
 """
     return ("F1 =~ " + " + ".join(names) + "\nF1 ~ SNP\n" + "\n".join(f"{t} ~ 0*SNP" for t in names))
+
+
+def _analytic_measurement(model: str, names: list[str], std_lv: bool) -> tuple[ParTable, list[str]]:
+    measurement = []
+    factors = []
+    for statement in _parse(model):
+        terms = statement.terms
+        uses_snp = SNP in statement.lhs or any(name == SNP for name, _ in terms)
+        if not uses_snp and statement.op != "~":
+            if statement.op == "=~" and any(name not in names for name, _ in terms):
+                raise ModelSyntaxError("analytic GWAS requires first-order factors with observed indicators")
+            measurement.append(f"{' + '.join(statement.lhs)} {statement.op} {statement.raw_rhs}")
+        elif statement.op == "~" and len(terms) == 1 and terms[0][0] == SNP:
+            modifiers = terms[0][1]
+            if not modifiers or modifiers == ["NA"]:
+                factors.extend(statement.lhs)
+            elif not (len(modifiers) == 1 and _number(modifiers[0]) == 0
+                      and all(name in names for name in statement.lhs)):
+                raise ModelSyntaxError("analytic GWAS requires unconstrained SNP effects on latent factors")
+        else:
+            raise ModelSyntaxError("analytic GWAS supports regressions of first-order factors on SNP only")
+
+    table = build("\n".join(measurement), names, std_lv=std_lv)
+    if not factors or any(factor not in table.lv for factor in factors):
+        raise ModelSyntaxError("analytic GWAS requires a latent factor regressed on SNP, e.g. F1 ~ SNP")
+    return table, list(dict.fromkeys(factors))
+
+
+def analytic_gwas(s_ld: np.ndarray, v_ld: np.ndarray, i_ld: np.ndarray, names: list[str], beta: np.ndarray,
+                  se: np.ndarray, model: str | None = None, *, std_lv: bool = False,
+                  batch_size: int = 20000) -> GwasResult:
+    r"""Estimate SNP effects with fixed factor loadings and return the omnibus Q in ``chisq``.
+
+    Parameters
+    ----------
+    s_ld, v_ld, i_ld : numpy.ndarray
+        Genetic covariance, its sampling covariance and LDSC intercepts.
+    names : list of str
+        Trait names in covariance and effect column order.
+    beta, se : numpy.ndarray
+        Trait-scale SNP effects and SEs in variant-by-trait arrays.
+    model : str or None
+        Model with latent factors regressed on SNP, or the common-factor default.
+    std_lv : bool
+        Use unit variance to set the latent variable scale.
+    batch_size : int
+        Number of SNP rows per batch.
+
+    Notes
+    -----
+    Fit the no-SNP measurement model by DWLS. For a SNP with trait
+    effects $b$, SEs $s$ and fitted factor loadings $\Lambda$, let
+    $W_{tt}=1/(s_t^2\max(I_{tt},1))$. The closed-form estimate is
+
+    $$
+    \hat\gamma=(\Lambda^\top W\Lambda)^{-1}\Lambda^\top Wb.
+    $$
+
+    The sandwich SEs use the full sampling covariance with the LDSC
+    intercept diagonal floored at one. For the omnibus Q, use the
+    standardized residual $u=(b-\Lambda\hat\gamma)/s$ and the LDSC
+    intercept matrix $I$ without that floor, giving $Q=u^\top I^{-1}u$.
+    The degrees of freedom equal the number of traits minus the number
+    of factors. The intercept matrix is smoothed if needed.
+
+    References
+    ----------
+    [Genomic SEM, flexible analytic estimation](https://pmc.ncbi.nlm.nih.gov/articles/PMC13251961/).
+    """
+    if SNP in names:
+        raise ModelSyntaxError("a trait is called SNP, the name of the SNP in the model")
+    if batch_size < 1:
+        raise ValueError("batch_size must be positive")
+    table, factors = _analytic_measurement(commonfactor_gwas_model(names) if model is None else model, names, std_lv)
+    traits = table.ov
+    s, v, intercept, beta, se = _subset_traits(
+        np.asarray(s_ld, float), np.asarray(v_ld, float), np.asarray(i_ld, float),
+        np.asarray(beta, float), np.asarray(se, float), names, traits,
+    )
+    s, ds = smooth_if_needed(s)
+    v, dv = smooth_if_needed(v)
+    warnings = [f"{name} was smoothed for the no-SNP measurement model"
+                for name, change in (("S", ds), ("V", dv)) if change > 0]
+    ram = Ram(table)
+    w = 1 / np.diag(v)
+    fit = fit_dwls(ram, s, w)
+    if not fit.converged:
+        raise ModelSyntaxError("the no-SNP measurement model did not converge")
+    if table.n_free and np.linalg.matrix_rank(np.sqrt(w)[:, None] * ram.jacobian(fit.theta)) < table.n_free:
+        raise ModelSyntaxError("the no-SNP measurement model is not identified")
+    values = [fit.theta[row.index] if row.free else row.value for row in table.rows]
+    negative = [row.lhs for row, value in zip(table.rows, values)
+                if row.op == "~~" and row.lhs == row.rhs and value < 0]
+    if negative:
+        warnings.append(f"the no-SNP measurement model has negative variance estimates: {', '.join(negative)}")
+    loadings = np.zeros((len(traits), len(factors)))
+    for row, value in zip(table.rows, values):
+        if row.op == "=~" and row.lhs in factors:
+            loadings[traits.index(row.rhs), factors.index(row.lhs)] = value
+    if np.linalg.matrix_rank(loadings) < len(factors):
+        raise ModelSyntaxError("the SNP effects are not identified by the fitted factor loadings")
+
+    # The diagonal floor applies to the regression weights and sandwich covariance, not Q.
+    intercept, di = smooth_if_needed(intercept)
+    if di > 0:
+        warnings.append("the LDSC intercept matrix was smoothed for analytic GWAS")
+    sampling = intercept.copy()
+    np.fill_diagonal(sampling, np.maximum(np.diag(sampling), 1))
+    sd = np.sqrt(np.diag(sampling))
+    correlation = sampling / np.outer(sd, sd)
+    q_whitener = np.linalg.solve(np.linalg.cholesky(intercept), np.eye(len(traits))).T
+
+    n_snp, n_factors = len(beta), len(factors)
+    est = np.full((n_snp, n_factors), np.nan)
+    sev = np.full_like(est, np.nan)
+    q = np.full(n_snp, np.nan)
+    converged = np.zeros(n_snp, dtype=bool)
+    for lo in range(0, n_snp, batch_size):
+        sl = slice(lo, lo + batch_size)
+        valid = np.isfinite(beta[sl]).all(axis=1) & (np.isfinite(se[sl]) & (se[sl] > 0)).all(axis=1)
+        if not valid.any():
+            continue
+        idx = lo + np.flatnonzero(valid)
+        b, err = beta[idx], se[idx]
+        # Scale each SNP's weights by a shared factor to keep tiny SEs out of the normal matrix.
+        scale = err.min(axis=1)
+        weight = (scale[:, None] / err) / sd
+        design = weight[:, :, None] * loadings
+        transposed = design.swapaxes(1, 2)
+        if n_factors == 1:
+            influence = transposed / (transposed @ design)
+        else:
+            gram = transposed @ design
+            stable = np.linalg.cond(gram) < 1 / np.finfo(float).eps
+            influence = np.linalg.solve(gram[stable], transposed[stable])
+            idx, b, err, weight, scale = idx[stable], b[stable], err[stable], weight[stable], scale[stable]
+        effect = (influence @ (weight * b)[:, :, None])[:, :, 0]
+        effect_se = scale[:, None] * np.sqrt(np.sum((influence @ correlation) * influence, axis=2))
+        residual = (b - effect @ loadings.T) / err
+        heterogeneity = np.sum((residual @ q_whitener) ** 2, axis=1)
+        ok = (np.isfinite(effect).all(axis=1) & (np.isfinite(effect_se) & (effect_se > 0)).all(axis=1)
+              & np.isfinite(heterogeneity))
+        est[idx[ok]], sev[idx[ok]], q[idx[ok]], converged[idx[ok]] = effect[ok], effect_se[ok], heterogeneity[ok], True
+    if (~converged).any():
+        warnings.append(f"{int((~converged).sum())} SNP(s) could not be estimated by analytic GWAS")
+    return GwasResult(factors, ["~"] * n_factors, [SNP] * n_factors, np.ones(n_factors, dtype=bool), est, sev,
+                      q, len(traits) - n_factors, np.full(n_snp, np.nan), converged,
+                      np.zeros(n_snp, dtype=bool), names=traits, warnings=warnings)
 
 
 def commonfactor_gwas(s_ld: np.ndarray, v_ld: np.ndarray, i_ld: np.ndarray, names: list[str], beta: np.ndarray,

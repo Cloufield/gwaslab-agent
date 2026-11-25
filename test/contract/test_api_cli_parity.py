@@ -42,14 +42,15 @@ def _cli_args(entry: dict[str, Any], kwargs: dict[str, Any]) -> list[str]:
 
 
 @pytest.fixture(scope="module")
-def gsfs(tmp_path_factory) -> dict[str, Path]:
-    return build_inputs(tmp_path_factory.mktemp("parity"))
-
-
-def _python(entry: dict[str, Any], gsf: Path, kwargs: dict[str, Any]) -> str:
+def gsfs(tmp_path_factory):
     from gwaslab.sumstats.sumstats import load_gsf
 
-    obj = load_gsf(str(gsf), verbose=False)
+    paths = build_inputs(tmp_path_factory.mktemp("parity"))
+    return {key: (path, load_gsf(path, verbose=False)) for key, path in paths.items()}
+
+
+def _python(entry: dict[str, Any], baseline, kwargs: dict[str, Any]) -> str:
+    obj = baseline.copy()
     method = entry["qualname"].split(".")[-1]
     result = getattr(obj, method)(**kwargs)
     if isinstance(result, tuple) and result and hasattr(result[0], "data"):
@@ -78,7 +79,8 @@ def test_api_and_cli_give_the_same_table(case, gsfs, tmp_path, capsys):
     op_id = case.split("[")[0]
     which, kwargs = CASES[case]
     entry = MANIFEST[op_id]
-    assert _python(entry, gsfs[which], kwargs) == _cli(entry, gsfs[which], kwargs, tmp_path / "out.gsf", capsys)
+    path, baseline = gsfs[which]
+    assert _python(entry, baseline, kwargs) == _cli(entry, path, kwargs, tmp_path / "out.gsf", capsys)
 
 
 def test_every_sumstats_op_is_covered():

@@ -25,10 +25,12 @@ syntax, see [API & CLI](../reference/explorer.md).
 | 6 | [One locus](06-locus.md) | regional plot with LD, LD heatmap, LD matrix |
 | 7 | [Fine-mapping](07-finemap.md) | PIPs and credible sets with ABF and SuSiE, a panel figure |
 | 8 | [Heritability and power](08-heritability.md) | SNP heritability and LDSC intercept, trumpet plot, power |
-| 9 | Several studies *(coming)* | Miami plot, effect comparison, genetic correlation |
-| 10 | Compose and save *(coming)* | a multi-panel figure, files to share, a pipeline |
+| 9 | [Several studies](09-several-studies.md) | Miami plot, effect comparison, genetic correlation, [two-sample MR](09-several-studies.md#two-sample-mendelian-randomization) |
+| 10 | [Compose and save](10-compose-and-save.md) | a vector figure, SSF and GSF exports, a replayable pipeline |
 
 For a shorter run through QC, lead variants and plotting, see the [quick start](../index.md#quick-start).
+For a single offline run on the real BBJ T2D summary statistics, see the
+[end-to-end GWASLab v5 workflow](../examples/end-to-end.md).
 
 ## 0. Data
 
@@ -38,14 +40,20 @@ HapMap3 variants of all chromosomes plus every variant on chromosome 7, 1.1 mill
 
 | File | What it is | Used in |
 |---|---|---|
-| `bbj_t2d_hm3_chr7_variants.txt.gz` | the sumstats | all chapters |
+| `bbj_t2d_hm3_chr7_variants.txt.gz` | BBJ T2D sumstats | 1–8 and 10 |
 | `chr7.fasta.gz` | GRCh37 chromosome 7 | 3 Harmonize |
 | `1kg_dbsnp151_hg19_auto_hm3_chr7_variants.txt.gz` | SNPID → rsID table | 3 Harmonize |
-| `1kg_eas_hg19.chr7_126253550_128253550.vcf.gz` | 1000 Genomes East Asian genotypes, chr7:126.3–128.3 Mb | 3, 6, 7 |
-| `eas_ldscores/` | East Asian LD scores | 8 Heritability |
+| `1kg_eas_hg19.chr7_126253550_128253550.vcf.gz` | 1000 Genomes East Asian genotypes, chr7:126.3–128.3 Mb | 3, 6, 7, 10 |
+| Ensembl GRCh37 release 87 GTF | Gene annotations, including the PAX4 subset in Chapter 10 | 5, 6, 10 |
+| `eas_ldscores/` | East Asian LD scores | 8, 9 |
+| `bbj_bmi.txt.gz`, `bbj_height.txt.gz` | BBJ BMI and height sumstats from the GWAS Catalog | 9 Several studies |
 
-The reference files cover chromosome 7 only, so the chapters that need them work on
-chromosome 7. With full references the same code runs genome-wide.
+[Study citations](../PaperReference.md#sample-studies) ·
+[Reference data citations](../PaperReference.md#reference-data-and-regions) ·
+[Data terms](../LICENSE.md#data-and-reference-terms)
+
+The tutorial FASTA and genotype slices cover chromosome 7. With full references the
+same code runs genome-wide.
 
 === "From the repository"
 
@@ -64,7 +72,8 @@ chromosome 7. With full references the same code runs genome-wide.
     git clone https://github.com/Cloufield/gwaslab-sample-data.git
     ```
 
-Chapter 9 also needs BBJ BMI and height (about 480 MB), downloaded by
-`bash examples/0_sample_data/download_sample_data.sh`.
+The BBJ comparison in Chapter 9 uses BMI and height (about 480 MB), downloaded by
+`bash examples/0_sample_data/download_sample_data.sh`. The MR example generates
+its own data.
 
 In the chapters the sumstats file is called `bbj_t2d.txt.gz`.

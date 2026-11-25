@@ -7,15 +7,8 @@ from pathlib import Path  # noqa: F401
 
 import pandas as pd  # noqa: F401
 
-from typing import TYPE_CHECKING
 from gwaslab.common.registry import op
-from typing import Optional
-from typing import List
-from typing import Literal
-from typing import Tuple
-from pathlib import Path
 import numpy as np
-import pandas as pd
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats

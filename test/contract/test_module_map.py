@@ -27,15 +27,17 @@ BASELINE = Path(__file__).with_name("module_map_baseline.json")
 
 # Also support running this check directly as documented above.
 sys.path.insert(0, str(ROOT / "src"))
-from gwaslab_cli.test_catalog import CROSS_LAYER, covers, source_roots, source_targets, test_paths
+from gwaslab_cli.test_catalog import CROSS_LAYER, CROSS_LAYER_FILES, covers, source_roots, source_targets
+from gwaslab_cli.test_catalog import test_paths as catalog_paths
 
 SOURCES = source_roots(ROOT)
 
 
 def current() -> dict[str, list[str]]:
     mods, packages = source_targets(ROOT)
-    tests = [path.relative_to(TEST).as_posix() for path in test_paths(ROOT)
-             if path.relative_to(TEST).parts[0] not in CROSS_LAYER]
+    tests = [path.relative_to(TEST).as_posix() for path in catalog_paths(ROOT)
+             if path.relative_to(TEST).parts[0] not in CROSS_LAYER
+             and path.relative_to(TEST).as_posix() not in CROSS_LAYER_FILES]
     covered = {m for m in mods if any(covers(t, m) for t in tests)}
     return {
         "untested_modules": sorted(set(mods) - covered),

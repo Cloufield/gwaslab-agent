@@ -15,10 +15,12 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from _support.hypothesis_budget import examples
+
 from gwaslab.algorithm.core import genomic_control as gc
 
 NULL_MEDIAN = NormalDist().inv_cdf(0.75) ** 2  # 0.45493642311957...
-PROPS = settings(max_examples=150, deadline=None)
+PROPS = settings(max_examples=examples(150), deadline=None)
 
 # odd lengths: the median is one observed value, so every scale gives the same λ
 odd_z = st.lists(st.floats(min_value=-30, max_value=30, allow_nan=False), min_size=1, max_size=51).filter(

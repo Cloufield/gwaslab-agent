@@ -249,8 +249,6 @@ dict
 
 
 from typing import Any, Dict
-import numpy as np
-import pandas as pd
 
 def to_python(obj: Any) -> Any:
     # Dict

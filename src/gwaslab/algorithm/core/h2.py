@@ -8,6 +8,16 @@ from typing import Optional, Tuple, Union
 import numpy as np
 
 
+def _liability_terms(p_sample, k_pop):
+    """Return the threshold, density and shared ascertainment scale factor."""
+    from scipy.stats import norm
+
+    threshold = norm.isf(k_pop)
+    density = norm.pdf(threshold)
+    factor = (k_pop * (1 - k_pop) / density)**2 / (p_sample * (1 - p_sample))
+    return threshold, density, factor
+
+
 def h2_obs_to_liab(
     h2_obs: float,
     p_sample: float,
@@ -49,7 +59,6 @@ References
 ----------
 [Lee et al. (2011), equation 23](https://pubmed.ncbi.nlm.nih.gov/21376301/). Estimating missing heritability for disease from genome-wide association studies. American Journal of Human Genetics, 88(3), 294–305.
 """
-    from scipy.stats import norm
     if np.isnan(p_sample) and np.isnan(k_pop):
         return h2_obs
     if k_pop <= 0 or k_pop >= 1:
@@ -57,9 +66,7 @@ References
     if p_sample <= 0 or p_sample >= 1:
         raise ValueError("p_sample must be in the range (0, 1)")
 
-    t = norm.isf(k_pop)
-    z = norm.pdf(t)
-    conversion_factor = (k_pop ** 2 * (1 - k_pop) ** 2) / (p_sample * (1 - p_sample) * z ** 2)
+    _, _, conversion_factor = _liability_terms(p_sample, k_pop)
 
     if se_obs is not None:
         return h2_obs * conversion_factor, conversion_factor * se_obs
@@ -223,8 +230,8 @@ $$
 Let $f$ be the study allele frequency, $s=N_{\rm case}/(N_{\rm case}+N_{\rm control})$
 the study case fraction, $u=\exp(\hat\beta)$ the allelic odds ratio, and $K$ the
 population disease prevalence. The joint case/effect-allele fraction $a$
-satisfies $u=(a(1+a-f-s))/[(f-a)(s-a)]$. The implementation solves this quadratic
-and uses a root with nonnegative cells. It estimates population frequency
+satisfies $u=(a(1+a-f-s))/[(f-a)(s-a)]$. The implementation solves the scaled quadratic
+and selects a root in $[\max(0,f+s-1),\min(f,s)]$. It estimates population frequency
 $p=K(a/s)+(1-K)(f-a)/(1-s)$ for $0<s<1$.
 
 The binary R² calculation uses the TwoSampleMR logit convention. Here
@@ -238,22 +245,30 @@ Lee, S. H., Goddard, M. E., Wray, N. R., & Visscher, P. M. (2012). [A better coe
 
 [TwoSampleMR get_r_from_lor](https://cambridge-ceu.github.io/TwoSampleMR/reference/get_r_from_lor.html).
 """
-    a_coef = odds_ratio - 1.0
-    b_coef = (af + prop) * (1.0 - odds_ratio) - 1.0
-    c_coef = odds_ratio * af * prop
-    d = (b_coef ** 2) - (4.0 * a_coef * c_coef)
-    if d < 0:
+    if not (0 <= af <= 1 and 0 < prop < 1 and 0 <= prevalence <= 1
+            and 0 < odds_ratio < np.inf):
         return float("nan")
-    sol1 = (-b_coef - np.sqrt(d)) / (2.0 * a_coef)
-    sol2 = (-b_coef + np.sqrt(d)) / (2.0 * a_coef)
+    if odds_ratio == 1.0 or af in (0, 1):
+        return af
 
-    for sol in (sol1, sol2):
-        a_cell = sol
-        c_cell = prop - a_cell
-        b_cell = af - a_cell
-        d_cell = 1.0 + a_cell - af - prop
-        if min(a_cell, b_cell, c_cell, d_cell) >= 0:
-            af_case = a_cell / (a_cell + c_cell) if (a_cell + c_cell) > 0 else 0.0
-            af_control = b_cell / (b_cell + d_cell) if (b_cell + d_cell) > 0 else 0.0
-            return af_case * prevalence + (1.0 - prevalence) * af_control
-    return float("nan")
+    scale = max(1.0, odds_ratio)
+    inv_scale = 1.0 / scale
+    a = (odds_ratio - 1.0) / scale
+    b = -inv_scale - a * (af + prop)
+    c = (odds_ratio / scale) * af * prop
+    if a > 0:
+        # Equivalent to b² - 4ac without cancellation when the OR is large.
+        d = inv_scale ** 2 + 2 * a * inv_scale * (af * (1 - prop) + prop * (1 - af)) + (a * (af - prop)) ** 2
+    else:
+        d = b ** 2 - 4 * a * c
+    q = -0.5 * (b + np.copysign(np.sqrt(d), b))
+    # Take the smaller positive root when OR > 1, or the sole nonnegative root when OR < 1.
+    joint = c / q if q > 0 else q / a
+    lower, upper = max(0.0, af - (1.0 - prop)), min(af, prop)
+    tolerance = 8 * np.finfo(float).eps
+    if not lower - tolerance <= joint <= upper + tolerance:
+        return float("nan")
+    joint = min(upper, max(lower, joint))
+    af_case = joint / prop
+    af_control = (af - joint) / (1 - prop)
+    return af_case * prevalence + (1.0 - prevalence) * af_control

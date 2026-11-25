@@ -9,11 +9,12 @@ Use the CLI for standalone commands and reproducible pipelines. Use Python when 
 user asks for Python or when the result feeds further Python code. Start with
 `gl.load(...)` for a file, even when older examples use the `gl.Sumstats(...)`
 constructor. Inspect the current op's arguments with `gwaslab describe <group>.<op>`
-and use the appropriate owner (`Sumstats`, `SumstatsMulti`, or `gl`).
+or `gl.catalog.describe(...)` and use the Python entry point or CLI command in the record.
 
-Load raw text with `io.load` and keep GSF between standalone CLI steps. For ops that
-take `--in`, use a GSF input. Pipelines load their declared raw or GSF inputs. Use the
-[load guide](../tasks/load.md) for named formats and column mapping.
+For a single-study op, pass a raw file to `--in` and specify `--input-format` and
+`--input-build` where needed. Use a GSF to keep metadata between CLI steps or when
+running multi-study ops. Pipelines load their declared raw or GSF inputs. Use the
+[load guide](../tasks/load.md) for named formats and custom column mapping.
 
 Sumstats-changing CLI ops write a new GSF via `--out`. In Python, use
 `ss.save(fmt="gsf", out=...)` for one study and `ms.to_gsf(...)` for a

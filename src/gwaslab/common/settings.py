@@ -1,11 +1,15 @@
 from gwaslab.common.package_data import DATA_DIR
 import json
 import os
-import shutil
 import warnings
+from contextlib import ExitStack, contextmanager
 from os import path
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Dict, Optional
+
+from filelock import FileLock
+
 from gwaslab.common.log import Log
 
 _PACKAGE_DATA = DATA_DIR
@@ -135,7 +139,7 @@ def _migrate_legacy_config(new_config_path: str, log=None) -> bool:
         return False
 
     new_path.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(legacy, new_path)
+    _write_registry(new_path, payload)
     msg = (
         f"Migrated legacy config from {legacy} to {new_config_path}. "
         "The old file was kept in the package directory."
@@ -153,14 +157,60 @@ def ensure_user_layout(log=None) -> None:
     data_dir = options.paths["data_directory"]
     os.makedirs(data_dir, exist_ok=True)
 
-    config_path = options.paths["config"]
-    _migrate_legacy_config(config_path, log=log)
+    config_path = Path(options.paths["config"]).expanduser().resolve()
+    if not config_path.exists():
+        with _registry_lock(config_path):
+            if not _migrate_legacy_config(str(config_path), log=log) and not config_path.exists():
+                _write_registry(config_path, {"downloaded": {}})
 
-    if not path.exists(config_path):
-        config_parent = Path(config_path).parent
-        config_parent.mkdir(parents=True, exist_ok=True)
-        with open(config_path, "w", encoding="utf-8") as handle:
-            json.dump({"downloaded": {}}, handle, indent=4)
+
+def _registry_lock(config_path: Path) -> FileLock:
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    return FileLock(str(config_path) + ".lock")
+
+
+def _write_registry(config_path: Path, registry: dict) -> None:
+    temporary_path = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=config_path.parent, delete=False) as handle:
+            temporary_path = Path(handle.name)
+            json.dump(registry, handle, indent=4, ensure_ascii=False)
+        os.replace(temporary_path, config_path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
+@contextmanager
+def registry_transaction(*, recover_invalid: bool = False, rollback: Optional[ExitStack] = None):
+    """Serialize registry updates and publish changed records with one atomic replace."""
+    from copy import deepcopy
+
+    config_path = Path(options.paths["config"]).expanduser().resolve()
+    with _registry_lock(config_path):
+        try:
+            with config_path.open(encoding="utf-8") as handle:
+                registry = json.load(handle)
+            if not isinstance(registry, dict):
+                raise ValueError(f"Invalid GWASLab registry: {config_path}")
+            original = deepcopy(registry)
+        except FileNotFoundError:
+            original, registry = None, {}
+        except ValueError:
+            if not recover_invalid:
+                raise
+            original, registry = None, {}
+        try:
+            yield registry
+            if registry != original:
+                _write_registry(config_path, registry)
+        except BaseException:
+            if rollback is not None:
+                rollback.close()
+            raise
+        else:
+            if rollback is not None:
+                rollback.pop_all()
 
 
 default_dic = _resolve_default_paths()
@@ -208,25 +258,9 @@ dicts : dict
     if log is not None:
         log.write(" - Updating description records in config file...")
 
-    config_path = options.paths["config"]
-
-    # Load or initialize config
-    try:
-        with open(config_path, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-    except (OSError, ValueError):  # missing or unreadable config
-        cfg = {}
-
-    # Ensure nested structure
-    cfg.setdefault("downloaded", {})
-    cfg["downloaded"].setdefault(key, {})
-
-    # Deep merge
-    cfg["downloaded"][key] = _deep_merge(cfg["downloaded"][key], dicts)
-
-    # Write back
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=4, ensure_ascii=False)
+    with registry_transaction(recover_invalid=True) as cfg:
+        entries = cfg.setdefault("downloaded", {})
+        entries[key] = _deep_merge(entries.get(key, {}), dicts)
 
     if log is not None:
         log.write(f"   -> Deep-merged into downloaded/{key}")

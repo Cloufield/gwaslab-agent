@@ -825,6 +825,19 @@ def refseq_build_codes(contigs, species: str) -> set[str] | None:
     return set.intersection(*by_accession.values()) if by_accession else None
 
 
+@lru_cache(maxsize=1)
+def non_human_refseq_accessions() -> frozenset[str]:
+    """Bundled versioned RefSeq chromosome accessions exclusive to non-human references."""
+    human, non_human = set(), set()
+    for (species, _), chromosomes in _load_ncbi_accession_ids().items():
+        accessions = human if species in _HUMAN else non_human
+        accessions.update(
+            value.upper() for value in chromosomes.values()
+            if value.upper().startswith("NC_") and value.rpartition(".")[2].isdigit()
+        )
+    return frozenset(non_human - human)
+
+
 @lru_cache(maxsize=None)
 def _contig_aliases(species: str, build_code: str | None) -> dict[str, int]:
     chromosomes = Chromosomes(species)

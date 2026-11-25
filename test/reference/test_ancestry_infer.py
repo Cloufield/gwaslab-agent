@@ -7,6 +7,7 @@ import pytest
 
 from gwaslab.reference.ancestry import builtin_eaf_path, resolve_ancestry_af
 from gwaslab.analysis.infer_ancestry import _infer_ancestry, calculate_fst
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
 DATA = Path(__file__).resolve().parents[2] / "src" / "gwaslab" / "data" / "hapmap3_EAF"
@@ -74,11 +75,25 @@ def test_infer_ancestry_runs_on_core_panel():
         "POS": ref["POS"].values,
         "EA": ref["ALT"].values,
         "NEA": ref["REF"].values,
-        "EAF": ref["EUR"].values,
+        "EAF": 1 - ref["EUR"].values,
     })
     label = _infer_ancestry(sumstats, ancestry_af=str(HG19_CORE), build="19", log=Log())
-    assert label in POPS
-    assert len(label) >= 2
+    assert label == "EUR"
+
+
+def test_infer_ancestry_uses_only_compatible_alleles(tmp_path):
+    ref = pd.DataFrame({"CHR": [1, 1, 1], "POS": [10, 20, 30],
+                        "REF": ["A"] * 3, "ALT": ["C"] * 3})
+    ref[POPS] = 0.9
+    ref["EAS"] = [0.1, 0.1, 0.01]
+    ref["EUR"] = [0.2, 0.2, 0.99]
+    path = tmp_path / "ancestry.tsv"
+    ref.to_csv(path, sep="\t", index=False)
+    study = pd.DataFrame({"CHR": [1, 1, 1], "POS": [10, 20, 30],
+                          "EA": ["A", "c", "C"], "NEA": ["C", "a", "G"], "EAF": [0.1, 0.9, 0.01]})
+    assert _infer_ancestry(study, ancestry_af=str(path), build="19", log=Log(verbose=False)) == "EAS"
+    with pytest.raises(InputError, match="compatible alleles"):
+        _infer_ancestry(study.iloc[[2]], ancestry_af=str(path), build="19", log=Log(verbose=False))
 
 
 def test_calculate_fst_bounds():

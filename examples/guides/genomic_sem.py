@@ -67,6 +67,13 @@ def main():
     hits = factor.data[factor.data["P"] < 5e-8]
     assert len(hits) > 150 and "rs2300825" in set(hits["rsID"])
 
+    # --8<-- [start:analytic]
+    factor_analytic = m.run_sem_gwas(
+        gcov="allergy_gcov.json", trait_types=["binary"] * 3,
+        analytic=True)
+    # --8<-- [end:analytic]
+    assert len(factor_analytic.data) == len(factor.data)
+
     # --8<-- [start:qsnp]
     het = factor.data.nsmallest(3, "P_Q_SNP")
     print(het[["rsID", "CHR", "POS", "BETA", "Q_SNP", "P_Q_SNP"]])

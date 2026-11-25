@@ -9,6 +9,26 @@
     multi: "ms = gl.load_multi([path1, path2], fmt=...)",
   };
 
+  function searchOps(data, query, topic, input) {
+    const phrase = query.normalize("NFKC").toLowerCase().replace(/[\s._-]+/g, " ").trim();
+    const terms = phrase ? phrase.split(" ") : [];
+    const children = data.topics.find((entry) => entry.id === topic)?.children;
+    const leaves = children?.length ? children.map((child) => child.id) : [topic];
+    return data.ops.filter((op) =>
+      (!input || input === op.input) &&
+      (!topic || leaves.includes(op.topic) || leaves.includes(op.see_also)) &&
+      terms.every((term) => op.search_text.includes(term))
+    ).sort((a, b) =>
+      Number(b.search_names.includes(phrase)) - Number(a.search_names.includes(phrase)) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    );
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { searchOps };
+    return;
+  }
+
   function el(tag, attrs, children) {
     const node = document.createElement(tag);
     Object.entries(attrs || {}).forEach(([k, v]) => {
@@ -41,65 +61,62 @@
     const tree = root.querySelector(".opx-tree");
     const items = Array.from(root.querySelectorAll(".opx-op"));
     const topics = Array.from(root.querySelectorAll(".opx-topic"));
-    const state = { q: "", input: "all", tool: false, network: false, selected: null };
+    const state = { q: "", input: null, topic: null, tool: false, network: false, selected: null };
 
     // ---- toolbar
-    const search = el("input", { type: "search", class: "opx-search", placeholder: "Search ops: clump, ldsc, manhattan, rsid", "aria-label": "Search ops" });
+    const search = el("input", { type: "search", class: "opx-search", placeholder: "Search operations", "aria-label": "Search operations" });
     const inputButtons = Object.entries({ all: "All", sumstats: "One study", multi: "Multi-study", none: "No input" })
       .map(([k, label]) => el("button", { type: "button", class: "opx-chip" + (k === "all" ? " on" : ""), "data-input": k, text: label }));
+    const topicChoices = data.topics.flatMap((topic) => [topic, ...(topic.children || [])]);
+    const topicFilter = el("select", { class: "opx-topic-filter", "aria-label": "Filter by task" }, [
+      el("option", { value: "", text: "All tasks" }),
+      ...topicChoices.map((topic) => el("option", { value: topic.id, text: topic.title })),
+    ]);
     const toolBox = el("label", { class: "opx-check" }, [el("input", { type: "checkbox" }), " needs an external tool"]);
     const netBox = el("label", { class: "opx-check" }, [el("input", { type: "checkbox" }), " needs network"]);
-    const count = el("span", { class: "opx-counter" });
+    const count = el("span", { class: "opx-counter", "aria-live": "polite" });
     const expand = el("button", { type: "button", class: "opx-link", text: "Expand all" });
     const collapse = el("button", { type: "button", class: "opx-link", text: "Collapse all" });
     const toolbar = el("div", { class: "opx-toolbar" }, [
       search,
-      el("div", { class: "opx-filters" }, [...inputButtons, toolBox, netBox]),
+      el("div", { class: "opx-filters" }, [topicFilter, ...inputButtons, toolBox, netBox]),
       el("div", { class: "opx-meta" }, [count, expand, collapse]),
     ]);
     const card = el("aside", { class: "opx-card", "aria-live": "polite" });
+    const results = el("ul", { class: "opx-results", "aria-label": "Matching operations" });
     const body = el("div", { class: "opx-body" });
     root.insertBefore(toolbar, tree);
     root.insertBefore(body, tree);
-    body.append(tree, card);
+    body.append(el("div", {}, [tree, results]), card);
     root.classList.add("opx-ready");
 
     // ---- filtering
-    function matches(li) {
-      const o = ops.get(li.dataset.op);
-      if (!o) return false;
-      if (state.input !== "all" && o.input !== state.input) return false;
-      const flags = li.dataset.flags.split(" ");
-      if (state.tool && !flags.includes("tool")) return false;
-      if (state.network && !flags.includes("network")) return false;
-      if (!state.q) return true;
-      const hay = [o.id, o.summary, o.module, o.cli, o.requires.join(" ")].join(" ").toLowerCase();
-      return state.q.split(/\s+/).every((w) => hay.includes(w));
-    }
-
     function apply() {
-      const filtering = state.q || state.input !== "all" || state.tool || state.network;
-      const shown = new Set();
-      items.forEach((li) => {
-        const ok = matches(li);
-        li.hidden = !ok;
-        if (ok) shown.add(li.dataset.op);
-      });
-      // innermost topics first, so a parent sees its children's counts
-      topics.slice().reverse().forEach((d) => {
-        const own = d.querySelectorAll(":scope > ul > .opx-op:not(.opx-also):not([hidden])").length;
-        const kids = Array.from(d.querySelectorAll(":scope > .opx-topic")).reduce((n, c) => n + Number(c.dataset.visible || 0), 0);
-        const alsoVisible = d.querySelectorAll(":scope > ul > .opx-also:not([hidden])").length;
-        d.dataset.visible = own + kids;
-        d.hidden = own + kids + alsoVisible === 0;
-        d.querySelector(":scope > summary .opx-count").textContent = own + kids;
-        if (filtering) d.open = !d.hidden;
-      });
-      count.textContent = `${shown.size} of ${ops.size} ops`;
+      const filtering = Boolean(state.q || state.input || state.topic || state.tool || state.network);
+      tree.hidden = filtering;
+      results.hidden = !filtering;
+      expand.hidden = collapse.hidden = filtering;
+      if (!filtering) {
+        count.textContent = ops.size + " operations";
+        return;
+      }
+      const found = searchOps(data, state.q, state.topic, state.input).filter((op) =>
+        (!state.tool || op.requires.some((req) => req.startsWith("tool:"))) &&
+        (!state.network || op.requires.includes("network"))
+      );
+      results.replaceChildren(...found.map((op) => {
+        const link = el("a", { href: "../../" + op.links.reference }, [el("code", { text: op.id })]);
+        link.addEventListener("click", (event) => select(event, op.id));
+        const cls = "opx-op" + (state.selected === op.id ? " opx-selected" : "");
+        return el("li", { class: cls, "data-op": op.id }, [link, el("span", { class: "opx-sum", text: op.summary })]);
+      }));
+      count.textContent = found.length + " of " + ops.size + " operations";
+      if (state.selected && !found.some((op) => op.id === state.selected)) emptyCard();
     }
 
     // ---- detail card
     function emptyCard() {
+      state.selected = null;
       card.replaceChildren(el("p", { class: "opx-hint", text: "Pick an op to see how to call it, what it needs and what it requires." }));
     }
 
@@ -107,17 +124,20 @@
       const o = ops.get(id);
       if (!o) return emptyCard();
       state.selected = id;
-      items.forEach((li) => li.classList.toggle("opx-selected", li.dataset.op === id));
+      root.querySelectorAll(".opx-op").forEach((li) => li.classList.toggle("opx-selected", li.dataset.op === id));
       const head = el("div", { class: "opx-card-head" }, [
         el("code", { class: "opx-card-id", text: o.id }),
         el("span", { class: "opx-tag", text: INPUTS[o.input] + (o.n_inputs ? ` (${o.n_inputs})` : "") }),
       ]);
       const parts = [head, el("p", { class: "opx-card-sum", text: o.summary })];
       parts.push(el("div", { class: "opx-label", text: "Python" }));
-      if (OWNER[o.input]) parts.push(codeLine(OWNER[o.input]));
-      parts.push(codeLine(o.python));
+      parts.push(codeLine([o.python.import, OWNER[o.input], o.python.example].filter(Boolean).join("\n")));
       parts.push(el("div", { class: "opx-label", text: "Command line" }));
-      parts.push(codeLine(o.cli + (o.input === "none" ? "" : " --in sumstats.gsf") + " --out result"));
+      parts.push(codeLine(o.cli.example));
+      if (o.cli.input_formats.includes("raw")) {
+        parts.push(el("p", { class: "opx-plain", text: "Accepts raw summary statistics or GSF." }));
+        parts.push(chips(o.cli.input_options.map((option) => option.flag)));
+      }
       parts.push(el("div", { class: "opx-label", text: "Returns" }), el("p", { class: "opx-plain", text: o.output }));
       if (o.needs.length) parts.push(el("div", { class: "opx-label", text: "Needs columns" }), chips(o.needs));
       if (o.produces.length) parts.push(el("div", { class: "opx-label", text: "Adds or rewrites" }), chips(o.produces));
@@ -127,10 +147,12 @@
         parts.push(chips(o.params.map((p) => p.name + (p.required ? " *" : ""))));
       }
       const links = el("p", { class: "opx-links" }, [
-        el("a", { href: o.cli_ref, text: "Parameters and usage" }),
-        " · defined in ",
-        el("a", { href: "../modules/", text: o.module }),
+        el("a", { href: "../../" + o.links.reference, text: "Parameters and usage" }),
       ]);
+      if (o.links.guide) links.append(" · ", el("a", { href: "../../" + o.links.guide, text: "Guide" }));
+      if (o.links.example !== o.links.reference) {
+        links.append(" · ", el("a", { href: "../../" + o.links.example, text: "Example" }));
+      }
       parts.push(links);
       card.replaceChildren(...parts);
       if (push) history.replaceState(null, "", "#op=" + id);
@@ -138,9 +160,10 @@
     }
 
     // ---- events
-    search.addEventListener("input", () => { state.q = search.value.trim().toLowerCase(); apply(); });
+    search.addEventListener("input", () => { state.q = search.value.trim(); apply(); });
+    topicFilter.addEventListener("change", () => { state.topic = topicFilter.value || null; apply(); });
     inputButtons.forEach((b) => b.addEventListener("click", () => {
-      state.input = b.dataset.input;
+      state.input = b.dataset.input === "all" ? null : b.dataset.input;
       inputButtons.forEach((x) => x.classList.toggle("on", x === b));
       apply();
     }));
@@ -148,11 +171,12 @@
     netBox.querySelector("input").addEventListener("change", (e) => { state.network = e.target.checked; apply(); });
     expand.addEventListener("click", () => topics.forEach((d) => { if (!d.hidden) d.open = true; }));
     collapse.addEventListener("click", () => topics.forEach((d) => { d.open = false; }));
-    items.forEach((li) => li.querySelector("a").addEventListener("click", (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab: follow the link
+    function select(e, id) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
-      show(li.dataset.op, true);
-    }));
+      show(id, true);
+    }
+    items.forEach((li) => li.querySelector("a").addEventListener("click", (e) => select(e, li.dataset.op)));
 
     // ---- initial state: #op=<id> opens and selects that op
     apply();

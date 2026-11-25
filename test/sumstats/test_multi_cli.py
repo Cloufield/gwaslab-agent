@@ -57,6 +57,21 @@ def test_merge_two_gsfs_to_multi_gsf(gsfs):
     assert m.names == ["A", "B"] and len(m.data) == 12
 
 
+def test_align_to_template_gsf_uses_the_same_orientation_as_merge(gsfs):
+    import gwaslab as gl
+
+    d, (a, b, _c) = gsfs
+    out = d / "template_aligned.gsf"
+    code, result = run("harmonize", "align-to-template", "--in", str(b), "--template", str(a),
+                       "--out", str(out), "--quiet")
+    assert code == 0, result
+    template, study = (gl.load_gsf(path, verbose=False) for path in (a, b))
+    multi = gl.SumstatsMulti([template, study], keep_all_variants=False, verbose=False).study(2)
+    columns = ["SNPID", "EA", "NEA", "BETA", "EAF", "STATUS"]
+    aligned = gl.load_gsf(out, verbose=False).data
+    pd.testing.assert_frame_equal(aligned[columns], multi[columns], check_categorical=False)
+
+
 def test_pairwise_op_on_two_gsfs_and_multi_gsf(gsfs):
     d, (a, b, _c) = gsfs
     fig = d / "miami.png"
@@ -102,6 +117,14 @@ def test_meta_analysis_from_three_gsfs(gsfs):
 
     meta = gl.load_gsf(str(out), verbose=False)
     assert len(meta.data) == 12
+
+    merged = d / "abc.gsf"
+    code, result = run("multi", "merge", *args, "--out", str(merged), "--quiet")
+    assert code == 0, result
+    from_merged = d / "meta_from_merged.gsf"
+    code, result = run("ops", "run-meta-analysis", "--in", str(merged), "--out", str(from_merged), "--quiet")
+    assert code == 0, result
+    pd.testing.assert_frame_equal(gl.load_gsf(str(from_merged), verbose=False).data, meta.data)
 
 
 def test_pipeline_multi_steps(gsfs, tmp_path):

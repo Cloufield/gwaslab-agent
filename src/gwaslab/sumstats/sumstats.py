@@ -69,6 +69,8 @@ def _init_results(obj: "Sumstats") -> None:
 
 class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMixin):
     _tracking = False  # set True at the end of __init__: data assignments while building are not edits
+    qc = QCMixin.basic_check
+    lead_variants = OpsMixin.get_lead
 
     @add_doc(_preformat)
     def __init__(self,
@@ -124,21 +126,19 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
              study: str = "Study_1",
              trait: Optional[str] = None,
              build: str = "99",
-             species: str = "homo sapiens", ancestry: Optional[str] = None,
+             species: Optional[str] = None, ancestry: Optional[str] = None,
              study_type: Optional[str] = None, tissue: Optional[str] = None,
              readargs: Optional[Dict[str, Any]] = None,
              **kwreadargs: Any) -> None:
 
         self.log = Log()
+        assumed_human = species is None
         species = canonical_species(species)  # an unknown species fails before the file is read
         with self.log.muted_if(not verbose):
             self.log.write("Sumstats Object created.", verbose=False)
-            # Store verbose as attribute for use in other methods
             self.verbose = verbose
-            # print gwaslab version information
             _show_version(self.log)
 
-            #preformat the data
             self.data  = _preformat(
               sumstats=sumstats,
               fmt=fmt,
@@ -183,7 +183,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
               direction=direction,
               study=study,
               build=build,
-              species=species,
+              species=None if assumed_human else species,
               status=status,
               other=other,
               exclude=exclude,
@@ -218,7 +218,6 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
                 log=self.log
             )
 
-            # Auto-detect and build sumstats layer if data is available
             self._update_mapper_from_data()
             self._tracking = True
 

@@ -184,10 +184,8 @@ class TestSexChrReferencePaths(unittest.TestCase):
             ref_seq=self.paths.fasta_path,
             verbose=False,
         )
-        from gwaslab.harmonize.check_af import _infer_af_with_maf_annotation
-        gl.data = _infer_af_with_maf_annotation(
-            gl.data, vcf_path=self.paths.vcf_gz, ref_alt_freq="AF", mapper=gl.mapper, log=gl.log
-        )
+        gl.fill_data(cols=["MAF"], verbose=False)
+        gl.fill_data(cols=["EAF"], ref_path=self.paths.vcf_gz, ref_alt_freq="AF", overwrite=True, verbose=False)
         self.assertTrue(gl.data["EAF"].notna().all())
 
     @unittest.skipUnless(_HAVE_BCFTOOLS, "check_af VCF lookup uses bcftools")

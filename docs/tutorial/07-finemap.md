@@ -40,39 +40,36 @@ explained the association.
 
 SuSiE (Wang et al. 2020) fits up to `L` signals at once and gives one credible set per
 signal. It needs the signed LD matrix r between the variants, so it needs a reference
-panel, and plink 1.9 and plink2 to compute the matrix
-(`conda install -c bioconda plink plink2`). SuSiE itself is built into GWASLab; R is
-not needed (see [Built in or susieR](#built-in-or-susier) below).
+panel. This example uses PLINK 2 to convert the panel and PLINK 1.9 to compute the
+matrix (`conda install -c bioconda plink plink2`). GWASLab includes a Python backend
+for SuSiE. [Built in or susieR](#built-in-or-susier)
 
 ### The reference panel
 
-`calculate_ld_matrix` matches the sumstats to the reference panel **by variant ID**. The
-VCF names its variants `7:126253551:G:T`, the sumstats `7:126253551_G_T`, so nothing would
-match. Convert the VCF to PLINK format with IDs in the sumstats style:
+`calculate_ld_matrix` matches the summary statistics to the reference panel by
+chromosome, position and allele pair. This example converts the VCF to PLINK BED
+and uses the summary statistics' ID style for the BED variant names.
 
 ```python
 --8<-- "examples/tutorial/ch07_finemap.py:ref"
 ```
 
-`@:#_$r_$a` writes `CHR:POS_REF_ALT`, which is the SNPID after harmonization in
-chapter 3 (NEA is the reference allele). Then extract the locus, compute r and write the
-files SuSiE reads:
+`@:#_$r_$a` writes `CHR:POS_REF_ALT` (NEA is the reference allele after
+harmonization). `--mac 1` keeps variants with at least one copy of the minor
+allele in the panel so the signed correlations are defined. Extract the locus,
+compute signed `r` and write the files SuSiE reads.
 
 ```python
 --8<-- "examples/tutorial/ch07_finemap.py:ld"
 ```
 
-```text
-      -Variants in locus (7:127253550_C_T): 3632
-      -Variants with perfect matched alleles:3627
-      -Variants with flipped alleles:5
-      -Total Variants matched:3632
-```
-
-For each locus, `finemap/` now has the sumstats of the window, the r matrix with signs
-aligned to the effect alleles, and a file list that `run_susie_rss` reads. All 3,632
-variants of the window are in the panel; five have EA and NEA the other way round and get
-their sign flipped. Variants not in the panel would be dropped.
+For each locus, `finemap/` contains the window's summary statistics, the signed `r`
+matrix aligned to their effect alleles, a SNP order file and a file list. GWASLab
+uses the variants shared with the reference. Before fitting, `run_susie_rss` checks
+the declared allele coding, the SNP order and the matrix values. Missing LD values
+raise an error by default.
+[Fine-mapping file layout](../concepts/intermediate-files.md#fine-mapping-inputs) ·
+[Shared LD checks and legacy file lists](../GenomicIO.md#validate-ld-for-fine-mapping)
 
 ### L = 1 is ABF
 
@@ -84,11 +81,11 @@ With one signal allowed, SuSiE is the same model as ABF:
 
 ```text
    N_SNP       PIP  CREDIBLE_SET_INDEX            SNPID  ...
-0   2089  0.716234                   1  7:127253550_C_T  ...
-1   2118  0.246459                   1  7:127258384_C_T  ...
+0   2065  0.716236                   1  7:127253550_C_T  ...
+1   2094  0.246458                   1  7:127258384_C_T  ...
 ```
 
-Same PIPs, same credible set. It is a good first check that the inputs are right.
+The PIPs are close to the ABF results and the same two variants form the credible set.
 
 ### L = 10
 
@@ -100,15 +97,10 @@ SuSiE finds three credible sets. With rsIDs, frequency and P added:
 
 ```text
 CREDIBLE_SET_INDEX         rsID        POS     EAF             P       PIP
-                 1    rs3757787  127258384  0.0991  3.101000e-73  0.698138
-                 1   rs61160304  127249659  0.1012  3.058000e-72  0.277326
-                 2  rs118173939  127344794  0.0327  2.227000e-09  0.251889
-                 2   rs75550235  127286950  0.0330  2.389000e-09  0.207761
-                 2    rs3824004  127253551  0.0291  1.121000e-10  0.116045
-                 2          ...   (6 more, 127.19–127.63 Mb, EAF 3 %, PIP 0.05–0.08)
-                 3  rs150626020  127690907  0.0262  1.074000e-08  0.808724
-                 3  rs139350262  127449629  0.0239  5.493000e-08  0.123851
-                 3  rs143516012  127409313  0.0237  1.079000e-07  0.061348
+                 1    rs2233580  127253550  0.0919  4.101000e-74  0.811322
+                 1    rs3757787  127258384  0.0991  3.101000e-73  0.166805
+                 2         <NA>  126945614  0.0021  7.181000e-09  1.000000
+                 3  rs535151695  127437161  0.0022  1.941000e-01  1.000000
 ```
 
 `get_cs_lead()` returns the variant with the highest PIP in each set. The figure stacks the
@@ -120,46 +112,27 @@ regional plot, the PIPs and the genes (`gl.plot_panels`, see chapter 10 for layo
 
 ![Regional plot, SuSiE PIPs and genes at PAX4](../images/tutorial/finemap_panels.png)
 
+Set 2 is at 126.95 Mb, just outside the plotted window.
+
 ## How to read the result
 
-**Set 1 is the main signal, but the lead is not in it.** rs2233580 now has PIP 0.02.
-SuSiE prefers rs3757787 and rs61160304. Nothing about the data changed between `L=1` and
-`L=10`. The preference changed because SuSiE now also fits sets 2 and 3, and the r of those
-low-frequency variants with each of the three common ones differs slightly in the
-reference panel. The three common variants are in strong LD (r = 0.87–0.90 in the panel)
-and their z differ by less than 0.2 out of 18. A difference that small is decided by the third
-decimal of r, which 504 reference samples do not estimate well, and which may differ in
-the 191,764 study participants. The robust statement is "one of these three"; which one
-is not settled by these data. rs2233580 is a missense variant (R192H in *PAX4*), which is
-prior evidence the statistics do not use.
+**Set 1 is the main signal.** The same two variants appear at `L = 1` and `L = 10`.
+With multiple effects, rs2233580 has PIP 0.81 and rs3757787 has PIP 0.17. The
+lead is a missense variant (R192H in *PAX4*). The fit uses the association
+statistics and LD without a functional annotation prior.
 
-**The 127.23 Mb group was not a second signal.** No credible set contains it. It had
-z = −8.9 and r = 0.22 with the lead, small r, but the lead has z = −18.2. Conditional on
-the lead, its z becomes
-
-(−8.9 − 0.22 × −18.2) / √(1 − 0.22²) ≈ −4.9,
-
-P ≈ 10⁻⁶. Most of its association was borrowed from the lead. Low r² with a very strong
-lead is not enough to call a signal independent.
-
-**Sets 2 and 3 are low-frequency signals.** Their variants have EAF 2–3 % and are almost
-uncorrelated with the lead (|r| < 0.06), so their association (P ≈ 10⁻⁸–10⁻¹⁰) does not
-come from it. Set 2 has ten variants spread over 440 kb: they lie on one rare haplotype
-and are in near-perfect LD, so the data cannot narrow it down. Treat both sets as
-hypotheses. A 3 % allele appears about 30 times in 504 people, and r for rare variants is
-estimated with large error. Check them with in-sample LD or a conditional analysis in the
-study itself before reporting them.
-
-**Grey points with high PIP.** Two variants (127.17 and 127.60 Mb) have PIP ≈ 0.45 but no
-set. SuSiE drops a set when its variants are not correlated with each other
-(`min_abs_corr=0.5`): such an effect is spread over unrelated variants and is not a
-credible signal.
+**Sets 2 and 3 each contain a rare variant.** Their EAFs are around 0.2 % in
+the study. In particular, rs535151695 has marginal P = 0.19 despite high fitted
+PIP. LD for rare variants is difficult to estimate from 504 reference samples.
+Checking these sets with in-sample LD or a conditional analysis can show
+whether they persist with a better-matched LD estimate.
 
 ### Does the reference fit the study?
 
-`run_susie_rss` also draws a diagnostic (`kriging_rss` of susieR): the z of each variant
-predicted from its neighbours through the LD matrix, against the observed z. It is saved
-next to the PIP table of the locus (`finemap/..._susie.png`).
+After the LD input checks, `run_susie_rss` can draw a `kriging_rss` diagnostic
+that compares each variant's observed z-score with the z-score predicted from its
+neighbours through the LD matrix. It is saved next to the PIP table of the locus
+(`finemap/..._susie.png`).
 
 ![SuSiE diagnostic, expected vs observed z](../images/tutorial/susie_diagnostic.png){ width="400" }
 
@@ -173,11 +146,11 @@ red.
 perfect fit. The log has the same number and names the red variants:
 
 ```text
-  -LD consistency (kriging_rss): lambda = 0.2696; 4 possible allele flip(s): 7:126759268_C_T, ...
+  -LD consistency (kriging_rss): lambda = 0.236; 4 possible allele flip(s): 7:126759268_C_T, ...
 ```
 
-0.27 means the 504 reference samples describe the LD of this locus only roughly. This is
-one more reason not to choose between the three common variants of set 1.
+A value of 0.236 indicates a mismatch between the reference LD and the GWAS
+statistics. It adds uncertainty to the results for the rare variants.
 
 ## Built in or susieR
 
@@ -190,33 +163,14 @@ read the same files and return the same table, so the two are easy to compare:
 --8<-- "examples/tutorial/ch07_finemap.py:compare"
 ```
 
-```text
-largest PIP difference: 9.9e-10
-same credible sets: True
-```
-
-```text
-          SNPID   PIP_py    PIP_R  CREDIBLE_SET_INDEX_py  CREDIBLE_SET_INDEX_R
-7:127690907_G_T 0.808724 0.808724                      3                     3
-7:127258384_C_T 0.698138 0.698138                      1                     1
-7:127170600_G_A 0.478888 0.478888                     -1                    -1
-7:127596606_A_G 0.445133 0.445133                     -1                    -1
-7:127249659_C_T 0.277326 0.277326                      1                     1
-```
-
-Across all 3,632 variants the PIPs differ by less than 10⁻⁹, and every variant is in the
-same credible set. The differences are rounding: the two programs add the same numbers
-in a different order. susieR shows differences of the same size when its own input is
-changed by 10⁻¹⁵.
+The comparison reports the largest PIP difference and whether each variant
+was assigned to the same credible set. The two implementations can differ
+slightly from floating-point rounding.
 
 Points to know:
 
-- **Speed.** The fit takes about as long in both (about 10 s here, including the
-  diagnostic). Both use the same linear-algebra library. The Python version does not
-  start R or write files for it, which saves about a second per locus.
-- **The diagnostic.** λ and the flagged variants are the same. Only the logLR values
-  behind the red points can differ slightly, because susieR fits the mixture weights with
-  `mixsqp` and GWASLab with EM, and the weights are not unique.
+- **The diagnostic.** The log likelihood ratios behind the red points can differ
+  slightly because susieR fits the mixture weights with `mixsqp` and GWASLab uses EM.
 - **Arguments.** Extra susieR arguments go in `susie_kwargs` as a dict
   (`susie_kwargs={"coverage": 0.9}`). With `backend="R"` they go in `susie_args` as R
   code (`susie_args=", coverage=0.9"`). `null_weight` is not available in Python.

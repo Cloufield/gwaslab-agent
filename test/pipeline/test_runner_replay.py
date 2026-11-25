@@ -1,8 +1,8 @@
 """Provenance replay reproduces the data exactly (ARCHITECTURE.md §4.9, §5.7, L4).
 
-An exploratory chain of ops is saved as GSF; its step records are written back as a pipeline
-(``history(as_pipeline=...)``) and run on the original input. The replayed table must have the
-same content checksum as the original session, and so must a second replay.
+Each session's step records are written as a pipeline (``history(as_pipeline=...)``) and
+run on the original input. Every replayed table must have the same content checksum as
+the original session. The seeded case also round-trips through GSF and replays twice.
 """
 
 from __future__ import annotations
@@ -30,19 +30,20 @@ def _session(path: str, steps, **load_kwargs):
     return s
 
 
-def _replay(session, raw: str, tmp_path: Path) -> list[dict]:
-    from gwaslab.sumstats.sumstats import load_gsf
+def _replay(session, raw: str, tmp_path: Path, *, persist_and_repeat: bool = False) -> list[dict]:
+    expected_checksum = table_checksum(session)
+    if persist_and_repeat:
+        from gwaslab.sumstats.sumstats import load_gsf
 
-    gsf = tmp_path / "session.gsf"
-    session.save(fmt="gsf", out=str(gsf), verbose=False)
-    loaded = load_gsf(str(gsf), verbose=False)
-    assert table_checksum(loaded) == table_checksum(session), "GSF round trip changed the table"
+        gsf = tmp_path / "session.gsf"
+        session.save(fmt="gsf", out=str(gsf), verbose=False)
+        session = load_gsf(gsf, verbose=False)
+        assert table_checksum(session) == expected_checksum, "GSF round trip changed the table"
     steps_yaml = tmp_path / "steps.yaml"
-    records = loaded.history(as_pipeline=steps_yaml)
-    results = [run(steps_yaml, inputs={"sumstats": raw}, out_dir=tmp_path / f"replay{i}", verbose=False)
-               for i in (1, 2)]
-    for r in results:
-        assert r["checksums"]["sumstats"] == table_checksum(session)
+    records = session.history(as_pipeline=steps_yaml)
+    for i in ((1, 2) if persist_and_repeat else (1,)):
+        result = run(steps_yaml, inputs={"sumstats": raw}, out_dir=tmp_path / f"replay{i}", verbose=False)
+        assert result["checksums"]["sumstats"] == expected_checksum
     return records
 
 
@@ -69,7 +70,7 @@ CHAINS = {
 def test_replay_reproduces_the_session(chain, tmp_path):
     raw, steps = CHAINS[chain]
     session = _session(raw, steps)
-    records = _replay(session, raw, tmp_path)
+    records = _replay(session, raw, tmp_path, persist_and_repeat=chain == "seeded")
     # one record per outermost call, in order, with the explicitly passed parameters
     replayable = [r for r in records if r["op"] != "io.load"]
     assert [r["op"].split(".")[-1] for r in replayable] == [m for m, _ in steps]

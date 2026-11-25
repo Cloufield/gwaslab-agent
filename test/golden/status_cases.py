@@ -10,6 +10,11 @@ Regenerate after a deliberate change to a writer (and add a row to docs_build/LO
 
     python test/golden/status_cases.py
 
+The chr7 case reads a frozen input (``status_v4/chr7_input.tsv.gz``: up to 20 rows per STATUS
+trajectory of the full BBJ T2D chr7 subset). Rebuild it, then the snapshots, with::
+
+    python test/golden/status_cases.py --chr7-input
+
 Lookup tables for ``assign_rsid`` and ``infer_strand`` are built here in Python from the
 reference VCFs, so no bcftools is needed; the chain for ``liftover`` is a small synthetic one
 (chr7 shifted by +1000, with a 10 kb gap at 127.00-127.01 Mb that does not map).
@@ -119,7 +124,16 @@ def case_ids() -> pd.DataFrame:
     ])
 
 
+CHR7_INPUT = SNAPSHOT_DIR / "chr7_input.tsv.gz"
+CHR7_ROWS_PER_TRAJECTORY = 20
+
+
 def _chr7_table() -> pd.DataFrame:
+    """The frozen chr7 input: up to 20 rows per distinct STATUS trajectory of the full subset."""
+    return pd.read_csv(CHR7_INPUT, sep="\t", dtype={"CHR": str})
+
+
+def _chr7_full_table() -> pd.DataFrame:
     """BBJ T2D chr7: every variant in the 1KG window, every 40th elsewhere, b157 positions."""
     df = pd.read_csv(REF / "bbj_t2d_hm3_chr7_variants.txt.gz", sep="\t", dtype={"CHR": str})
     c7 = df[df["CHR"] == "7"]
@@ -157,7 +171,7 @@ def _chain(path: Path) -> None:
     )
 
 
-def case_chr7() -> pd.DataFrame:
+def case_chr7(table: pd.DataFrame | None = None) -> pd.DataFrame:
     """Harmonisation writers on real data: QC, build, REF check, rsID, strand, flip, liftover."""
     from gwaslab.harmonize.assign_rsid import _assign_rsid
     from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
@@ -178,7 +192,7 @@ def case_chr7() -> pd.DataFrame:
             s.data = _infer_strand_with_annotation(s.data, path=str(af_lookup), assign_cols=("AF",),
                                                    maf_threshold=0.40, mapper=s.mapper, log=s.log)
 
-        s = _load(_chr7_table())
+        s = _load(_chr7_table() if table is None else table)
         s.log.verbose = False
         return _run(s, [
             ("basic_check", lambda s: s.basic_check(remove=False, verbose=False)),
@@ -209,6 +223,21 @@ def read_snapshot(name: str) -> pd.DataFrame:
     return df.astype("Int64")
 
 
+def write_chr7_input(per_trajectory: int = CHR7_ROWS_PER_TRAJECTORY) -> None:
+    """Rebuild ``chr7_input.tsv.gz``: run the full subset, keep the first rows of each trajectory.
+
+    Rows with the same STATUS after every step test the same writer branches, so a few of each
+    keep the coverage of the ~9,600-row subset at a fraction of the run time.
+    """
+    full = _chr7_full_table()
+    codes = case_chr7(full)
+    trajectory = codes.fillna(-1).astype("int64").apply(tuple, axis=1)
+    keep = trajectory.groupby(trajectory, sort=False).head(per_trajectory).index.sort_values()
+    sub = full.loc[keep].reset_index(drop=True)
+    sub.to_csv(CHR7_INPUT, sep="\t", index=False, compression={"method": "gzip", "mtime": 0})
+    print(f"chr7 input: {len(sub)} of {len(full)} rows, {trajectory.nunique()} trajectories -> {CHR7_INPUT}")
+
+
 def write_snapshots(names=None) -> None:
     SNAPSHOT_DIR.mkdir(exist_ok=True)
     for name in names or CASES:
@@ -220,4 +249,8 @@ def write_snapshots(names=None) -> None:
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     os.chdir(TEST.parent)
-    write_snapshots(sys.argv[1:] or None)
+    args = sys.argv[1:]
+    if "--chr7-input" in args:
+        args.remove("--chr7-input")
+        write_chr7_input()
+    write_snapshots(args or None)

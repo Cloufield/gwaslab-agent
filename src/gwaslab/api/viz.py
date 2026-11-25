@@ -614,7 +614,8 @@ layout : Path
     ``data:`` sumstats), ``contact_map`` (``data:`` a contact bundle), ``variant_lines``;
     see ``docs/reference/viz.md``. A panel may instead be ``{kind: <name>, ...}``:
     ``regional`` (``data:``, ``ld_vcf:``, ``lead:``, ``anno:``), ``genes`` (``gtf:``),
-    ``pip`` (``pipcs:``) over a region, or ``association`` (``data:``, ``anno:``) for
+    ``pip`` (``pipcs:``, optional ``title:`` for the y-axis label) over a region,
+    or ``association`` (``data:``, ``anno:``) for
     genome-wide Manhattan panels in a layout without a region.
 region : str, optional
     ``CHR:START-END``; overrides the layout's ``region``. Required unless every panel is
@@ -712,3 +713,184 @@ def plot_ld_block(
     block = LDBlock(r2=np.asarray(r2, dtype=float), pos=pos, xspan=(reg[1], reg[2]), highlight=hl)
     fig = _plot_ld_block(block, reg, style, style_overrides)
     return _finish_styled(fig, out, style, style_overrides, title=title, xlabel=xlabel, ylabel=ylabel)
+
+
+def _prs_plot_table(data, traits=None, scores=None):
+    from gwaslab.io import read_table
+
+    if isinstance(data, pd.DataFrame):
+        frame = data
+    elif Path(data).suffix == ".parquet":
+        frame = read_table(data)
+    else:
+        frame = read_table(data, dtype=dict.fromkeys(("TRAIT", "SCORE", "MODEL"), "string"),
+                           keep_default_na=False, na_values=[""])
+    if traits:
+        frame = frame.loc[frame["TRAIT"].isin(traits)]
+    if scores:
+        frame = frame.loc[frame["SCORE"].isin(scores)]
+    return frame
+
+
+@op(group="viz", input="none", output="figure", topic="prs")
+def plot_prs_distribution(data: Path, *, score: str, group: Optional[str] = None, bins: int = 30,
+                          style: str = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None,
+                          title: Optional[str] = None, xlabel: Optional[str] = None,
+                          ylabel: Optional[str] = None, out: Optional[Path] = None) -> "Figure":
+    """Plot individual score distributions with shared bin boundaries.
+
+    Parameters
+    ----------
+    data : Path
+        Sample table or PLINK scores. Python accepts a DataFrame.
+    score : str
+        Numeric score column.
+    group : str, optional
+        Label column for overlaid histograms.
+    bins : int
+        Number of histogram bins.
+    style : str
+        GWASLab figure theme.
+    style_overrides : dict, optional
+        Dotted theme key overrides.
+    title : str, optional
+        Figure title.
+    xlabel : str, optional
+        Horizontal axis title.
+    ylabel : str, optional
+        Vertical axis title.
+    out : Path, optional
+        Destination figure path.
+    """
+    from gwaslab.io.prs import observed_prs, read_prs
+    from gwaslab.viz.plots.prs import draw_prs_distribution
+    from gwaslab.viz.themes import resolve_style
+
+    st = resolve_style(style, style_overrides)
+    frame = data if isinstance(data, pd.DataFrame) else read_prs(data)
+    fig = draw_prs_distribution(observed_prs(frame, [score]), score, group, bins, st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
+
+
+@op(group="viz", input="none", output="figure", topic="prs")
+def plot_prs_roc(data: Path, *, traits: Optional[list[str]] = None, scores: Optional[list[str]] = None,
+                 style: str = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None,
+                 title: Optional[str] = None, xlabel: Optional[str] = None,
+                 ylabel: Optional[str] = None, out: Optional[Path] = None) -> "Figure":
+    """Plot in-sample ROC curves using predictions from the fitted evaluation models.
+
+    Parameters
+    ----------
+    data : Path
+        Evaluation ROC table or DataFrame.
+    traits : list of str, optional
+        Binary traits to display.
+    scores : list of str, optional
+        Score names to display.
+    style : str
+        GWASLab figure theme.
+    style_overrides : dict, optional
+        Dotted theme key overrides.
+    title : str, optional
+        Figure title.
+    xlabel : str, optional
+        Horizontal axis title.
+    ylabel : str, optional
+        Vertical axis title.
+    out : Path, optional
+        Destination figure path.
+    """
+    from gwaslab.viz.plots.prs import draw_prs_roc
+    from gwaslab.viz.themes import resolve_style
+
+    st = resolve_style(style, style_overrides)
+    fig = draw_prs_roc(_prs_plot_table(data, traits, scores), st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
+
+
+@op(group="viz", input="none", output="figure", topic="prs")
+def plot_prs_quantiles(data: Path, *, metric: Literal["effect", "case_fraction", "case_share", "case_ratio"] = "effect",
+                       ratio_traits: Optional[list[str]] = None, traits: Optional[list[str]] = None,
+                       scores: Optional[list[str]] = None, style: str = "gwaslab",
+                       style_overrides: Optional[Dict[str, Any]] = None, title: Optional[str] = None,
+                       xlabel: Optional[str] = None, ylabel: Optional[str] = None,
+                       out: Optional[Path] = None) -> "Figure":
+    """Plot adjusted quantile effects or observed case proportions and count ratios.
+
+    Parameters
+    ----------
+    data : Path
+        Evaluation quantiles table or DataFrame.
+    metric : str
+        Adjusted effect, within-group case fraction, share of cases, or case count ratio.
+    ratio_traits : list of str, optional
+        Numerator and denominator binary traits for case_ratio.
+    traits : list of str, optional
+        Phenotypes to display.
+    scores : list of str, optional
+        Score names to display.
+    style : str
+        GWASLab figure theme.
+    style_overrides : dict, optional
+        Dotted theme key overrides.
+    title : str, optional
+        Figure title.
+    xlabel : str, optional
+        Horizontal axis title.
+    ylabel : str, optional
+        Vertical axis title.
+    out : Path, optional
+        Destination figure path.
+    """
+    from gwaslab.viz.plots.prs import draw_prs_quantiles
+    from gwaslab.viz.themes import resolve_style
+
+    st = resolve_style(style, style_overrides)
+    fig = draw_prs_quantiles(_prs_plot_table(data, traits, scores), metric, ratio_traits, st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)
+
+
+@op(group="viz", input="none", output="figure", topic="prs")
+def plot_prs_comparison(data: Path, *, kind: Literal["effect", "bar", "heatmap"] = "effect",
+                        metric: str = "EFFECT", best_by: Optional[str] = None, ascending: bool = False,
+                        traits: Optional[list[str]] = None, scores: Optional[list[str]] = None,
+                        style: str = "gwaslab", style_overrides: Optional[Dict[str, Any]] = None,
+                        title: Optional[str] = None, xlabel: Optional[str] = None,
+                        ylabel: Optional[str] = None, out: Optional[Path] = None) -> "Figure":
+    """Compare score effects or performance metrics across phenotypes.
+
+    Parameters
+    ----------
+    data : Path
+        Evaluation metrics table or DataFrame.
+    kind : str
+        Effect with confidence interval, bar chart or heatmap.
+    metric : str
+        Numeric result column to display.
+    best_by : str, optional
+        Rank by this metric and display one score per phenotype.
+    ascending : bool
+        Select smallest values when ranking, for example for P.
+    traits : list of str, optional
+        Phenotypes to display.
+    scores : list of str, optional
+        Score names to display.
+    style : str
+        GWASLab figure theme.
+    style_overrides : dict, optional
+        Dotted theme key overrides.
+    title : str, optional
+        Figure title.
+    xlabel : str, optional
+        Horizontal axis title.
+    ylabel : str, optional
+        Vertical axis title.
+    out : Path, optional
+        Destination figure path.
+    """
+    from gwaslab.viz.plots.prs import draw_prs_comparison
+    from gwaslab.viz.themes import resolve_style
+
+    st = resolve_style(style, style_overrides)
+    fig = draw_prs_comparison(_prs_plot_table(data, traits, scores), kind, metric, best_by, ascending, st)
+    return _finish(fig, out, st, title=title, xlabel=xlabel, ylabel=ylabel)

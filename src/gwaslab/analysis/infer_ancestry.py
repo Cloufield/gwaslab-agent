@@ -1,6 +1,7 @@
 from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional
 import pandas as pd
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.reference.ancestry import resolve_ancestry_af
 from gwaslab.schema.build import _process_build
@@ -13,7 +14,7 @@ ALL_POPS = SUB_POPS + SUPER_POPS
 
 def _mean_fst_section(mean_fst: pd.Series, pops: list[str]) -> pd.Series:
     cols = [f"FST_{p}" for p in pops]
-    return mean_fst.loc[cols].sort_values()
+    return mean_fst.reindex(cols).dropna().sort_values()
 
 
 def _write_fst_section(
@@ -74,13 +75,19 @@ Notes
 
     ref_af = read_delimited(ancestry_af, sep="\t")
 
-    data_af = pd.merge(sumstats[["CHR","POS","EA","NEA","EAF"]] ,ref_af,on=["CHR","POS"],how="inner")
+    data_af = sumstats[["CHR", "POS", "EA", "NEA", "EAF"]].merge(ref_af, on=["CHR", "POS"])
+    ea, nea, ref, alt = (data_af[col].astype("string").str.upper() for col in ("EA", "NEA", "REF", "ALT"))
+    same = ea.eq(ref) & nea.eq(alt)
+    swapped = ea.eq(alt) & nea.eq(ref)
+    compatible = (same | swapped) & ref.ne(alt) & data_af["EAF"].between(0, 1)
+    data_af = data_af.loc[compatible.fillna(False)].copy()
+    if data_af.empty:
+        raise InputError("No variants with compatible alleles and valid EAF overlap the ancestry panel.")
 
     log.write(f"  -Estimating Fst using {len(data_af)} variants...")
 
-    is_filp = data_af["EA"] == data_af["ALT"]
-    data_af.loc[is_filp, ["EA","NEA"]] = data_af.loc[is_filp, ["NEA","EA"]]
-    data_af.loc[is_filp, "EAF"] = 1 - data_af.loc[is_filp, "EAF"]
+    # The PAN frequencies count REF. Orient the study frequencies to that allele.
+    data_af["EAF"] = data_af["EAF"].where(~swapped.loc[data_af.index], 1 - data_af["EAF"])
 
     headers = [f"FST_{p}" for p in ALL_POPS]
     for pop in ALL_POPS:
@@ -88,7 +95,9 @@ Notes
             lambda x, p=pop: calculate_fst(x["EAF"], x[p]), axis=1
         )
 
-    mean_fst = data_af[headers].mean()
+    mean_fst = data_af[headers].mean().dropna()
+    if mean_fst.empty:
+        raise InputError("No ancestry panel comparison yielded a defined Fst.")
     _write_fst_section(
         log, mean_fst, SUPER_POPS, "Superpopulation (mean Fst):"
     )
@@ -96,14 +105,10 @@ Notes
         log, mean_fst, SUB_POPS, "Population (mean Fst):"
     )
 
-    closest_super = _mean_fst_section(mean_fst, SUPER_POPS).idxmin()
-    closest_pop = _mean_fst_section(mean_fst, SUB_POPS).idxmin()
-    log.write(
-        f"  -Closest superpopulation: {closest_super.split('_')[1]}",
-    )
-    log.write(
-        f"  -Closest population: {closest_pop.split('_')[1]}",
-    )
+    for pops, label in ((SUPER_POPS, "superpopulation"), (SUB_POPS, "population")):
+        scores = _mean_fst_section(mean_fst, pops)
+        if not scores.empty:
+            log.write(f"  -Closest {label}: {scores.idxmin().split('_')[1]}")
 
     closest_ancestry = mean_fst.idxmin()
     return closest_ancestry.split("_")[1]

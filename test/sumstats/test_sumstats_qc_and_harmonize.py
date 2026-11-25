@@ -9,6 +9,7 @@ To see logs during test execution:
 The -s flag (or --capture=no in pytest) shows stdout/stderr, which includes gwaslab logs.
 """
 
+import io
 import os
 import sys
 import unittest
@@ -35,7 +36,23 @@ def _legacy_frame(data):
     return data.assign(STATUS=to_legacy(data["STATUS"]).set_axis(data.index).array)
 
 
-RAW_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "raw")
+TEST_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW_DIR = os.path.join(TEST_DIR, "raw")
+CORRECT_DIR = os.path.join(TEST_DIR, "correct")
+
+
+def _assert_matches_expected_tsv(data, correct_name):
+    """Compare ``data`` with an expected TSV after the same text round trip, without touching disk."""
+    # The expected files hold 7-digit STATUS and text-parsed dtypes.
+    df_out = pd.read_csv(io.StringIO(_legacy_frame(data).to_csv(sep="\t", index=None)), sep="\t")
+    df_corr = pd.read_csv(os.path.join(CORRECT_DIR, correct_name), sep="\t")
+    common_cols = [c for c in df_corr.columns if c in df_out.columns]
+    df_out, df_corr = df_out[common_cols], df_corr[common_cols]
+    sort_cols = [c for c in ["CHR", "POS", "SNPID"] if c in common_cols]
+    if sort_cols:
+        df_out = df_out.sort_values(by=sort_cols).reset_index(drop=True)
+        df_corr = df_corr.sort_values(by=sort_cols).reset_index(drop=True)
+    pd.testing.assert_frame_equal(df_out, df_corr, check_dtype=False)
 
 
 class TestBasicCheck(unittest.TestCase):
@@ -166,31 +183,12 @@ class TestHarmonization(unittest.TestCase):
 
 class TestQCOutputMatches(unittest.TestCase):
     def test_clean_output_matches_correct(self):
-        raw_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "raw", "dirty_sumstats.tsv")
-        correct_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "correct", "clean_sumstats.tsv")
-        out_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output")
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "clean_sumstats.tsv")
-
-        gl = Sumstats(sumstats=raw_path, fmt="gwaslab", other=["NOTE"], verbose=False)
+        gl = Sumstats(sumstats=os.path.join(RAW_DIR, "dirty_sumstats.tsv"), fmt="gwaslab", other=["NOTE"], verbose=False)
         gl.basic_check(remove=True, remove_dup=True, verbose=False)
-        _legacy_frame(gl.data).to_csv(out_path, sep="\t", index=None)  # the expected files hold 7-digit STATUS
-
-        df_out = pd.read_csv(out_path, sep="\t")
-        df_corr = pd.read_csv(correct_path, sep="\t")
-
-        common_cols = [c for c in df_corr.columns if c in df_out.columns]
-        df_out = df_out[common_cols]
-        df_corr = df_corr[common_cols]
-
-        sort_cols = [c for c in ["CHR", "POS", "SNPID"] if c in common_cols]
-        if sort_cols:
-            df_out = df_out.sort_values(by=sort_cols).reset_index(drop=True)
-            df_corr = df_corr.sort_values(by=sort_cols).reset_index(drop=True)
-
-        pd.testing.assert_frame_equal(df_out, df_corr, check_dtype=False)
+        _assert_matches_expected_tsv(gl.data, "clean_sumstats.tsv")
 
 
+@pytest.mark.manual_io
 class TestHarmonizeWorkflowWithReferences(unittest.TestCase):
     @pytest.mark.tool("bcftools")
     def test_harmonize_bbj_chr7_with_ref_seq_rsid_and_infer(self):
@@ -219,7 +217,7 @@ class TestHarmonizeWorkflowWithReferences(unittest.TestCase):
             basic_check=True,
             ref_seq=ref_seq_path,
             ref_rsid_vcf=ref_rsid_vcf_path,
-            ref_path=ref_infer_vcf_path,
+            ref_infer=ref_infer_vcf_path,
             ref_alt_freq="AF",
             maf_threshold=0.40,
             threads=6,
@@ -236,30 +234,11 @@ class TestHarmonizeWorkflowWithReferences(unittest.TestCase):
 
 class TestFixIDWorkflow(unittest.TestCase):
     def test_fix_id_produces_expected_output(self):
-        raw_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "raw", "fixid.tsv")
-        correct_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "correct", "fixed_id.tsv")
-        out_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output")
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "fixed_id.tsv")
-
-        gl = Sumstats(sumstats=raw_path, fmt="gwaslab", verbose=False)
+        gl = Sumstats(sumstats=os.path.join(RAW_DIR, "fixid.tsv"), fmt="gwaslab", verbose=False)
         gl.fix_id(fixchrpos=True, fixeanea=True, fixprefix=True, verbose=False)
-        _legacy_frame(gl.data).to_csv(out_path, sep="\t", index=None)  # the expected files hold 7-digit STATUS
+        _assert_matches_expected_tsv(gl.data, "fixed_id.tsv")
 
-        df_out = pd.read_csv(out_path, sep="\t")
-        df_corr = pd.read_csv(correct_path, sep="\t")
-
-        common_cols = [c for c in df_corr.columns if c in df_out.columns]
-        df_out = df_out[common_cols]
-        df_corr = df_corr[common_cols]
-
-        sort_cols = [c for c in ["CHR", "POS", "SNPID"] if c in common_cols]
-        if sort_cols:
-            df_out = df_out.sort_values(by=sort_cols).reset_index(drop=True)
-            df_corr = df_corr.sort_values(by=sort_cols).reset_index(drop=True)
-
-        pd.testing.assert_frame_equal(df_out, df_corr, check_dtype=False)
-
+@pytest.mark.manual_io
 class TestCheckAF(unittest.TestCase):
     @pytest.mark.tool("bcftools")
     def test_check_af_with_reference_vcf(self):
@@ -306,6 +285,7 @@ class TestCheckAF(unittest.TestCase):
         self.assertGreater(len(gl.data), 0)
 
 
+@pytest.mark.manual_io
 class TestInferAF(unittest.TestCase):
     @pytest.mark.tool("bcftools")
     def test_infer_af_with_reference_vcf(self):
@@ -358,7 +338,11 @@ class TestInferAF(unittest.TestCase):
 
 class TestStrandInferenceSimulated(unittest.TestCase):
     """Strand inference in harmonize on simulated FASTA/VCF edge cases."""
-    
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+
     @pytest.mark.tool("tabix")
     @pytest.mark.tool("bcftools")
     def test_flips_reverse_palindrome_stats(self):
@@ -367,8 +351,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
         Both backends write STATUS digit 7=5 (Palindromic-strand). `_flip_allele_stats`
         then converts 5→2 and flips BETA/EAF so the final digit is 2.
         """
-        temp_dir = os.path.join(ROOT, "test", "output", "sweep_pal_rev")
-        os.makedirs(temp_dir, exist_ok=True)
+        temp_dir = self._tmp.name
         variants = [
             ("control", 1, 1000, "G", "A", 0.1, 0.25, 0.05, 1e-5),
             ("pal_fwd", 1, 2000, "T", "A", 0.1, 0.25, 0.05, 1e-5),
@@ -402,8 +385,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
 
         pal_mid MAF(EAF)=0.20 is above 0.10 and below 0.40, so both backends should leave digit 7=7.
         """
-        temp_dir = os.path.join(ROOT, "test", "output", "sweep_maf_threshold")
-        os.makedirs(temp_dir, exist_ok=True)
+        temp_dir = self._tmp.name
         variants = [
             ("pal_mid", 1, 4000, "T", "A", 0.20, 0.25, 0.05, 1e-5),
         ]
@@ -428,8 +410,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
         Both |EAF-RAF| and |EAF-(1-RAF)| exceed daf_tolerance=0.20, so strand cannot
         be inferred. Stats must not be flipped.
         """
-        temp_dir = os.path.join(ROOT, "test", "output", "ambiguous_indel_status_7")
-        os.makedirs(temp_dir, exist_ok=True)
+        temp_dir = self._tmp.name
         variants = [
             # POS 43000: VCF AF=0.1. EAF=0.35 keeps MAF(EAF)≤0.40 so sweep does not
             # emit 8, while both DAF diffs (0.25 and 0.55) exceed daf_tolerance=0.20.
@@ -618,7 +599,6 @@ class TestStrandInferenceSimulated(unittest.TestCase):
                 f.write(''.join(sequence[i:i+60]) + '\n')
         
         fasta_path_gz = self._compress_file(fasta_path, use_tabix=False)
-        print(sumstats_path, vcf_path_gz, fasta_path_gz)
         return sumstats_path, vcf_path_gz, fasta_path_gz
     
     def _compress_file(self, file_path, use_tabix=False):
@@ -626,8 +606,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
         import gzip
         compressed_path = file_path + '.gz'
         
-        # Try bgzip from specific path first (as user specified), then PATH
-        bgzip_paths = ['/home/user/tools/bin/bgzip', 'bgzip']
+        bgzip_paths = ['bgzip']
         bgzip_success = False
         for bgzip_cmd in bgzip_paths:
             try:
@@ -645,8 +624,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
                     shutil.copyfileobj(f_in, f_out)
         
         if use_tabix:
-            # Try tabix from specific path first (as user specified), then PATH
-            tabix_paths = ['/home/user/tools/bin/tabix', 'tabix']
+            tabix_paths = ['tabix']
             tabix_success = False
             last_error = None
             for tabix_cmd in tabix_paths:
@@ -664,7 +642,7 @@ class TestStrandInferenceSimulated(unittest.TestCase):
                     if isinstance(last_error, subprocess.CalledProcessError):
                         error_msg += f"Tabix command failed with return code {last_error.returncode}"
                     else:
-                        error_msg += f"Tabix not found in PATH or at /home/user/tools/bin/tabix"
+                        error_msg += f"Tabix not found in PATH"
                 raise RuntimeError(error_msg)
         
         return compressed_path
@@ -709,10 +687,11 @@ class TestStrandInferenceSimulated(unittest.TestCase):
         return None
 
 
+@pytest.mark.manual_io
 class TestInferEAFFromMAF(unittest.TestCase):
     @pytest.mark.tool("bcftools")
-    def test_infer_af_with_maf_annotation_reference_vcf(self):
-        """L2 _infer_af_with_maf_annotation (kept for qc.fill_data) infers EAF from MAF."""
+    def test_fill_eaf_from_maf_with_reference_vcf(self):
+        """fill_data(cols=["EAF"]) infers EAF from MAF with a reference VCF."""
         ref_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ref")
         sumstats_path = os.path.join(ref_dir, "bbj_t2d_hm3_chr7_variants.txt.gz")
         ref_infer_vcf_path = os.path.join(ref_dir, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
@@ -744,15 +723,8 @@ class TestInferEAFFromMAF(unittest.TestCase):
         # Store original EAF count
         original_eaf_count = gl.data["EAF"].notna().sum()
 
-        # Run the L2 MAF-based EAF inference
-        from gwaslab.harmonize.check_af import _infer_af_with_maf_annotation
-        gl.data = _infer_af_with_maf_annotation(
-            gl.data,
-            vcf_path=ref_infer_vcf_path,
-            ref_alt_freq="AF",
-            mapper=gl.mapper,
-            log=gl.log,
-        )
+        # MAF-based EAF inference through the public fill_data path (qc.fill.fill_eaf)
+        gl.fill_data(cols=["EAF"], ref_path=ref_infer_vcf_path, ref_alt_freq="AF", overwrite=True, verbose=False)
 
         # Check that EAF column still exists
         self.assertIn("EAF", gl.data.columns)

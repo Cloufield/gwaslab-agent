@@ -56,6 +56,30 @@ the panel, a dashed red lead line and gene names above the genes.
     - **Scales**: ordered values (power curves) run sky blue to navy;
       correlations run deep red (−1) through white to blue (+1).
 
+## Style a grouped distribution
+
+Histograms, boxplots and bars use the theme's categorical `palette`. The two
+calls below use the same score values, bin edges and batch order. The first uses
+the GWASLab palette. The second overrides the group colours and moves the key
+below the axes. In the [MRI example](phenotype/index.md#center-mri-traits-within-scan-batches)
+each batch keeps its colour across both panels.
+
+```python
+import pandas as pd
+import gwaslab as gl
+
+scores = pd.DataFrame({"IID": list("abcdef"), "score": [-1, 0, 1, 0, 1, 2],
+                       "batch": ["A", "A", "A", "B", "B", "B"]})
+gl.plot_prs_distribution(scores, score="score", group="batch", bins=3)
+gl.plot_prs_distribution(scores, score="score", group="batch", bins=3,
+                         style_overrides={"palette": ["#0072B2", "#D55E00"],
+                                          "legend.position": "below"})
+```
+
+Use `distribution.group_width` to set the fraction of each category occupied by
+bars or grouped boxes, and `distribution.box_fraction` for the box width within
+each slot. `distribution.overlap_alpha` controls overlapping histogram fills.
+
 ## Overriding single keys
 
 ```python
@@ -82,7 +106,7 @@ keys. Common keys:
 | `thresholds.color`, `thresholds.linestyle` | significance lines |
 | `labels.fontsize`, `labels.max`, `labels.rotation` | lead-variant labels |
 | `ld.colors` | the five r² bin colours |
-| `ld.legend`, `ld.lead_line`, `ld.edgewidth` | r² key as `colorbar` (default), `bars` (framed bar above the panel, the lead's marker at its left end; one per lead) or `markers`; line at the lead; marker outlines |
+| `ld.legend`, `ld.lead_line`, `ld.edgewidth` | Choose an r² key (`colorbar` by default, `bars` or `markers`), draw a line at the lead and set marker outlines. With multiple references, each bar pairs its reference ID with a marker. |
 | `ld.multi_colors`, `ld.multi_markers` | colour and marker of each lead when there are several |
 | `genes.color`, `genes.highlight_color` | gene track; genes at the lead (with several leads, a gene takes the colour of its most significant lead) |
 | `genes.label_position`, `genes.label_color` | gene names `below` or `above`; their colour |

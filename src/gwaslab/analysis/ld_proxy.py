@@ -5,7 +5,7 @@ from typing import Optional, List, Dict, Any, Tuple
 from gwaslab.common.log import Log
 
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-from gwaslab.qc.normalize_args import _normalize_region
+from gwaslab.ops.ld import _dosage_r2, _matched_vcf_rows, _vcf_allele_index, _vcf_ld_dosage
 # unmatched SNP list 1 
 
 # for each SNP in unmatched SNP list 1:
@@ -89,7 +89,7 @@ pandas.DataFrame
         # determine SNP and select region
         snpid = row["SNPID"]
         chrom= int(row["CHR"])
-        start= int(row["POS"]-window_kb*1000)
+        start = max(1, int(row["POS"] - window_kb * 1000))
         end=   int(row["POS"]+window_kb*1000)
 
         region = (chrom, start, end)
@@ -97,7 +97,7 @@ pandas.DataFrame
         ###  #######################################################################################
         #is_flanking = common_sumstats["CHR"] == chrom & common_sumstats["CHR"]>start & common_sumstats["CHR"]<end
         #flanking_sumstats = common_sumstats.loc[is_flanking,:]
-        flanking_sumstats = common_sumstats.query('CHR == @chrom and @start < POS < @end',engine='python').copy()
+        flanking_sumstats = common_sumstats.query('CHR == @chrom and @start <= POS <= @end',engine='python').copy()
         
         log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(len(flanking_sumstats), snpid, chrom, start, end))
 
@@ -105,15 +105,6 @@ pandas.DataFrame
             log.write("  -No available variants in the region...Skipping!")
             continue
         
-        _get_rsq_single(in_sumstats.loc[index,["POS","NEA_1","EA_1"]], 
-                        row_pos=row["POS"], 
-                        vcf_path=vcf_path, 
-                        region=region,
-                        log=log, 
-                        vcf_chr_dict=vcf_chr_dict, 
-                        tabix=tabix)
-
-
         flanking_sumstats = _get_rsq(row =in_sumstats.loc[index,["POS","NEA_1","EA_1"]],
                                      sumstats = flanking_sumstats, 
                                      row_pos=row["POS"], 
@@ -289,16 +280,14 @@ pandas.DataFrame
         snpid = row["SNPID"]
         chrom = int(row["CHR"])
         pos = int(row["POS"])
-        start = pos - window_kb * 1000
+        start = max(1, pos - window_kb * 1000)
         end = pos + window_kb * 1000
         
-        # Normalize region (ensures start < end, proper chromosome format)
-        region = _normalize_region((chrom, start, end), log=log)
-        chrom, start, end = region
+        region = (chrom, start, end)
         
         # Extract flanking variants from sumstats
         flanking_sumstats = common_sumstats.query(
-            'CHR == @chrom and @start < POS < @end', engine='python'
+            'CHR == @chrom and @start <= POS <= @end', engine='python'
         )
         
         log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(
@@ -390,164 +379,56 @@ pandas.DataFrame
         
 
 
+def _proxy_reference(vcf_path, region, vcf_chr_dict, tabix):
+    from gwaslab.io.formats.vcf import read_vcf_arrays
+
+    chrom, start, end = region
+    return read_vcf_arrays(vcf_path, region=f"{vcf_chr_dict[chrom]}:{start}-{end}", tabix=tabix)
+
+
 def _get_rsq(
     row: pd.Series,
     sumstats: pd.DataFrame,
     row_pos: int,
-    vcf_path: str, 
+    vcf_path: str,
     region: Tuple[int, int, int],
-    log: Log, 
+    log: Log,
     vcf_chr_dict: Dict[str, str],
-    tabix: Optional[str]
-) -> pd.DataFrame:
-        #load genotype data of the targeted region
-        from allel import GenotypeArray
-        from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
-        from allel import rogers_huff_r_between
-        ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
-        
-        if ref_genotype is None:
-            log.warning("No data was retrieved. Skipping ...")
-            ref_genotype=dict()
-            ref_genotype["variants/POS"]=np.array([],dtype="int64")
-            return None
-        
-        log.write("  -Retrieving index...")
-        log.write("  -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])))
-        #  match sumstats pos and ref pos: 
-        # get ref index for its first appearance of sumstats pos
-        #######################################################################################
-        def match_varaint(x):
-            # x: "POS,NEA,EA"
-            if np.any(ref_genotype["variants/POS"] == x.iloc[0]):
-                if len(np.where(ref_genotype["variants/POS"] == x.iloc[0] )[0])>1:  
-                # multiple position matches
-                    for j in np.where(ref_genotype["variants/POS"] == x.iloc[0])[0]:
-                    # for each possible match, compare ref and alt
-                        if x.iloc[1] == ref_genotype["variants/REF"][j]:
-                            if x.iloc[2] in ref_genotype["variants/ALT"][j]:
-                                return j
-                        elif x.iloc[1] in ref_genotype["variants/ALT"][j]:
-                            if x.iloc[2] == ref_genotype["variants/REF"][j]:
-                                return j
-                        else:
-                            return None
-                else: 
-                    # single match
-                    return np.where(ref_genotype["variants/POS"] == x.iloc[0] )[0][0] 
-            else:
-                # no position match
-                return None
-        log.write("  -Matching variants using POS, NEA, EA ...")
+    tabix: Optional[str],
+) -> Optional[pd.DataFrame]:
+    reference = _proxy_reference(vcf_path, region, vcf_chr_dict, tabix)
+    lookup = _vcf_allele_index(reference)
+    lead = lookup.get((row_pos, row.iloc[1], row.iloc[2]))
+    if lead is None:
+        log.write("  -Lead SNP not found with matching alleles in the reference VCF")
+        return None
+    result, matched, matches = _matched_vcf_rows(sumstats, lookup)
+    result["RSQ"] = np.nan
+    if matches:
+        dosages = _vcf_ld_dosage(reference, [lead, *matches])
+        result.loc[matched, "RSQ"] = _dosage_r2(dosages[:1], dosages[1:])[0]
+    return result
 
-        sumstats["REFINDEX"] = sumstats.loc[:,["POS","NEA","EA"]].apply(lambda x: match_varaint(x), axis=1)
-        log.write("  -Matched variants in sumstats and vcf:{} ".format(sum(~sumstats["REFINDEX"].isna())))
-        #############################################################################################
-        lead_pos = row_pos
-
-        # if lead pos is available: 
-        if lead_pos in ref_genotype["variants/POS"]:
-            
-            # get ref index for lead snp
-            lead_snp_ref_index = match_varaint(row)
-            #lead_snp_ref_index = np.where(ref_genotype["variants/POS"] == lead_pos)[0][0]
-
-            # non-na other snp index
-            other_snps_ref_index = sumstats["REFINDEX"].dropna().astype("int").values
-            # get genotype 
-            lead_snp_genotype = GenotypeArray([ref_genotype["calldata/GT"][lead_snp_ref_index]]).to_n_alt()
-            other_snp_genotype = GenotypeArray(ref_genotype["calldata/GT"][other_snps_ref_index]).to_n_alt()
-            
-            log.write("  -Calculating Rsq...")
-            
-            if len(other_snp_genotype)>1:
-                valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype)[0],2)
-            else:
-                valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype),2)
-            sumstats.loc[~sumstats["REFINDEX"].isna(),"RSQ"] = valid_r2
-        else:
-            log.write("  -Lead SNP not found in reference...")
-            sumstats["RSQ"]=None
-        
-        sumstats["RSQ"] = sumstats["RSQ"].astype("float")
-        return sumstats
-
-def _check_if_in_sumstats2(row: pd.Series, sumstast: pd.DataFrame) -> None:
-    pass
 
 def _get_rsq_single(
     row: pd.Series,
     row_pos: int,
-    vcf_path: str, 
+    vcf_path: str,
     region: Tuple[int, int, int],
-    log: Log, 
+    log: Log,
     vcf_chr_dict: Dict[str, str],
-    tabix: Optional[str]
+    tabix: Optional[str],
 ) -> Optional[pd.DataFrame]:
-    #load genotype data of the targeted region
-    from allel import GenotypeArray
-    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
-    from allel import rogers_huff_r_between
-    ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
-    
-    if ref_genotype is None:
-        log.warning("No data was retrieved. Skipping ...")
-        ref_genotype=dict()
-        ref_genotype["variants/POS"]=np.array([],dtype="int64")
+    reference = _proxy_reference(vcf_path, region, vcf_chr_dict, tabix)
+    lookup = _vcf_allele_index(reference)
+    lead = lookup.get((row_pos, row.iloc[1], row.iloc[2]))
+    if lead is None:
+        log.write("  -Lead SNP not found with matching alleles in the reference VCF")
         return None
-    
-    log.write("  -Retrieving index...")
-    log.write("  -Ref variants in the region: {}".format(len(ref_genotype["variants/POS"])))
-    #  match sumstats pos and ref pos: 
-    # get ref index for its first appearance of sumstats pos
-    #######################################################################################
-    def match_varaint(x):
-        # x: "POS,NEA,EA"
-        if np.any(ref_genotype["variants/POS"] == x.iloc[0]):
-            if len(np.where(ref_genotype["variants/POS"] == x.iloc[0] )[0])>1:  
-            # multiple position matches
-                for j in np.where(ref_genotype["variants/POS"] == x.iloc[0])[0]:
-                # for each possible match, compare ref and alt
-                    if x.iloc[1] == ref_genotype["variants/REF"][j]:
-                        if x.iloc[2] in ref_genotype["variants/ALT"][j]:
-                            return j
-                    elif x.iloc[1] in ref_genotype["variants/ALT"][j]:
-                        if x.iloc[2] == ref_genotype["variants/REF"][j]:
-                            return j
-                    else:
-                        return None
-            else: 
-                # single match
-                return np.where(ref_genotype["variants/POS"] == x.iloc[0] )[0][0] 
-        else:
-            # no position match
-            return None
-
-    #############################################################################################
-    lead_pos = row_pos
-
-    # if lead pos is available: 
-    if lead_pos in ref_genotype["variants/POS"]:
-        
-        # get ref index for lead snp
-        lead_snp_ref_index = match_varaint(row)
-        #lead_snp_ref_index = np.where(ref_genotype["variants/POS"] == lead_pos)[0][0]
-
-        # non-na other snp index
-        other_snps_ref_index = list(range(len(ref_genotype["calldata/GT"])))
-        other_snps_ref_index.remove(lead_snp_ref_index)
-
-        # get genotype 
-        lead_snp_genotype = GenotypeArray([ref_genotype["calldata/GT"][lead_snp_ref_index]]).to_n_alt()
-        other_snp_genotype = GenotypeArray(ref_genotype["calldata/GT"][other_snps_ref_index]).to_n_alt()
-        
-        log.write("  -Calculating Rsq...")
-        
-        if len(other_snp_genotype)>1:
-            valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype)[0],2)
-        else:
-            valid_r2= np.power(rogers_huff_r_between(lead_snp_genotype,other_snp_genotype),2)
-
-        ld_proxy = pd.DataFrame( {"SNPID":ref_genotype["variants/ID"][other_snps_ref_index],"RSQ":valid_r2 })
-
-    return  ld_proxy.sort_values(by="RSQ",ascending=False)
+    ids = reference["variants/ID"]
+    # The VCF-only output reports the first ALT and excludes the lead record.
+    indices = [i for i, alt in enumerate(reference["variants/ALT"]) if i != lead[0]
+               and np.atleast_1d(alt)[0] not in ("", ".")]
+    dosages = _vcf_ld_dosage(reference, [lead, *((i, 1) for i in indices)])
+    result = pd.DataFrame({"SNPID": ids[indices], "RSQ": _dosage_r2(dosages[:1], dosages[1:])[0]})
+    return result.sort_values(by="RSQ", ascending=False)

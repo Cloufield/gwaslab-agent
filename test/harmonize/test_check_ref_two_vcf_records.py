@@ -35,46 +35,16 @@ REF_MAF_THRESHOLD = 0.40
 
 
 def _bgzip_tabix_vcf(vcf_path):
-    bgzip_cmds = ["/home/user/tools/bin/bgzip", "bgzip"]
-    tabix_cmds = ["/home/user/tools/bin/tabix", "tabix"]
+    # The test class requires bgzip and tabix on PATH (pytest.mark.tool).
+    subprocess.run(["bgzip", "-f", vcf_path], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     compressed = vcf_path + ".gz"
-    bgzip_ok = False
-    for cmd in bgzip_cmds:
-        try:
-            subprocess.run([cmd, "-f", vcf_path], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            bgzip_ok = True
-            break
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            continue
-    if not bgzip_ok:
-        raise unittest.SkipTest("bgzip is required to index the two-record test VCF")
-    tabix_ok = False
-    for cmd in tabix_cmds:
-        try:
-            subprocess.run([cmd, "-p", "vcf", compressed], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            tabix_ok = True
-            break
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            continue
-    if not tabix_ok:
-        raise unittest.SkipTest("tabix is required to index the two-record test VCF")
+    subprocess.run(["tabix", "-p", "vcf", compressed], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return compressed
 
 
 def _compress_fasta(fasta_path):
-    bgzip_cmds = ["/home/user/tools/bin/bgzip", "bgzip"]
-    for cmd in bgzip_cmds:
-        try:
-            subprocess.run([cmd, "-f", fasta_path], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return fasta_path + ".gz"
-        except (subprocess.CalledProcessError, FileNotFoundError):
-            continue
-    import gzip
-    compressed = fasta_path + ".gz"
-    with open(fasta_path, "rb") as src, gzip.open(compressed, "wb") as dst:
-        dst.write(src.read())
-    os.remove(fasta_path)
-    return compressed
+    subprocess.run(["bgzip", "-f", fasta_path], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return fasta_path + ".gz"
 
 
 def write_two_record_vcf(directory, insertion_first=True):
@@ -127,8 +97,7 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
         self._tmpdir.cleanup()
 
     def _harmonize(self, ea, nea, eaf, beta):
-        sumstats_path = os.path.join(self.dir, f"sumstats_{ea}_{nea}.tsv")
-        pd.DataFrame(
+        frame = pd.DataFrame(
             {
                 "SNPID": [f"{CHROM}:{POS}:{nea}:{ea}"],
                 "CHR": [1],
@@ -141,10 +110,9 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
                 "P": [1e-5],
                 "N": [275488],
             }
-        ).to_csv(sumstats_path, sep="\t", index=False)
+        )
         gl = Sumstats(
-            sumstats=sumstats_path,
-            tab_fmt="tsv",
+            sumstats=frame,
             chrom="CHR",
             pos="POS",
             ea="EA",

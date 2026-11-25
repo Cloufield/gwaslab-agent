@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional, Union
 
 import pandas as pd
 
+from gwaslab.viz.layers.distribution import bar, series_style
 from gwaslab.viz.layers.errorbar import errorbar
 from gwaslab.viz.layers.regression import reference_lines
 from gwaslab.viz.layout.figure import make_figure
@@ -52,15 +53,15 @@ def plot_effect(data: pd.DataFrame, *, label: str = "SNPID", hue: Optional[str] 
     base = {**st.section("errorbar"), **st.section("scatter")}
     n_rows = len(rows) + rows[label].nunique()
     with style_context(st):
-        fig, axes = make_figure(st, ncols=1 + len(sides), width_ratios=[3] + [1] * len(sides), wspace=0.08,
-                                aspect=min(2.0, 0.035 * n_rows + 0.15))
+        fig, axes = make_figure(st, ncols=1 + len(sides), width_ratios=[3] + [1] * len(sides),
+                                wspace=0.23 if len(sides) == 2 else 0.08, aspect=min(2.0, 0.035 * n_rows + 0.15))
         ax = axes[0]
         for i, (name, g) in enumerate(groups):
             color = palette[i % len(palette)]
             errorbar(ax, g, {**base, "color": color}, x="BETA", y="Y", xerr="CI",
                      label=str(name) if name is not None else None)
             for j, col in enumerate(sides, start=1):
-                axes[j].barh(g["Y"], g[col], height=0.8, color=color, linewidth=base["edgewidth"])
+                bar(axes[j], g, series_style(st, i), position="Y", value=col, horizontal=True)
         reference_lines(ax, None, st.section("thresholds"), x=[0.0])
         ticks = rows.drop_duplicates(label)
         ax.set_yticks(ticks["BLOCK_Y"].to_numpy(), ticks[label].astype("string").tolist())

@@ -1,0 +1,22 @@
+pipeline: prepare-sbp
+version: 1
+description: Summarize the cohort, adjust systolic blood pressure for treatment, residualize and export.
+params:
+  cohort: {type: path, required: true}
+steps:
+  - op: phenotype.qc
+    data: ${cohort}
+    traits: {SBP: quantitative}
+    covariates: {age: quantitative, site: categorical, bp_drug: categorical}
+    missing: {bp_drug: [unknown]}
+    out: ${out_dir}/qc.tsv
+  - op: phenotype.prepare_gwas
+    data: ${cohort}
+    trait: SBP
+    covariates: {age: quantitative, site: categorical, bp_drug: categorical}
+    adjust: [age, site]
+    medication: {field: bp_drug, method: add, value: 15, labels: ["no", "yes"]}
+    missing: {bp_drug: [unknown]}
+    residualize: true
+    transform: int
+    out: ${out_dir}/gwas

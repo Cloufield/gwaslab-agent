@@ -282,6 +282,7 @@ matplotlib.figure.Figure
         show_genes: bool = True,
         show_recombination: bool = True,
         pipcs: Optional[Path] = None,
+        pip_title: str | None = None,
         qq: bool = False,
         title: Optional[str] = None, xlabel: Optional[str] = None, ylabel: Optional[str] = None,
         style: str = "gwaslab",
@@ -291,23 +292,19 @@ matplotlib.figure.Figure
     ) -> "Figure":
         """Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or regional panels.
 
-Without ``region``, every study gets a Manhattan panel on one chromosome axis (the
-offsets are computed over all studies). With ``region``, every study gets a regional
-panel coloured by r² with its lead variant, followed by an optional fine-mapping PIP
-panel and one gene track. The y-axis title of each panel is the study name.
+With ``region``, each study gets a panel coloured by r² with its lead variants,
+followed by an optional PIP panel and gene track. Otherwise, studies share a
+genome-wide axis with offsets computed across all studies.
 
 Parameters
 ----------
 region : str, optional
-    ``CHR:START-END``; regional panels of this window when given, genome-wide Manhattan
-    panels otherwise.
+    ``CHR:START-END`` selects regional panels. The default is genome-wide panels.
 sig_level : float
-    Significance level (P scale): threshold lines and, genome-wide, the lead variants
-    labelled with ``anno``.
+    Significance level (P scale) for the threshold line and genome-wide lead labels.
 anno : str, optional
-    Column with label text (e.g. ``rsID``); genome-wide it labels the lead variant of each
-    locus (``GENENAME``: nearest gene), regionally the lead and highlighted variants.
-    ``CHR:POS`` labels with the position.
+    Label column for lead variants and, regionally, highlighted variants. Use
+    ``GENENAME`` for nearest genes genome-wide or ``CHR:POS`` for positions.
 anno_set : list of str, optional
     Label these variants (SNPID or rsID) instead of the default ones.
 anno_alias : dict, optional
@@ -315,15 +312,14 @@ anno_alias : dict, optional
 highlight : list of str, optional
     Variant IDs (SNPID or rsID) highlighted in every panel.
 per_study : dict, optional
-    Study name -> values for that study's panel only, overriding the ones above; keys
-    ``anno``, ``anno_set``, ``anno_alias``, ``highlight``, ``sig_level`` and, genome-wide,
-    ``suggestive_level``, ``window_kb``, ``qq``, regionally ``lead`` (e.g.
-    ``{"BMI": {"anno_set": ["rs1"], "highlight": ["rs2"]}}``).
+    Study name -> overrides for ``anno``, ``anno_set``, ``anno_alias``, ``highlight``,
+    ``sig_level``, genome-wide ``suggestive_level``, ``window_kb``, ``qq``, or regional ``lead``.
 lead : list of str, optional
     Regional: lead variant IDs used as the r² references in every panel (``["rs1"]``);
     each study's most significant variant by default. With several leads, each variant
-    takes the colour of the lead it is in highest LD with (colours follow lead order), and
-    the r² key above the top panel is a grid with one row per lead.
+    takes the colour of the lead it is in highest LD with (colours follow lead order).
+    Panels with LD share one r² key if their leads match in the same order. Different
+    lead orders or variants get separate keys. Each key has one row per lead.
 ld_vcf : Path, optional
     Regional: panel VCF/BCF for every study (needs ``EA``, ``NEA``; ``"auto"``: by study ancestry).
 ld_vcfs : dict of str to Path, optional
@@ -331,8 +327,7 @@ ld_vcfs : dict of str to Path, optional
 gtf : Path, optional
     Regional: GTF file for the gene track; the Ensembl annotation of ``build`` by default.
 build : str, optional
-    Genome build (``19`` or ``38``) of the default gene annotation and of
-    ``anno="GENENAME"``; the studies' build when omitted.
+    Build for gene annotations (``19`` or ``38``). The default is the studies' build.
 show_genes : bool
     Regional: draw the gene track.
 show_recombination : bool
@@ -341,6 +336,9 @@ show_recombination : bool
 pipcs : Path, optional
     Regional: tab-separated PIP and credible-set table (``CHR``, ``POS``, ``PIP``,
     ``CREDIBLE_SET_INDEX``), e.g. from ``run_mesusie``; drawn as a panel under the studies.
+pip_title : str, optional
+    Regional: y-axis label of the PIP panel, for example the study and fine-mapping
+    method. Requires ``pipcs``. The default label is ``PIP``.
 qq : bool
     Genome-wide: each study's QQ plot beside its panel, same y range (``per_study`` for some).
 title : str, optional
@@ -372,6 +370,8 @@ matplotlib.figure.Figure
         from gwaslab.viz.plots.stacked import plot_stacked as _plot_stacked
         from gwaslab.viz.themes import resolve_style
 
+        if pip_title is not None and pipcs is None:
+            raise UsageError("viz.plot_stacked: pip_title needs pipcs=")
         names = list(self.names)
         ld_vcfs = dict(ld_vcfs or {})
         unknown = sorted(set(ld_vcfs) - set(names))
@@ -395,7 +395,7 @@ matplotlib.figure.Figure
         fig = _plot_stacked([s.data for s in self.studies], names=names, sig_level=sig_level, anno=anno,
                             anno_set=anno_set, anno_alias=anno_alias,
                             highlight=highlight, per_study=per_study, qq=qq, build=build, species=self.species,
-                            style=st, log=self.log, **kwargs)
+                            pip_title=pip_title, style=st, log=self.log, **kwargs)
         label_figure(fig, st, title=title, xlabel=xlabel, ylabel=ylabel)
         if out is not None:
             save_figure(fig, out, st)

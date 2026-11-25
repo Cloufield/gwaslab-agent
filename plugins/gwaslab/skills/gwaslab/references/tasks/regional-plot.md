@@ -5,7 +5,7 @@
 Draws one region: variants coloured by LD r² with the lead variant, the recombination rate
 on the right axis, and a gene track below.
 
-- Op `viz.plot_region`: CLI `gwaslab viz plot-region`, Python `Sumstats.plot_region()`
+- Op `viz.plot_region`: CLI `gwaslab plot region`, Python `ss.plot_region()`
 - Input sumstats → output figure; needs `CHR`, `POS`
 - Requires Python package `matplotlib` (`pip install "gwaslab[viz]"`)
 - All parameters: `gwaslab describe viz.plot_region`
@@ -22,7 +22,7 @@ on the right axis, and a gene track below.
 CLI:
 
 ```bash
-gwaslab viz plot-region --in t2d.gsf \
+gwaslab plot region --in t2d.gsf \
   --region 7:126753550-127753550 --out region.png
 ```
 
@@ -37,7 +37,7 @@ lead variant is highlighted.
 
 ## Before you start
 
-- Sumstats loaded and checked: `basic_check` (CLI `gwaslab qc basic-check`).
+- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
 - Columns `CHR`, `POS`.
 - Python package `matplotlib` (`pip install "gwaslab[viz]"`).
 - A genome build in the meta (`build="19"` when loading), for the default gene annotation
@@ -59,7 +59,9 @@ s.plot_region(region="7:126753550-127753550", ld_vcf=VCF,
 
 r² is the squared correlation of alternative-allele counts between each variant and the
 lead. The five r² bins and their colours are the same in every plot (style section `ld`).
-Variants missing from the VCF are grey.
+The colour bar names the reference variant. In the scatter plot, a red triangle
+marks its position. A grey X labelled **NA** in the legend identifies
+variants without an r² estimate, including variants missing from the VCF.
 
 ### Fix the lead variant, drop the recombination track
 
@@ -82,6 +84,29 @@ gwaslab viz plot-region --in t2d.gsf \
 ```
 
 Only protein-coding genes are drawn when the GTF has `gene_biotype`.
+
+## Two LD leads, genes and recombination { #two-ld-leads-genes-and-recombination }
+
+Use the BBJ T2D study, the 1000 Genomes EAS VCF and the Ensembl PAX4 GTF subset. The script
+selects the strongest variant at least 150 kb from the PAX4 lead as the second LD reference for
+illustration. Red circles and blue triangles group variants by the reference with the
+higher r². A grey X (NA) marks variants with no r² estimate for either reference.
+
+```python
+leads = [T2D_LEAD, second_lead(s, T2D_REGION, T2D_LEAD)]
+s.plot_region(
+    region=T2D_REGION, ld_vcf=VCF, lead=leads, gtf=PAX4_GTF,
+    show_genes=True, show_recombination=True,
+    anno="CHR:POS", anno_set=leads,
+    anno_alias={T2D_LEAD: "PAX4"}, highlight=[T2D_LEAD],
+    title="BBJ type 2 diabetes at the PAX4 locus",
+    style_overrides={"figure.width": "double", "ld.legend": "bars"},
+    out="region_full.png",
+)
+```
+
+Gallery figure · Rebuild with
+`python examples/7_visualization/render_all.py region` from the repository root.
 
 ## Key options
 

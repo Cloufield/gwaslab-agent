@@ -7,8 +7,9 @@ import pandas as pd
 import pytest
 
 from gwaslab.common.log import Log
-from gwaslab.qc.flip import FLIP_OPS, flip_stats
+from gwaslab.qc.flip import FLIP_OPS, flip_allele_stats, flip_stats
 from gwaslab.schema import headers as H
+from gwaslab.schema.status import new_status, set_status
 
 
 def _frame():
@@ -83,6 +84,21 @@ def test_palindromic_flip_keeps_allele_labels():
     assert (after.loc[0, "EA"], after.loc[0, "NEA"]) == ("A", "G")
     assert (after.loc[0, "EAC"], after.loc[0, "NEAC"]) == (90, 10)
     assert after.loc[0, "BETA"] == -0.2
+
+
+def test_daf_uses_current_effect_allele_after_single_study_correction():
+    frame = pd.DataFrame({
+        "EA": ["G", "A", "A", "A"], "NEA": ["A", "T", "T", "T"],
+        "EAF": [0.2, 0.2, np.nan, 0.2], "DAF": [0.1, 0.1, 0.1, np.nan], "RAF": [0.1] * 4,
+    })
+    pending = set_status(new_status(4), align="match", source="fasta", strand="reverse")
+    frame["STATUS"] = set_status(pending, [True, False, False, False], align="flip")
+    after = flip_allele_stats(frame, log=Log(verbose=False))
+    assert after[["EA", "NEA"]].astype(str).values.tolist() == [["A", "G"], ["A", "T"], ["A", "T"], ["A", "T"]]
+    np.testing.assert_allclose(after["EAF"], [0.8, 0.8, np.nan, 0.8])
+    np.testing.assert_allclose(after["DAF"], [-0.1, 0.7, np.nan, np.nan])
+    np.testing.assert_allclose(after["RAF"], [0.1] * 4)
+    pd.testing.assert_frame_equal(flip_allele_stats(after, log=Log(verbose=False)), after)
 
 
 def test_every_flip_op_is_implemented():

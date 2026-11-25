@@ -5,7 +5,7 @@
 Groups significant variants into loci by distance and returns the most significant
 variant of each locus, one row per locus.
 
-- Op `ops.get_lead`: CLI `gwaslab ops get-lead`, Python `Sumstats.get_lead()`
+- Op `ops.get_lead`: CLI `gwaslab loci lead`, Python `ss.lead_variants()`
 - Input sumstats → output table; needs `CHR`, `POS`
 - All parameters: `gwaslab describe ops.get_lead`
 
@@ -14,25 +14,25 @@ variant of each locus, one row per locus.
 - List the independent-by-distance loci of a GWAS for a results table.
 - Pick regions for [regional plots](regional-plot.md) or fine-mapping.
 - Need LD-based independence instead of distance? Use clumping
-  (`analysis.clump`, needs PLINK and a reference panel).
+  (`analysis.clump`, with a reference panel and a choice of built-in or PLINK 2 backend).
 - Need to know which loci are new? Use novel loci on the leads.
-- Several studies: `SumstatsMulti.get_lead_multi()`.
+- Several studies: `SumstatsMulti.lead_variants()`.
 
 ## Quick start
 
 CLI:
 
 ```bash
-gwaslab ops get-lead --in t2d.gsf --out leads.tsv
+gwaslab loci lead --in t2d.gsf --out leads.tsv
 ```
 
 Python:
 
 ```python
 s = gl.load(path, fmt="gwaslab", build="19")
-s.basic_check()
+s.qc()
 # P < 5e-8, loci 500 kb apart
-leads = s.get_lead()
+leads = s.lead_variants()
 ```
 
 On the BBJ type 2 diabetes sumstats this returns 75 loci:
@@ -47,7 +47,7 @@ All input columns are kept.
 
 ## Before you start
 
-- Sumstats loaded and checked: `basic_check` (CLI `gwaslab qc basic-check`).
+- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
 - Columns `CHR`, `POS`.
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);
   `use_p=True` ranks by `P` instead.

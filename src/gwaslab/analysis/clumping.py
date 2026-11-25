@@ -10,27 +10,41 @@ from gwaslab.common.process import run_process
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.harmonize.plink_match import _match_sumstats_with_ref_bim
 from gwaslab.common.tools import require_tool
+from gwaslab.common.errors import UsageError
 
 
-def _clump(sumstats: pd.DataFrame, *, out: str = "clumping_plink2", log: Log,
+def _clump(sumstats: pd.DataFrame, *, out: str = "clumping_plink2", log: Log, backend: str = "plink2",
+           species: str = "homo sapiens", build: Optional[str] = None,
            **kwargs) -> Tuple[pd.DataFrame, pd.DataFrame, str]:
-    """LD clumping with PLINK2 (:func:`_clump_one`), once per TRAIT when the table has a
+    """LD clumping once per TRAIT when the table has a
     TRAIT column with several values (QTL formats: one row per variant and molecular
     phenotype), so a variant shared by two phenotypes is clumped within each of them.
     The raw PLINK results get the TRAIT of their run.
     """
+    if backend == "native":
+        from gwaslab.analysis.clumping_native import clump_native
+
+        options = {key: value for key, value in kwargs.items() if key not in {"delete", "overwrite", "plink2"}}
+
+        def run(group, *, out):
+            return clump_native(group, species=species, build=build, log=log, **options)
+    elif backend == "plink2":
+        def run(group, *, out):
+            return _clump_one(group, out=out, log=log, **kwargs)
+    else:
+        raise UsageError("Clumping backend must be 'plink2' or 'native'")
     if "TRAIT" not in sumstats.columns or sumstats["TRAIT"].nunique(dropna=False) < 2:
-        return _clump_one(sumstats, out=out, log=log, **kwargs)
+        return run(sumstats, out=out)
     kept, raw, plink_log = [], [], ""
     for i, (trait, group) in enumerate(sumstats.groupby("TRAIT", sort=False, dropna=False)):
         log.write(f" -Clumping TRAIT {trait} ({len(group)} variants)...")
-        group_kept, group_raw, group_log = _clump_one(group, out=f"{out}.trait{i}", log=log, **kwargs)
+        group_kept, group_raw, group_log = run(group, out=f"{out}.trait{i}")
         kept.append(group_kept)
         raw.append(group_raw.assign(TRAIT=trait) if len(group_raw) else group_raw)
         plink_log += group_log
     kept = [k for k in kept if len(k)]
     raw = [r for r in raw if len(r)]
-    return (pd.concat(kept) if kept else pd.DataFrame(), pd.concat(raw, ignore_index=True) if raw else pd.DataFrame(),
+    return (pd.concat(kept) if kept else sumstats.iloc[:0].copy(), pd.concat(raw, ignore_index=True) if raw else pd.DataFrame(),
             plink_log)
 
 def _clump_one(sumstats: pd.DataFrame,
@@ -177,7 +191,7 @@ Examples
 
     if len(sumstats)==0:
         log.write(" -No significant variants after filtering.")
-        return pd.DataFrame(), pd.DataFrame(), ""
+        return sumstats.copy(), pd.DataFrame(), ""
     
     log.write(" -Significant variants on CHR: ",list(sumstats["CHR"].unique()))
     
@@ -192,7 +206,7 @@ Examples
                                                        plink_log=plink_log, 
                                                        log=log,
                                                        load_bim=True,
-                                                       overwrite=overwrite)           
+                                                       overwrite=overwrite, plink2=plink2)
     
     # Concatenate all ref_bim dataframes into one for matching
     if len(ref_bim) > 0:
@@ -207,53 +221,43 @@ Examples
     # Match sumstats with ref_bim using helper function
     # Check if EA and NEA columns exist in sumstats for allele-based matching
     has_allele_info = "EA" in sumstats.columns and "NEA" in sumstats.columns
-    n_matched = _match_sumstats_with_ref_bim(sumstats, ref_bim_all, has_allele_info, log)
+    _match_sumstats_with_ref_bim(sumstats, ref_bim_all, has_allele_info, log)
     
     # Create a temporary directory for all temp files
     temp_dir = tempfile.mkdtemp(prefix="gwaslab_clump_")
     log.write(" -Created temporary directory: {}".format(temp_dir))
     
-    ## process sumstats by CHR
-    for i in sumstats["CHR"].unique():
-        log.write(" -Processing sumstats for CHR {}...".format(i))
-        
-        if "@" in bfile:
-            bfile_to_use = bfile.replace("@",str(i))
-        else:
-            bfile_to_use = bfile
-        
-        # checking # variants
+    chromosomes = sumstats["CHR"].unique()
+    split_panel = "@" in bfile
+    shards = dict(zip(chromosomes, ref_bim)) if split_panel and len(ref_bim) == len(chromosomes) else {}
+    whole_panel = not split_panel and len(ref_bim) == 1
+    candidates = sumstats
+    if whole_panel:
+        candidates = sumstats.loc[sumstats["SNPID_bim"].isin(ref_bim[0]["SNPID"])]
+
+    score_column = mlog10p if scaled else p
+    for chrom in chromosomes:
         try:
-            if filetype=="bfile":
-                bim = read_delimited(bfile_to_use + ".bim",usecols=[1],header=None,sep=r"\s+")[1]
-            else:
-                bim = read_delimited(bfile_to_use + ".pvar",usecols=[2],header=None,comment="#",sep=r"\s+")[2]
-            
-            snplist = sumstats.loc[sumstats["CHR"]==i,"SNPID"]
-            
-            # Use SNPID_bim for matching instead of original SNPID
-            is_on_both = sumstats.loc[sumstats["CHR"]==i, "SNPID_bim"].isin(bim)
-
-            log.write(" -Variants in reference file: {}...".format(len(bim)))
-            log.write(" -Variants in sumstats: {}...".format(len(snplist)))
-            log.write(" -Variants available in both reference and sumstats: {}...".format(sum(is_on_both)))
-
-            is_avaialable_variant = (sumstats["CHR"]==i) & (sumstats["SNPID_bim"].isin(bim))
-
-            # Create temp file in temp directory using tempfile
-            temp_file = os.path.join(temp_dir, "chr{}.SNPIDP".format(i))
-            
-            # Use SNPID_bim in the temp file for PLINK clump
-            try:
-                if scaled == True:
-                    write_delimited(sumstats.loc[is_avaialable_variant,["SNPID_bim",mlog10p]].rename(columns={"SNPID_bim":"SNPID"}), temp_file,index=False,sep="\t")
+            rows = candidates.loc[candidates["CHR"] == chrom, ["SNPID_bim", score_column]]
+            if not whole_panel:
+                if chrom in shards:
+                    ids = shards[chrom]["SNPID"]
                 else:
-                    write_delimited(sumstats.loc[is_avaialable_variant,["SNPID_bim",p]].rename(columns={"SNPID_bim":"SNPID"}), temp_file,index=False,sep="\t")
-            except OSError as e:
-                log.write(" -Error creating temp file for CHR {}: {}".format(i, str(e)))
-        except Exception as e:  # noqa: BLE001 — per-chromosome guard: the chromosome is skipped and logged
-            log.write(" -Not available for: {}... Error: {}".format(i, str(e)))
-        
+                    # A conversion may have returned sidecars for only some chromosomes.
+                    prefix = bfile.replace("@", str(chrom))
+                    if filetype == "bfile":
+                        ids = read_delimited(prefix + ".bim", usecols=[1], header=None, sep=r"\s+",
+                                             converters={1: str})[1]
+                    else:
+                        ids = read_delimited(prefix + ".pvar", usecols=[2], header=None, comment="#", sep=r"\s+",
+                                             converters={2: str})[2]
+                rows = rows.loc[rows["SNPID_bim"].isin(ids)]
+            log.write(f" -CHR {chrom}: {len(rows)} variants available for clumping.")
+            temp_file = os.path.join(temp_dir, f"chr{chrom}.SNPIDP")
+            write_delimited(rows.rename(columns={"SNPID_bim": "SNPID"}), temp_file, index=False, sep="\t")
+        except Exception as e:  # noqa: BLE001 — per-chromosome guard
+            log.write(f" -Not available for CHR {chrom}: {e}")
+
     # create a empty dataframe for combining results from each CHR 
     results = pd.DataFrame()
     
@@ -338,7 +342,7 @@ Examples
             # Try to read clumping results
             try:
                 if os.path.exists(clump_result_file):
-                    clumped = read_delimited(clump_result_file,sep=r"\s+")
+                    clumped = read_delimited(clump_result_file, sep=r"\s+", converters={"ID": str, "SP2": str})
                     results = pd.concat([results,clumped],ignore_index=True)
                 else:
                     log.write(" -Clumping result file not found for CHR {}: {}".format(i, clump_result_file))

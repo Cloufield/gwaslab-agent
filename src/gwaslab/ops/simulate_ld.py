@@ -11,7 +11,6 @@ from gwaslab.ops.simulate_vcf import (
     _chr_sort_key,
     _get_standardized_genotypes_for_block,
     _get_standardized_genotypes_for_chromosome,
-    _make_blocks_by_bp,
 )
 
 from typing import TYPE_CHECKING
@@ -93,78 +92,6 @@ def _calibrate_beta_to_h2(
     beta_scaled = beta.copy()  # numpy array written in place below
     beta_scaled[matched_indices] = beta_m * scale
     return beta_scaled, V_g_raw, float(scale)
-
-
-def _global_block_index_bounds(
-    chr_indices: np.ndarray,
-    start_i: int,
-    end_i: int,
-    df_height: int,
-) -> Tuple[int, int]:
-    """Map block-local indices to global dataframe row bounds."""
-    global_start = int(chr_indices[start_i])
-    if end_i < len(chr_indices):
-        global_end = int(chr_indices[end_i])
-    else:
-        global_end = min(
-            int(chr_indices[-1] + 1) if len(chr_indices) > 0 else global_start,
-            df_height,
-        )
-    return global_start, global_end
-
-
-def _accumulate_V_g_raw_for_chromosomes(
-    vcf_path: str,
-    df: pl.DataFrame,
-    beta_raw: np.ndarray,
-    chromosomes: List[Union[int, str]],
-    chr_to_indices: dict,
-    pos: np.ndarray,
-    window_bp: int,
-    vcf_chr_dict: Optional[dict],
-    tabix: Optional[bool],
-    mapper: ChromosomeMapper,
-    *,
-    log: Log,
-) -> Tuple[float, int]:
-    """Sum raw genetic variance across all chromosome blocks (for h2 calibration)."""
-
-    V_g_raw_total = 0.0
-    n_blocks_processed = 0
-
-    for chr_val in chromosomes:
-        if chr_val not in chr_to_indices:
-            continue
-
-        chr_indices = np.array(chr_to_indices[chr_val])
-        chr_pos = pos[chr_indices]
-        blocks = _make_blocks_by_bp(chr_pos, int(window_bp))
-
-        for start_i, end_i in blocks:
-            global_start, global_end = _global_block_index_bounds(
-                chr_indices, start_i, end_i, df.height
-            )
-            X, _, matched_indices = _get_standardized_genotypes_for_block(
-                vcf_path=vcf_path,
-                variant_df=df,
-                start_idx=global_start,
-                end_idx=global_end,
-                region=None,
-                vcf_chr_dict=vcf_chr_dict,
-                tabix=tabix,
-                mapper=mapper,
-                log=log,
-            )
-            if X.shape[0] == 0 or X.shape[1] == 0:
-                continue
-
-            global_matched = global_start + matched_indices
-            beta_block = beta_raw[global_matched]
-            V_g_raw_total += _compute_V_g_block(X, beta_block, X.shape[0])
-            n_blocks_processed += 1
-
-    return V_g_raw_total, n_blocks_processed
-
 
 
 def _accumulate_V_g_from_causal_snps(
@@ -498,4 +425,3 @@ def _resolve_null_mode(
     if mode == "sparse":
         return "iid_far"
     return "ld_panel"
-

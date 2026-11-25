@@ -145,6 +145,13 @@ s = gl.load(T2D, fmt="gwaslab", build="19", study="BBJ_T2D",
 and are used by later steps: `ancestry` picks the reference panel for LD, `species` the
 chromosome names.
 
+When `species` is omitted, GWASLab assumes human. The loader warns before QC if
+it sees at least three rows labeled `Z` or `W` in total, or a versioned RefSeq
+chromosome accession known only from a non-human reference in the bundled
+mapping. For non-human studies, pass `species=` and `build=` in Python or
+`--species` and `--build` on the CLI. See the
+chicken and Arabidopsis examples.
+
 ### Reopen a GSF file
 
 ```python
@@ -169,7 +176,7 @@ every step, so a reloaded file needs no `fmt` or column mapping.
 | `exclude` | `--exclude` | `null` | Drop these columns (input or reserved names). |
 | `chrom_pat` | `--chrom-pat` | `null` | Regular expression; load only rows whose chromosome matches (`chr@` files). |
 | `other` | `--other` | `null` | Further input columns to keep under their own names. |
-| `sep` | `--sep` | `null` | Field separator; detected from the file when omitted. |
+| `sep` | `--sep` | `null` | Field separator. CSV layout defaults to a comma; other layouts use the format or file. |
 | `tab_fmt` | `--tab-fmt` | `"tsv"` | Table layout of `path`. |
 
 All column parameters (`snpid`, `rsid`, `chrom`, `pos`, `ea`, `nea`, `eaf`, `beta`, `se`,

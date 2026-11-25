@@ -2,11 +2,14 @@ name: Documentation
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches:
       - main
     paths:
       - 'docs/**'
+      - 'docs_build/**'
+      - 'examples/**'
       - 'mkdocs.yml'
       - 'plugins/gwaslab/skills/gwaslab/SKILL.md'
       - 'src/gwaslab/**'
@@ -18,22 +21,16 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/configure-pages@v5
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[docs,dev]"
+      - run: pip install -e ".[all,docs,dev]"
       - run: pip install zensical
       - run: gwaslab dev docs
       - name: Record documentation test evidence
@@ -47,5 +44,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - uses: actions/deploy-pages@v4
         id: deployment

@@ -71,6 +71,31 @@ Markers and labels never overlap:
 Sizes are in points (`ideogram.width`, `phenogram.marker_size`, `phenogram.leader_length`),
 so marks keep their size at any figure width.
 
+## Ancestry and subtype { #ancestry-and-subtype }
+
+Use one row per illustrative report. Colour encodes ancestry and shape encodes subtype. Locus A
+has four reports and three distinct combinations, so its single label is accompanied by three
+markers. The grid includes chromosome X.
+
+```python
+import gwaslab as gl
+import pandas as pd
+
+--8<-- "examples/7_visualization/genome_layouts.py:phenogram_ancestry_subtype"
+
+phenogram_ancestry_subtype()
+```
+
+![Phenogram by ancestry and subtype](images/viz/phenogram_ancestry_subtype.png)
+
+For one grouping column, replace the `shape` and `color` arguments with `group="ancestry"`
+or `group="subtype"`. Each group then has its own colour and marker.
+Pass `out="phenogram.svg"` to `phenogram_ancestry_subtype()` for editable locus labels.
+Set `phenogram.halo_width` above zero to add an outline when text needs to stand out over the leaders.
+
+[Gallery figure](Gallery.md#phenogram_ancestry_subtype) · Rebuild with
+`python examples/7_visualization/render_all.py genome_layouts` from the repository root.
+
 ## Command line
 
 ```bash

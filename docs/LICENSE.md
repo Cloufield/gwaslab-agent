@@ -1,165 +1,124 @@
-# GWASLab License Summary
+# License
 
-## Project License
+## GWASLab source code
 
-GWASLab is licensed under **GPL-3.0-only** (GNU General Public License v3.0).
+GWASLab v5 source code is licensed under **GPL-3.0-only**. The repository's root
+`LICENSE` file and the license metadata in the Python distribution identify the
+project license. GWASLab releases before 3.4.39 used the MIT license.
+[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) · [How to cite GWASLab](PaperReference.md)
 
-See the root `LICENSE` file for the full GPL-3.0 license text.
+## Software and tool licenses
 
-### License History
+### Code shipped with GWASLab
 
-**Note**: Prior to version 3.4.39, GWASLab was licensed under the MIT License. The license was changed to GPL-3.0-only starting with version 3.4.39. The previous MIT license text is preserved below for reference:
+| Upstream project | Use in GWASLab | Upstream license |
+| --- | --- | --- |
+| LDSC | Adapted LD Score regression code in `extension/ldsc/` | [GPL v3](https://github.com/bulik/ldsc/blob/master/LICENSE) |
+| susieR 0.14.2 | NumPy port of SuSiE RSS and its diagnostics. The source retains the original copyright and license text. | [BSD-3-Clause](https://github.com/stephenslab/susieR) |
+| coloc 5.2.3 | NumPy port of ABF and SuSiE colocalization. The source credits Chris Wallace and contributors. | [GPL, as declared upstream](https://github.com/chr1swallace/coloc/blob/main/DESCRIPTION) |
+| TwoSampleMR 0.7.14 | Native two-sample MR estimators and sensitivity analyses. The source retains Gibran Hemani's copyright and license notice. | [MIT](https://github.com/MRCIEU/TwoSampleMR/blob/v0.7.14/LICENSE.md) |
+| GenomicSEM 0.0.5 | Ports of multivariate LDSC, SEM fitting and SEM GWAS from commit `da95d43`. | [GPL v3](https://github.com/GenomicSEM/GenomicSEM) |
+| sumstats-liftover 1.1.0 | Adapted coordinate conversion code. The source retains Yunye He's MIT notice. | [MIT](https://pypi.org/project/sumstats-liftover/1.1.0/) |
+| GWAS SumStats Tools | The bundled SSF validator follows the upstream validation behavior and GWAS-SSF specification. | [Apache-2.0 upstream](https://github.com/gwas-catalog/sumstats-tools/blob/main/LICENSE) |
 
-```python
-MIT License
+### Direct Python dependencies
 
-Copyright (c) 2022 Cloufield
+The installer resolves these packages separately. The links point to upstream
+license files or project license metadata. Binary distributions can include
+additional notices for code their maintainers bundle. See [Install](get-started/install.md#optional-extras)
+for the supported dependency groups.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+| Package | Use | License |
+| --- | --- | --- |
+| pandas | Core data frames | [BSD-3-Clause](https://github.com/pandas-dev/pandas/blob/main/LICENSE) |
+| NumPy | Core array operations | [BSD-3-Clause for NumPy](https://github.com/numpy/numpy/blob/main/LICENSE.txt) |
+| SciPy | Core statistical and numerical routines | [BSD-3-Clause](https://github.com/scipy/scipy/blob/main/LICENSE.txt) |
+| PyArrow / Apache Arrow | Core Arrow and Parquet I/O | [Apache-2.0](https://github.com/apache/arrow/blob/main/LICENSE.txt) |
+| Polars | Core table operations | [MIT](https://github.com/pola-rs/polars/blob/main/LICENSE) |
+| PyYAML | Core YAML parsing | [MIT](https://github.com/yaml/pyyaml/blob/main/LICENSE) |
+| Matplotlib | `viz` plotting | [Matplotlib license, based on the PSF license](https://matplotlib.org/stable/project/license.html) |
+| seaborn | `viz` styling | [BSD-3-Clause](https://github.com/mwaskom/seaborn/blob/master/LICENSE.md) |
+| adjustText | `viz` label placement | [MIT](https://github.com/Phlya/adjustText/blob/master/LICENSE) |
+| matplotlib-venn | `viz` Venn diagrams | [MIT](https://github.com/konstantint/matplotlib-venn/blob/master/LICENSE) |
+| pysam | `ref` sequence and variant-file access | [MIT for pysam](https://github.com/pysam-developers/pysam/blob/v0.22.1/COPYING) |
+| scikit-allel | `ref` genotype data | [MIT](https://github.com/cggh/scikit-allel/blob/master/LICENSE) |
+| PyTables (`tables`) | `ref` HDF5 table support | [BSD-3-Clause](https://github.com/PyTables/PyTables/blob/master/LICENSE.txt) |
+| Requests | `ref` HTTP downloads | [Apache-2.0](https://github.com/psf/requests/blob/main/LICENSE) |
+| pgenlib | `plink` PGEN access | [LGPL v3](https://github.com/chrchang/plink-ng/blob/master/2.0/COPYING.LESSER) |
+| zstandard | `plink` compressed metadata and reference I/O | [BSD-3-Clause for the Python package](https://github.com/indygreg/python-zstandard/blob/main/LICENSE) |
+| bgen-reader | `bgen` probability and dosage access | [MIT](https://pypi.org/project/bgen-reader/) |
+| pyBigWig | Separately installed bigWig and bigBed reader | [MIT](https://github.com/deeptools/pyBigWig/blob/master/LICENSE.txt) |
+| cycler | Matplotlib property cycles used by themes | [BSD-3-Clause](https://github.com/matplotlib/cycler/blob/main/LICENSE) |
+| docstring-parser | Optional NumPy docstring parsing | [MIT](https://github.com/rr-/docstring_parser/blob/main/LICENSE.md) |
+| WeasyPrint | Optional PDF reports | [BSD-3-Clause](https://github.com/Kozea/WeasyPrint/blob/main/LICENSE) |
+| IPython and Jupyter | Optional inline results and notebooks | [IPython BSD-3-Clause](https://github.com/ipython/ipython/blob/main/COPYING.rst) · [Project Jupyter BSD-3-Clause](https://jupyter.org/governance/projectlicense.html) |
+| gwaslab-alphagenome | Optional provider for [AlphaGenome panels](PanelSystem.md) | MIT, as declared in the companion project's license file |
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+### External programs and R packages
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+Install these tools separately for the workflows that call them. Report the
+version used alongside the applicable [method or tool citation](PaperReference.md#methods-and-tools).
 
-**For versions < 3.4.39**: The MIT license applies.  
-**For versions >= 3.4.39**: The GPL-3.0-only license applies.
+| Tool | Use | License or terms |
+| --- | --- | --- |
+| PLINK 1.9 and PLINK 2.0 | Clumping, LD matrices, genotype conversion and scoring. Chapter 7 uses both executables. | [GPL v3](https://github.com/chrchang/plink-ng#license) |
+| PRS-CS | Estimation of polygenic score weights. | [MIT](https://github.com/getian107/PRScs/blob/master/LICENSE) |
+| MultiSuSiE | Optional Python backend for multi-ancestry fine-mapping. | [GPL v3](https://github.com/jordanero/MultiSuSiE/blob/main/LICENSE) |
+| BCFtools | Variant reference processing and lookups, including Chapter 3. | [MIT/Expat](https://github.com/samtools/bcftools/blob/develop/LICENSE) |
+| HTSlib (`tabix`, `bgzip`) | Indexed reference access and BGZF compression. | [MIT/Expat](https://github.com/samtools/htslib/blob/develop/LICENSE) |
+| UCSC `bedToBigBed` | bigBed export. | [MIT](https://genome.ucsc.edu/license/) |
+| R / `Rscript` | Optional analysis backends, including the Chapter 7 comparison. | [GPL v2 or v3](https://www.r-project.org/Licenses/) |
+| susieR | R backend for SuSiE fine-mapping and diagnostics. | [BSD-3-Clause](https://cran.r-project.org/package=susieR) |
+| coloc | R backend for colocalization. | [GPL, as declared upstream](https://cran.r-project.org/package=coloc) |
+| HyPrColoc | Multi-trait colocalization. | [GPL v3](https://github.com/jrs95/hyprcoloc/blob/master/DESCRIPTION) |
+| MESuSiE | Cross-ancestry fine-mapping. | [GPL v2-or-later](https://github.com/borangao/MESuSiE/blob/master/DESCRIPTION) |
+| TwoSampleMR | Two-sample Mendelian randomization. | [MIT](https://github.com/MRCIEU/TwoSampleMR/blob/master/DESCRIPTION) |
+| CCGWAS | Case-case association analysis. | Licence unverified. [Upstream package metadata](https://github.com/wouterpeyrot/CCGWAS/blob/master/DESCRIPTION) |
+| data.table and R.utils | Packages loaded by the CC-GWAS wrapper. | [data.table: MPL-2.0 or GPL v2-or-later](https://cran.r-project.org/package=data.table) · [R.utils: LGPL v2.1-or-later](https://cran.r-project.org/package=R.utils) |
+| MAGMA | Gene-level and gene-set analysis. | The current download is under standard copyright with restrictions on redistribution and modification. See the [MAGMA download site](https://cncr.nl/research/magma/) for the version used. |
+| scDRS | Cell-level disease relevance scoring. | [MIT](https://github.com/martinjzhang/scDRS) |
 
-## Third-Party Dependencies and Their Licenses
+### Build, test and documentation tools
 
-This document summarizes the licenses of all third-party packages and extensions used in GWASLab. All listed dependencies are compatible with GPL-3.0.
+These tools are used during development, CI or site production. The published
+site loads the web fonts and CDN scripts and includes icons from its theme.
 
-### Core Dependencies
+| Component | Use | License |
+| --- | --- | --- |
+| Python and pip | Interpreter and installer | [Python license](https://docs.python.org/3/license.html) · [pip MIT](https://github.com/pypa/pip/blob/main/LICENSE.txt) |
+| Bash, curl and Git | Example shell scripts, data downloads and source checkouts | [Bash GPL v3-or-later](https://www.gnu.org/software/bash/) · [curl license](https://curl.se/docs/copyright.html) · [Git GPL v2](https://git-scm.com/about) |
+| setuptools, wheel, build | Package building | [setuptools MIT](https://github.com/pypa/setuptools/blob/main/LICENSE) · [wheel MIT](https://github.com/pypa/wheel/blob/main/LICENSE.txt) · [build MIT](https://github.com/pypa/build/blob/main/LICENSE) |
+| pytest, pytest-xdist, pytest-cov, pytest-randomly | Test execution, coverage, parallelism and randomized order | [pytest MIT](https://github.com/pytest-dev/pytest/blob/main/LICENSE) · [pytest-xdist MIT](https://github.com/pytest-dev/pytest-xdist/blob/master/LICENSE) · [pytest-cov MIT](https://github.com/pytest-dev/pytest-cov/blob/master/LICENSE) · [pytest-randomly MIT](https://github.com/pytest-dev/pytest-randomly/blob/main/LICENSE) |
+| Hypothesis, mutmut | Property tests and mutation testing | [Hypothesis MPL-2.0](https://github.com/HypothesisWorks/hypothesis/blob/master/LICENSE.txt) · [mutmut BSD-3-Clause](https://github.com/boxed/mutmut/blob/main/LICENSE) |
+| Ruff, Import Linter | Static and import contract checks | [Ruff MIT](https://github.com/astral-sh/ruff/blob/main/LICENSE) · [Import Linter BSD-2-Clause](https://github.com/seddonym/import-linter/blob/main/LICENSE) |
+| GitHub Actions | CI checkout, Python setup and artifact upload, plus Pages upload and deployment | [checkout MIT](https://github.com/actions/checkout/blob/main/LICENSE) · [setup-python MIT](https://github.com/actions/setup-python/blob/main/LICENSE) · [upload-artifact MIT](https://github.com/actions/upload-artifact/blob/main/LICENSE) · [upload-pages-artifact MIT](https://github.com/actions/upload-pages-artifact/blob/main/LICENSE) · [deploy-pages MIT](https://github.com/actions/deploy-pages/blob/main/LICENSE) |
+| Zensical and Material for MkDocs | Site build and Material theme configuration | [Zensical MIT](https://zensical.org/license/) · [Material MIT](https://github.com/squidfunk/mkdocs-material/blob/master/LICENSE) |
+| MkDocs, PyMdown Extensions, mkdocstrings, mkdocstrings-python | Site configuration, Markdown extensions and API documentation | [MkDocs BSD-2-Clause](https://github.com/mkdocs/mkdocs/blob/master/LICENSE) · [PyMdown Extensions MIT](https://github.com/facelessuser/pymdown-extensions/blob/main/LICENSE.md) · [mkdocstrings ISC](https://github.com/mkdocstrings/mkdocstrings/blob/main/LICENSE) · [mkdocstrings-python ISC](https://github.com/mkdocstrings/python/blob/main/LICENSE) |
+| Pillow | Preparation of tutorial and Gallery PNGs | [MIT-CMU](https://github.com/python-pillow/Pillow/blob/main/LICENSE) |
+| MathJax 3 | Equation rendering via CDN | [Apache-2.0](https://github.com/mathjax/MathJax/blob/3.2.2/LICENSE) |
+| Tablesort 5.3.0 | Sortable tables via CDN | [MIT](https://github.com/tristen/tablesort/blob/master/LICENCE) |
+| Inter and JetBrains Mono | Website text and code fonts | [Inter OFL-1.1](https://github.com/rsms/inter/blob/master/LICENSE.txt) · [JetBrains Mono OFL-1.1](https://github.com/JetBrains/JetBrainsMono#license) |
+| Material Design Icons | Website icons, including the theme switch | [Apache-2.0](https://github.com/Templarian/MaterialDesign-SVG/blob/master/LICENSE) |
 
-| Package | License | Compatibility with GPL-3.0 | Notes |
-|---------|---------|---------------------------|-------|
-| **pandas** (>=1.3, !=1.5) | BSD-3-Clause | ✅ Compatible | Permissive license, can be used with GPL |
-| **numpy** (>=1.21.2) | BSD-3-Clause | ✅ Compatible | Permissive license, can be used with GPL |
-| **matplotlib** (>=3.8, <3.9) | PSF-based (Python Software Foundation License) | ✅ Compatible | PSF license is GPL-compatible |
-| **seaborn** (>=0.12) | BSD-3-Clause | ✅ Compatible | Permissive license, can be used with GPL |
-| **scipy** (>=1.12) | BSD-3-Clause | ✅ Compatible | Permissive license, can be used with GPL |
-| **pysam** (==0.22.1) | MIT License | ✅ Compatible | MIT is GPL-compatible |
-| **adjustText** (>=0.7.3, <=0.8) | MIT License | ✅ Compatible | MIT is GPL-compatible |
-| **scikit-allel** (>=1.3.5) | MIT License | ✅ Compatible | MIT is GPL-compatible |
-| **h5py** (>=3.10.0) | BSD-3-Clause | ✅ Compatible | Permissive license, can be used with GPL |
-| **pyarrow** | Apache-2.0 | ✅ Compatible | Apache-2.0 is GPL-3.0 compatible |
-| **polars** (>=1.27.0) | MIT License | ✅ Compatible | MIT is GPL-compatible |
-| **requests** | Apache-2.0 | ✅ Compatible | Used for GWAS Catalog API access |
+## Data and reference terms
 
-### Build System Dependencies
+The table records terms for the datasets and their sources. A processed file
+retains the applicable upstream terms. The [Citation page](PaperReference.md#sample-studies)
+lists publications, accessions and the inputs used by the examples.
 
-| Package | License | Compatibility with GPL-3.0 |
-|---------|---------|---------------------------|
-| **setuptools** (>=68) | MIT License | ✅ Compatible |
-| **wheel** | MIT License | ✅ Compatible |
-
-### Included Extension Code
-
-GWASLab includes implementations of several analysis tools in the `extension/` directory:
-
-| Component | Source | License | Notes |
-|-----------|--------|---------|-------|
-| **LDSC (LD Score Regression)** | Included in `gwaslab/extension/ldsc/` | GPL-3.0 | Based on LD Score regression methodology. Code included in GWASLab repository. |
-| **PRS-CS (Polygenic Risk Score - Continuous Shrinkage)** | Included in `gwaslab/extension/prscs/` | MIT | PRS-CS implementation included in GWASLab. Original reference: Ge et al., Nature Communications, 10:1776, 2019. |
-| **MultiSuSiE (Multi-ancestry SuSiE)** | Included in `gwaslab/extension/multisusie/` | GPL-3.0 | MultiSuSiE implementation included in GWASLab. Original reference: Rossen et al., Nature Genetics, 2026. Source: https://github.com/jordanero/MultiSuSiE |
-
-### Optional External Tools (Runtime Dependencies)
-
-The following external command-line tools are used by various `util_ex_*` functions but are **not Python packages** and are **not required** for basic GWASLab functionality. They are optional runtime dependencies:
-
-| Tool | Used By | License | Notes |
-|------|---------|---------|-------|
-| **R** | All `util_ex_run_*` functions | GPL-2.0 or GPL-3.0 | R statistical computing environment |
-| **susieR** | `util_ex_run_susie`, `util_ex_run_coloc`, `util_ex_run_mesusie` | BSD-style (see note) | Sum of Single Effects model for fine-mapping. Copyright (c) 2017-2022, Gao Wang, Peter Carbonetto, Yuxin Zou, Kaiqian Zhang, Matthew Stephens |
-| **coloc** | `util_ex_run_coloc` | GPL | Colocalization analysis for shared genetic associations |
-| **hyprcoloc** | `util_ex_run_hyprcoloc` | GPL-2.0-or-later | Hierarchical Bayesian colocalization analysis |
-| **TwoSampleMR** | `util_ex_run_2samplemr` | MIT | Mendelian Randomization using two-sample summary data via the R TwoSampleMR package. |
-| **MESuSiE** | `util_ex_run_mesusie` | GPL (>= 2) | Multivariate extension of SuSiE for fine-mapping. R package by borangao. Original reference: Gao & Zhou, Nature Genetics, 2024. |
-| **PLINK/PLINK2** | `util_ex_run_clumping`, `util_ex_calculate_ldmatrix`, `util_ex_process_ref` | GPL-3.0 | PLINK whole genome association analysis toolset |
-| **BCFtools** | `hm_assign_rsid`, `util_ex_process_h5` | MIT/Expat License | Variant calling and manipulation utilities. Part of samtools/htslib |
-| **MAGMA** | `util_ex_run_magma` | GPL v3.0 (v1.0 only); Proprietary (v1.01+, free for academic use) | Multi-marker Analysis of GenoMic Annotation. Original v1.0 is GPL v3.0; subsequent versions use standard copyright |
-| **tabix** | `util_ex_ldproxyfinder` | MIT License | Part of samtools/htslib |
-| **SCDRS** | `util_ex_run_scdrs` | MIT | Single-cell Deconvolution and Regression for Summary statistics |
-
-**Note on R Packages**: 
-- **susieR** uses a BSD-style license (permissive, GPL-3.0 compatible)
-- **coloc** uses GPL license (GPL-3.0 compatible)
-- **hyprcoloc** is licensed under GPL-2.0-or-later (GPL-3.0 compatible)
-- **MESuSiE** is licensed under GPL (>= 2), equivalent to GPL-2.0-or-later (GPL-3.0 compatible)
-- **TwoSampleMR** uses MIT license (permissive, GPL-3.0 compatible). GWASLab calls the installed TwoSampleMR R package via `util_ex_run_2samplemr`.
-- These packages are called via R subprocess calls and are not included in the GWASLab codebase
-
-**Important**: These external tools have their own licenses and installation requirements. Users must install and license these tools separately if they wish to use the corresponding GWASLab functions. GWASLab's GPL-3.0 license does not apply to these external tools.
-
-## License Compatibility Analysis
-
-### Summary
-
-All dependencies use permissive licenses (BSD-3-Clause, MIT, Apache-2.0, PSF) that are compatible with GPL-3.0. This means:
-
-1. **GWASLab can remain GPL-3.0-only**: All dependencies are compatible with GPL-3.0, so the project can maintain its GPL-3.0-only license.
-
-2. **No license conflicts**: There are no copyleft dependencies that would require GWASLab to change its license.
-
-3. **Distribution compliance**: When distributing GWASLab, you must:
-   - Include the GPL-3.0 license text (already in root `LICENSE` file)
-   - Provide source code or make it available
-   - Include license notices for all dependencies (this document serves that purpose)
-
-### License Types Used
-
-- **GPL-3.0-only**: GWASLab itself (copyleft license)
-- **BSD-3-Clause**: pandas, numpy, seaborn, scipy, h5py (permissive)
-- **BSD-style**: susieR (permissive, GPL-compatible)
-- **MIT**: pysam, adjustText, scikit-allel, polars, setuptools, wheel, TwoSampleMR (permissive)
-- **Apache-2.0**: pyarrow, requests (permissive)
-- **PSF**: matplotlib (permissive, GPL-compatible)
-- **GPL**: coloc (copyleft, GPL-3.0 compatible)
-- **GPL-2.0-or-later**: hyprcoloc (copyleft, GPL-3.0 compatible)
-- **GPL (>= 2)**: MESuSiE (copyleft, GPL-3.0 compatible, equivalent to GPL-2.0-or-later)
-- **GPL-3.0**: MultiSuSiE, LDSC (copyleft, GPL-3.0 compatible)
-- **GPL v3.0 (v1.0 only) / Proprietary**: MAGMA (v1.0 is GPL v3.0; later versions are proprietary)
-
-### Important Notes
-
-1. **GPL-3.0 Copyleft**: Since GWASLab is GPL-3.0-only, any derivative works or modifications must also be licensed under GPL-3.0 or a compatible license.
-
-2. **Dependency Licenses**: The permissive licenses (BSD, MIT, Apache-2.0, PSF) allow their code to be used in GPL-licensed projects. However, the GPL-3.0 license of GWASLab applies to the combined work.
-
-3. **Distribution Requirements**: When distributing GWASLab:
-   - The full GPL-3.0 license must be included
-   - Source code must be made available
-   - All copyright notices from dependencies must be preserved
-   - This license summary should be included
-
-## References
-
-- [GPL-3.0 License](https://www.gnu.org/licenses/gpl-3.0.html)
-- [BSD-3-Clause License](https://opensource.org/licenses/BSD-3-Clause)
-- [MIT License](https://opensource.org/licenses/MIT)
-- [Apache-2.0 License](https://www.apache.org/licenses/LICENSE-2.0)
-- [Python Software Foundation License](https://docs.python.org/3/license.html)
-
-## Last Updated
-
-This document was generated by analyzing the project dependencies listed in `pyproject.toml` and `environment.yml`. License information was retrieved from PyPI and package repositories.
-
-For the most up-to-date license information, please refer to:
-- Each package's official repository
-- PyPI package pages: https://pypi.org/
-- Package LICENSE files in their source distributions
-
-
-The built-in liftover engine incorporates code adapted from `sumstats-liftover` 1.1.0. Its source retains Yunye He's original MIT copyright and permission notice.
+| Resource | Distribution and terms |
+| --- | --- |
+| BBJ type 2 diabetes | The repository tutorial fixture uses the JENGER subset of variants, with effect alleles and frequencies restored from the NBDC release `hum0014.v13.T2DMmeta.v1` under its unrestricted-access research-use terms. Licence unverified for redistribution of the fixture. [JENGER listing](https://www.ims.riken.jp/english/databases/ims_db_ct/Case-control_GWAS.php) · [NBDC release](https://humandbs-production.ddbj.nig.ac.jp/en/dataset/NHA000078) |
+| BBJ BMI, height and Genomic SEM examples | The GWAS Catalog archive READMEs for all five accessions identify the study citation. The Catalog lists CC0 1.0 as its default for summary statistics, with study-specific exceptions. Consult the **Terms/Licence** field for the accession used. Study-specific licence unverified. [BMI GCST90018727](https://www.ebi.ac.uk/gwas/studies/GCST90018727) · [Height GCST90018739](https://www.ebi.ac.uk/gwas/studies/GCST90018739) · [Genomic SEM accessions](PaperReference.md#sample-studies) · [Catalog licensing policy](https://www.ebi.ac.uk/gwas/docs/faq/) |
+| GWAS Catalog associations and metadata | Catalog API data used in novel-locus queries follow EMBL-EBI service terms. [GWAS Catalog licensing information](https://www.ebi.ac.uk/gwas/docs/about/) · [EMBL-EBI Terms of Use](https://www.ebi.ac.uk/about/terms-of-use/) |
+| 1000 Genomes Project / IGSR | The repository includes an EAS chr7 genotype slice. The registry provides processed Phase 3 and high-coverage panels and population frequencies. Consult IGSR's data reuse policy for the underlying collection and cite the source panel. [IGSR data use](https://www.internationalgenome.org/IGSR_disclaimer/) |
+| HapMap3 SNP list and EAF tables | Packaged and downloadable subsets combine the LDSC HapMap3 list, dbSNP positions and, for EAF, 1000 Genomes frequencies. The separate license for the derived list and tables is unverified. [LDSC HapMap3 list](https://github.com/bulik/ldsc/wiki/Heritability-and-Genetic-Correlation) · [HapMap archive](https://www.ncbi.nlm.nih.gov/variation/news/NCBI_retiring_HapMap/) · [IGSR terms](https://www.internationalgenome.org/IGSR_disclaimer/) |
+| EAS LD scores and PRS-CS reference blocks | The tutorial uses EAS LD scores, and the PRS-CS guide uses the external EAS LD blocks. Licence unverified for these derived releases. Cite the respective methods and the 1000 Genomes panel. [Tutorial LD score files](https://github.com/Cloufield/gwaslab-sample-data/tree/main/eas_ldscores) · [PRS-CS panel distribution](https://github.com/getian107/PRScs#getting-started) |
+| gnomAD | Optional harmonization reference downloaded separately. See the upstream policies and attribution for the release used. [gnomAD policies](https://gnomad.broadinstitute.org/policies) · [Release downloads](https://gnomad.broadinstitute.org/downloads) |
+| NCBI dbSNP and RefSeq | Official VCF and GTF downloads, dbSNP lookup fixtures and RefSeq identifiers. NCBI places no reuse or distribution restrictions of its own on molecular database data and notes that source contributors may have rights. [NCBI policies](https://www.ncbi.nlm.nih.gov/home/about/policies/) |
+| Ensembl | Official GTF downloads plus the GRCh37 release 87 gene subset in Chapter 10. See Ensembl's data terms for reuse and attribution. [Ensembl content and data terms](https://www.ensembl.org/about/articles/ensembl-content-disclaimer) |
+| UCSC assemblies and cytobands | Downloaded assemblies, a GRCh37 chr7 tutorial fixture and packaged hg19/hg38 cytobands. UCSC provides browser data for reuse subject to any conditions from the original source. See the assembly README and track credits. [UCSC data terms](https://genome.ucsc.edu/license/) · [UCSC credits](https://genome.ucsc.edu/goldenPath/credits.html) |
+| UCSC liftOver chains | `hg19ToHg38.over.chain.gz` and `hg38ToHg19.over.chain.gz` ship in the Python package. The bridge chain is available through the download registry. UCSC provides the chains for noncommercial use by independent researchers and nonprofit organizations. Other uses require a commercial license. Redistributed chains must include the upstream README in the same archive or directory. [hg19 chain terms](https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/) · [hg38 chain terms](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/) |
+| HapMap recombination maps | The registry offers processed hg19 and hg38 maps, including the map behind the tutorial regional plot. Licence unverified for the processed archives. [HapMap archive](https://www.ncbi.nlm.nih.gov/variation/news/NCBI_retiring_HapMap/) · [Download registry](Download.md) |
+| PAR and extended HLA/MHC intervals | Packaged coordinates with source references. [Genome Reference Consortium](https://www.ncbi.nlm.nih.gov/grc) · [HLA/MHC sources](PaperReference.md#reference-data-and-regions) |
+| FormatBook | The package includes a snapshot of the companion repository's v5 mappings. Licence unverified for the upstream FormatBook repository. [FormatBook repository](https://github.com/Cloufield/formatbook) |

@@ -4,6 +4,9 @@ Trace one variant through v5 `Sumstats.harmonize()`. Follow the arrows from each
 
 [Workflow overview](Harmonization.md#harmonization-workflow) · [STATUS field reference and v4 codes](StatusCode.md#the-field-code)
 
+Look up a reference mismatch, frequency decision or unmapped position in the
+[genome builds and harmonization checklist](DataValidationChecklist.md#group-05).
+
 <nav class="hdt-map" aria-label="Harmonization stages">
   <a class="gl-diagram-card" href="QCDecisionTree.md#basic-qc"><span>01</span>Basic QC</a>
   <a class="gl-diagram-card" href="#fasta-alignment"><span>02</span>FASTA alignment</a>

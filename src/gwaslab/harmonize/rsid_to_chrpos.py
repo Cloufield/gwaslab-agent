@@ -231,7 +231,6 @@ Notes
     if ref_rsid_to_chrpos_hdf5 is not None:
         path = ref_rsid_to_chrpos_hdf5
     elif ref_rsid_to_chrpos_vcf is not None:
-        vcf_file_name = os.path.basename(ref_rsid_to_chrpos_vcf)
         vcf_dir_path = os.path.dirname(ref_rsid_to_chrpos_vcf)
         if vcf_dir_path == "":
             vcf_dir_path = "."

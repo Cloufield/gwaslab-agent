@@ -44,6 +44,34 @@ weights and reference LD score files to the bundled LDSC implementation.
 Check the reference build and population, allele alignment for cross-trait
 analyses, intercept constraints and any liability-scale conversion.
 
+## Comparison with LDSC 1.0.1
+
+The original LDSC and GWASLab used the same four simulated traits, up to
+6,000 SNPs per fit, and 200 jackknife blocks. Both read the same signed
+Z scores, alleles, integer sample sizes, LD scores and regression weights.
+The panels cover observed-scale heritability and intercepts for each
+trait, and genetic correlation for all six trait pairs, with their SEs.
+Retained SNP counts matched in all ten fits. The largest difference from
+the rounded upstream log values was below `5 × 10⁻⁵`.
+[Original LDSC source at commit 2fdeeb3](https://github.com/bulik/ldsc/tree/2fdeeb3b44379408794154993dbd6101b8946b7e)
+
+![GWASLab versus LDSC 1.0.1 for observed-scale heritability, LDSC intercepts, genetic correlations and their standard errors.](../images/calculations/ldsc-v101-agreement.png)
+
+From a source checkout with `gwaslab[viz]` installed, run
+`python scripts/plot_port_agreement.py ldsc` to use the saved official results.
+[Official reference values](https://github.com/Cloufield/gwaslab-v5/blob/main/test/golden/ldsc_v101.tsv)
+
+To regenerate the reference, check out the linked LDSC commit and use its
+Python 2.7 environment for the upstream runs. Run the other commands in the
+GWASLab environment.
+[LDSC environment](https://github.com/bulik/ldsc/blob/2fdeeb3b44379408794154993dbd6101b8946b7e/environment.yml)
+
+```bash
+python scripts/ldsc_agreement.py prepare --work-dir /tmp/gwaslab-ldsc-comparison
+sh /tmp/gwaslab-ldsc-comparison/run-official.sh /path/to/python2.7 /path/to/ldsc/ldsc.py
+python scripts/plot_port_agreement.py ldsc --results-dir /tmp/gwaslab-ldsc-comparison
+```
+
 ## Related operations
 
 - [`analysis.estimate_h2_by_ldsc`](../reference/analysis.md#analysisestimate_h2_by_ldsc)

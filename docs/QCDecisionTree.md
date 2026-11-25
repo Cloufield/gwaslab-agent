@@ -4,6 +4,11 @@ Follow the shared QC rules used by [Basic check](guides/qc/basic-check.md) and
 [harmonization](HarmonizationDecisionTree.md). The arrows show which
 conditions retain a row, drop it, or write a v5 [STATUS field](StatusCode.md#the-field-code).
 
+For numbered rules and the functions that apply them, see the checklist for
+[identifiers and coordinates](DataValidationChecklist.md#group-02),
+[alleles and duplicates](DataValidationChecklist.md#group-03), and
+[statistics and filtering](DataValidationChecklist.md#group-04).
+
 <div class="hdt-legend gl-diagram-legend" aria-label="Decision tree legend">
   <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span>
   <span class="hdt-result gl-diagram-label" data-tone="success">Corrected</span>

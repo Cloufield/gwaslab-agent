@@ -22,8 +22,8 @@ What the plot shows:
 
 - **Top:** variants within ±500 kb of the lead. The lead variant (triangle) is the most
   significant one in the window unless you name one with `lead=`. Each point is coloured
-  by its r² with the lead, computed from the genotypes in `ld_vcf`. Grey means the
-  variant is not in the VCF.
+  by its r² with the lead, computed from the genotypes in `ld_vcf`. A grey X marks
+  a variant with missing r², labelled **NA** in the legend.
 - **Right axis, blue line:** recombination rate. LD tends to break at recombination
   hotspots.
 - **Bottom:** genes, with the gene of the lead in red.

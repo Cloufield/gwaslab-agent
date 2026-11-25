@@ -56,6 +56,10 @@ colorbar.thickness:     {type: number, min: 0.5, doc: "thickness of a horizontal
 
 palette:                {type: "list[color]", doc: "categorical palette (GWASLab v4), used in this order"}
 
+distribution.group_width:   {type: number, min: 0.01, max: 1, doc: "fraction of one category occupied by its bars or boxes"}
+distribution.box_fraction:  {type: number, min: 0.01, max: 1, doc: "box width as a fraction of its group slot"}
+distribution.overlap_alpha: {type: number, min: 0, max: 1, doc: "opacity of overlapping filled histograms"}
+
 chromosome.colors:      {type: "list[color]", length: 2, doc: "alternating tones of Manhattan chromosomes"}
 
 scatter.size:           {type: number, min: 0, doc: "marker diameter (pt); genome-wide plots (Manhattan, MQQ, Miami, SNP density) use 1.6 unless set"}
@@ -102,7 +106,7 @@ ld.link_linewidth:      {type: number, min: 0, doc: "LD link lines between varia
 ld.link_alpha:          {type: number, min: 0, max: 1, doc: "opacity of LD link lines at r2 = 1 (scaled by r2)"}
 ld.edgecolor:           {type: color, doc: "outline of regional variant markers (and their legend)"}
 ld.edgewidth:           {type: number, min: 0, doc: "outline width of regional variant markers (pt); 0 = no outline"}
-ld.legend:              {type: enum, choices: [bars, markers, colorbar], doc: "r2 key: framed bars above the panel (one per lead, its marker at the left end), a row of markers above the panel, or a colour bar inside it (top right); several leads always use bars"}
+ld.legend:              {type: enum, choices: [bars, markers, colorbar], doc: "r² legend using framed bars, bin markers or a colour bar. Multiple references each have a framed bar with a reference marker."}
 ld.lead_line:           {type: bool, doc: "vertical line at the lead variant through the regional panel and gene track"}
 ld.lead_line_color:     {type: color, doc: "lead line colour (#RRGGBBAA for transparency)"}
 ld.lead_line_style:     {type: enum, choices: [solid, dashed, dotted], doc: "lead line style"}

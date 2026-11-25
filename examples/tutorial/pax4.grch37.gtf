@@ -1,0 +1,9 @@
+# Protein-coding gene records from Ensembl GRCh37 release 87 for 7:127003550-127753550.
+# https://ftp.ensembl.org/pub/grch37/release-87/gtf/homo_sapiens/Homo_sapiens.GRCh37.87.chr.gtf.gz
+7	ensembl_havana	gene	126986844	127071978	.	-	.	gene_id "ENSG00000048405"; gene_name "ZNF800"; gene_biotype "protein_coding";
+7	ensembl_havana	gene	127220672	127233665	.	-	.	gene_id "ENSG00000179562"; gene_name "GCC1"; gene_biotype "protein_coding";
+7	ensembl_havana	gene	127228399	127231759	.	+	.	gene_id "ENSG00000004059"; gene_name "ARF5"; gene_biotype "protein_coding";
+7	ensembl_havana	gene	127231463	127242198	.	+	.	gene_id "ENSG00000106328"; gene_name "FSCN3"; gene_biotype "protein_coding";
+7	ensembl_havana	gene	127250346	127255982	.	-	.	gene_id "ENSG00000106331"; gene_name "PAX4"; gene_biotype "protein_coding";
+7	ensembl_havana	gene	127292234	127732661	.	+	.	gene_id "ENSG00000197157"; gene_name "SND1"; gene_biotype "protein_coding";
+7	ensembl_havana	gene	127667124	127672160	.	-	.	gene_id "ENSG00000128594"; gene_name "LRRC4"; gene_biotype "protein_coding";

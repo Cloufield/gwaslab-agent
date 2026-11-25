@@ -61,6 +61,35 @@ values, one curve each:
 
 ![Power against sample size](images/viz/power_x.png)
 
+## Full trumpet example { #full-trumpet-example }
+
+Take the significant lead table from BBJ T2D. Use MAF class for colour, −log₁₀(P) for point size
+and highlight PAX4. The three contours use the reported case and control counts and an
+illustrative prevalence of 0.1.
+
+```python
+--8<-- "examples/7_visualization/effects.py:trumpet_full"
+```
+
+![Trumpet with power, frequency and significance](images/viz/trumpet_full.png)
+
+[Gallery figure](Gallery.md#trumpet_full) · Rebuild with
+`python examples/7_visualization/render_all.py effects` from the repository root.
+
+## Full sample-size example { #full-sample-size-example }
+
+Fix the effect size and vary sample size at three minor allele frequencies. The horizontal
+guides mark 50% and 80% power.
+
+```python
+--8<-- "examples/7_visualization/effects.py:power_x_full"
+```
+
+![Power by sample size with reference lines](images/viz/power_x_full.png)
+
+[Gallery figure](Gallery.md#power_x_full) · Rebuild with
+`python examples/7_visualization/render_all.py effects` from the repository root.
+
 ## Command line
 
 ```bash

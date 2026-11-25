@@ -366,11 +366,16 @@ def _restore_canonical_dtypes(sumstats: pd.DataFrame) -> pd.DataFrame:
     casts = {}
     for col in sumstats.columns:
         target = canonical_dtype(col)
-        if target is None or is_valid_dtype(col, sumstats[col].dtype):
+        series = sumstats[col]
+        if target is None or is_valid_dtype(col, series.dtype):
+            continue
+        # Nullable float-to-integer casts can silently truncate publisher values
+        # such as fractional GWAS-VCF sample sizes.
+        if target == "Int64" and pd.api.types.is_float_dtype(series.dtype) and series.dropna().mod(1).ne(0).any():
             continue
         casts[col] = target
         if target == "category":  # labels as object, like the loader's categoricals
-            sumstats[col] = sumstats[col].astype(object)
+            sumstats[col] = series.astype(object)
     if not casts:
         return sumstats
     try:

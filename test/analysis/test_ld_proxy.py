@@ -13,6 +13,8 @@ import os
 import sys
 import unittest
 import pandas as pd
+import numpy as np
+import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
 SRC = os.path.join(ROOT, "src")
@@ -27,6 +29,43 @@ SUMMSTATS_PATH = os.path.join(TEST_DIR, "bbj_t2d_hm3_chr7_variants.txt.gz")
 VCF_PATH = os.path.join(TEST_DIR, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
 
 
+@pytest.mark.extra("allel", "pysam")
+@pytest.mark.tool("tabix")
+def test_vcf_ld_uses_pairwise_complete_calls_and_allele_matches(tmp_path):
+    import pysam
+    import gwaslab as gl
+
+    plain = tmp_path / "ld.vcf"
+    plain.write_text(
+        '##fileformat=VCFv4.2\n##contig=<ID=1,length=1000>\n'
+        '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
+        '#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\ta\tb\tc\td\te\tf\n'
+        '1\t10\tlead\tA\tG\t.\tPASS\t.\tGT\t0/0\t0/0\t0/1\t0/1\t1/1\t1/1\n'
+        '1\t20\tproxy\tC\tT\t.\tPASS\t.\tGT\t0/0\t./.\t0/1\t1/1\t0/.\t0/1\n'
+        '1\t30\twrong\tA\tC\t.\tPASS\t.\tGT\t0/0\t0/0\t0/1\t0/1\t1/1\t1/1\n'
+        '1\t40\talt2\tA\tC,G\t.\tPASS\t.\tGT\t0/0\t0/0\t0/2\t0/2\t2/2\t1/1\n',
+        encoding="utf-8",
+    )
+    vcf = pysam.tabix_index(str(plain), preset="vcf")
+    data = pd.DataFrame({"SNPID": ["proxy", "lead", "wrong", "alt2"], "CHR": [1] * 4,
+                         "POS": [20, 10, 30, 40], "EA": ["C", "G", "G", "G"],
+                         "NEA": ["T", "A", "A", "A"], "P": [0.01, 0.001, 0.03, 0.02]})
+    table = tmp_path / "sumstats.tsv"
+    data.to_csv(table, sep="\t", index=False)
+    study = gl.load(table, fmt="gwaslab", build="19", verbose=False)
+    matched, matrix = study.get_ld_matrix_from_vcf(vcf_path=vcf, region="1:1-40", verbose=False)
+    assert matched["SNPID"].tolist() == ["proxy", "lead", "alt2"]
+    np.testing.assert_allclose(matrix[1], [0.25, 1, 1], atol=1e-6)
+    np.testing.assert_allclose(matrix, matrix.T, atol=1e-6)
+    _, singleton = study.get_ld_matrix_from_vcf(vcf_path=vcf, region="1:1-10", verbose=False)
+    assert singleton.shape == (1, 1)
+    assert singleton[0, 0] == pytest.approx(1)
+    proxies = study.get_proxy(snplist=["lead"], ref_path=vcf, ld_threshold=0.1, verbose=False)
+    assert "wrong" not in proxies["SNPID"].tolist()
+    assert proxies.set_index("SNPID").loc["proxy", "RSQ"] == pytest.approx(0.25, abs=1e-6)
+
+
+@pytest.mark.manual_io
 class TestGetProxyBasic(unittest.TestCase):
     """Test basic get_proxy functionality."""
     

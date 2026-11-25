@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE))
 from _common import FIG_DIR  # noqa: E402
 
 CHAPTERS = ["ch01_load", "ch02_qc", "ch03_harmonize", "ch04_genome",
-            "ch05_loci", "ch06_locus", "ch07_finemap", "ch08_h2"]
+            "ch05_loci", "ch06_locus", "ch07_finemap", "ch08_h2", "ch09_multi", "ch09_mr", "ch10_export"]
 MAX_WIDTH = 1600
 
 

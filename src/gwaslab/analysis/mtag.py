@@ -36,7 +36,6 @@ dict of str to str
     else:
          traits_to_form_string = ['{}'.format(i) for i in traits]
     
-    res_combined = pd.DataFrame()
     # snpid    chr    bpos    a1    a2    freq    z    pval    n
     
     output_snp_info_cols =["rsID","CHR","POS","EA","NEA"]

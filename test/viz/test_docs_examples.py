@@ -55,18 +55,22 @@ def test_every_rendered_image_is_shown_in_docs():
 
 @pytest.mark.reference("test/ref/bbj_t2d_hm3_chr7_variants.txt.gz",
                        "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
+@pytest.mark.manual_io
 def test_single_study_examples_run(tmp_path):
     """The scripts on repository data write every figure their pages show."""
     scripts = ["manhattan_qq", "region", "genome_layouts", "effects", "tables", "styles"]
     if GTF.exists():
         scripts.append("panels")
-    env = {**os.environ, "GWASLAB_DOCS_FIG_DIR": str(tmp_path),
+    env = {**os.environ,
            "PYTHONPATH": os.pathsep.join([str(ROOT / "src"), os.environ.get("PYTHONPATH", "")])}
-    subprocess.run([sys.executable, str(EXAMPLES / "render_all.py"), *scripts],
-                   cwd=ROOT, env=env, check=True, capture_output=True)
-    written = {f.name for f in tmp_path.glob("*.png")}
     for script in scripts:
+        figures = tmp_path / script
+        completed = subprocess.run([sys.executable, str(EXAMPLES / "render_all.py"), script],
+                                   cwd=ROOT, env={**env, "GWASLAB_DOCS_FIG_DIR": str(figures)},
+                                   capture_output=True, text=True, timeout=900)
+        assert completed.returncode == 0, (script, completed.stdout[-3000:], completed.stderr[-3000:])
         text = (EXAMPLES / f"{script}.py").read_text()
         expected = set(re.findall(r'out="([\w-]+\.png)"', text))
+        written = {f.name for f in figures.glob("*.png")}
         assert expected <= written, (script, sorted(expected - written))
-    assert not list(tmp_path.glob("*.pdf"))  # vector example output is removed
+        assert not list(figures.glob("*.pdf"))  # vector example output is removed

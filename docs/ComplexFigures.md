@@ -22,12 +22,16 @@ moves beside the PIP panel because another panel sits above it.
 
 ```python
 --8<-- "examples/7_visualization/complex.py:finemap"
+
+finemap(s)  # s is the loaded BBJ type 2 diabetes study
 ```
 
 ![Regional plot with two leads, PIPs and genes](images/viz/complex_finemap.png)
 
 `pipcs` is a table with `CHR`, `POS`, `PIP` and `CREDIBLE_SET_INDEX` (`0`: in no set),
 as written by `read_pipcs`.
+
+[Gallery figure](Gallery.md#complex_finemap) · [Standalone PIP plot](PanelSystem.md#posterior-inclusion-probabilities-and-credible-sets)
 
 ## Two studies with fine-mapping
 

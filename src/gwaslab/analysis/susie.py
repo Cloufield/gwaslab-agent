@@ -6,7 +6,7 @@ returns the same PIP table as the susieR backend (:mod:`gwaslab.analysis.r.susie
 """
 from __future__ import annotations
 
-from gwaslab.io.formats.tabular import read_delimited, write_delimited
+from gwaslab.io.formats.tabular import write_delimited
 
 import os
 from typing import Any
@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
 from gwaslab.common.log import Log
 
 
@@ -40,7 +41,7 @@ def _run_susie_rss_python(
     min_abs_corr: float = 0.5,
     refine: bool = False,
     L: int = 10,
-    fillldna: bool = True,
+    fillldna: bool = False,
     n: int | None = None,
     delete: bool = False,
     susie_kwargs: dict | None = None,
@@ -63,7 +64,7 @@ out_dir : str, optional
 max_iter, min_abs_corr, refine, L
     Passed to :func:`gwaslab.algorithm.finemapping.susie.susie_rss`.
 fillldna : bool
-    Replace NA in the LD matrix with 0.
+    Fill symmetric, off-diagonal LD NaN pairs with zero.
 n : int, optional
     Sample size; floor of the mean N of the locus file when omitted.
 delete : bool
@@ -90,18 +91,16 @@ pandas.DataFrame
     if filelist is None:
         log.write(" -File path is None.")
         return pd.DataFrame()
-    filelist_df = read_delimited(filelist, sep="\t")
+    filelist_df = read_ld_filelist(filelist)
     kwargs = dict(susie_kwargs or {})
     parts = []
     for _, row in filelist_df.iterrows():
-        study, locus_file, ld_file = row["STUDY"], row["LOCUS_SUMSTATS"], row["LD_R_MATRIX"]
+        checked = read_locus_ld(row, filelist, fillldna=fillldna, log=log)
+        study, locus_file, ld_file = row["STUDY"], str(checked.sumstats_path), str(checked.matrix_path)
         log.write(" -Running for: {} - {}".format(row["SNPID"], study))
         log.write(f"  -Locus sumstats:{locus_file}")
         log.write(f"  -LD r matrix:{ld_file}")
-        locus = read_delimited(locus_file, sep="\t")
-        R = read_delimited(ld_file, sep="\t", header=None).to_numpy(dtype=float)
-        if fillldna:
-            R[np.isnan(R)] = 0.0
+        locus, R = checked.sumstats, checked.matrix
         n_locus = n if n is not None else int(np.floor(locus["N"].mean()))
         if mode == "z":
             inputs = {"z": locus["Z"].to_numpy(dtype=float)}

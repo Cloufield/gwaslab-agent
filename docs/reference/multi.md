@@ -22,12 +22,12 @@ Merge the component studies into one wide table, one row per variant.
 === "CLI"
 
     ```bash
-    gwaslab multi merge --in a.gsf --in b.gsf --out s.gsf
+    gwaslab io merge --in a.gsf --in b.gsf --out result.gsf
     ```
 
 input `multi` (n_inputs >=2); output `multi`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `keep_all_variants` | `--keep-all-variants` | bool | `true` | Keep the union of variants; with ``--no-keep-all-variants`` only the variants present in every study. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -45,12 +45,12 @@ Stack the studies into a long table with one row per variant and study (STUDY co
 === "CLI"
 
     ```bash
-    gwaslab multi to-long --in a.gsf --in b.gsf --out PATH
+    gwaslab io to-long --in a.gsf --in b.gsf --out result.tsv
     ```
 
 input `multi` (n_inputs >=2); output `table`.
 
-| Python | CLI | Type | Default | Description |
+| Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Keep only these variants (SNPID or rsID; ``CHR:POS`` IDs also match by position). |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |

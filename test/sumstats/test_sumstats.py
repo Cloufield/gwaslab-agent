@@ -154,7 +154,7 @@ class TestSumstatsObject(unittest.TestCase):
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID",n="N", verbose=False)
         first_id = gl.data.iloc[0]["SNPID"]
         gl.fill_data(cols=["MLOG10P"], verbose=False)
-        fig = gl.plot_trumpet(sig_level=1, highlight=[first_id], verbose=False)
+        fig = gl.plot_trumpet(sig_level=0.99, highlight=[first_id], verbose=False)
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 

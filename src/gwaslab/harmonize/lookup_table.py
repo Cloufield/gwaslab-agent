@@ -622,21 +622,3 @@ str
 
     log.write(" -Done. Output: {} and index...".format(out_bcf))
     return out_bcf
-
-
-def _run_bcftools_extract(args):
-    chr_name, chr_target_file, vcf_path, threads = args
-    out_bcf = tempfile.NamedTemporaryFile(delete=False,
-                                          suffix=f".gwaslab.chr{chr_name}.bcf").name
-
-    cmd = [
-        "bcftools", "view",
-        "-T", chr_target_file,
-        "-Ob", "-o", out_bcf,
-        "--threads", str(threads),
-        vcf_path
-    ]
-    run_process(cmd, check=True)
-    run_process(["bcftools", "index", "-f", out_bcf], check=True)
-
-    return out_bcf

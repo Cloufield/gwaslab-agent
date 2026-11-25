@@ -1290,7 +1290,7 @@
             "format_version": "20220928",
             "format_citation": "Gagliano Taliun, S.A., VandeHaar, P. et al. Exploring and visualizing large-scale genetic associations by using PheWeb. Nat Genet 52, 550\u2013552 (2020).",
             "format_cite_name": "PheWeb",
-            "format_separator": "tab, space, or comma",
+            "format_separator": "\t",
             "format_na": [
                 "",
                 ".",
@@ -1312,6 +1312,7 @@
                 "File can be gzipped",
                 "Variants must be sorted by chromosome and position, with chromosomes in order [1-22,X,Y,MT]",
                 "Column names are case-insensitive",
+                "Pass sep explicitly for space- or comma-delimited files",
                 "Reference allele must match the reference genome specified in config.py (hg_build_number 19 or 38)",
                 "If pval is log10 (e.g., REGENIE output), set pval_is_neglog10 = True in config.py",
                 "Custom column names can be mapped using field_aliases in config.py"
@@ -1341,7 +1342,6 @@
             "af.cases": "EAF_CASE",
             "control_af": "EAF_CONTROL",
             "af.controls": "EAF_CONTROL",
-            "ac": "N",
             "beta": "BETA",
             "sebeta": "SE",
             "se": "SE",
@@ -1362,8 +1362,8 @@
     "ssf": {
         "meta_data": {
             "format_name": "ssf",
-            "format_source": "https://www.biorxiv.org/content/10.1101/2022.07.15.500230v1.full",
-            "format_cite_name": "GWAS-SSF v0.1",
+            "format_source": "https://github.com/gwas-catalog/summary-statistics-standard/blob/main/gwas-ssf_v1.1.0.tex",
+            "format_cite_name": "GWAS-SSF v1.1.0",
             "format_separator": "\t",
             "format_na": "#NA",
             "format_comment": null,
@@ -1375,6 +1375,7 @@
                 "beta",
                 "odds_ratio",
                 "hazard_ratio",
+                "z-score",
                 "standard_error",
                 "effect_allele_frequency",
                 "p_value",
@@ -1405,6 +1406,7 @@
             "info": "INFO",
             "odds_ratio": "OR",
             "hazard_ratio": "HR",
+            "z-score": "Z",
             "ci_lower": "OR_95L",
             "ci_upper": "OR_95U",
             "ref_allele": "REF"
@@ -5153,6 +5155,73 @@
             "cs_index": "credible set index per phenotype",
             "pip": "posterior inclusion probability",
             "z": "univariate z-score"
+        }
+    },
+    "regenie_htp": {
+        "meta_data": {
+            "format_name": "regenie_htp",
+            "format_source": "https://rgcgithub.github.io/regenie/options/#output",
+            "format_source_2": "https://rgcgithub.github.io/remeta/file_formats/#-htp",
+            "format_version": "HTPv4",
+            "format_cite_name": "REGENIE",
+            "format_description": "REGENIE Step 2 --htp summary statistics for REMETA.",
+            "format_separator": "\t",
+            "format_na": "NA",
+            "format_comment": null,
+            "format_col_order": [
+                "Name",
+                "Chr",
+                "Pos",
+                "Ref",
+                "Alt",
+                "Trait",
+                "Cohort",
+                "Model",
+                "Effect",
+                "LCI_Effect",
+                "UCI_Effect",
+                "Pval",
+                "AAF",
+                "Num_Cases",
+                "Cases_Ref",
+                "Cases_Het",
+                "Cases_Alt",
+                "Num_Controls",
+                "Controls_Ref",
+                "Controls_Het",
+                "Controls_Alt",
+                "Info"
+            ],
+            "format_notes": [
+                "Select the effect column explicitly for the phenotype type: BETA for quantitative, OR for binary, and HR for time-to-event traits.",
+                "Num_Cases is the total sample size for quantitative traits and the case count for binary traits. Select the sample size columns explicitly.",
+                "Info contains semicolon-delimited key-value pairs, including REGENIE_SE when available. Retain it as an extra column to access those values."
+            ],
+            "last_check_date": 20261123
+        },
+        "format_dict": {
+            "Name": "SNPID",
+            "Chr": "CHR",
+            "Pos": "POS",
+            "Ref": "NEA",
+            "Alt": "EA",
+            "Trait": "TRAIT",
+            "Cohort": null,
+            "Model": "TEST",
+            "Effect": null,
+            "LCI_Effect": null,
+            "UCI_Effect": null,
+            "Pval": "P",
+            "AAF": "EAF",
+            "Num_Cases": null,
+            "Cases_Ref": null,
+            "Cases_Het": null,
+            "Cases_Alt": null,
+            "Num_Controls": null,
+            "Controls_Ref": null,
+            "Controls_Het": null,
+            "Controls_Alt": null,
+            "Info": null
         }
     }
 }

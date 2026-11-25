@@ -475,8 +475,7 @@ Notes
         log=log,
     )
 
-    n_checked = 0  # rates are over the variants actually compared (CHR in the FASTA, valid POS and alleles)
-
+    n_checked = 0  # Rates use the number of variants actually compared.
     valid_chrom_mask = sumstats[chrom].isin(set(records_len_dict.keys()))
     # STATUS align no_ref: CHR has no sequence in the FASTA (position and alleles usable)
     missing_chromosome = ~valid_chrom_mask & valid_pos_mask & valid_alleles_mask
@@ -500,7 +499,6 @@ Notes
     del record, starting_positions_dict, records_len_dict
     gc.collect()
 
-    # counts over the table by STATUS align (variants checked now or before)
     status_0, status_3, status_4, status_5, status_6 = (
         int(is_status(sumstats[status], align=a).sum()) for a in ("match", "flip", "rc", "rc_flip", "ambiguous"))
     not_on_ref = is_status(sumstats[status], align=["not_on_ref", "rc_ambiguous"])
@@ -511,7 +509,6 @@ Notes
     log.write(f" -Compared with FASTA: {n_checked:,} variants")
     log.write(f" -Skipped because chromosome was absent from FASTA: {missing_chromosome.sum():,} variants")
 
-    # Avoid division by zero
     if n_checked > 0:
         raw_matching_rate = (status_3+status_0)/n_checked
         flip_rate = status_3/n_checked
@@ -526,7 +523,6 @@ Notes
     log.write(" -Variants inferred reverse_complement : ",status_4)
     log.write(" -Variants inferred reverse_complement_flipped : ",status_5)
     log.write(" -Both allele on genome + unable to distinguish : ",status_6)
-    #log.write(" -Reverse_complementary + both allele on genome + unable to distinguish: ",status_7)
     log.write(" -Variants not on given reference sequence : ",status_8)
 
     if remove is True:

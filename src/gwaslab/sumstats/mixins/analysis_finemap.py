@@ -27,7 +27,7 @@ def _save_susie_diagnostics(diagnostics: list, log: Any) -> None:
 class FinemapMixin:
     """LD, fine-mapping and clumping ``analysis`` ops; composed into ``AnalysisMixin``."""
 
-    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], requires=["tool:plink"], topic="finemap")
+    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], topic="finemap")
     def calculate_ld_matrix(
         self,
         *,
@@ -79,7 +79,9 @@ sig_level : float
 lead_window_kb : int
     Window of the lead extraction (kb).
 mode : str
-    PLINK LD flag (``r`` or ``r2``, optionally with modifiers such as ``r square``).
+    Export signed LD (``r``, required by SuSiE RSS) or squared LD (``r2``).
+    Both matrix axes follow the exported locus summary statistics order. The legacy
+    ``square`` and ``gz`` modifiers are also accepted.
 exclude_hla : bool
     Skip loci in the HLA region.
 extra_plink_option : str
@@ -118,7 +120,7 @@ dict of str to Path
             sample=sample, loci=loci, loci_chrpos=chrpos, out="./" if out is None else str(out),
             plink=plink, plink2=plink2, window_kb=window_kb, sig_level=sig_level, lead_window_kb=lead_window_kb,
             threads=threads, mode=mode, exclude_hla=exclude_hla, memory=memory, overwrite=overwrite,
-            extra_plink_option=extra_plink_option, log=self.log)
+            extra_plink_option=extra_plink_option, log=self.log, species=self.species, build=self.build)
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
@@ -129,6 +131,7 @@ dict of str to Path
         ld_map_path: str,
         ld_path: str,
         ld_fmt: Literal["npz", "txt"] = "npz",
+        ld_statistic: Optional[Literal["r", "r2"]] = None,
         ld_if_square: bool = False,
         ld_if_add_T: bool = False,
         ld_map_rename_dic: Optional[dict[str, str]] = None,
@@ -151,10 +154,13 @@ ld_path : str
     LD matrix file (``@`` is the chromosome).
 ld_fmt : str
     LD matrix format.
+ld_statistic : str, optional
+    Statistic of the input LD matrix. For signed ``r``, the map's EA is the counted allele.
+    Omit for legacy LD without a statistic declaration.
 ld_if_square : bool
-    The stored matrix is square (otherwise triangular).
+    Square the input correlations, producing ``r2``.
 ld_if_add_T : bool
-    Add the transpose to make a triangular matrix full.
+    Reflect one stored triangle while keeping its diagonal.
 ld_map_rename_dic : dict, optional
     Rename map columns to SNPID, CHR, POS, EA and NEA.
 ld_map_kwargs : dict, optional
@@ -186,10 +192,11 @@ dict of str to Path
 
         path, file, plink_log = _to_finemapping_using_ld(
             self.data, study=self.meta["gwaslab"]["study_name"], ld_map_path=ld_map_path, ld_path=ld_path,
-            ld_fmt=ld_fmt, ld_if_square=ld_if_square, ld_if_add_T=ld_if_add_T,
+            ld_fmt=ld_fmt, ld_statistic=ld_statistic, ld_if_square=ld_if_square, ld_if_add_T=ld_if_add_T,
             ld_map_rename_dic=ld_map_rename_dic, ld_map_kwargs=ld_map_kwargs, loci=loci,
             out="./" if out is None else str(out), window_kb=window_kb, sig_level=sig_level,
-            lead_window_kb=lead_window_kb, exclude_hla=exclude_hla, log=self.log)
+            lead_window_kb=lead_window_kb, exclude_hla=exclude_hla, log=self.log,
+            species=self.species, build=self.build)
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
@@ -204,7 +211,7 @@ dict of str to Path
         min_abs_corr: float = 0.5,
         refine: bool = False,
         sample_size: Optional[int] = None,
-        fillldna: bool = True,
+        fillldna: bool = False,
         backend: Literal["python", "R"] = "python",
         susie_kwargs: Optional[dict[str, Any]] = None,
         susie_args: str = "",
@@ -225,7 +232,9 @@ Parameters
 ----------
 filelist : Path, optional
     File list written by :meth:`calculate_ld_matrix` or :meth:`extract_ld_matrix`; the
-    one from the last such call when omitted.
+    one from the last such call when omitted. LD must be signed r in summary-statistics
+    order and coded to EA. Legacy files with missing LD declarations or order files
+    issue a warning. Supplied declarations and order files are always checked.
 mode : str
     ``bs`` uses BETA and SE; ``z`` uses Z.
 L : int
@@ -239,7 +248,7 @@ refine : bool
 sample_size : int, optional
     Sample size; median N of each locus when omitted.
 fillldna : bool
-    Replace missing LD values with 0.
+    Fill symmetric, off-diagonal LD NaN pairs with zero. Missing diagonal or one-sided entries raise an error.
 backend : str
     ``python`` (built in) or ``R`` (susieR through Rscript).
 susie_kwargs : dict, optional
@@ -255,9 +264,9 @@ r : str
 timeout : float, optional
     Timeout of the R script in seconds (R backend).
 show_diagnostic : bool
-    Check LD consistency with ``kriging_rss`` and save its plot (observed against expected
-    z) next to each locus's PIP table; the python backend also logs lambda and possible
-    allele flips.
+    Run the ``kriging_rss`` consistency diagnostic after LD input validation and save the
+    plot of observed versus expected z next to each locus's PIP table. The Python backend
+    also logs lambda and possible allele flips.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -331,7 +340,7 @@ pandas.DataFrame
             write_table(leads, out)
         return leads
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:plink2"], topic="select", see_also="finemap")
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="select", see_also="finemap")
     def clump(
         self,
         *,
@@ -347,10 +356,11 @@ pandas.DataFrame
         memory: Optional[int] = None,
         overwrite: bool = False,
         plink2: str = "plink2",
+        backend: Literal["plink2", "native"] = "plink2",
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
-        """Clump significant variants by LD with PLINK2 (per chromosome).
+        """Clump significant variants by LD using PLINK 2 or the built-in backend.
 
 Parameters
 ----------
@@ -373,13 +383,15 @@ clump_kb : int
 scaled : bool
     Clump on MLOG10P instead of P.
 threads : int
-    PLINK threads.
+    Worker threads.
 memory : int, optional
-    PLINK memory limit (MB).
+    Working memory limit (MiB).
 overwrite : bool
     Overwrite converted reference files.
 plink2 : str
     PLINK2 executable.
+backend : {"plink2", "native"}
+    Use PLINK 2 or the built-in backend for biallelic autosomal references.
 out : Path, optional
     Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``).
 verbose : bool
@@ -389,7 +401,7 @@ Returns
 -------
 pandas.DataFrame
     Index variants of the clumps (sumstats rows); also stored in ``clumps["clumps"]``,
-    with the PLINK clump table in ``clumps["clumps_raw"]``.
+    with the clump table in ``clumps["clumps_raw"]``.
 """
         vcf = self._panel(vcf)
         import tempfile
@@ -401,7 +413,8 @@ pandas.DataFrame
             self.clumps["clumps"], self.clumps["clumps_raw"], self.clumps["plink_log"] = _clump(
                 self.data, vcf=vcf, scaled=scaled, out=str(Path(tmp) / "clumping_plink2"), overwrite=overwrite,
                 bfile=bfile, pfile=pfile, threads=threads, memory=memory, clump_p1=clump_p1, clump_p2=clump_p2,
-                clump_r2=clump_r2, clump_kb=clump_kb, delete=True, log=self.log, plink2=plink2)
+                clump_r2=clump_r2, clump_kb=clump_kb, delete=True, log=self.log, plink2=plink2,
+                backend=backend, species=self.species, build=self.build)
         if out is not None:
             write_table(self.clumps["clumps"], out)
         return self.clumps["clumps"]

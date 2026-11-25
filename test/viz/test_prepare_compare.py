@@ -44,12 +44,14 @@ def pair():
     return d1, d2
 
 
-def test_table_aligns_flipped_alleles():
+@pytest.mark.parametrize("allele_dtype", ["object", "category"])
+def test_table_aligns_flipped_alleles(allele_dtype):
     d1 = _study(1)
     d2 = d1.copy()
     d2[["EA", "NEA"]] = d2[["NEA", "EA"]].to_numpy()
     d2["BETA"] = -d2["BETA"]
     d2["EAF"] = 1 - d2["EAF"]
+    d1, d2 = (df.astype({"EA": allele_dtype, "NEA": allele_dtype}) for df in (d1, d2))
     t = compare_effect_table(d1, d2, sig_level=5e-8)
     assert len(t) > 0
     np.testing.assert_allclose(t["BETA_1"], t["BETA_2"])

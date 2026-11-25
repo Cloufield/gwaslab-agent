@@ -1,19 +1,127 @@
-# Download reference data
+# Download and manage data
+
+[Reference data citations](PaperReference.md#reference-data-and-regions) ·
+[Data and reference terms](LICENSE.md#data-and-reference-terms)
+
+## Download GWAS studies and PGS scoring files
+
+Install the network extra with `pip install "gwaslab[ref]"`. Start with a `GCST…` study
+accession for full GWAS Catalog summary statistics or a `PGS…` score accession for a PGS
+Catalog scoring file. Full summary statistics are available only for studies that provide them.
+
+### Choose a file version
+
+| Dataset | Default | To request a specific version |
+|---|---|---|
+| GWAS Catalog summary statistics | Prefer the harmonised file, then fall back to the submitted file | Use `harmonised=False` in Python or `--no-harmonised` in the CLI for the submitted file only |
+| PGS Catalog scoring file | Original scoring file | Use `build="GRCh37"` or `build="GRCh38"` in Python, or `--build GRCh37` or `--build GRCh38` in the CLI. An unavailable requested build produces an error |
+
+The `build` argument in a mixed batch applies to PGS files. Check the GWAS file's metadata
+for its assembly before combining it with other datasets. GWASLab saves available GWAS YAML
+metadata and checksums and verifies checksums that match the selected file. It also verifies
+the PGS file's gzip integrity, accession, and requested version.
+
+### Download one file or a batch
+
+=== "Python"
+
+    ```python
+    import gwaslab as gl
+
+    sumstats_path = gl.download_sumstats("GCST90002446")
+    score_path = gl.download_pgs("PGS000001", build="GRCh38")
+    results = gl.download_datasets(
+        ["GCST90002446", "PGS000001"], build="GRCh38", output_dir="./catalog-data"
+    )
+    for item in results:
+        if item["status"] == "ok":
+            print(item["key"], item["path"])
+        else:
+            print(item["accession"], item["error"]["message"])
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab reference download-sumstats --accession GCST90002446
+    gwaslab reference download-pgs --accession PGS000001 --build GRCh38
+    gwaslab reference download-datasets --accessions GCST90002446 PGS000001 \
+      --build GRCh38 --output-dir ./catalog-data
+    ```
+
+Single downloads return the absolute path. Pass a GWAS file to [`gl.load()`](guides/load-save/load.md)
+using the format and assembly given by the study. Pass the PGS file to
+[`io.read_score()` or `gl.score_pgs()`](GenomicIO.md#read-and-apply-a-pgs-catalog-score).
+
+A batch continues after individual failures and returns one result per accession, in input
+order. Each result contains `accession` and `status`, plus `path` and `key` on success or
+an `error` with a type and message on failure. The CLI includes the complete list in the
+JSON `value` field and exits with code `5` if any item failed.
+
+GWASLab stores files in an accession subdirectory such as `./catalog-data/PGS000001/`
+and automatically registers them in the active `config.json`. `output_dir` or `--output-dir`
+sets the base directory for the files. Downloads reuse matching registered files by default.
+Use `overwrite=True` or `--overwrite` to fetch a fresh copy. On an HTTPS connection failure
+to the EMBL-EBI file server, GWASLab retries over HTTP and records the protocol used.
+
+### Find, import or remove local datasets
+
+```bash
+gwaslab list refs --kind sumstats
+gwaslab list refs --kind pgs --source pgs_catalog
+gwaslab reference get-path --name GCST90002446:harmonised
+gwaslab reference get-path --name PGS000001:GRCh38
+gwaslab reference scan-downloaded-files --directory ./catalog-data --recursive
+gwaslab reference remove-local-record --keyword PGS000001:GRCh38
+```
+
+The Python equivalents are `gl.check_downloaded_ref(kind="pgs", source="pgs_catalog")`,
+`gl.get_path("PGS000001:GRCh38")`, `gl.scan_downloaded_files(directory="./catalog-data", recursive=True)`,
+and `gl.remove_local_record("PGS000001:GRCh38")`.
+
+| Registry key | File selected |
+|---|---|
+| `GCST90002446:raw` | Submitted GWAS summary statistics |
+| `GCST90002446:harmonised` | Harmonised GWAS summary statistics |
+| `GCST90002446` | Harmonised file if registered and present, otherwise the submitted file if present |
+| `PGS000001` | Original scoring file |
+| `PGS000001:GRCh37` or `PGS000001:GRCh38` | Scoring file with harmonized positions for that assembly |
+
+The scan imports recognizable Catalog files from disk without network access. Use `--recursive`
+to find files in accession subdirectories. Removal keeps the file on disk by default.
+Pass `--delete-file` or `delete_file=True` to also delete the data and its unshared registered sidecars.
+
+!!! tip "Confirm the exact version before analysis"
+    Use the registry key returned by a batch to distinguish harmonised GWAS data from a
+    submitted file used as a fallback. Use a version-specific key in `get_path` when an
+    analysis requires that exact file. A missing version returns `False` in Python.
+
+### Copyable prompt for Codex
+
+```text
+Use GWASLab v5 to download GWAS Catalog study GCST90002446 and the PGS Catalog score
+PGS000001 into ./catalog-data. Prefer the harmonised GWAS file and use the GRCh38 PGS
+file. Reuse matching files from the local registry. For each accession, report the
+registry key, absolute path, actual file version, and assembly when recorded. If one
+download fails, continue with the others and give the accession and error message.
+```
+
+[Download and registry API reference](reference/reference.md)
 
 ## Downloading and file management system
 
 | Functions                   | Options | Datatype | Description                                       |
 |-----------------------------|---------|----------|---------------------------------------------------|
-| `gl.check_available_ref()`  | `show_all=False`, `verbose=True` | `boolean` | list available reference datasets GWASLab can use |
-| `gl.check_downloaded_ref()` |         |          | list downloaded reference dataset                 |
-| `gl.download_ref(keyword)`  | `keyword`, `directory=None`, `local_filename=None`, `overwrite=False` | `string` | download the reference dataset                    |
-| `gl.remove_file(keyword)`   | keyword | `string` | remove the downloaded dataset                     |
-| `gl.get_path(keyword)`      | keyword, `verbose=True` | `string` | get the path to the reference dataset              |
+| `gl.check_available_ref()`  | `show_all=False`, `verbose=True` | `dict` | List available reference datasets |
+| `gl.check_downloaded_ref()` | `kind=None`, `source=None` | `dict` | List registered local datasets with optional filters |
+| `gl.download_ref(name)`     | `directory=None`, `local_filename=None`, `overwrite=False` | `str` or `None` | Download a reference dataset by name |
+| `gl.remove_file(name)`      | `name` | `None` | Delete a registered file and remove its record |
+| `gl.get_path(name)`         | `raise_on_missing=False` | `str` or `False` | Look up a local dataset by registry key |
 | `gl.set_default_directory(path)` | path | `string` | set the default directory for downloaded files |
 | `gl.get_default_directory()` | | | get the default directory path |
-| `gl.scan_downloaded_files()` | `verbose=True` | `boolean` | scan data directory for unregistered files and match with available references |
-| `gl.add_local_data(keyword, local_path, ...)` | keyword, local_path, format, description, md5sum, suggested_use, tbi, csi | | register a local file without downloading |
-| `gl.remove_local_record(keyword)` | keyword | `string` | remove a local data record from configuration (does not delete the file) |
+| `gl.scan_downloaded_files()` | `directory=None`, `recursive=False` | `bool` | Import recognizable local files into the registry |
+| `gl.add_local_data(keyword, local_path, ...)` | `format`, `description`, `md5sum`, `suggested_use`, `tbi`, `csi` | `bool` | Register a local reference file |
+| `gl.remove_local_record(keyword)` | `delete_file=False` | `bool` | Remove a registry record and optionally delete the corresponding file |
 
 You can download the following files using GWASLab with the keywords:
 
@@ -89,11 +197,13 @@ Downloaded **files** go under `~/.gwaslab/` (`data_directory`). The local **regi
 
 | Key | Default | Override |
 |-----|---------|----------|
-| `data_directory` | `~/.gwaslab/` | `gl.set_default_directory()`, `gwaslab init --directory DIR`, `gwaslab config set data_directory PATH`, or `GWASLAB_DATA_DIR` |
-| `config` | `~/.gwaslab/config.json` | `gl.options.set_option("config", path)`, `gwaslab config set config PATH`, or `GWASLAB_CONFIG` |
+| `data_directory` | `~/.gwaslab/` | `gl.set_default_directory()`, `gwaslab config set-default-directory --dir-path DIR`, or `GWASLAB_DATA_DIR` |
+| `config` | `config.json` under the startup data directory | `gl.options.set_option("config", path)` or `GWASLAB_CONFIG` |
 | `reference` | package `data/reference.json` | `gl.update_available_ref()` to refresh from GitHub |
 
-User overrides for `data_directory` and `config` are persisted in `~/.gwaslab/settings.json`.
+`set-default-directory` persists the data directory in `~/.gwaslab/settings.json`.
+Use `persist=True` with `gl.options.set_option("config", path)` to persist a registry path.
+For an isolated CLI workflow, set both `GWASLAB_DATA_DIR` and `GWASLAB_CONFIG` before running GWASLab.
 
 !!! example
     ```python
@@ -102,20 +212,17 @@ User overrides for `data_directory` and `config` are persisted in `~/.gwaslab/se
     gl.get_path("1kg_eas_hg19")  # resolves from registry; does not download
     ```
 
-CLI:
-
 ```bash
-gwaslab init                          # create dirs, migrate config, scan default data_directory
-gwaslab init --directory /data/refs   # set data_directory (persisted) and scan
-gwaslab config set data_directory /data/refs
-gwaslab path config                   # show registry JSON path
+gwaslab config get-default-directory
+gwaslab config set-default-directory --dir-path /data/refs
+gwaslab reference scan-downloaded-files --recursive
 ```
 
 ### Storage layout
 
 | Location | Purpose |
 |----------|---------|
-| `~/.gwaslab/` (`data_directory`) | Downloaded genomic refs, sumstats subdirs (`GCST…/`), recombination extracts |
+| `~/.gwaslab/` (`data_directory`) | Downloaded genomic refs, Catalog subdirs (`GCST…/` and `PGS…/`), recombination extracts |
 | `~/.gwaslab/config.json` | Registry: keyword → `{local_path, kind, source, …}` |
 | `~/.gwaslab/settings.json` | Persisted path overrides |
 | `~/.gwaslab/lookup/` | Harmonize rsID sweep cache (per workflow) |
@@ -123,7 +230,8 @@ gwaslab path config                   # show registry JSON path
 | Package `data/` | Read-only catalog (`reference.json`), built-in HapMap3/chains |
 | `platformdirs` user cache (`gwaspipe`) | infer_strand HDF5 cache (outside `data_directory`) |
 
-Registry entries include **`kind`**: `ref` (catalog/local genomic refs) or `sumstats` (GWAS Catalog GCST). Filter with `gwaslab list ref --downloaded --kind ref`.
+Registry entries have a `kind` of `ref`, `sumstats`, or `pgs`. Filter them with
+`gl.check_downloaded_ref(kind="pgs")` or `gwaslab list refs --kind pgs`.
 
 `gl.check_downloaded_ref()` lists the registered files, `gl.remove_file(keyword)` deletes
 one (or delete it from `data_directory`), and `gl.update_available_ref()` refreshes the

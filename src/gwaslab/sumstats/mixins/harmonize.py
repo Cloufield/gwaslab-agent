@@ -230,8 +230,8 @@ Examples
     def align_to_template(self, *, template: Path, fmt: str = "auto", verbose: bool = True) -> "Sumstats":
         """Align summary statistics to a template study by CHR, POS and alleles.
 
-        Variants are matched to the template, columns follow the template layout and allele
-        statistics are flipped where the allele order differs from the template.
+        Keep matching variants in template order. Statistics are oriented to the template's
+        current EA and NEA.
 
 Parameters
 ----------
@@ -243,28 +243,20 @@ fmt : str
 verbose : bool
     Write progress to the log.
 """
-        from gwaslab.harmonize.casting import _align_with_mold, _merge_mold_with_sumstats_by_chrpos
-
+        from gwaslab.ops.merge import align_study_to_template
         from gwaslab.sumstats.sumstats import Sumstats, load_gsf
 
         if isinstance(template, pd.DataFrame):
             mold = template
         elif hasattr(template, "data"):
             mold = template.data
-        elif fmt == "gsf":
-            mold = load_gsf(template, verbose=False).data
         else:
-            mold = Sumstats(str(template), fmt=fmt, verbose=False).data
-        molded_sumstats, _ = _merge_mold_with_sumstats_by_chrpos(
-            mold,
-            self.data,
-            log=self.log,
-            suffixes=("_MOLD", ""),
-            return_not_matched_mold=True,
-        )
-        self.data = _align_with_mold(molded_sumstats, log=self.log)
-        from gwaslab.qc.flip import flip_allele_stats
-        self.data = flip_allele_stats(self.data, log=self.log)
+            path = Path(template)
+            if fmt == "gsf" or (fmt == "auto" and (path.suffix.lower() == ".gsf" or path.is_dir())):
+                mold = load_gsf(path, verbose=False).data
+            else:
+                mold = Sumstats(str(path), fmt=fmt, verbose=False).data
+        self.data = align_study_to_template(self.data, template=mold, log=self.log)
         return self
 
     @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "STATUS"], topic="harmonize")

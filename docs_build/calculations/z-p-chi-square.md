@@ -6,6 +6,7 @@ methods:
   Signed Wald Z and two-sided P: gwaslab.algorithm.core.conversions.betase_to_z
   Chi-square tail and inverse: gwaslab.algorithm.core.conversions.chisq_to_p
   Standard error from an effect and P: gwaslab.algorithm.core.conversions.betap_to_se
+  Odds ratio and Wald limits: gwaslab.algorithm.core.conversions.betase_to_or_95l
 ops: [qc.fill_data, qc.check_data_consistency, qc.flip_allele_stats]
 ---
 
@@ -33,9 +34,13 @@ priorities. A later pass can use a column produced earlier. With
 | `MLOG10P` | `Z`, then `BETA` and `SE`, then `CHISQ` with `DOF`, then `P`. With `CHISQ` alone, an intermediate float64 P is used. |
 | `SE` | `BETA` and `P`, then `OR` and upper 95% bound, then `OR` and lower 95% bound |
 
-For a 95% Wald interval on an odds ratio, SE is the distance from the
-log odds ratio to the chosen log interval endpoint divided by
-$\Phi^{-1}(0.975)\approx 1.96$.
+## Effect scale and Wald intervals
+
+To recover BETA, take the natural log of OR. To recover SE from
+`OR_95L` or `OR_95U`, divide the distance from the log OR to the
+chosen log endpoint by $\Phi^{-1}(0.975)\approx1.96$.
+Swapping effect alleles reciprocates the OR and reciprocates and
+exchanges the interval bounds.
 
 ## Worked example
 

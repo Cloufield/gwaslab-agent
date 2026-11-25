@@ -44,7 +44,14 @@ either population variance over the paired sample is at most $10^{-12}$.
 | Regional plot with `ld_vcf` | The squared correlation with each lead, used for point coloring. |
 | `get_proxy` | `RSQ` from the squared Rogers–Huff genotype-count correlation. The current threshold uses a strict `RSQ > ld_threshold` comparison. |
 | `get_ld_matrix_from_vcf` | Squared Rogers–Huff correlations for all matched variants. Use the returned matched table for row and column order. |
-| `calculate_ld_matrix` | The fine-mapping wrapper invokes PLINK 1 on a BED panel with the requested `r` or `r2` mode. Signed `r` depends on the alleles used to code each variant. |
+| `calculate_ld_matrix` | Use PLINK to export aligned per-locus summary statistics and LD from BED, PGEN, VCF or BGEN genotypes. The requested statistic is signed `r` or squared `r2`. |
+| `calculate_ld_matrix_multi` | Align variants across studies and export the shared order with the study-specific or shared LD sources. |
+| `extract_ld_matrix` | Slice precomputed LD to the variants in each locus and write the matched sumstats and matrix. |
+| `extract_with_ld_proxy` | Find a reference-panel proxy for a requested variant missing from the wide table and report the proxy match. |
+
+For fine-mapping, keep LD matrix order tied to the matching variant table.
+Reversing the counted allele of one variant reverses its signed correlations.
+See [LD inputs and validation](../GenomicIO.md#validate-ld-for-fine-mapping).
 
 ## Worked example
 
@@ -58,16 +65,13 @@ first variant, the jointly observed dosages are `[0, 1, 1, 2]` and
 - LD is undefined when either paired vector is constant. The regional LD
   calculation and the VCF matrix produced missing values for the
   monomorphic test variant.
-- The regional plot excludes missing calls pair by pair. The proxy and VCF
-  matrix paths currently convert missing calls to zero ALT dosage through
-  scikit-allel's default. That turns the example's `0.25` into approximately
-  `0.075` in those paths and can change which variants pass an LD cutoff.
-- The VCF matrix can raise an indexing error when exactly one variant
-  matches. At a position with only one VCF record, the matrix route can
-  accept a row whose alleles disagree with the record. Verify alleles in
-  the returned matrix table against the reference when using this route.
-- Near the start of a chromosome, `get_proxy` can send a negative start to
-  the VCF reader when its search window extends below position 1.
+- The regional plot, proxy and VCF matrix use pairwise complete calls.
+  At a matched multiallelic record, calls containing a different ALT are
+  excluded for that allele's comparison.
+- The VCF matrix matches allele pairs and returns a 1×1 matrix for one
+  matched variant. The returned table defines the row and column order.
+- The proxy window starts at position 1 when the requested window
+  extends beyond the start of the chromosome.
 
 ## Related operations
 
@@ -75,6 +79,9 @@ first variant, the jointly observed dosages are `[0, 1, 1, 2]` and
 - [`analysis.get_proxy`](../reference/analysis.md#analysisget_proxy)
 - [`ops.get_ld_matrix_from_vcf`](../reference/ops.md#opsget_ld_matrix_from_vcf)
 - [`analysis.calculate_ld_matrix`](../reference/analysis.md#analysiscalculate_ld_matrix)
+- [`analysis.calculate_ld_matrix_multi`](../reference/analysis.md#analysiscalculate_ld_matrix_multi)
+- [`analysis.extract_ld_matrix`](../reference/analysis.md#analysisextract_ld_matrix)
+- [`analysis.extract_with_ld_proxy`](../reference/analysis.md#analysisextract_with_ld_proxy)
 
 ## References
 

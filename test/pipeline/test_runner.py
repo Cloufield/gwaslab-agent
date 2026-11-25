@@ -121,13 +121,12 @@ def test_builtin_names_cover_architecture():
                                          "ldsc-munge", "plot-standard", "lead-and-novel", "report"}
 
 
-@pytest.mark.parametrize("name, overrides, expected", [
-    ("qc-standard", {}, ["qc.gsf"]),
-    ("plot-standard", {}, ["mqq.png", "qq.png"]),
-    ("format-convert", {"to_fmt": "ldsc"}, []),
+@pytest.mark.parametrize("name, expected", [
+    ("qc-standard", ["qc.gsf"]),
+    ("plot-standard", ["mqq.png", "qq.png"]),
 ])
-def test_builtin_pipelines_run(name, overrides, expected, tmp_path):
-    result = run(name, inputs={"sumstats": str(RAW)}, out_dir=tmp_path, overrides=overrides, verbose=False)
+def test_builtin_pipelines_run(name, expected, tmp_path):
+    result = run(name, inputs={"sumstats": str(RAW)}, out_dir=tmp_path, verbose=False)
     assert result["status"] == "ok"
     for f in expected:
         assert (tmp_path / f).exists(), f

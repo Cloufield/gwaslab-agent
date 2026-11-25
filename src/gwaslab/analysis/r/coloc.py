@@ -1,8 +1,12 @@
 from gwaslab.io.formats.tabular import read_delimited
 from typing import Optional, Tuple
+import json
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import gc
 import pandas as pd
+from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
 from gwaslab.common.log import Log
 from gwaslab.common.errors import OpError
 from gwaslab.common.process import run_process
@@ -15,7 +19,7 @@ def _run_coloc_susie(
     r: str = "Rscript",
     types: Optional[Tuple[str, str]] = None,
     ns: Optional[Tuple[int, int]] = None,
-    fillldna: bool = True,
+    fillldna: bool = False,
     delete: bool = False,
     coloc_kwargs: str = "",
     susie_kwargs: str = "",
@@ -38,7 +42,7 @@ types : tuple of str, optional
 ns : tuple of int
     Sample sizes of the two studies.
 fillldna : bool
-    Replace NA in the LD matrix with 0.
+    Fill symmetric, off-diagonal LD NaN pairs with zero.
 delete : bool
     Delete the per-locus result files after reading them.
 coloc_kwargs, susie_kwargs, d1_kwargs, d2_kwargs : str
@@ -67,18 +71,18 @@ pandas.DataFrame
         raise ValueError("ns (sample sizes of the two studies) is required")
     log.write(" -Ns: {} and {}".format(ns[0],ns[1]))
 
-    filelist = read_delimited(filepath,sep="\t")
+    filelist = read_ld_filelist(filepath)
     r_log=""
     # write R script
     locus_pip_cs = pd.DataFrame()
 
     require_tool(r, "R", log=log)
 
-    for index, row in filelist.iterrows(): 
+    for _, row in filelist.iterrows():
         gc.collect()
-        study = row["STUDY"]
-        ld_r_matrix = row["LD_R_MATRIX"]
-        sumstats = row["LOCUS_SUMSTATS"]
+        checked = read_locus_ld(row, filepath, fillldna=fillldna, log=log)
+        ld_r_matrix = str(checked.matrix_path)
+        sumstats = str(checked.sumstats_path)
 
         if out is None:
             output_prefix = sumstats.replace(".sumstats.gz","")
@@ -90,54 +94,51 @@ pandas.DataFrame
         log.write("  -LD r matrix:{}".format(ld_r_matrix))
         log.write("  -output_prefix:{}".format(output_prefix))
         
-        rscript='''
-        library(coloc)
-        
-        df = read.csv("{sumstats_path}",sep="\t",header=TRUE)
-
-        R <- as.matrix(read.csv("{ld_r_matrix_path}",sep="\t",header=FALSE))
-
-        rownames(R)<-df[,"SNPID"]
-        colnames(R)<-df[,"SNPID"]
-        
-        {fillna_script}
-
-        D1 <- list( "LD"=R, "beta"=df[,"BETA_1"],"varbeta"=df[,"SE_1"]**2,"snp"=df[,"SNPID"],"position"=df[,"POS"],"type"="{type1}","N"={n1}{d1_kwargs})
-        D2 <- list( "LD"=R, "beta"=df[,"BETA_2"],"varbeta"=df[,"SE_2"]**2,"snp"=df[,"SNPID"],"position"=df[,"POS"],"type"="{type2}","N"={n2}{d2_kwargs})
-
-        abf <- coloc.abf(dataset1=D1,dataset2=D2)
-        write.csv(t(data.frame(abf$summary)) , "{output_prefix}.coloc.abf", row.names = FALSE)
-
-        S1=runsusie(D1{susie_kwargs})
-        S2=runsusie(D2{susie_kwargs})
-
-        susie.res=coloc.susie(S1,S2{coloc_kwargs})
-
-        write.csv(susie.res$summary, "{output_prefix}.coloc.susie", row.names = FALSE)
-
-        '''.format(sumstats_path = sumstats, 
-                   ld_r_matrix_path = ld_r_matrix,
-                    fillna_script = "R[is.na(R)] <- 0" if fillldna==True else "",
-                    type1 = types[0], 
-                    n1 =ns[0],
-                    d1_kwargs = d1_kwargs,
-                    type2= types[1], 
-                    d2_kwargs = d2_kwargs,
-                    n2= ns[1],
-                    susie_kwargs = susie_kwargs,
-                    coloc_kwargs = coloc_kwargs,
-                    output_prefix = output_prefix)
-        
-        log.write("  -coloc abf script: {}".format("coloc.abf(dataset1=D1,dataset2=D2)"))
-        log.write("  -coloc susie script: {}".format("coloc.susie(S1,S2)"))
-        
-        with open("_{}_{}_gwaslab_coloc_susie_temp.R".format(study,row["SNPID"]),"w") as file:
-                file.write(rscript)
-
-        script_run_r = "{} _{}_{}_gwaslab_coloc_susie_temp.R".format(r, study,row["SNPID"])
-        
         try:
-            output = run_process(script_run_r, check=True).output
+            with TemporaryDirectory(prefix="gwaslab-coloc-ld-") as directory:
+                staged_stats, staged_matrix = checked.stage_for_r(Path(directory), "locus")
+                rscript='''
+                library(coloc)
+
+                df = read.csv({sumstats_path},sep="\t",header=TRUE,colClasses=c(SNPID="character"))
+
+                R <- as.matrix(read.csv({ld_r_matrix_path},sep="\t",header=FALSE))
+
+                rownames(R)<-df[,"SNPID"]
+                colnames(R)<-df[,"SNPID"]
+
+                D1 <- list( "LD"=R, "beta"=df[,"BETA_1"],"varbeta"=df[,"SE_1"]**2,"snp"=df[,"SNPID"],"position"=df[,"POS"],"type"="{type1}","N"={n1}{d1_kwargs})
+                D2 <- list( "LD"=R, "beta"=df[,"BETA_2"],"varbeta"=df[,"SE_2"]**2,"snp"=df[,"SNPID"],"position"=df[,"POS"],"type"="{type2}","N"={n2}{d2_kwargs})
+
+                abf <- coloc.abf(dataset1=D1,dataset2=D2)
+                write.csv(t(data.frame(abf$summary)) , {abf_path}, row.names = FALSE)
+
+                S1=runsusie(D1{susie_kwargs})
+                S2=runsusie(D2{susie_kwargs})
+
+                susie.res=coloc.susie(S1,S2{coloc_kwargs})
+
+                write.csv(susie.res$summary, {susie_path}, row.names = FALSE)
+
+                '''.format(sumstats_path=json.dumps(staged_stats),
+                           ld_r_matrix_path=json.dumps(staged_matrix),
+                            type1 = types[0],
+                            n1 =ns[0],
+                            d1_kwargs = d1_kwargs,
+                            type2= types[1],
+                            d2_kwargs = d2_kwargs,
+                            n2= ns[1],
+                            susie_kwargs = susie_kwargs,
+                            coloc_kwargs = coloc_kwargs,
+                            abf_path=json.dumps(output_prefix + ".coloc.abf"),
+                            susie_path=json.dumps(output_prefix + ".coloc.susie"))
+
+                log.write("  -coloc abf script: {}".format("coloc.abf(dataset1=D1,dataset2=D2)"))
+                log.write("  -coloc susie script: {}".format("coloc.susie(S1,S2)"))
+
+                script = Path(directory) / "coloc.R"
+                script.write_text(rscript, encoding="utf-8")
+                output = run_process([r, str(script)], check=True).output
             log.write(" Running coloc.SuSieR from command line...")
             r_log+= output + "\n"
             
@@ -160,7 +161,6 @@ pandas.DataFrame
                 pip_cs["METHOD"] = "susie"
                 locus_pip_cs = pd.concat([locus_pip_cs,pip_cs],ignore_index=True)
             
-            os.remove("_{}_{}_gwaslab_coloc_susie_temp.R".format(study,row["SNPID"]))
             
             if delete == True:
                 os.remove("{}.coloc.susie".format(output_prefix))
@@ -171,6 +171,5 @@ pandas.DataFrame
                 
         except OpError as e:
             log.write(str(e))
-            os.remove("_{}_{}_gwaslab_coloc_susie_temp.R".format(study,row["SNPID"]))
     
     return locus_pip_cs

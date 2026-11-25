@@ -6,16 +6,17 @@ Every op, for Python and the command line, by group.
 
 | Page | Contents |
 |---|---|
-| [`analysis`: Analysis](analysis.md) | 35 ops |
+| [`analysis`: Analysis](analysis.md) | 38 ops |
 | [`config`: Configuration](config.md) | 2 ops |
 | [`harmonize`: Harmonization](harmonize.md) | 10 ops |
-| [`io`: Input and output](io.md) | 11 ops |
+| [`io`: Input and output](io.md) | 13 ops |
 | [`multi`: Multiple studies](multi.md) | 2 ops |
 | [`ops`: Operations](ops.md) | 29 ops |
+| [`phenotype`: Individual-level phenotype processing](phenotype.md) | 7 ops |
 | [`qc`: Quality control](qc.md) | 17 ops |
-| [`reference`: Reference data](reference.md) | 12 ops |
-| [`viz`: Visualization](viz.md) | 28 ops |
+| [`reference`: Reference data](reference.md) | 14 ops |
+| [`viz`: Visualization](viz.md) | 32 ops |
 | [Built-in pipelines](pipelines.md) | 8 pipelines |
-| [Objects](objects.md) | `Sumstats`, `SumstatsMulti` and other members that are not ops |
+| [Objects](objects.md) | `Sumstats`, `SumstatsMulti`, `Phenotype`, `PhenotypeStudy` and public methods |
 | [Reserved columns](columns.md) | column names, dtypes, ranges and allele-swap rules |
 | [Feature explorer](explorer.md) | all ops by task, with search and filters |

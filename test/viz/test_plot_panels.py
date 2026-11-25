@@ -3,6 +3,7 @@ Sumstats.plot_ld_block and Sumstats.plot_phenogram (§8 step 8b.2)."""
 
 import os
 import sys
+from xml.etree import ElementTree
 
 import numpy as np
 import pandas as pd
@@ -22,6 +23,7 @@ from panel_demo_fixtures import setup_demo  # noqa: E402
 
 REGION = "7:126253550-128253550"
 MM = 25.4
+SVG = {"svg": "http://www.w3.org/2000/svg"}
 
 
 @pytest.fixture(scope="module")
@@ -97,13 +99,18 @@ def _layout(demo):
     }
 
 
-def test_plot_panels_from_yaml_file(demo, tmp_path):
+@pytest.mark.parametrize("ext", ["png", "svg"])
+def test_plot_panels_from_yaml_file(demo, tmp_path, ext):
     path = tmp_path / "layout.yaml"
     path.write_text(yaml.safe_dump(_layout(demo)))
-    out = tmp_path / "panels.png"
+    out = tmp_path / f"panels.{ext}"
     fig = gl.plot_panels(path, data={"sumstats": gl.Sumstats(demo["sumstats"], verbose=False)}, out=out,
                          verbose=False)
     assert out.exists()
+    if ext == "svg":
+        svg = ElementTree.parse(out)
+        assert svg.findall(".//svg:path", SVG)
+        assert {"Genes", "Loops"} <= {t.text for t in svg.findall(".//svg:text", SVG)}
     axes = fig.axes
     assert len(axes) == 4
     assert fig.get_figwidth() * MM == pytest.approx(183)
@@ -159,7 +166,10 @@ def test_plot_panels_bundles_from_data(demo):
     assert cbar.get_xlim()[1] <= np.nanmax(values) + 1e-9
 
 
-def test_plot_panels_generic_layer_by_name():
+def test_plot_panels_generic_layer_by_name(monkeypatch):
+    from gwaslab.viz import layers
+
+    monkeypatch.setattr(layers, "_LAYERS", layers._LAYERS.copy())
     calls = {}
 
     @register_layer("test_dummy_marks")
@@ -297,6 +307,36 @@ def test_plot_phenogram_shape_and_color_columns():
     with pytest.raises(UsageError, match="group_col"):
         gl.Sumstats(loci, build="19", verbose=False).plot_phenogram(extract_leads=False, group="TRAIT",
                                                                     color="SOURCE", verbose=False)
+
+
+def test_plot_phenogram_ancestry_subtype_svg(tmp_path):
+    loci = pd.DataFrame([
+        (2, 630_000, "Locus A", "AFR", "Subtype 1"),
+        (2, 630_000, "Locus A", "EAS", "Subtype 1"),
+        (2, 630_000, "Locus A", "EAS", "Subtype 2"),
+        (2, 630_000, "Locus A", "EAS", "Subtype 2"),
+        (23, 78_000_000, "Locus X", "EUR", "Subtype 3"),
+    ], columns=["CHR", "POS", "label", "ancestry", "subtype"])
+    study = gl.Sumstats(loci, fmt="gwaslab", build="19", other=["label", "ancestry", "subtype"], verbose=False)
+    out = tmp_path / "phenogram.svg"
+    fig = study.plot_phenogram(
+        extract_leads=False, anno="label", color="ancestry", shape="subtype",
+        include_sex_chr=True, only_annotated_chr=True,
+        style_overrides={"figure.width": "double", "phenogram.halo_width": 0}, out=out, verbose=False,
+    )
+    keys = find_keys(fig)
+    assert [t.get_text() for t in keys["color"].get_texts()] == ["AFR", "EAS", "EUR"]
+    assert [t.get_text() for t in keys["shape"].get_texts()] == ["Subtype 1", "Subtype 2", "Subtype 3"]
+    ax = fig.axes[0]
+    locus = next(t for t in ax.texts if t.get_text() == "Locus A")
+    marker_positions = [c.get_offsets() for c in ax.collections if hasattr(c, "get_sizes") and len(c.get_sizes())]
+    at_locus = sum(np.isclose(offsets[:, 1], locus.get_position()[1]).sum() for offsets in marker_positions)
+    assert at_locus == 3
+    svg = ElementTree.parse(out)
+    labels = [t.text for t in svg.findall(".//svg:text", SVG)]
+    assert labels.count("Locus A") == 1
+    assert {"Shape", "Color", "X", "Locus X"} <= set(labels)
+    assert svg.findall(".//svg:path", SVG)
 
 
 def test_plot_phenogram_leads_sex_chr_only_annotated():

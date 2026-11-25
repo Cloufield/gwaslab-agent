@@ -1,4 +1,4 @@
-"""Run `examples/10_cli/*.sh` the same way users do (via `bash` + `gwaslab` on PATH)."""
+"""Check shell examples and run complete workflows on demand."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def _name(entry) -> str:
 
 def _run(script: str, workdir: Path, env: dict[str, str]) -> None:
     proc = subprocess.run(
-        ["bash", str(workdir / script)], cwd=str(workdir), env=env,
+        ["bash", str(workdir / script)], cwd=str(workdir), env={**env, "OUT_REF": "../../test/output"},
         capture_output=True, text=True, timeout=900,
     )
     assert proc.returncode == 0, f"{script} failed\n--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}"
@@ -56,28 +56,27 @@ def test_examples_use_v5_grammar(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     assert not re.search(r"^[ \t]*gwaslab[ \t]+(\\\n\s*)?-", text, re.MULTILINE), path
     assert "gwaslab_cli.cli" not in text
+    syntax = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True, timeout=30)
+    assert syntax.returncode == 0, syntax.stderr
 
 
 @pytest.mark.parametrize("script", BASH_EXAMPLES_OFFLINE)
+@pytest.mark.manual_io
 def test_bash_example_offline(script: str, example_cli_workdir: Path, gwaslab_env: dict[str, str]) -> None:
     """Offline examples complete with exit code 0."""
     _run(script, example_cli_workdir, gwaslab_env)
 
 
+@pytest.mark.manual_io
 def test_bash_example_extract_offline_part(example_cli_workdir: Path, gwaslab_env: dict[str, str]) -> None:
     """06_extract.sh without its GWAS Catalog steps."""
     _run("06_extract.sh", example_cli_workdir, {**gwaslab_env, "OFFLINE": "1"})
 
 
 @pytest.mark.network
+@pytest.mark.manual_io
 @pytest.mark.parametrize("script", BASH_EXAMPLES_NETWORK)
 def test_bash_example_network(script: str, example_cli_workdir: Path, gwaslab_env: dict[str, str]) -> None:
-    """Examples that call remote APIs or download files."""
-    if script == "08_utility.sh":
-        pytest.skip(
-            "08_utility.sh: GWAS Catalog download (GCST90270926) is slow and flaky in CI; "
-            "run manually with: pytest test/cli/test_cli_bash_examples.py -m network -k 08_utility"
-        )
     _run(script, example_cli_workdir, gwaslab_env)
 
 

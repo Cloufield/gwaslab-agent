@@ -54,7 +54,7 @@ GWASLab gives these names a meaning. Map input columns to them with the `gwaslab
 | MAF_CASE |  |  | float64 | 0..1 |  | minor allele frequency in cases |
 | MAF_CONTROL |  |  | float64 | 0..1 |  | minor allele frequency in controls |
 | RAF |  |  | float64 | 0..1 |  | reference allele frequency (from reference VCF/BCF file) |
-| DAF |  |  | float64 | -1..1 |  | difference in allele frequency (EAF - ALT_AF from reference VCF) |
+| DAF |  |  | float64 | -1..1 | negated | effect allele frequency minus the frequency of the same allele in the reference panel |
 
 ## effect
 

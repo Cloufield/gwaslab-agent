@@ -2,20 +2,23 @@
 
 GWASLab v5 has one command grammar. Every capability is an **op** run as
 `gwaslab <group> <op>`; fixed workflows are **pipelines** run as `gwaslab run <pipeline>`.
-The CLI calls the same ops, with the same parameter names, as the Python API.
+Use the [operation catalog](reference/explorer.md) to find a task and see its Python and CLI calls.
+Each operation has a stable ID used by pipelines and execution results.
 
 ```
 gwaslab <group> <op> [--in PATH]... [--out PATH] [op params] [global flags]
 gwaslab run <pipeline.yaml|builtin> [--in NAME=PATH]... [--out-dir DIR] [--set KEY=VALUE]... [--resume]
-gwaslab list ops|pipelines|formats|refs|styles
-gwaslab describe <group>.<op> | <pipeline>
+gwaslab list ops|topics|pipelines|formats|refs|styles
+gwaslab search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]
+gwaslab describe <op-id> | <group> <op> | <pipeline>
 gwaslab version
 gwaslab dev manifest|skill-ref|docs [--check]
 ```
 
-Groups: `io`, `qc`, `harmonize`, `ops`, `analysis`, `viz`, `multi`, `reference`, `config`.
-The generated [CLI reference](reference/index.md) lists every op with its parameters, and
-[Built-in pipelines](reference/pipelines.md) lists every pipeline.
+Commands are grouped by task, including `qc`, `loci`, `plot`, `finemap`, `heritability`,
+`cross-trait`, `prs`, and `phenotype`. For individual-level sample tables, see the
+[phenotype command guide](guides/analysis/phenotype-processing.md). See
+[built-in pipelines](reference/pipelines.md) for multi-step workflows.
 
 !!! warning "The v4 flag CLI was removed"
     `gwaslab --input ... --qc ...` and the other v4 flag invocations exit with code 2 and a
@@ -25,17 +28,17 @@ The generated [CLI reference](reference/index.md) lists every op with its parame
 ## Quick start
 
 ```bash
-# 1. Load a raw file once into GSF (parquet + metadata, lossless between steps)
-gwaslab io load --path sumstats.tsv.gz --fmt auto --build 19 --out s.gsf
+# Read a raw file directly for a single task
+gwaslab plot manhattan --in sumstats.tsv.gz --input-format auto --input-build 19 --out manhattan.png
 
-# 2. Run ops on the GSF
-gwaslab qc basic-check --in s.gsf --remove --remove-dup --out s.gsf
-gwaslab harmonize harmonize --in s.gsf --ref-seq hg19.fa.gz --ref-rsid-vcf dbsnp.vcf.gz --out s.gsf
-gwaslab ops get-lead --in s.gsf --sig-level 5e-8 --window-kb 500 --out leads.tsv
-gwaslab viz plot-mqq --in s.gsf --out mqq.png
+# Save GSF to retain metadata and continue with additional operations
+gwaslab qc check --in sumstats.tsv.gz --input-build 19 --remove --remove-dup --out s.gsf
+gwaslab harmonize apply --in s.gsf --ref-seq hg19.fa.gz --ref-rsid-vcf dbsnp.vcf.gz --out aligned.gsf
+gwaslab loci lead --in aligned.gsf --sig-level 5e-8 --window-kb 500 --out leads.tsv
+gwaslab plot mqq --in aligned.gsf --out mqq.png
 
 # 3. Export
-gwaslab io save --in s.gsf --fmt ldsc --out s_ldsc
+gwaslab io save --in aligned.gsf --fmt ldsc --out s_ldsc
 
 # Or the same kind of work as one built-in pipeline
 gwaslab run harmonize-standard --in sumstats.tsv.gz --set ref_seq=hg19.fa.gz --out-dir out/
@@ -43,9 +46,12 @@ gwaslab run harmonize-standard --in sumstats.tsv.gz --set ref_seq=hg19.fa.gz --o
 
 ## Inputs and outputs
 
-- `--in` takes **GSF files only**. Other formats enter through
-  `gwaslab io load --path FILE --fmt NAME --out s.gsf`, where `NAME` is a formatbook entry
-  (`gwaslab list formats`) or `auto`. Pipelines load their inputs themselves.
+- Single-study commands accept a raw table or GSF through `--in`. For a raw table,
+  select a Formatbook entry with `--input-format` (default `auto`), supply the build with
+  `--input-build` (default unknown), or choose a layout with `--input-table-format tsv|csv|parquet`.
+  Use `io load` for custom column mapping or files split by chromosome.
+- Multi-study commands take one multi-study GSF or several single-study GSFs;
+  `io load-multi` combines raw tables. GSF inputs carry their own metadata.
 - Ops whose output is `sumstats` write a GSF to `--out` (the input file may be overwritten).
   Tables (`.tsv`, `.tsv.gz`, `.parquet`), figures (format from the extension) and other files
   are written to the op's `--out`.
@@ -54,15 +60,27 @@ gwaslab run harmonize-standard --in sumstats.tsv.gz --set ref_seq=hg19.fa.gz --o
 ## Discovering ops
 
 ```bash
-gwaslab list ops                  # id, command, input/output kinds, summary
-gwaslab list pipelines            # built-in pipelines
-gwaslab describe qc.basic_check   # parameters (flag, type, default, choices), needs, requires
+gwaslab list topics
+gwaslab search "lead variants" --topic select --input sumstats
+gwaslab describe ops.get_lead
+gwaslab describe loci lead
+gwaslab list ops
+gwaslab list pipelines
 gwaslab describe harmonize-standard
-gwaslab qc basic-check --help     # human-readable usage on stderr
+gwaslab loci --help
 ```
 
-`list ops` and `describe` read only the committed manifest and start instantly. Agents and
-scripts should read `describe` (JSON), not `--help`.
+The corresponding Python queries return the same records.
+
+```python
+import gwaslab as gl
+
+matches = gl.catalog.search("lead variants", topic="select", input="sumstats")
+op = gl.catalog.describe("ops.get_lead")
+```
+
+Operation queries read the packaged catalog. Use `describe` for Python and CLI parameter
+schemas, input and output types, requirements and example links.
 
 ## Global flags
 
@@ -107,8 +125,8 @@ On error, `error.hint` names the op or command that fixes the problem when one i
 ### Quality control
 
 ```bash
-gwaslab qc basic-check --in s.gsf --out checked.gsf                    # fix and normalize; sanity checks may drop rows
-gwaslab qc basic-check --in s.gsf --remove --remove-dup --out s.gsf    # drop bad and duplicated variants
+gwaslab qc check --in s.gsf --out checked.gsf                    # fix and normalize; sanity checks may drop rows
+gwaslab qc check --in s.gsf --remove --remove-dup --out s.gsf    # drop bad and duplicated variants
 gwaslab qc fix-chr --in s.gsf --out s.gsf                              # single fix steps
 gwaslab qc fix-pos --in s.gsf --out s.gsf
 gwaslab qc remove-dup --in s.gsf --mode md --out s.gsf
@@ -131,21 +149,21 @@ See [Data conversion](Conversion.md) for the formulas.
 Value filters use SQL syntax.
 
 ```bash
-gwaslab ops filter-value --in s.gsf --expr "CHR IN (1, 2) AND MAF >= 0.01" --out s.gsf
-gwaslab ops filter-value --in s.gsf --expr "SNPID NOT IN ('1:100_A_G', '2:300_C_T')" --out s.gsf
-gwaslab ops search --in s.gsf --variant-ids rs123 1:100_A_G --out s.gsf           # keep listed variants
-gwaslab ops filter-region --in s.gsf --region 7:126253550-128253550 --out s.gsf
-gwaslab ops filter-region --in s.gsf --bed regions.bed --no-keep --out s.gsf       # drop BED regions
-gwaslab ops filter-variants --in s.gsf --kind hapmap3 --out s.gsf                  # snp|indel|palindromic|hla|hapmap3
-gwaslab ops filter-variants --in s.gsf --kind hla --no-keep --out s.gsf
-gwaslab ops filter-flanking --in s.gsf --variant-ids rs123 --window-kb 500 --out s.gsf
+gwaslab loci filter-value --in s.gsf --expr "CHR IN (1, 2) AND MAF >= 0.01" --out s.gsf
+gwaslab loci filter-value --in s.gsf --expr "SNPID NOT IN ('1:100_A_G', '2:300_C_T')" --out s.gsf
+gwaslab loci search --in s.gsf --variant-ids rs123 1:100_A_G --out s.gsf           # keep listed variants
+gwaslab loci filter-region --in s.gsf --region 7:126253550-128253550 --out s.gsf
+gwaslab loci filter-region --in s.gsf --bed regions.bed --no-keep --out s.gsf       # drop BED regions
+gwaslab loci filter-variants --in s.gsf --kind hapmap3 --out s.gsf                  # snp|indel|palindromic|hla|hapmap3
+gwaslab loci filter-variants --in s.gsf --kind hla --no-keep --out s.gsf
+gwaslab loci filter-flanking --in s.gsf --variant-ids rs123 --window-kb 500 --out s.gsf
 ```
 
 ### Harmonization
 
 ```bash
-gwaslab harmonize harmonize --in s.gsf --ref-seq hg38.fa.gz --out s.gsf
-gwaslab harmonize harmonize --in s.gsf --ref-seq hg38.fa.gz \
+gwaslab harmonize apply --in s.gsf --ref-seq hg38.fa.gz --out s.gsf
+gwaslab harmonize apply --in s.gsf --ref-seq hg38.fa.gz \
     --ref-infer 1kg_eas_hg38.vcf.gz --ref-alt-freq AF \
     --ref-rsid-vcf dbsnp.vcf.gz --threads 4 --out s.gsf
 gwaslab harmonize assign-rsid --in s.gsf --ref-path dbsnp.vcf.gz --out s.gsf
@@ -158,8 +176,8 @@ Reference VCF lookups use `bcftools`, which must be on `PATH`.
 ### Genome build and liftover
 
 ```bash
-gwaslab ops infer-build --in s.gsf --out s.gsf                         # detect hg19/hg38 from HapMap3 SNPs
-gwaslab qc set-build --in s.gsf --build 19 --out s.gsf
+gwaslab harmonize infer-build --in s.gsf --out s.gsf                         # detect hg19/hg38 from HapMap3 SNPs
+gwaslab harmonize set-build --in s.gsf --build 19 --out s.gsf
 gwaslab harmonize liftover --in s.gsf --to-build 38 --out s.gsf        # from the build in meta
 gwaslab harmonize liftover --in s.gsf --from-build 19 --to-build 38 --remove --out s.gsf
 gwaslab run liftover --in raw.tsv --set from_build=19 --set to_build=38 --out-dir lifted/
@@ -182,27 +200,29 @@ gwaslab run ldsc-munge --in raw.tsv --set build=19 --out-dir ldsc/
 ### Lead and novel loci
 
 ```bash
-gwaslab ops get-lead --in s.gsf --sig-level 5e-8 --window-kb 500 --out leads.tsv
-gwaslab analysis get-novel --in s.gsf --known-path known_loci.tsv --out novel.tsv
-gwaslab analysis get-novel --in s.gsf --efo EFO_0001360 --only-novel --out novel.tsv   # GWAS Catalog (network)
+gwaslab loci lead --in s.gsf --sig-level 5e-8 --window-kb 500 --out leads.tsv
+gwaslab annotation get-novel --in s.gsf --known-path known_loci.tsv --out novel.tsv
 gwaslab run lead-and-novel --in raw.tsv --set known_path=known_loci.tsv --out-dir loci/
 ```
+
+To build `known_loci.tsv` from GWAS Catalog associations, follow the
+[GWAS Catalog query and validation workflow](GWASCatalogAPI.md).
 
 ### Plots
 
 ```bash
-gwaslab viz plot-manhattan --in s.gsf --out manhattan.png
-gwaslab viz plot-qq --in s.gsf --out qq.png
-gwaslab viz plot-mqq --in s.gsf --sig-level 1e-5 --out mqq.pdf
-gwaslab viz plot-region --in s.gsf --region 7:126253550-128253550 --ld-vcf 1kg_eas_hg19.vcf.gz --out region.png
-gwaslab viz plot-manhattan --in s.gsf --style-overrides '{"ylim": [0, 50]}' --out manhattan.png
+gwaslab plot manhattan --in s.gsf --out manhattan.png
+gwaslab plot qq --in s.gsf --out qq.png
+gwaslab plot mqq --in s.gsf --sig-level 1e-5 --out mqq.pdf
+gwaslab plot region --in s.gsf --region 7:126253550-128253550 --ld-vcf 1kg_eas_hg19.vcf.gz --out region.png
+gwaslab plot manhattan --in s.gsf --style-overrides '{"ylim": [0, 50]}' --out manhattan.png
 gwaslab run plot-standard --in raw.tsv --out-dir plots/
 ```
 
 ### QC report
 
 ```bash
-gwaslab viz report --in s.gsf --out report.html \
+gwaslab plot report --in s.gsf --out report.html \
     --regional-plot-kwargs '{"ld_vcf": "1kg_eas_hg19.vcf.gz"}'
 gwaslab run report --in raw.tsv --out-dir report/
 ```
@@ -213,15 +233,20 @@ gwaslab run report --in raw.tsv --out-dir report/
 gwaslab version
 gwaslab config get-default-directory
 gwaslab config set-default-directory --dir-path /data/gwaslab      # persisted in ~/.gwaslab/settings.json
-gwaslab list refs                                                  # downloaded reference files
+gwaslab list refs                                                  # registered local datasets
+gwaslab list refs --kind pgs --source pgs_catalog                   # PGS Catalog scoring files
 gwaslab reference check-available-ref                              # reference catalog
 gwaslab reference get-path --name 1kg_eas_hg19
 gwaslab reference download-ref --name 1kg_eas_hg19                 # large download; network
 gwaslab reference add-local-data --keyword my_panel --local-path /data/panel.vcf.gz
 gwaslab reference remove-local-record --keyword my_panel
-gwaslab reference download-sumstats --accession GCST90270926 --directory downloads/
+gwaslab reference download-sumstats --accession GCST90002446 --output-dir downloads/
+gwaslab reference download-pgs --accession PGS000001 --build GRCh38 --output-dir downloads/
+gwaslab reference download-datasets --accessions GCST90002446 PGS000001 --build GRCh38
 gwaslab reference update-formatbook
 ```
+
+[Catalog version selection, batch results, and local registry](Download.md#download-gwas-studies-and-pgs-scoring-files)
 
 ## Pipelines
 
@@ -265,6 +290,8 @@ An input can pass further `io.load` parameters in `load`, e.g.
 
 `run` writes `<out_dir>/run.json` after every step and a GSF checkpoint after steps with
 `checkpoint: true`. With several inputs, name them: `--in sumstats=raw.tsv`.
+See [Resume a pipeline](concepts/intermediate-files.md#resume-a-pipeline) for
+the checkpoint layout and the files to keep.
 
 ### From a chain of commands to a pipeline
 
@@ -280,19 +307,19 @@ gwaslab run steps.yaml --in raw.tsv --out-dir replay/      # replay from the ori
 
 | v4 | v5 |
 |---|---|
-| `gwaslab --input f --fmt auto --qc --remove --remove-dup --out o --to-fmt gwaslab` | `gwaslab io load --path f --fmt auto --out s.gsf`; `gwaslab qc basic-check --in s.gsf --remove --remove-dup --out s.gsf`; `gwaslab io save --in s.gsf --fmt gwaslab --out o` — or `gwaslab run qc-standard --in f --out-dir DIR` |
-| `--harmonize --ref-seq FA --ref-rsid-vcf VCF --ref-infer VCF` | `gwaslab harmonize harmonize --in s.gsf --ref-seq FA --ref-rsid-vcf VCF --ref-infer VCF --out s.gsf` |
+| `gwaslab --input f --fmt auto --qc --remove --remove-dup --out o --to-fmt gwaslab` | `gwaslab io load --path f --fmt auto --out s.gsf`; `gwaslab qc check --in s.gsf --remove --remove-dup --out s.gsf`; `gwaslab io save --in s.gsf --fmt gwaslab --out o` — or `gwaslab run qc-standard --in f --out-dir DIR` |
+| `--harmonize --ref-seq FA --ref-rsid-vcf VCF --ref-infer VCF` | `gwaslab harmonize apply --in s.gsf --ref-seq FA --ref-rsid-vcf VCF --ref-infer VCF --out s.gsf` |
 | `--liftover 19 38` | `gwaslab harmonize liftover --in s.gsf --from-build 19 --to-build 38 --out s.gsf` |
-| `--infer-build` | `gwaslab ops infer-build --in s.gsf --out s.gsf` |
+| `--infer-build` | `gwaslab harmonize infer-build --in s.gsf --out s.gsf` |
 | `--to-fmt ldsc --bgzip --tabix --hapmap3` | `gwaslab io save --in s.gsf --fmt ldsc --bgzip --tabix --hapmap3 --out o` |
 | `--fill P MAF` | `gwaslab qc fill-data --in s.gsf --cols P MAF --out s.gsf` |
-| `--extract ids.txt` / `--exclude ids.txt` | `gwaslab ops search --variant-ids ...` / `gwaslab ops filter-value --expr "SNPID NOT IN (...)"` |
-| `--extract-bed` / `--exclude-bed` | `gwaslab ops filter-region --bed f.bed [--no-keep]` |
-| `--chr 1 2`, `--maf 0.01`, `--mac 20` | `gwaslab ops filter-value --expr "CHR IN (1, 2) AND MAF >= 0.01 AND 2 * N * MAF >= 20"` |
-| `--snps-only` | `gwaslab ops filter-variants --kind snp` |
-| `--plot mqq` / `manhattan` / `qq` / `regional` | `gwaslab viz plot-mqq` / `plot-manhattan` / `plot-qq` / `plot-region --region CHR:START-END` |
-| `--get lead` / `--get novel --efo ...` | `gwaslab ops get-lead` / `gwaslab analysis get-novel --efo ...` |
-| `gwaslab report --input f ...` | `gwaslab viz report --in s.gsf --out r.html` or `gwaslab run report` |
+| `--extract ids.txt` / `--exclude ids.txt` | `gwaslab loci search --variant-ids ...` / `gwaslab loci filter-value --expr "SNPID NOT IN (...)"` |
+| `--extract-bed` / `--exclude-bed` | `gwaslab loci filter-region --bed f.bed [--no-keep]` |
+| `--chr 1 2`, `--maf 0.01`, `--mac 20` | `gwaslab loci filter-value --expr "CHR IN (1, 2) AND MAF >= 0.01 AND 2 * N * MAF >= 20"` |
+| `--snps-only` | `gwaslab loci filter-variants --kind snp` |
+| `--plot mqq` / `manhattan` / `qq` / `regional` | `gwaslab plot mqq` / `plot-manhattan` / `plot-qq` / `plot-region --region CHR:START-END` |
+| `--get lead` / `--get novel --efo ...` | `gwaslab loci lead` / `gwaslab annotation get-novel --efo ...` |
+| `gwaslab report --input f ...` | `gwaslab plot report --in s.gsf --out r.html` or `gwaslab run report` |
 | `gwaslab version` | `gwaslab version` (now JSON) |
 | `gwaslab config`, `gwaslab path KEY` | `gwaslab config get-default-directory`, `gwaslab reference get-path --name KEY` |
 | `gwaslab formatbook list` / `show NAME` / `update` | `gwaslab list formats` / `gwaslab reference check-format --path NAME` / `gwaslab reference update-formatbook` |

@@ -201,7 +201,6 @@ def compose_grid(grid: Grid, style: Style, *, cell=None):
         raise ValueError(f"every grid row needs {len(grid.columns)} cells (one per column)")
     ratios = [max(p.height_ratio for p in r if p is not None) if any(p is not None for p in r) else 1.0
               for r in rows]
-    panels = [p for r in rows for p in r if p is not None]
     hspace = grid.hspace
     if hspace is None:
         # labels above the top row go in the top margin; only lower rows need a gap for theirs

@@ -36,13 +36,34 @@ results from `coloc.abf` and `coloc.susie`, identified by `METHOD`.
 `run_coloc_abf` runs `coloc.abf` alone and needs no LD. Both use a built-in
 NumPy translation of coloc 5.2.3 by default; `run_coloc_susie(backend="R")`
 calls the R package.
+
+For both backends, `run_coloc_susie` checks the signed LD matrix it builds from
+the reference genotypes before fitting. Use `fillldna=True` or `--fillldna` to
+allow paired missing off-diagonal correlations to be set to zero.
+[LD input and validation](../GenomicIO.md#validate-ld-for-fine-mapping)
+
 `run_hyprcoloc` sends aligned BETA and SE matrices to R HyPrColoc after
 dropping rows that lack the required statistics in any study.
 Use comparable genome builds, matched alleles, suitable priors and
 well-covered loci.
 
+## Comparison with coloc 5.2.3
+
+Both implementations used the same simulated 40-SNP locus, with one shared
+and two trait-specific signals. The five colors denote hypotheses H0–H4.
+The `coloc.abf` panel compares one posterior distribution across the locus.
+The `coloc.susie` panel compares four matched signal pairs. Both axes use
+logarithmic scales and every paired probability is shown.
+
+![Paired H0 through H4 posterior probabilities from GWASLab and coloc 5.2.3 for ABF and four SuSiE signal pairs.](../images/calculations/coloc-agreement.png)
+
+From a source checkout with `gwaslab[viz]` installed, run
+`python scripts/plot_port_agreement.py coloc`.
+[Synthetic locus and R reference probabilities](https://github.com/Cloufield/gwaslab-v5/blob/main/test/_support/susie_case.py)
+
 ## Related operations
 
+- [`analysis.run_coloc_abf`](../reference/analysis.md#analysisrun_coloc_abf)
 - [`analysis.run_coloc_susie`](../reference/analysis.md#analysisrun_coloc_susie)
 - [`analysis.run_hyprcoloc`](../reference/analysis.md#analysisrun_hyprcoloc)
 

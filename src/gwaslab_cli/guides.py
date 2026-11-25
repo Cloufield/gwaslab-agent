@@ -154,11 +154,7 @@ def _rst(text: str) -> str:
 
 
 def _python_name(op: dict[str, Any]) -> str:
-    """``Sumstats.plot_region()``, ``SumstatsMulti.plot_miami()`` or ``gl.load()``."""
-    module, name = op["qualname"].split(":")
-    if module.startswith("gwaslab.api."):
-        return f"gl.{name}()"
-    return f"{name}()"
+    return f"{op['python']['call']}()"
 
 
 def requirement_text(req: str, mode: str) -> str:
@@ -217,9 +213,9 @@ def render_requirements(op: dict[str, Any], mode: str) -> str:
     if op["input"] == "sumstats" and op["group"] in ("qc", "io"):
         lines.append("- Sumstats loaded (`gl.load(...)`; CLI `gwaslab io load ... --out s.gsf`).")
     elif op["input"] == "sumstats":
-        lines.append("- Sumstats loaded and checked: `basic_check` (CLI `gwaslab qc basic-check`).")
+        lines.append("- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).")
     elif op["input"] == "multi":
-        lines.append("- Two or more studies: `gwaslab multi merge` (Python `gl.SumstatsMulti`).")
+        lines.append("- Two or more studies: `gwaslab io merge` (Python `gl.SumstatsMulti`).")
     if op["needs"]:
         lines.append("- Columns " + ", ".join(f"`{c}`" for c in op["needs"]) + ".")
     lines += [f"- {requirement_text(r, mode)}." for r in op["requires"]]
@@ -402,7 +398,8 @@ def render_skill_task(guide: Guide, ops: dict[str, dict[str, Any]], root: Path,
                 line = line[4:]
             elif line.strip():
                 in_tab = False
-        if re.match(r"^\s*!\[[^\]]*\]\([^)]*\)(\{[^}]*\})?\s*$", line):
+        if re.fullmatch(r"\s*(?:!\[[^\]]*\]\([^)]*\)|\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\))"
+                        r"(?:\{[^}]*\})?\s*", line):
             continue
         m = re.match(r'^(\s*)--8<-- "([^"]+)"\s*$', line)
         if m:
@@ -543,28 +540,44 @@ def check_command(command: str, ops: dict[str, dict[str, Any]]) -> str | None:
     from gwaslab_cli.build_parser import build_op_parser
 
     tokens = shlex.split(command)
+    if len(tokens) >= 2 and tokens[1] == "search":
+        from gwaslab_cli.build_parser import CliUsageError
+        from gwaslab_cli.v5 import _search_parser
+
+        try:
+            _search_parser().parse_args(tokens[2:])
+        except CliUsageError as exc:
+            return str(exc)
+        return None
     if len(tokens) >= 3 and tokens[1] in ("run", "describe") and not tokens[2].startswith(("-", "<")):
         from gwaslab_cli.manifest import pipelines_dir
 
         name = tokens[2]
-        known = name in ops or (pipelines_dir() / f"{name}.yaml").exists() or name.endswith((".yaml", ".yml"))
+        known = (name in ops or (pipelines_dir() / f"{name}.yaml").exists() or name.endswith((".yaml", ".yml"))
+                 or (tokens[1] == "describe" and len(tokens) == 4 and _command_op(tokens[2:4], ops)))
         return None if known else f"unknown {'pipeline' if tokens[1] == 'run' else 'op or pipeline'} {name}"
     if len(tokens) < 3 or tokens[1] in ("run", "list", "describe", "version", "dev") or "<" in tokens[2]:
         return None
-    op_id = f"{tokens[1]}.{tokens[2].replace('-', '_')}"
-    if op_id not in ops:
-        return f"unknown op {op_id}"
+    op = _command_op(tokens[1:3], ops)
+    if op is None:
+        return f"unknown op {' '.join(tokens[1:3])}"
     from gwaslab_cli.build_parser import CliUsageError
 
     try:
-        build_op_parser(ops[op_id]).parse_args(tokens[3:])
+        build_op_parser(op).parse_args(tokens[3:])
     except (CliUsageError, SystemExit, ValueError) as exc:
-        return f"{op_id}: {exc}"
+        return f"{op['id']}: {exc}"
     return None
 
 
 SKILLS = Path("plugins/gwaslab/skills")
-GROUPS = ("io", "qc", "harmonize", "ops", "analysis", "viz", "multi", "reference", "config")
+def _command_op(path: list[str], ops: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    group, name = path
+    command = f"gwaslab {group} {name.replace('_', '-')}"
+    return next((op for op in ops.values()
+                 if command == op["command"] or command in op["cli"]["aliases"]), None)
+
+
 _EXIT_TABLE = re.compile(r"^[ \t]*\|[ \t]*Exit[ \t]*\|[^\n]*\n((?:[ \t]*\|[^\n]*\n?)+)", re.MULTILINE)
 _EXIT_ROW = re.compile(r"^[ \t]*\|[ \t]*(\d+)[ \t]*\|", re.MULTILINE)
 _SKILL_CODE = re.compile(r"^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$|`[^`\n]+`", re.MULTILINE)
@@ -595,6 +608,9 @@ def check_skills(root: Path, manifest: dict[str, Any]) -> list[str]:
     from gwaslab.common import errors
 
     ops = ops_by_id(manifest)
+    from gwaslab_cli.manifest import command_index
+
+    groups = {group for group, _ in command_index(manifest["ops"])}
     codes = {0} | {c.exit_code for c in vars(errors).values()
                    if isinstance(c, type) and issubclass(c, BaseException) and hasattr(c, "exit_code")}
     problems = []
@@ -608,9 +624,8 @@ def check_skills(root: Path, manifest: dict[str, Any]) -> list[str]:
             inline = [c for c in re.findall(r"`(gwaslab [^`]+)`", text) if "..." not in c]
             for command in dict.fromkeys(_bash_commands(text) + inline):
                 words = command.split()
-                if command in inline and len(words) == 3 and words[1] in GROUPS:  # a name, not a call
-                    op_id = f"{words[1]}.{words[2].replace('-', '_')}"
-                    problem = None if op_id in ops else f"unknown op {op_id}"
+                if command in inline and len(words) == 3 and words[1] in groups:  # a name, not a call
+                    problem = None if _command_op(words[1:3], ops) else f"unknown op {' '.join(words[1:3])}"
                 else:
                     problem = check_command(command, ops)
                 if problem:

@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from _common import FIG_DIR  # noqa: E402
 
 SCRIPTS = ["manhattan_qq", "region", "genome_layouts", "effects", "panels", "tables",
-           "styles", "two_studies", "complex", "gallery_only"]
+           "styles", "two_studies", "three_studies", "complex", "gallery_only", "prs_evaluation"]
 MAX_WIDTH = 1600
 
 

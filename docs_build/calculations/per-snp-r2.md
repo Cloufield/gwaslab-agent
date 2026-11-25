@@ -35,9 +35,9 @@ the F statistic are unitless.
 
 ## Boundary behavior
 
-- The binary route can return NaN when `BETA=0` because the population
-  frequency calculation divides by $u-1$ at $u=1$. The null effect
-  implies zero explained variance for a valid population frequency.
+- With valid frequencies and case-control metadata, `BETA=0` gives
+  `SNPR2=0`. At an odds ratio of one, the study EAF is the population
+  EAF implied by the model.
 - In the SE-based estimate, a monomorphic allele gives zero for both
   numerator and denominator. A very low nonzero frequency is a separate
   case and ordinarily cancels from that estimate.

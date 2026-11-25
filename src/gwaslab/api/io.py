@@ -15,6 +15,43 @@ if TYPE_CHECKING:
     from gwaslab.sumstats.multi import SumstatsMulti
 
 
+@op(group="io", input="none", output="value", topic="load_save")
+def validate_ssf(path: Path, *, minimum_rows: int = 100_000, pval_zero: bool = False) -> dict[str, bool | str]:
+    """Validate a GWAS-SSF file for GWAS Catalog submission.
+
+Parameters
+----------
+path : Path
+    The ``.tsv`` or ``.tsv.gz`` file.
+minimum_rows : int
+    Minimum number of data rows required.
+pval_zero : bool
+    Allow zero P values when their precision is documented in the submission metadata.
+
+Returns
+-------
+dict
+    The validity and a summary of the checked file.
+
+Raises
+------
+InputError
+    The file is unreadable or fails GWAS-SSF validation.
+UsageError
+    The minimum row count is negative.
+"""
+    from gwaslab.common.errors import InputError, UsageError
+    from gwaslab.extension.gwas_sumstats_tools.validate_ssf import validate_ssf_file
+
+    if minimum_rows < 0:
+        raise UsageError("minimum_rows must be nonnegative")
+    valid, message, errors = validate_ssf_file(path, minimum_rows=minimum_rows, pval_zero=pval_zero)
+    if not valid:
+        details = [error for error in errors or [] if error != message]
+        raise InputError("\n".join([message, *details]))
+    return {"valid": valid, "message": message}
+
+
 @op(group="io", input="none", output="sumstats", topic="load_save")
 def load(
     path: Path,
@@ -59,7 +96,7 @@ def load(
     study: str = "Study_1",
     trait: Optional[str] = None,
     build: str = "99",
-    species: str = "homo sapiens", ancestry: Optional[str] = None,
+    species: Optional[str] = None, ancestry: Optional[str] = None,
     study_type: Optional[str] = None, tissue: Optional[str] = None,
     verbose: bool = True,
 ) -> Sumstats:
@@ -168,7 +205,7 @@ chrom_pat : str, optional
 snpid_pat : str, optional
     Regular expression; load only rows whose SNPID matches.
 sep : str, optional
-    Field separator; detected from the file when omitted.
+    Field separator. CSV layout defaults to a comma; other layouts use the format or file.
 nrows : int, optional
     Read only the first ``nrows`` rows.
 study : str
@@ -177,8 +214,8 @@ trait : str, optional
     Trait name stored in meta (``Sumstats.trait``); labels multi-study outputs.
 build : str
     Genome build (``19``, ``38``, or ``99`` for unknown).
-species : str
-    Species name.
+species : str, optional
+    Species name. If omitted, assume human and warn on evidence of non-human chromosome labels.
 ancestry : str, optional
     1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population code.
 study_type : str, optional
@@ -455,3 +492,35 @@ pandas.DataFrame
     from gwaslab.io import read_intervals
 
     return read_intervals(bedpe_path, format="bedpe", usecols=usecols, header=header, comment=comment, log=log)
+
+
+@op(group="io", input="none", output="table", topic="prs")
+def read_prs(path: Path, *, chromosomes: Optional[list[str]] = None,
+             se: bool = False, profile_no_mean_imputation: bool = False,
+             profile_missing_phenotype: Optional[str] = "-9", out: Optional[Path] = None) -> "pd.DataFrame":
+    """Read individual scores or combine chromosome-specific PLINK score files.
+
+    Parameters
+    ----------
+    path : Path
+        Individual score table, PLINK 2 .sscore or PLINK 1 .profile.
+    chromosomes : list of str, optional
+        Additional chromosome files to sum by sample ID.
+    se : bool
+        Combine independent PLINK 2 standard errors from --score se in quadrature.
+    profile_no_mean_imputation : bool
+        Use CNT as denominator for PLINK 1 allele-based scores generated with no-mean-imputation.
+    profile_missing_phenotype : str, optional
+        Missing PHENO code in PLINK 1 profiles. None keeps all values.
+    out : Path, optional
+        Destination TSV, CSV or Parquet table.
+    """
+    from gwaslab.io import write_table
+    from gwaslab.io.prs import read_prs as read_individual_scores
+
+    frame = read_individual_scores(path, chromosomes=chromosomes, se=se,
+                                   profile_no_mean_imputation=profile_no_mean_imputation,
+                                   profile_missing_phenotype=profile_missing_phenotype)
+    if out is not None:
+        write_table(frame, out)
+    return frame

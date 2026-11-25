@@ -386,7 +386,6 @@ Examples
 
     # Define required canonical fields for "sumstats-like" files
     required_base = {"CHR", "POS"}
-    required_stats = {"P"}  # allow LOG10P/MLOG10P as substitute later
 
     results = []
     for fmt in candidates:

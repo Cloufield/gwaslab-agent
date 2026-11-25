@@ -20,7 +20,7 @@ def run(*args: str, cwd: Path = REPO, env: dict | None = None) -> tuple[int, dic
             "MPLBACKEND": "Agg", "HOME": os.environ.get("HOME", "/tmp")}
     proc = subprocess.run(
         [sys.executable, "-m", "gwaslab_cli.main", *args],
-        cwd=cwd, capture_output=True, text=True, env={**base, **(env or {})},
+        cwd=cwd, capture_output=True, text=True, timeout=60, env={**base, **(env or {})},
     )
     lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
     assert len(lines) == 1, proc.stdout + proc.stderr
@@ -90,12 +90,20 @@ def test_list_styles_matches_themes():
     assert [s["style"] for s in styles] == [t["name"] for t in list_themes()]
 
 
-def test_manifest_is_current():
-    ok("dev", "manifest", "--check")
-
-
-def test_docs_reference_is_current():
-    ok("dev", "docs", "--check")
+def test_validate_ssf_has_a_standalone_cli(tmp_path):
+    path = tmp_path / "study.tsv"
+    path.write_text(
+        "chromosome\tbase_pair_location\teffect_allele\tother_allele\tbeta\t"
+        "standard_error\teffect_allele_frequency\tp_value\n"
+        "23\t100\tA\tG\t0.1\t0.02\t0.2\t0\n",
+        encoding="utf-8",
+    )
+    args = ("io", "validate-ssf", "--path", str(path), "--minimum-rows", "1")
+    status, result, _ = run(*args)
+    assert status == 3
+    assert result["error"]["type"] == "InputError"
+    assert "Line 2: invalid p_value" in result["error"]["message"]
+    assert ok(*args, "--pval-zero")["value"]["valid"] is True
 
 
 # --- usage and exit codes (§4.5, §9) --------------------------------------------------
@@ -273,6 +281,7 @@ def test_run_builtin_pipeline(tmp_path):
     result = ok("run", "format-convert", "--in", str(RAW), "--set", "to_fmt=ldsc", "--out-dir", str(tmp_path), "--quiet")
     assert [s["op"] for s in result["steps"]] == ["qc.basic_check", "io.save"]
     assert (tmp_path / "run.json").exists()
+    assert any(path.endswith(".ldsc.tsv.gz") and Path(path).is_file() for path in result["outputs"].values())
 
 
 def test_history_replay(tmp_path):
