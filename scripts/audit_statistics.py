@@ -100,19 +100,19 @@ def gc_audit():
     ss = study(CHR=[1, 1], POS=[100, 200], Z=z, CHISQ=[1., 9.], P=p, MLOG10P=[-log10(v) for v in p])
     modes = ("P", "MLOG10P", "Z", "CHISQ")
     got = {mode: ss.get_gc(mode=mode, verbose=False) for mode in modes}
-    close([got["Z"], got["CHISQ"]], [5 / null, 5 / null])
-    close(got["P"], normal.inv_cdf(1 - fsum(p) / 4)**2 / null)
+    close([got[mode] for mode in modes], [5 / null] * 4)  # every route: median on the χ² scale
     close(ss.get_gc(verbose=False), got["P"])
     close(genomic_control.lambda_gc_from_z(np.array(z)), 5 / null)
-    close(ss.get_gc(mode="Z", level=.9, verbose=False), 5 / normal.inv_cdf(.95)**2)
+    # level 0.9 sets both quantiles: linear 0.9 quantile of χ² [1, 9] is 1 + 0.9 * 8 = 8.2
+    close(ss.get_gc(mode="Z", level=.9, verbose=False), 8.2 / normal.inv_cdf(.95)**2)
     close(study(CHR=[1, 23, 24, 25], Z=[1., 2., 3., 4.]).get_gc(include_xymt=False), 1 / null)
     fig = ss.plot_qq(verbose=False)
     labels = [text.get_text() for ax in fig.axes for text in ax.texts]
     plt.close(fig)
-    qq_expected = normal.inv_cdf(1 - sqrt(p[0] * p[1]) / 2)**2 / null
+    qq_expected = 5 / null
     assert any(f"{qq_expected:.3f}" in label for label in labels)
     print("GC modes:", got, "QQ:", qq_expected, labels)
-    print("GC denominator-only level 0.9:", ss.get_gc(mode="Z", level=.9, verbose=False))
+    print("GC level 0.9:", ss.get_gc(mode="Z", level=.9, verbose=False))
     print("GC MLOG10P=400:", study(MLOG10P=[400.]).get_gc(mode="MLOG10P", verbose=False))
 
 

@@ -45,6 +45,12 @@ inverse conversion, use a stable chi-square log tail, and distinguish valid
 underflow from invalid or missing inputs. Decide where finite positive SE
 validation belongs before changing low-level behavior.
 
+**Resolved (2026-11-26, maintainer decision): SE.** `betase_to_z`, and so the P and
+MLOG10P routes and `fill_data`, give a missing value where SE is zero, negative or
+nonfinite: `BETA=0.2` with SE 0 or −0.1 now gives a missing Z instead of +∞ or −2.
+`check_sanity` still flags such rows. Test:
+`test/algorithm/core/test_conversions.py::test_non_positive_se_gives_missing_z`.
+
 ## Genomic inflation
 
 **Reproduced differences.** [Core λGC helpers](../src/gwaslab/algorithm/core/genomic_control.py),
@@ -66,6 +72,13 @@ diagnostic values. Decide on a common statistic scale and what a
 non-default quantile controls. Preserve information in the log tail
 and align documentation and logs with the chosen column priority,
 quantile and chromosome selection.
+
+**Resolved (2026-11-26, maintainer decision).** Every route now converts its input
+to one-degree-of-freedom χ² and divides the `level` quantile of the observed χ²
+by the null χ² quantile at `level`. P and MLOG10P give 10.9905466916 for Z=[1,3],
+the QQ label calls the same function (10.991), `level=0.9` changes both quantiles,
+and MLOG10P=400 gives the finite χ² 1834.10109 from the log tail (λ 4031.555).
+Tests: `test/algorithm/core/test_genomic_control.py`.
 
 ## Hardy-Weinberg equilibrium
 

@@ -39,6 +39,10 @@ Check the build, allele pairing and reference population before interpreting a
 large difference. Near 0.5, finite-sample differences can change which allele
 the reference calls minor.
 
+## Boundary behavior
+
+- An EAF outside $[0,1]$ gives a missing MAF; `check_sanity` flags such rows.
+
 ## Related operations
 
 <!-- entry-points -->

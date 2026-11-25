@@ -15,14 +15,13 @@ and filtering settings.
 ### Z or chi-square input
 
 $$
-\lambda=\frac{\operatorname{median}(z_i^2)}{F_1^{-1}(q)}.
+\lambda=\frac{Q_q(z_i^2)}{F_1^{-1}(q)}.
 $$
 
-Here $F_1^{-1}(q)$ is the null chi-square quantile with one degree of freedom.
-The CHISQ route uses the supplied one-degree-of-freedom $x_i$ in place of
-$z_i^2$. The usual median statistic uses $q=0.5$, for which the expected
-null median is approximately $0.4549364$. Changing $q$ changes the
-denominator only.
+$Q_q$ is the sample $q$-quantile and $F_1^{-1}(q)$ the null chi-square quantile with one
+degree of freedom. The CHISQ route uses the supplied one-degree-of-freedom $x_i$ in place
+of $z_i^2$. The usual median statistic uses $q=0.5$, for which the expected null median is
+approximately $0.4549364$; another $q$ changes both the observed quantile and the null.
 
 **Sources** [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/)
 
@@ -35,13 +34,15 @@ denominator only.
 ### P or minus-log10-P input
 
 $$
-\lambda=\frac{S_1^{-1}(\operatorname{median}(P))}{F_1^{-1}(q)}.
+\lambda=\frac{Q_q\left(S_1^{-1}(P_i)\right)}{F_1^{-1}(q)}.
 $$
 
-Let $S_1$ be the survival function of the one-degree-of-freedom chi-square
-distribution and let $F_1^{-1}$ be its CDF quantile function. The default
-is $q=0.5$. The `MLOG10P` route first converts each value $m$
-back to $P=10^{-m}$ in float64 and then uses this formula.
+Each P is converted to its one-degree-of-freedom chi-square $x_i=S_1^{-1}(P_i)$, with
+$S_1$ the survival function; $Q_q$ is the sample $q$-quantile (linear interpolation, so the
+median of an even number of values is the mean of the middle two chi-square values) and
+$F_1^{-1}$ the null quantile function. The `MLOG10P` route gets $x_i$ from the log tail,
+$x_i=\Phi^{-1}\!\left(e^{-m_i\ln 10-\ln 2}\right)^2$ evaluated in log space, so values
+beyond the float range of P stay finite.
 
 **Sources** [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/)
 
@@ -54,15 +55,14 @@ back to $P=10^{-m}$ in float64 and then uses this formula.
 ### QQ plot label
 
 $$
-\lambda_{\mathrm{QQ}}=\frac{S_1^{-1}(10^{-\operatorname{median}(m)})}{F_1^{-1}(0.5)}.
+\lambda_{\mathrm{QQ}}=\frac{\operatorname{median}_i\,\Phi^{-1}\!\left(10^{-m_i}/2\right)^2}{F_1^{-1}(0.5)}.
 $$
 
-Here $m=-\log_{10}P$, $S_1$ is the null chi-square survival function
-with one degree of freedom and $F_1^{-1}$ is its quantile function. With an even
-number of observations the back-transformed middle value is the geometric
-mean of the middle two P values. The P route of `get_gc` uses their
-arithmetic mean and the Z/CHISQ routes take the median on the chi-square
-scale.
+The label is `get_gc` in MLOG10P mode at $q=0.5$
+(`algorithm.core.genomic_control.lambda_gc_from_mlog10p`): each $m=-\log_{10}P$
+is converted to its one-degree-of-freedom chi-square from the log tail, and the
+median chi-square is divided by the null median. Every `get_gc` route gives the
+same value for the same variants.
 
 **Sources** [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/)
 
@@ -91,11 +91,10 @@ $$
 
 Two variants with `Z=[1, 3]` have `CHISQ=[1, 9]` and two-sided
 `P≈[0.3173105, 0.002699796]`. At the default `level=0.5`, the observed
-median chi-square is 5 and `get_gc(mode="Z")` or `mode="CHISQ"` returns
-approximately **10.99055**. The P and MLOG10P modes return **4.33946**.
-The QQ label is **10.445** for the same two plotted variants. Odd-sized
-samples with the same valid observations and representable probabilities
-avoid this particular difference between the median definitions.
+median chi-square is the mean of the middle two values, 5, and every mode of
+`get_gc` (P, MLOG10P, Z, CHISQ) returns approximately **10.99055**. The QQ label
+uses the same calculation and shows **10.991**. Every route converts its input to
+chi-square first, so the result does not depend on the input scale.
 
 For two plotted variants, the expected QQ probabilities before the
 log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
@@ -107,12 +106,12 @@ log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
   QQ uses the plotted significance data, prefers `MLOG10P` if present,
   and excludes X, Y and MT from its λGC label when chromosome and position
   are available. Row preparation for QQ can affect which observations contribute.
-- `level=0.9` keeps the observed median and changes the null denominator.
-  For the example above, Z mode returns approximately 1.84806.
-- Calculation routes drop nonfinite values in the input scale. A finite
-  `MLOG10P=400` can underflow to P=0 during back-transformation and produce
-  infinite λGC. Use the Z or CHISQ route when the matching one-degree-of-freedom
-  statistics are available.
+- `level` sets the quantile of both the observed and the null chi-square:
+  `level=0.9` divides the 90th percentile of the observed chi-square by the null
+  90th percentile, about 1 under the null.
+- Calculation routes drop nonfinite values in the input scale. `P=0` is kept as an
+  infinite chi-square. `MLOG10P` is converted from the log tail, so `MLOG10P=400`
+  gives the finite chi-square 1834.10 instead of underflowing to P=0.
 
 ## Related operations
 

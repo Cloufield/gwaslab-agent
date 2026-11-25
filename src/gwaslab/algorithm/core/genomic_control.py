@@ -1,4 +1,8 @@
 """Genomic inflation factor (lambda GC) calculations.
+
+Every route converts its input to one-degree-of-freedom chi-square values and takes the same
+statistic, ``quantile(chi2, q) / F_1^{-1}(q)``, so equivalent inputs give the same lambda
+whatever their length or scale. MLOG10P is converted from the log tail, never back to P.
 """
 
 from __future__ import annotations
@@ -13,6 +17,20 @@ def _expected_chi2(quantile: float) -> float:
     return float(stats.chi2.ppf(quantile, df=1))
 
 
+def _lambda(chisq: np.ndarray, quantile: float) -> float:
+    """q-quantile of the finite chi-square values over the null chi-square quantile."""
+    chisq = np.asarray(chisq, dtype=float)
+    chisq = chisq[~np.isnan(chisq)]
+    if chisq.size == 0:
+        return float("nan")
+    # linear-interpolation quantile (numpy's default) that keeps inf: P = 0 is a chi-square of inf
+    x = np.sort(chisq)
+    h = (x.size - 1) * quantile
+    lo, hi = x[int(np.floor(h))], x[int(np.ceil(h))]
+    observed = lo if lo == hi else lo + (h - np.floor(h)) * (hi - lo)
+    return float(observed) / _expected_chi2(quantile)
+
+
 def lambda_gc_from_p(
     p: np.ndarray,
     quantile: float = DEFAULT_QUANTILE,
@@ -22,9 +40,10 @@ def lambda_gc_from_p(
 Parameters
 ----------
 p : numpy.ndarray
-    Two-sided P-values in (0, 1]. Nonfinite values are removed.
+    Two-sided P-values in [0, 1]. Nonfinite values are removed; P = 0 counts as an
+    infinite chi-square.
 quantile : float, default 0.5
-    Quantile used for the expected chi-square denominator.
+    Quantile $q$ of the observed and the null chi-square distribution.
 Returns
 -------
 float
@@ -33,13 +52,15 @@ float
 Notes
 -----
 $$
-\lambda=\frac{S_1^{-1}(\operatorname{median}(P))}{F_1^{-1}(q)}.
+\lambda=\frac{Q_q\left(S_1^{-1}(P_i)\right)}{F_1^{-1}(q)}.
 $$
 
-Let $S_1$ be the survival function of the one-degree-of-freedom chi-square
-distribution and let $F_1^{-1}$ be its CDF quantile function. The default
-is $q=0.5$. The `MLOG10P` route first converts each value $m$
-back to $P=10^{-m}$ in float64 and then uses this formula.
+Each P is converted to its one-degree-of-freedom chi-square $x_i=S_1^{-1}(P_i)$, with
+$S_1$ the survival function; $Q_q$ is the sample $q$-quantile (linear interpolation, so the
+median of an even number of values is the mean of the middle two chi-square values) and
+$F_1^{-1}$ the null quantile function. The `MLOG10P` route gets $x_i$ from the log tail,
+$x_i=\Phi^{-1}\!\left(e^{-m_i\ln 10-\ln 2}\right)^2$ evaluated in log space, so values
+beyond the float range of P stay finite.
 
 References
 ----------
@@ -48,11 +69,7 @@ References
     import scipy.stats as stats
     p = np.asarray(p, dtype=float)
     p = p[np.isfinite(p)]
-    if p.size == 0:
-        return float("nan")
-    observed = float(stats.chi2.isf(np.nanmedian(p), df=1))
-    expected = _expected_chi2(quantile)
-    return observed / expected
+    return _lambda(stats.chi2.isf(p, df=1), quantile)
 
 
 def lambda_gc_from_mlog10p(
@@ -64,9 +81,9 @@ def lambda_gc_from_mlog10p(
 Parameters
 ----------
 mlog10p : numpy.ndarray
-    Minus log10 P-values. NaNs are ignored.
+    Minus log10 P-values. Nonfinite values are removed.
 quantile : float, default 0.5
-    Quantile for comparison (median).
+    Quantile of the observed and the null chi-square distribution.
 Returns
 -------
 float
@@ -77,12 +94,12 @@ References
     Devlin, B., & Roeder, K. (1999). Genomic control for association studies.
     Biometrics, 55(4), 997–1004.
 """
+    from scipy.special import ndtri_exp
     mlog10p = np.asarray(mlog10p, dtype=float)
     mlog10p = mlog10p[np.isfinite(mlog10p)]
-    if mlog10p.size == 0:
-        return float("nan")
-    p = np.power(10.0, -mlog10p)
-    return lambda_gc_from_p(p, quantile=quantile)
+    # two-sided P = 2 Phi(-|z|): |z| = -Phi^{-1}(P / 2), with log(P / 2) = -m ln 10 - ln 2
+    z = ndtri_exp(-mlog10p * np.log(10.0) - np.log(2.0))
+    return _lambda(z ** 2, quantile)
 
 
 def lambda_gc_from_z(
@@ -94,9 +111,9 @@ def lambda_gc_from_z(
 Parameters
 ----------
 z : numpy.ndarray
-    Z-scores. NaNs are ignored.
+    Z-scores. Nonfinite values are removed.
 quantile : float, default 0.5
-    Quantile for comparison (median).
+    Quantile $q$ of the observed and the null chi-square distribution.
 Returns
 -------
 float
@@ -105,14 +122,13 @@ float
 Notes
 -----
 $$
-\lambda=\frac{\operatorname{median}(z_i^2)}{F_1^{-1}(q)}.
+\lambda=\frac{Q_q(z_i^2)}{F_1^{-1}(q)}.
 $$
 
-Here $F_1^{-1}(q)$ is the null chi-square quantile with one degree of freedom.
-The CHISQ route uses the supplied one-degree-of-freedom $x_i$ in place of
-$z_i^2$. The usual median statistic uses $q=0.5$, for which the expected
-null median is approximately $0.4549364$. Changing $q$ changes the
-denominator only.
+$Q_q$ is the sample $q$-quantile and $F_1^{-1}(q)$ the null chi-square quantile with one
+degree of freedom. The CHISQ route uses the supplied one-degree-of-freedom $x_i$ in place
+of $z_i^2$. The usual median statistic uses $q=0.5$, for which the expected null median is
+approximately $0.4549364$; another $q$ changes both the observed quantile and the null.
 
 References
 ----------
@@ -120,11 +136,7 @@ References
 """
     z = np.asarray(z, dtype=float)
     z = z[np.isfinite(z)]
-    if z.size == 0:
-        return float("nan")
-    observed = float(np.median(z ** 2))
-    expected = _expected_chi2(quantile)
-    return observed / expected
+    return _lambda(z ** 2, quantile)
 
 
 def lambda_gc_from_chisq(
@@ -136,9 +148,9 @@ def lambda_gc_from_chisq(
 Parameters
 ----------
 chisq : numpy.ndarray
-    Chi-squared statistics (df=1). NaNs are ignored.
+    Chi-squared statistics (df=1). Nonfinite values are removed.
 quantile : float, default 0.5
-    Quantile for comparison (median).
+    Quantile of the observed and the null chi-square distribution.
 Returns
 -------
 float
@@ -151,8 +163,4 @@ References
 """
     chisq = np.asarray(chisq, dtype=float)
     chisq = chisq[np.isfinite(chisq)]
-    if chisq.size == 0:
-        return float("nan")
-    observed = float(np.median(chisq))
-    expected = _expected_chi2(quantile)
-    return observed / expected
+    return _lambda(chisq, quantile)

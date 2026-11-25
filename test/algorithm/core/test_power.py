@@ -13,12 +13,54 @@ from gwaslab.algorithm.core.power import PowerInputError
 from gwaslab.common.log import Log
 from gwaslab.ops.power import get_beta, get_beta_binary, get_power
 
-# Regression baselines captured before util→algorithm delegation refactor.
-_REGRESSION = {
-    "q_power": 0.9999999999999705,
-    "b_power": 0.488850823667201,
-    "b_power_or_to_rr": 0.1862354472609722,
-}
+
+def _oracle_quantitative(beta, eaf, n, alpha, var_y=1.0):
+    """Two-sided Wald test: Z ~ N(sqrt(lambda), 1), lambda = 2 N p (1 - p) beta² / V_Y."""
+    shift = np.sqrt(2 * n * eaf * (1 - eaf) * beta ** 2 / var_y)
+    z = stats.norm.isf(alpha / 2)
+    return stats.norm.sf(z - shift) + stats.norm.cdf(-z - shift)
+
+
+def _oracle_additive_risk(rr, p, n_case, n_control, prevalence, alpha):
+    """Skol et al. (2006) allele test under additive risk (2r - 1, r, 1), written out independently."""
+    freq = np.array([p * p, 2 * p * (1 - p), (1 - p) ** 2])
+    dosage = np.array([2, 1, 0])
+    risk = np.array([2 * rr - 1, rr, 1.0])
+    penetrance = prevalence * risk / (freq @ risk)
+    p_case = (freq * dosage) @ penetrance / (2 * prevalence)
+    p_control = (freq * dosage) @ (1 - penetrance) / (2 * (1 - prevalence))
+    mean = (p_case - p_control) / np.sqrt(
+        (p_case * (1 - p_case) / n_case + p_control * (1 - p_control) / n_control) / 2)
+    z = stats.norm.isf(alpha / 2)
+    return stats.norm.sf(z - mean) + stats.norm.cdf(-z - mean)
+
+
+def test_oracle_quantitative_is_noncentral_chi_square():
+    # A squared N(shift, 1) is chi²_1 with noncentrality shift².
+    lam = 2 * 10000 * 0.3 * 0.7 * 0.2 ** 2
+    expected = stats.ncx2.sf(stats.chi2.isf(5e-8, 1), 1, lam)
+    assert _oracle_quantitative(0.2, 0.3, 10000, 5e-8) == pytest.approx(expected, rel=1e-12)
+
+
+def test_power_page_examples_against_oracles():
+    # statistical-power.md: quantitative 0.292989, case-control RR = 1.2 gives 0.809320.
+    assert ap.power_quantitative(0.2, 0.5, 100, 0.05) == pytest.approx(
+        _oracle_quantitative(0.2, 0.5, 100, 0.05), rel=1e-10)
+    assert round(_oracle_quantitative(0.2, 0.5, 100, 0.05), 6) == 0.292989
+    expected = _oracle_additive_risk(1.2, 0.3, 1000, 1000, 0.1, 0.05)
+    assert round(expected, 6) == 0.809320
+    assert ap.power_binary(1.2, 0.3, 1000, 1000, 0.1, 0.05) == pytest.approx(expected, rel=1e-10)
+
+
+@pytest.mark.parametrize("genotype_or,prevalence", [(1.5, 0.3), (0.7, 0.15), (2.0, 0.05)])
+def test_zhang_yu_route_against_oracle(genotype_or, prevalence):
+    rr = genotype_or / (1 - prevalence + prevalence * genotype_or)
+    assert ap.or_to_rr(genotype_or, prevalence) == pytest.approx(rr, rel=1e-12)
+    params = dict(daf=0.2, ncase=2000, ncontrol=15000, prevalence=prevalence, sig_level=5e-8)
+    expected = _oracle_additive_risk(rr, 0.2, 2000, 15000, prevalence, 5e-8)
+    assert ap.power_binary(genotype_or=genotype_or, use_or_to_rr=True, **params) == pytest.approx(expected, rel=1e-10)
+    expected = _oracle_additive_risk(genotype_or, 0.2, 2000, 15000, prevalence, 5e-8)
+    assert ap.power_binary(genotype_or=genotype_or, use_or_to_rr=False, **params) == pytest.approx(expected, rel=1e-10)
 
 
 def test_resolve_genotype_rr_or_equals_rr_when_no_conversion():
@@ -80,12 +122,12 @@ def test_infer_maf_and_beta_ranges():
     assert ap.infer_beta_range(4.0) == (0.0001, 4.0)
 
 
-def test_get_power_regression_quantitative():
-    val = get_power(mode="q", beta=0.2, eaf=0.3, n=10000, log=Log())
-    assert val == pytest.approx(_REGRESSION["q_power"])
+def test_get_power_quantitative_against_oracle():
+    val = get_power(mode="q", beta=0.2, eaf=0.3, n=10000, log=Log(verbose=False))
+    assert val == pytest.approx(_oracle_quantitative(0.2, 0.3, 10000, 5e-8), rel=1e-12)
 
 
-def test_get_power_regression_binary():
+def test_get_power_binary_routes_against_oracle():
     kwargs = dict(
         mode="b",
         beta=0.2,
@@ -95,8 +137,11 @@ def test_get_power_regression_binary():
         prevalence=0.15,
         log=Log(verbose=False),
     )
-    assert get_power(or_to_rr=False, **kwargs) == pytest.approx(_REGRESSION["b_power"])
-    assert get_power(or_to_rr=True, **kwargs) == pytest.approx(_REGRESSION["b_power_or_to_rr"])
+    rr_zhang_yu = 1 / (0.15 + 0.85 * np.exp(-0.2))
+    assert get_power(or_to_rr=False, **kwargs) == pytest.approx(
+        _oracle_additive_risk(np.exp(0.2), 0.2, 2000, 15000, 0.15, 5e-8), rel=1e-10)
+    assert get_power(or_to_rr=True, **kwargs) == pytest.approx(
+        _oracle_additive_risk(rr_zhang_yu, 0.2, 2000, 15000, 0.15, 5e-8), rel=1e-10)
 
 
 def test_get_beta_reaches_target_quantitative():

@@ -27,7 +27,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`get_power`](#opsget_power) | `gl.get_power` | none | value | Calculate the statistical power of a genetic association test. |
 | [`get_top`](#opsget_top) | `ss.get_top` | sumstats | table | Return the top variant of each locus ranked by a numeric score (signal density by default). |
 | [`h2_obs_to_liab`](#opsh2_obs_to_liab) | `gl.h2_obs_to_liab` | none | value | Convert observed-scale SNP heritability of a binary trait to the liability scale. |
-| [`h2_se_to_p`](#opsh2_se_to_p) | `gl.h2_se_to_p` | none | value | Convert a heritability estimate and its SE to a one-sided P-value. |
+| [`h2_se_to_p`](#opsh2_se_to_p) | `gl.h2_se_to_p` | none | value | Convert a heritability estimate and its SE to a normal tail P-value. |
 | [`infer_build`](#opsinfer_build) | `ss.infer_build` | sumstats | sumstats | Infer the genome build (19 or 38) from the positions of HapMap3 variants. |
 | [`random_variants`](#opsrandom_variants) | `ss.random_variants` | sumstats | sumstats | Keep a random sample of variants. |
 | [`run_abf_finemapping`](#opsrun_abf_finemapping) | `ss.run_abf_finemapping` | sumstats | table | Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causal variant. |
@@ -647,7 +647,7 @@ input `none`; output `value`.
 
 ## ops.h2_se_to_p
 
-Convert a heritability estimate and its SE to a one-sided P-value.
+Convert a heritability estimate and its SE to a normal tail P-value.
 
 === "Python"
 

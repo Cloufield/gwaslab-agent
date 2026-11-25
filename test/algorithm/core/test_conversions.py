@@ -184,10 +184,14 @@ def test_boundary_p_values():
     assert cv.z_to_mlog10p(0.0) == pytest.approx(0.0, abs=1e-15)
 
 
-@pytest.mark.xfail(strict=True, reason="STATISTICS_AUDIT 'Z, P and chi-square': SE <= 0 gives a "
-                   "finite or infinite Z instead of missing; owner of SE validation undecided")
 def test_non_positive_se_gives_missing_z():
-    assert np.isnan(cv.betase_to_z([0.2, 0.2], [0.0, -0.1])).all()
+    # maintainer decision 2026-11-26: SE must be finite and positive, else Z, P and MLOG10P are missing
+    beta, se = [0.2, 0.2, 0.2, 0.2, -0.2], [0.0, -0.1, np.inf, np.nan, 0.1]
+    for fn in (cv.betase_to_z, cv.betase_to_p, cv.betase_to_mlog10p):
+        out = fn(beta, se)
+        assert np.isnan(out[:4]).all(), fn.__name__
+        assert np.isfinite(out[4])
+    assert cv.betase_to_z(beta, se)[4] == -2.0
 
 
 # Input coercion: every conversion works in float64 whatever it is given (§5.7 dtype rule).
@@ -279,14 +283,14 @@ def test_p_format_string_beyond_float_range():
     assert cv.mantissa_exponent_to_p_format_str(2.5, -7) == "2.5000e-07"
 
 
-def test_zero_se_and_p_one_give_inf_or_nan_without_warnings():
+def test_zero_se_and_p_one_give_missing_or_inf_without_warnings():
     import warnings
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         z = cv.betase_to_z(np.array([1.0, 0.0]), np.array([0.0, 0.0]))
         se = cv.betap_to_se(np.array([1.0, 0.0]), np.array([1.0, 1.0]))  # P = 1: |Z| = 0
-    assert np.isinf(z[0]) and np.isnan(z[1])
+    assert np.isnan(z).all()  # SE = 0 is not a valid standard error
     assert np.isinf(se[0]) and np.isnan(se[1])
 
 
@@ -294,3 +298,17 @@ def test_unsigned_mlog10p_is_not_wrapped():
     m, e = cv.mlog10p_to_mantissa_exponent(np.array([1, 200], dtype=np.uint8))
     np.testing.assert_array_equal(e, [-1, -200])
     np.testing.assert_allclose(m, [1.0, 1.0])
+
+
+def test_se_from_zero_p_or_zero_effect_is_missing():
+    # maintainer decision 2026-11-26: an underflowed P = 0, or BETA = 0 with P < 1, has no finite SE
+    se = cv.betap_to_se([0.2, 0.0, 0.2, 0.0, 0.2], [0.0, 0.05, 1.0, 1.0, 0.0455002638963584])
+    assert np.isnan(se[[0, 1, 3]]).all()
+    assert np.isinf(se[2])  # P = 1: |z| = 0
+    assert se[4] == pytest.approx(0.1, rel=1e-12)  # erfc(sqrt(2)) is the two-sided P of |z| = 2
+
+
+def test_maf_outside_unit_interval_is_missing():
+    # maintainer decision 2026-11-26
+    maf = cv.eaf_to_maf([-0.1, 0.0, 0.3, 0.7, 1.0, 1.2, np.nan])
+    np.testing.assert_array_equal(maf, [np.nan, 0.0, 0.3, 0.30000000000000004, 0.0, np.nan, np.nan])

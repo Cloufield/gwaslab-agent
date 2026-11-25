@@ -8,11 +8,13 @@ legacy and hm_code modules read them, nothing else hard-codes a digit (ARCHITECT
 """
 from __future__ import annotations
 
+import numbers
 from dataclasses import dataclass
 from typing import Dict, Tuple
 
 #: Layout version written into hex digit 15. Only 1-7, so codes stay positive in int64.
 VERSION = 1
+VERSIONS = range(1, 8)
 LEGACY_MAX = 10 ** 7  # v4 7-digit codes are below this; a v5 code is at least 1 << 60
 
 
@@ -136,11 +138,22 @@ def field_of(name: str) -> Field:
 
 
 def value_of(f: Field, value) -> int:
-    """The integer of one value name (or an int already)."""
-    if isinstance(value, (int,)) and not isinstance(value, bool):
-        if f.kind == "state" and value not in f.names:
-            raise ValueError(f"STATUS field {f.name!r} has no value {value}")
-        return int(value)
+    """The integer of one value name (or an int already).
+
+    An int must be a defined state of a state field, or a combination of defined bits of a bit
+    field (``0``: no bit); anything else (reserved bits, values that would spill into the next
+    field) raises ``ValueError``.
+    """
+    if isinstance(value, numbers.Integral) and not isinstance(value, bool):
+        value = int(value)
+        if f.kind == "state":
+            ok = value in f.names
+        else:
+            ok = value >= 0 and value & ~sum(f.values.values()) == 0
+        if not ok:
+            raise ValueError(f"STATUS field {f.name!r} has no value {value:#x}" if f.kind == "bits"
+                             else f"STATUS field {f.name!r} has no value {value}")
+        return value
     try:
         return f.values[value]
     except KeyError:

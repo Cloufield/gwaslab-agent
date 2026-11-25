@@ -45,8 +45,8 @@ $$
 Covariance fits scale each row by $\sqrt{w_{js}}+\sqrt{w_{jt}}$ using
 initial LDSC weights $w$. The sampling covariance $V$ is the covariance
 of contiguous delete-block jackknife slope pseudovalues divided by the
-number of blocks and scaled by $M/\bar N_{st}$ on both axes. Liability
-factors scale $S$ and both axes of $V$ when both prevalences are given.
+number of blocks and scaled by $M/\bar N_{st}$ on both axes. $S_{st}$ and $V$ are scaled by
+$\sqrt{c_sc_t}$ per axis, with liability factor $c_s=1$ for a trait without prevalences.
 
 **Sources** [Grotzinger et al. (2019), Genomic SEM](https://doi.org/10.1038/s41562-019-0566-x) · [Bulik-Sullivan et al. (2015), cross-trait LDSC](https://doi.org/10.1038/ng.3406)
 

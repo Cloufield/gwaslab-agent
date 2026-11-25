@@ -37,9 +37,14 @@ variance 1.5. The joint fit solves $B b^J=(8,-6)^\top$, giving
 **$b^J=(0.234783,-0.139130)$**. The joint SEs use diagonal entries
 60/2300 and 40/2300 of $B^{-1}$.
 
-A singular conditioning set cannot be fitted. A conditional candidate at
-or above the reference multiple-R² cutoff has missing conditional
-statistics. The [COJO guide](../guides/loci/cojo.md) shows comparisons
+A singular conditioning set cannot be fitted. GWASLab also keeps GCTA's
+pivot rule: the set is rejected when the largest diagonal entry of the
+Cholesky factor of the reference genotype covariance exceeds 30 times the
+smallest. The covariance is scaled by allele frequency, so this rule can
+reject uncorrelated variants whose genotype variances differ by more than
+900-fold, such as a common and a very rare variant. A conditional
+candidate at or above the reference multiple-R² cutoff has missing
+conditional statistics. The [COJO guide](../guides/loci/cojo.md) shows comparisons
 for fixed and stepwise modes against GCTA on matched panels.
 
 ## Related operations

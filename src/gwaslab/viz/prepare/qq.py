@@ -88,21 +88,20 @@ def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False, species=None) 
     Notes
     -----
     $$
-    \lambda_{\mathrm{QQ}}=\frac{S_1^{-1}(10^{-\operatorname{median}(m)})}{F_1^{-1}(0.5)}.
+    \lambda_{\mathrm{QQ}}=\frac{\operatorname{median}_i\,\Phi^{-1}\!\left(10^{-m_i}/2\right)^2}{F_1^{-1}(0.5)}.
     $$
 
-    Here $m=-\log_{10}P$, $S_1$ is the null chi-square survival function
-    with one degree of freedom and $F_1^{-1}$ is its quantile function. With an even
-    number of observations the back-transformed middle value is the geometric
-    mean of the middle two P values. The P route of `get_gc` uses their
-    arithmetic mean and the Z/CHISQ routes take the median on the chi-square
-    scale.
+    The label is `get_gc` in MLOG10P mode at $q=0.5$
+    (`algorithm.core.genomic_control.lambda_gc_from_mlog10p`): each $m=-\log_{10}P$
+    is converted to its one-degree-of-freedom chi-square from the log tail, and the
+    median chi-square is divided by the null median. Every `get_gc` route gives the
+    same value for the same variants.
 
     References
     ----------
     [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/). Genomic control for association studies. Biometrics, 55(4), 997–1004.
     """
-    from scipy import stats
+    from gwaslab.algorithm.core.genomic_control import lambda_gc_from_mlog10p
 
     v = np.asarray(mlog10p, dtype="float64")
     keep = np.isfinite(v)
@@ -113,8 +112,7 @@ def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False, species=None) 
         keep &= ~np.isin(c, non_autosome_numbers(species))
     if not keep.any():
         return float("nan")
-    p_median = 10.0 ** (-np.median(v[keep]))
-    return float(stats.chi2.isf(p_median, 1) / stats.chi2.ppf(0.5, 1))
+    return lambda_gc_from_mlog10p(v[keep])
 
 
 def maf_from_eaf(eaf) -> Optional[np.ndarray]:

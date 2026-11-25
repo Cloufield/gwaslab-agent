@@ -52,7 +52,8 @@ def assign_clumps(packed, haplotypes, dosage_rows, chromosomes, positions, score
     p1 : float
         Inclusive index threshold on the minus-log10 P scale.
     radius : int
-        Maximum distance to the index variant in base pairs.
+        Maximum distance to the index variant in base pairs, inclusive.
+        The clumping ops pass ``ceil(kb * 1000) - 1``.
     r2 : float
         Exclusive lower bound on squared LD.
     threads : int
@@ -68,7 +69,11 @@ def assign_clumps(packed, haplotypes, dosage_rows, chromosomes, positions, score
     c_j=c_i,\qquad |x_j-x_i|\le d,\qquad r_{ij}^2>t.
     $$
 
-    Distances $x_j$ and $d$ are in base pairs. The first qualifying
+    Distances $x_j$ and $d$ are in base pairs. The clumping ops set
+    $d=\lceil 1000\,k\rceil-1$ for a window of $k$ kb, so for integer
+    positions the window is $|x_j-x_i|<1000\,k$, as in PLINK 2: with
+    $k=1$, a variant 999 bp away is inside and one 1000 bp away is
+    outside. The first qualifying
     index variant owns the member. Use phased haplotype information
     when available and estimate unknown phase from the founder calls.
 

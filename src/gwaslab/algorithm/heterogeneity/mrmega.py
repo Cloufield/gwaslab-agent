@@ -58,12 +58,20 @@ def weighted_regression(beta: np.ndarray, se: np.ndarray, design: np.ndarray) ->
 
     Return the indices and statistics of full-rank fits. Coefficient standard
     errors use the weighted residual variance and the diagonal of the inverse
-    information matrix, obtained from the same SVD used for the fit.
+    information matrix, obtained from the same SVD used for the fit:
+    ``SE_j = sqrt(RSS_w / (K - p) * [(X'WX)^-1]_jj)`` for ``K`` studies and
+    ``p`` coefficients. As in MR-MEGA v0.2, the residual variance factor
+    ``RSS_w / (K - p)`` has no floor at 1, so a near-perfect fit gives a
+    near-zero SE and ``BETA / SE`` can be very large; it is not the joint
+    association test, whose P value is computed separately.
 
     Parameters
     ----------
     beta, se : np.ndarray
         Effects and positive standard errors with shape (variants, studies).
+        The ``extension.mrmega`` adapter passes values stored as float32 to
+        match MR-MEGA v0.2 (relative precision about 1e-7); they are
+        promoted to float64 here.
     design : np.ndarray
         Shared design with shape (studies, coefficients), including an intercept.
 

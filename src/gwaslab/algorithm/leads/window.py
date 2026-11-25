@@ -20,7 +20,11 @@ chrom : numpy.ndarray
 pos : numpy.ndarray
     Positions in row order.
 window_bp : int
-    Maximum within-cluster distance in base pairs.
+    Maximum gap in base pairs between adjacent variants in one cluster.
+    A new cluster starts on a new chromosome or when the distance to the
+    previous row exceeds ``window_bp``, so a chain of close variants can
+    span more than ``window_bp``. Rows must be sorted by chromosome and
+    position.
 Returns
 -------
 numpy.ndarray
@@ -28,8 +32,8 @@ numpy.ndarray
 
 Notes
 -----
-    Implementation note: GWASLab lead clustering. Pandas groupby orchestration
-    lives in ``util.util_in_get_sig._collect_leads_generic``.
+    Implementation note: GWASLab lead clustering. The table-level caller is
+    ``gwaslab.ops.signals``; ``gwaslab.viz.prepare.manhattan`` also uses it.
 """
     chrom = np.asarray(chrom)
     pos_arr = np.asarray(pos)

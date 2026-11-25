@@ -27,6 +27,19 @@ def test_tolerance_follows_header_kind():
     assert tolerance("UNREGISTERED_X", "object") is None
 
 
+def test_every_float_header_kind_has_a_tolerance():
+    from pathlib import Path
+
+    from _support.compare import KIND_TOLERANCE
+
+    path = Path(__file__).resolve().parents[2] / "src" / "gwaslab" / "data" / "headers" / "kinds.json"
+    kinds = json.loads(path.read_text())["kinds"]
+    floats = {name for name, k in kinds.items() if k["dtype"].startswith("float")}
+    assert "allele_freq_difference" in floats
+    assert floats <= set(KIND_TOLERANCE), f"no tolerance for kinds {sorted(floats - set(KIND_TOLERANCE))}"
+    assert tolerance("DAF") == (0.0, 1e-9)
+
+
 def test_close_values_pass_and_far_values_fail():
     a = edge_cases.make("clean")
     b = a.copy()

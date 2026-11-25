@@ -22,7 +22,7 @@ se : numpy.ndarray
 Returns
 -------
 numpy.ndarray
-    Signed Z-scores.
+    Signed Z-scores; NaN where SE is not a finite positive number.
 
 Notes
 -----
@@ -34,7 +34,9 @@ P &= 2[1-\Phi(|z|)]
 $$
 
 For an effect estimate $\hat\beta$ and its strictly positive standard error
-$s$, the Wald statistic $z$ is signed according to the effect allele.
+$s$, the Wald statistic $z$ is signed according to the effect allele. A zero,
+negative or nonfinite $s$ gives a missing $z$ (and so a missing P and
+$-\log_{10}P$) instead of an infinite or sign-reversed one.
 $\Phi$ is the standard normal CDF under the null. The implementation uses the
 normal survival function for the two-sided tail and computes $-\log_{10}P$ as
 $-[\ln 2 + \ln(1-\Phi(|z|))]/\ln 10$ in log space.
@@ -45,8 +47,9 @@ References
 """
     beta = np.asarray(beta, dtype=np.float64)
     se = np.asarray(se, dtype=np.float64)
+    valid = np.isfinite(se) & (se > 0)
     with np.errstate(divide="ignore", invalid="ignore"):
-        return beta / se
+        return np.where(valid, beta / np.where(valid, se, 1.0), np.nan)
 
 
 def betase_to_p(beta: np.ndarray, se: np.ndarray) -> np.ndarray:
@@ -405,7 +408,9 @@ $$
 
 For a nonzero effect and a two-sided Wald $P$ with $0<P<1$,
 this inversion requires a P value from the same normal test. It cannot
-recover a finite positive standard error from a rounded zero P or a zero effect.
+recover a finite positive standard error from a rounded zero P or a zero effect:
+$P=0$, and $\hat\beta=0$ with $P<1$ (inputs that contradict each other), give a
+missing SE. $P=1$ gives $|z|=0$ and an infinite SE for a nonzero effect.
 
 References
 ----------
@@ -416,7 +421,8 @@ References
     p = np.asarray(p, dtype=np.float64)
     abs_z = np.sqrt(2.0) * erfcinv(p)
     with np.errstate(divide="ignore", invalid="ignore"):
-        return np.abs(beta / abs_z)
+        se = np.abs(beta / abs_z)
+    return np.where((p == 0) | ((beta == 0) & (p < 1)), np.nan, se)
 
 
 def or_or95u_to_se(odds_ratio: np.ndarray, or_95u: np.ndarray) -> np.ndarray:
@@ -477,10 +483,11 @@ $$
 
 Here $p$ is the effect-allele frequency of a biallelic variant. MAF records
 the smaller allele frequency and discards which of the two alleles is minor.
+A frequency outside $[0,1]$ gives a missing MAF.
 
 References
 ----------
 [PLINK 2.0 allele-frequency documentation](https://www.cog-genomics.org/plink/2.0/basic_stats#freq).
 """
     eaf = np.asarray(eaf, dtype=np.float64)
-    return np.minimum(eaf, 1.0 - eaf)
+    return np.where((eaf >= 0) & (eaf <= 1), np.minimum(eaf, 1.0 - eaf), np.nan)

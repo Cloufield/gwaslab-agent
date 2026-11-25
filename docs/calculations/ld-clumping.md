@@ -32,7 +32,11 @@ $$
 c_j=c_i,\qquad |x_j-x_i|\le d,\qquad r_{ij}^2>t.
 $$
 
-Distances $x_j$ and $d$ are in base pairs. The first qualifying
+Distances $x_j$ and $d$ are in base pairs. The clumping ops set
+$d=\lceil 1000\,k\rceil-1$ for a window of $k$ kb, so for integer
+positions the window is $|x_j-x_i|<1000\,k$, as in PLINK 2: with
+$k=1$, a variant 999 bp away is inside and one 1000 bp away is
+outside. The first qualifying
 index variant owns the member. Use phased haplotype information
 when available and estimate unknown phase from the founder calls.
 
@@ -44,11 +48,14 @@ when available and estimate unknown phase from the founder calls.
 
 ## Worked example
 
-Two variants 1 kb apart have $P=10^{-10}$ and $P=10^{-7}$, with
+Two variants 999 bp apart have $P=10^{-10}$ and $P=10^{-7}$, with
 $r^2=0.25$. Set $p_1=10^{-8}$, $p_2=10^{-6}$ and the radius to
 1 kb. At an LD cutoff of 0.20, the second variant appears in the first
 variant's `SP2`. At a cutoff of 0.25 it is unassigned. The first variant
-remains the sole eligible index in both cases.
+remains the sole eligible index in both cases. The window is
+$|\Delta x|<1000\,k$ for a radius of $k$ kb, as in PLINK 2, so at
+exactly 1,000 bp apart the second variant is outside the window and
+unassigned at either cutoff.
 
 `clump_multi` uses the first study's significance. For paired studies,
 `require_outcome=True` filters candidates to finite outcome BETA and

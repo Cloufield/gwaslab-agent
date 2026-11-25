@@ -51,8 +51,11 @@ variances. The null distribution is a weighted sum of chi-squares with
 one degree of freedom, with weights from the eigenvalues of the
 contrast correlation matrix. The tail uses a saddlepoint approximation
 with a moment-matched fallback near the mean or when the approximation
-is unavailable. Invalid contrast variances or correlations yield a
-missing P value.
+is unavailable. As in SMR 1.4.3, the saddlepoint's final upper normal
+tail uses the Abramowitz and Stegun 26.2.17 polynomial approximation,
+not an exact normal CDF; its absolute error is below $7.5\times10^{-8}$,
+but its relative error grows in the far tail (about 2% at $z=10$).
+Invalid contrast variances or correlations yield a missing P value.
 
 **Sources** [Zhu et al. (2016), HEIDI](https://doi.org/10.1038/ng.3538) · [Kuonen (1999), saddlepoint approximations for quadratic forms](https://doi.org/10.1093/biomet/86.4.929)
 
@@ -92,3 +95,4 @@ See the [SMR guide](../guides/analysis/smr.md) for input formats and commands.
 - [Zhu et al. (2016), summary-data-based Mendelian randomization](https://doi.org/10.1038/ng.3538).
 - [Zhu et al. (2016), HEIDI](https://doi.org/10.1038/ng.3538).
 - [Kuonen (1999), saddlepoint approximations for quadratic forms](https://doi.org/10.1093/biomet/86.4.929).
+- Abramowitz, M., & Stegun, I. A. (1964). Handbook of Mathematical Functions, formula 26.2.17.

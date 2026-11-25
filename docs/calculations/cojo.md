@@ -56,6 +56,14 @@ $$
 Signed LD uses the study effect alleles. Singular or collinear sets
 cannot supply a joint fit.
 
+With ``check_pivots``, the set is also rejected when the largest
+diagonal entry of the Cholesky factor $L$ of the reference genotype
+covariance (not the LD correlation) exceeds 30 times the smallest. This
+pivot rule is inherited from GCTA. Because the covariance is scaled by
+allele frequency, it can reject uncorrelated variants whose genotype
+variances differ by more than $30^2=900$-fold, for example a common
+variant and a very rare one.
+
 **Sources** [Yang et al. (2012), GCTA-COJO](https://doi.org/10.1038/ng.2213)
 
 **Implementation** `gwaslab.algorithm.conditional.cojo.fit_cojo`
@@ -91,9 +99,14 @@ variance 1.5. The joint fit solves $B b^J=(8,-6)^\top$, giving
 **$b^J=(0.234783,-0.139130)$**. The joint SEs use diagonal entries
 60/2300 and 40/2300 of $B^{-1}$.
 
-A singular conditioning set cannot be fitted. A conditional candidate at
-or above the reference multiple-R² cutoff has missing conditional
-statistics. The [COJO guide](../guides/loci/cojo.md) shows comparisons
+A singular conditioning set cannot be fitted. GWASLab also keeps GCTA's
+pivot rule: the set is rejected when the largest diagonal entry of the
+Cholesky factor of the reference genotype covariance exceeds 30 times the
+smallest. The covariance is scaled by allele frequency, so this rule can
+reject uncorrelated variants whose genotype variances differ by more than
+900-fold, such as a common and a very rare variant. A conditional
+candidate at or above the reference multiple-R² cutoff has missing
+conditional statistics. The [COJO guide](../guides/loci/cojo.md) shows comparisons
 for fixed and stepwise modes against GCTA on matched panels.
 
 ## Related operations

@@ -40,6 +40,13 @@ Returns
 -------
 float or tuple of float
     Liability-scale heritability, or ``(h2_liab, se_liab)`` when ``se_obs`` is set.
+    When both prevalences are NaN, ``h2_obs`` is returned unchanged as a scalar,
+    even if ``se_obs`` is set.
+
+Raises
+------
+ValueError
+    If exactly one prevalence is NaN, or a prevalence lies outside (0, 1).
 
 Notes
 -----
@@ -61,6 +68,8 @@ References
 """
     if np.isnan(p_sample) and np.isnan(k_pop):
         return h2_obs
+    if np.isnan(p_sample) or np.isnan(k_pop):
+        raise ValueError("p_sample and k_pop must both be given or both be NaN")
     if k_pop <= 0 or k_pop >= 1:
         raise ValueError("k_pop must be in the range (0, 1)")
     if p_sample <= 0 or p_sample >= 1:
@@ -85,7 +94,8 @@ se : float
 Returns
 -------
 float
-    One-sided P-value under a standard normal null.
+    One-sided P-value under a standard normal null; NaN when ``se`` is not
+    finite and positive.
 
 Notes
 -----
@@ -104,6 +114,8 @@ References
 [SciPy standard normal survival function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html).
 """
     from scipy.stats import norm
+    if not (np.isfinite(se) and se > 0):
+        return float("nan")
     z = h2 / se
     return float(norm.sf(abs(z)))
 

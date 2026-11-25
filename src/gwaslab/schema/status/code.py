@@ -5,6 +5,7 @@ the study lacks the variant); NA rows are never written and never match.
 """
 from __future__ import annotations
 
+import numbers
 from typing import TYPE_CHECKING, Iterable, Optional, Tuple
 
 import numpy as np
@@ -16,6 +17,7 @@ from gwaslab.schema.status.fields import (
     PRESETS,
     RESETS,
     VERSION,
+    VERSIONS,
     Field,
     field_of,
     value_of,
@@ -34,7 +36,7 @@ def status_field_expr(code: pl.Expr, name: str) -> pl.Expr:
 def update_status_field_expr(code: pl.Expr, name: str, value: str | pl.Expr) -> pl.Expr:
     """Set a field expression without downstream resets, like set_status(resets=False)."""
     field = field_of(name)
-    if isinstance(value, str):
+    if isinstance(value, (str, int)):
         value = value_of(field, value)
     encoded = value * (1 << field.shift)
     if field.kind == "bits":
@@ -57,6 +59,8 @@ def _series(codes: np.ndarray, na: np.ndarray, index, name="STATUS") -> pd.Serie
 
 def new_status(n_or_index, version: int = VERSION) -> pd.Series:
     """Fresh codes: ``version`` in hex digit 15, every field unchecked."""
+    if isinstance(version, bool) or not isinstance(version, int) or version not in VERSIONS:
+        raise ValueError(f"STATUS version must be an int from 1 to 7, not {version!r}")
     index = pd.RangeIndex(n_or_index) if isinstance(n_or_index, int) else pd.Index(n_or_index)
     codes = np.full(len(index), version << FIELDS["version"].shift, dtype="int64")
     return _series(codes, np.zeros(len(index), bool), index)
@@ -67,7 +71,7 @@ def _field_values(codes: np.ndarray, f: Field) -> np.ndarray:
 
 
 def _bits_of(f: Field, value) -> int:
-    if isinstance(value, str) or isinstance(value, int):
+    if isinstance(value, (str, numbers.Integral)):
         value = [value]
     out = 0
     for v in value:
@@ -79,9 +83,10 @@ def _condition(codes: np.ndarray, name: str, cond) -> np.ndarray:
     f = field_of(name)
     vals = _field_values(codes, f)
     if f.kind == "bits":
-        if cond == "none" or (not isinstance(cond, (str, int)) and not cond):  # "none", {} or set()
+        bits = 0 if isinstance(cond, str) and cond == "none" else _bits_of(f, cond)
+        if bits == 0:  # "none", 0, {} or set(): no bit set
             return vals == 0
-        return (vals & _bits_of(f, cond)) != 0
+        return (vals & bits) != 0
     if isinstance(cond, (str, int)):
         return vals == value_of(f, cond)
     return np.isin(vals, [value_of(f, c) for c in cond])

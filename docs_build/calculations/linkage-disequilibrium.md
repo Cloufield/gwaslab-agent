@@ -3,7 +3,8 @@ title: Linkage disequilibrium
 definition: The signed correlation between paired allele dosages and its square.
 interpretation: High r² indicates strong LD in either direction.
 methods:
-  Signed dosage correlation and squared LD: gwaslab.viz.prepare.region.ld_r2
+  Signed dosage correlation: gwaslab.ops.ld._dosage_r
+  Squared LD for regional plots: gwaslab.viz.prepare.region.ld_r2
 ops: [viz.plot_region, analysis.get_proxy, ops.get_ld_matrix_from_vcf, analysis.calculate_ld_matrix, analysis.calculate_ld_matrix_multi, analysis.extract_ld_matrix, analysis.extract_with_ld_proxy]
 ---
 

@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from scipy.stats import norm
 
 from _support.two_sample_mr_case import mr_reference  # noqa: F401 — pytest fixture
 
@@ -11,6 +12,7 @@ from gwaslab.algorithm.core.two_sample_mr import (
     mr_r2_from_bsen,
     mr_r2_from_pn,
     mr_steiger,
+    mr_wald_ratios,
 )
 
 
@@ -62,3 +64,13 @@ def test_steiger_does_not_sum_partial_r2():
     x, y, forward, p = mr_steiger([0.25, np.nan], [0.1, 0.2], [80, 80], [80, 80])
     assert np.isnan(x) and y == pytest.approx(0.3)
     assert forward is None and np.isnan(p)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_wald_ratio_page_example_and_allele_reversal(sign):
+    # two-sample-mr.md: -0.20 / 0.50 = -0.40, SE 0.04 / 0.50 = 0.08, P = 2 Phi(-5).
+    beta, se, p = mr_wald_ratios([sign * 0.5], [sign * -0.2], [0.04])
+    assert beta[0] == pytest.approx(-0.40, rel=1e-12)
+    assert se[0] == pytest.approx(0.08, rel=1e-12)
+    assert p[0] == pytest.approx(2 * norm.sf(5), rel=1e-12)
+    assert p[0] == pytest.approx(5.7330e-7, rel=1e-4)

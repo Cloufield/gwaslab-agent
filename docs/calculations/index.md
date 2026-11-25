@@ -32,10 +32,10 @@ $$
 ### [Genomic inflation (λGC)](genomic-inflation.md)
 
 $$
-\lambda=\frac{\operatorname{median}(z_i^2)}{F_1^{-1}(q)}.
+\lambda=\frac{Q_q(z_i^2)}{F_1^{-1}(q)}.
 $$
 
-**Definition** The observed median chi-square statistic divided by a null quantile.
+**Definition** An observed chi-square quantile (the median by default) divided by the same null quantile.
 
 **Interpretation** Values above 1 at the default level indicate an elevated median test statistic.
 
@@ -161,7 +161,7 @@ $$
 
 **Interpretation** Power changes with effect size, allele frequency and sample size.
 
-**Source** [Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf)
+**Source** [SciPy noncentral chi-square distribution](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ncx2.html)
 
 </div>
 
@@ -195,7 +195,8 @@ $$
 ### [Linkage disequilibrium](linkage-disequilibrium.md)
 
 $$
-r=\operatorname{corr}(X,Y), \qquad r^2=\operatorname{corr}(X,Y)^2.
+r=\frac{\sum_i (x_i-\bar x)(y_i-\bar y)}
+  {\sqrt{\sum_i (x_i-\bar x)^2\sum_i (y_i-\bar y)^2}}.
 $$
 
 **Definition** The signed correlation between paired allele dosages and its square.

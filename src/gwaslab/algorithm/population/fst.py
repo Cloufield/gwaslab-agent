@@ -5,7 +5,7 @@ from __future__ import annotations
 
 
 def fst_from_allele_frequencies(p_1: float, p_2: float) -> float:
-    r"""Compute Wright's F_ST between two populations from allele frequencies.
+    r"""Compute Nei's G_ST between two populations from allele frequencies.
 
 Parameters
 ----------
@@ -16,7 +16,8 @@ p_2 : float
 Returns
 -------
 float
-    F_ST estimate in [0, 1] for valid inputs with ``ht > 0``.
+    G_ST estimate in [0, 1] for valid inputs with ``ht > 0``. GWASLab
+    reports it as F_ST.
 
 Notes
 -----
@@ -28,7 +29,9 @@ $$
 
 Use frequencies $p_1,p_2$ for the same allele in the two populations,
 with $\bar p=(p_1+p_2)/2$. This is an equally weighted
-heterozygosity ratio on the supplied frequencies. A zero $H_T$ gives NaN.
+heterozygosity ratio on the supplied frequencies: Nei's $G_{ST}$ for two
+populations, an estimator of Wright's $F_{ST}$ that applies no
+sample-size correction. A zero $H_T$ gives NaN.
 
 References
 ----------

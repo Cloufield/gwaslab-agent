@@ -145,7 +145,7 @@ Use `gwaslab search "lead variants" --input sumstats` in a shell or `gwaslab.cat
 <li class="opx-op" data-op="io.read_ldsc"><a href="../../reference/io/#ioread_ldsc"><code>io.read_ldsc</code></a><span class="opx-sum">Read LDSC log files and parse heritability or genetic correlation results</span></li>
 <li class="opx-op" data-op="io.read_popcorn"><a href="../../reference/io/#ioread_popcorn"><code>io.read_popcorn</code></a><span class="opx-sum">Read Popcorn output files and parse cross-population genetic correlation results</span></li>
 <li class="opx-op" data-op="ops.h2_obs_to_liab"><a href="../../reference/ops/#opsh2_obs_to_liab"><code>ops.h2_obs_to_liab</code></a><span class="opx-sum">Convert observed-scale SNP heritability of a binary trait to the liability scale</span></li>
-<li class="opx-op" data-op="ops.h2_se_to_p"><a href="../../reference/ops/#opsh2_se_to_p"><code>ops.h2_se_to_p</code></a><span class="opx-sum">Convert a heritability estimate and its SE to a one-sided P-value</span></li>
+<li class="opx-op" data-op="ops.h2_se_to_p"><a href="../../reference/ops/#opsh2_se_to_p"><code>ops.h2_se_to_p</code></a><span class="opx-sum">Convert a heritability estimate and its SE to a normal tail P-value</span></li>
 <li class="opx-op opx-also" data-op="viz.plot_rg"><a href="../../reference/viz/#vizplot_rg"><code>viz.plot_rg</code></a><span class="opx-sum">Genetic correlation heatmap from LDSC rg results</span></li>
 </ul>
 </details>

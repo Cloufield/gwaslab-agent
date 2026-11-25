@@ -181,20 +181,14 @@ def ld_r2(dosage: np.ndarray, lead_row: int) -> np.ndarray:
     Notes
     -----
     $$
-    r=\operatorname{corr}(X,Y), \qquad r^2=\operatorname{corr}(X,Y)^2.
+    r^2=\operatorname{corr}(X,Y)^2
     $$
 
-    For paired dosages $x_i,y_i$ and their means $\bar x,\bar y$ over the
-    jointly observed sample, the signed dosage correlation is
-
-    $$
-    r=\frac{\sum_i (x_i-\bar x)(y_i-\bar y)}
-      {\sqrt{\sum_i (x_i-\bar x)^2\sum_i (y_i-\bar y)^2}}.
-    $$
-
-    Replacing one biallelic diploid dosage by $2-x_i$ reverses the sign of
-    $r$ and preserves $r^2$. The regional-plot calculation returns NaN if
-    either population variance over the paired sample is at most $10^{-12}$.
+    $X$ is the lead variant's dosage and $Y$ another variant's dosage over
+    their jointly observed samples. Only $r^2$ is returned, so the sign of
+    the correlation (and the counted allele) does not matter here. The
+    regional-plot calculation returns NaN if either population variance over
+    the paired sample is at most $10^{-12}$.
 
     References
     ----------

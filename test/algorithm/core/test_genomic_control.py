@@ -81,22 +81,38 @@ def test_missing_and_infinite_values_are_dropped():
         assert math.isnan(fn(np.array([np.nan, np.nan])))
 
 
-@pytest.mark.xfail(strict=True, reason="STATISTICS_AUDIT 'Genomic inflation': for even lengths the P "
-                   "route averages the two middle P values instead of the two middle χ² (4.339 vs 10.99)")
 def test_p_route_matches_chisq_route_for_even_lengths():
+    # median of an even number of values: the mean of the middle two chi-square values
     z = np.array([1.0, 3.0])
-    assert gc.lambda_gc_from_p(p_of(z)) == pytest.approx(gc.lambda_gc_from_z(z), rel=1e-7)
+    want = 5.0 / NULL_MEDIAN  # 10.9905466916, docs_build/STATISTICS_AUDIT.md
+    assert gc.lambda_gc_from_p(p_of(z)) == pytest.approx(want, rel=1e-9)
+    assert gc.lambda_gc_from_mlog10p(-np.log10(p_of(z))) == pytest.approx(want, rel=1e-9)
 
 
-@pytest.mark.xfail(strict=True, reason="STATISTICS_AUDIT 'Genomic inflation': MLOG10P beyond the "
-                   "float range is turned back into P = 0 and λ becomes infinite")
 def test_mlog10p_route_keeps_the_log_tail():
+    # P = 1e-400 is below float64. Independent check: the two-sided normal tail
+    # P = 2 phi(z)/z (1 - z^-2 + 3 z^-4 - 15 z^-6 + 105 z^-8) at z^2 = 1834.10109294703
+    # gives -log10 P = 400.0000 (asymptotic series, error below 1e-12 at z ~ 43).
+    z2 = 1834.10109294703
+    z = math.sqrt(z2)
+    series = 1 - z**-2 + 3 * z**-4 - 15 * z**-6 + 105 * z**-8
+    log10p = (math.log(2) - z2 / 2 - 0.5 * math.log(2 * math.pi) - math.log(z) + math.log(series)) / math.log(10)
+    assert -log10p == pytest.approx(400.0, abs=1e-9)
     m = np.array([400.0, 400.0, 400.0])
-    assert math.isfinite(gc.lambda_gc_from_mlog10p(m))
+    assert gc.lambda_gc_from_mlog10p(m) == pytest.approx(z2 / NULL_MEDIAN, rel=1e-9)  # 4031.5547
 
 
-@pytest.mark.xfail(strict=True, reason="STATISTICS_AUDIT 'Genomic inflation': a non-default quantile "
-                   "changes only the null value, the observed statistic stays the median")
 def test_quantile_applies_to_observed_and_null():
     z = np.random.default_rng(3).standard_normal(100_001)
     assert gc.lambda_gc_from_z(z, quantile=0.9) == pytest.approx(1.0, abs=0.02)
+    # hand-worked: the 0.75 quantile of [1, 2, 3, 4, 5] (linear) is the 4th value, 4
+    null_q75 = NormalDist().inv_cdf(0.875) ** 2
+    chisq = np.array([5.0, 1.0, 4.0, 2.0, 3.0])
+    assert gc.lambda_gc_from_chisq(chisq, quantile=0.75) == pytest.approx(4.0 / null_q75, rel=1e-12)
+    assert gc.lambda_gc_from_z(np.sqrt(chisq), quantile=0.75) == pytest.approx(4.0 / null_q75, rel=1e-12)
+
+
+def test_zero_p_is_an_infinite_chisq():
+    # P = 0 is a valid underflow, not a missing value: it sorts above every finite chi-square
+    assert gc.lambda_gc_from_p(np.array([0.0, p_of([1.0])[0], 0.0])) == math.inf
+    assert gc.lambda_gc_from_p(np.array([0.0, p_of([1.0])[0], 1.0])) == pytest.approx(1.0 / NULL_MEDIAN, rel=1e-9)

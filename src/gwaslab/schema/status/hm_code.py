@@ -74,7 +74,11 @@ def to_hm_coordinate_conversion(status) -> pd.Series:
 
 
 def from_hm_code(hm_code, coordinate_conversion=None) -> pd.Series:
-    """v5 codes for hm_codes (align ``match`` and source ``panel_alleles`` for codes 1-13)."""
+    """v5 codes for hm_codes (align ``match`` and source ``panel_alleles`` for codes 1-13).
+
+    Keeps the index of a Series ``hm_code``; ``coordinate_conversion`` is matched by position.
+    """
+    index = hm_code.index if isinstance(hm_code, pd.Series) else None
     hm = pd.Series(hm_code).astype("Int64").reset_index(drop=True)
     na = (hm.isna() | ~hm.isin(list(_FROM))).fillna(True).to_numpy()
     n = len(hm)
@@ -84,4 +88,4 @@ def from_hm_code(hm_code, coordinate_conversion=None) -> pd.Series:
         cc = pd.Series(coordinate_conversion).astype("string").fillna("").reset_index(drop=True)
         fields["fixed"] |= np.where(cc == "rs", _FROM_RSID, np.where(cc == "lo", _LIFTED, 0))
     codes = _pack(version=np.full(n, VERSION), **fields)
-    return _series(codes, na, pd.RangeIndex(n))
+    return _series(codes, na, index if index is not None else pd.RangeIndex(n))

@@ -18,6 +18,7 @@ $$
 
 Here $p$ is the effect-allele frequency of a biallelic variant. MAF records
 the smaller allele frequency and discards which of the two alleles is minor.
+A frequency outside $[0,1]$ gives a missing MAF.
 
 **Sources** [PLINK 2.0 allele-frequency documentation](https://www.cog-genomics.org/plink/2.0/basic_stats#freq)
 
@@ -48,6 +49,10 @@ Missing panel matches leave the frequency difference or inferred EAF missing.
 Check the build, allele pairing and reference population before interpreting a
 large difference. Near 0.5, finite-sample differences can change which allele
 the reference calls minor.
+
+## Boundary behavior
+
+- An EAF outside $[0,1]$ gives a missing MAF; `check_sanity` flags such rows.
 
 ## Related operations
 

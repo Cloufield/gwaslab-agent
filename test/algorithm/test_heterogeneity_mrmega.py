@@ -51,3 +51,28 @@ def test_chi_square_upper_tail_keeps_strong_signals():
     expected = [erfc(sqrt(x)) + 2 * sqrt(x / pi) * exp(-x) for x in half]
     np.testing.assert_allclose(chi_square_p(2 * half, 3), expected, rtol=5e-13, atol=0)
     np.testing.assert_allclose(chi_square_p(2 * half, 2), np.exp(-half), rtol=5e-13, atol=0)
+
+
+def test_page_example_exact_line():
+    # mr-mega.md: axis [-1, 0, 1], effects [0.1, 0.2, 0.3], equal SE 0.1 (weight 100).
+    # The line 0.2 + 0.1 x fits exactly, so the residual and coefficient SEs are 0;
+    # association = sum w b² = 100 * 0.14 and ancestry = sum w (b - 0.2)² = 100 * 0.02.
+    design = np.column_stack([np.ones(3), [-1.0, 0.0, 1.0]])
+    fit = weighted_regression(np.array([[0.1, 0.2, 0.3]]), np.full((1, 3), 0.1), design)
+    np.testing.assert_allclose(fit.beta[0], [0.20, 0.10], rtol=1e-12)
+    np.testing.assert_allclose(fit.se[0], [0.0, 0.0], atol=1e-12)
+    assert fit.residual[0] == pytest.approx(0.0, abs=1e-24)
+    assert fit.association[0] == pytest.approx(14.0, rel=1e-12)
+    assert fit.ancestry[0] == pytest.approx(2.0, rel=1e-12)
+
+
+def test_weighted_regression_matches_statsmodels_wls():
+    sm = pytest.importorskip("statsmodels.api")
+    design = np.column_stack([np.ones(6), [-1.5, -0.4, 0.0, 0.3, 1.1, 2.0], [0.2, -0.3, 0.5, -0.1, 0.4, -0.6]])
+    beta = np.array([0.12, 0.18, 0.25, 0.22, 0.31, 0.40])
+    se = np.array([0.05, 0.08, 0.06, 0.1, 0.07, 0.09])
+    fit = weighted_regression(beta[None, :], se[None, :], design)
+    ref = sm.WLS(beta, design, weights=se ** -2).fit()
+    np.testing.assert_allclose(fit.beta[0], ref.params, rtol=1e-10)
+    np.testing.assert_allclose(fit.se[0], ref.bse, rtol=1e-10)
+    assert fit.residual[0] == pytest.approx(ref.ssr, rel=1e-10)

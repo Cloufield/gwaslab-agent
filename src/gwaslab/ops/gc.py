@@ -30,7 +30,7 @@ def get_gc(
     mode : {"P", "MLOG10P", "Z", "CHISQ"}, optional
         Statistic to use; by default the first present of P, Z, CHISQ, MLOG10P.
     level : float
-        Quantile of the chi-square distribution (0.5 is the median).
+        Quantile of the observed and the null chi-square distribution (0.5 is the median).
     include_xymt : bool
         Include the sex chromosomes and MT.
     species : str, optional
@@ -78,5 +78,5 @@ def get_gc(
     if compute is None:
         return np.nan
     lambdagc = compute(data, quantile=level)
-    log.write(f" -Lambda GC ({mode} mode) at {1 - level} is  {lambdagc:.5f}")
+    log.write(f" -Lambda GC ({mode} mode) at quantile {level} is {lambdagc:.5f}")
     return lambdagc

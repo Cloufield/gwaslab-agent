@@ -189,7 +189,7 @@ float or tuple of float
 
 @op(group="ops", input="none", output="value", topic="h2_rg")
 def h2_se_to_p(h2: float, *, h2_se: float) -> float:
-    """Convert a heritability estimate and its SE to a one-sided P-value.
+    """Convert a heritability estimate and its SE to a normal tail P-value.
 
 Parameters
 ----------
@@ -201,7 +201,10 @@ h2_se : float
 Returns
 -------
 float
-    One-sided P-value for h2 > 0.
+    Upper normal tail of the absolute ratio, ``1 - Phi(|h2 / h2_se|)``.
+    It equals the one-sided P for h2 > 0 when ``h2 >= 0`` and gives the same
+    value for a negative estimate of the same size. The two-sided P is twice
+    this value. NaN when ``h2_se`` is not finite and positive.
 """
     from gwaslab.algorithm.core.h2 import h2_se_to_p as _h2_se_to_p
 

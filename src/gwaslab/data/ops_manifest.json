@@ -20403,7 +20403,7 @@
    "id": "ops.h2_se_to_p",
    "command": "gwaslab heritability h2-se-to-p",
    "qualname": "gwaslab.api.ops:h2_se_to_p",
-   "summary": "Convert a heritability estimate and its SE to a one-sided P-value.",
+   "summary": "Convert a heritability estimate and its SE to a normal tail P-value.",
    "input": "none",
    "n_inputs": null,
    "output": "value",
@@ -20474,7 +20474,7 @@
     "example": "reference/ops/#opsh2_se_to_p"
    },
    "search_names": "ops h2 se to p gwaslab heritability h2 se to p gwaslab ops h2 se to p gwaslab h2 se to p",
-   "search_text": "ops h2 se to p gwaslab heritability h2 se to p gwaslab ops h2 se to p gwaslab h2 se to p convert a heritability estimate and its se to a one sided p value h2 rg heritability and genetic correlation"
+   "search_text": "ops h2 se to p gwaslab heritability h2 se to p gwaslab ops h2 se to p gwaslab h2 se to p convert a heritability estimate and its se to a normal tail p value h2 rg heritability and genetic correlation"
   },
   {
    "name": "infer_build",

@@ -115,6 +115,17 @@ def _from_digits(dg: dict, ea=None, nea=None) -> dict:
                 source=source, strand=strand, panel=panel, fixed=fixed)
 
 
+def _kinds(codes: np.ndarray, na: np.ndarray) -> tuple:
+    """``(legacy, current)`` masks; raises ``ValueError`` for codes that are neither."""
+    legacy = ~na & (codes >= 10 ** 6) & (codes < LEGACY_MAX)
+    current = ~na & ((codes >> FIELDS["version"].shift) > 0)
+    bad = ~na & ~legacy & ~current
+    if bad.any():
+        raise ValueError(f"{int(bad.sum())} STATUS values are neither v4 7-digit nor v5 codes, "
+                         f"e.g. {int(codes[bad][0])}")
+    return legacy, current
+
+
 def from_legacy(status, ea=None, nea=None, log=None) -> pd.Series:
     """v5 codes for v4 7-digit codes; v5 codes and NA pass through.
 
@@ -122,12 +133,7 @@ def from_legacy(status, ea=None, nea=None, log=None) -> pd.Series:
     Codes that are neither v4 nor v5 raise ``ValueError``.
     """
     codes, na, index = _arrays(status)
-    legacy = ~na & (codes >= 10 ** 6) & (codes < LEGACY_MAX)
-    current = ~na & ((codes >> FIELDS["version"].shift) > 0)
-    bad = ~na & ~legacy & ~current
-    if bad.any():
-        raise ValueError(f"{int(bad.sum())} STATUS values are neither v4 7-digit nor v5 codes, "
-                         f"e.g. {int(codes[bad][0])}")
+    legacy, _ = _kinds(codes, na)
     fields = _from_digits(_digits(np.where(legacy, codes, 9999999)), ea, nea)
     packed = _pack(version=np.full(len(codes), VERSION), **fields)
     out = np.where(legacy, packed, codes)
@@ -172,9 +178,15 @@ def _d67(v: dict) -> tuple:
 
 
 def to_legacy(status) -> pd.Series:
-    """The v4 7-digit code of each v5 code (lossy: see ``LEGACY_MERGES``); v4 codes pass through."""
+    """The v4 7-digit code of each v5 code; v4 7-digit codes and NA pass through.
+
+    Codes that are neither v4 nor v5 raise ``ValueError``, as in ``from_legacy``. Lossy: v4 has
+    no ``dup``, ``stats``, ``filled``, ``panel`` (beyond what digit 7 implies), ``source``
+    ``ref_sumstats``/``panel_alleles`` or ``fixed`` ``lifted``/``from_rsid``; align ``no_ref``
+    becomes unchecked and ``rc_ambiguous`` ``not_on_ref`` (ARCHITECTURE §3 ``schema/status``).
+    """
     codes, na, index = _arrays(status)
-    legacy = ~na & (codes < LEGACY_MAX)
+    legacy, _ = _kinds(codes, na)
     v = {name: _values(codes, name) for name in FIELDS}
     rs = np.array([_U, _V, _V, _U, _I, _V, _U, _U, _U, _U, _U, _U, _U, _U, _U, _U])[v["rsid"]]  # missing: unknown
     sp = np.array([_U, _V, _I, _V, _I, _U, _U, _U, _U, _U, _U, _U, _U, _U, _U, _U])[v["snpid"]]

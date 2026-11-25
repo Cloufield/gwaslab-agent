@@ -32,11 +32,12 @@ normalization of model evidence.
 
 `run_coloc_susie` builds aligned two-study loci with signed LD and reports
 results from `coloc.abf` and `coloc.susie`, identified by `METHOD`.
-`run_coloc_abf` runs `coloc.abf` alone and needs no LD. Both use a built-in
-NumPy translation of coloc 5.2.3 by default; `run_coloc_susie(backend="R")`
-calls the R package.
+`run_coloc_abf` runs `coloc.abf` alone and needs no LD. It always uses the
+built-in NumPy translation of coloc 5.2.3 and has no backend option.
+`run_coloc_susie` uses the same translation by default, and
+`run_coloc_susie(backend="R")` calls the R package instead.
 
-For both backends, `run_coloc_susie` checks the signed LD matrix it builds from
+For either backend, `run_coloc_susie` checks the signed LD matrix it builds from
 the reference genotypes before fitting. Use `fillldna=True` or `--fillldna` to
 allow paired missing off-diagonal correlations to be set to zero.
 [LD input and validation](../GenomicIO.md#validate-ld-for-fine-mapping)

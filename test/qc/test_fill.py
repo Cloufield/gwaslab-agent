@@ -721,7 +721,7 @@ class TestFillData(unittest.TestCase):
     # ========== Zero Value Tests ==========
     
     def test_fill_z_from_beta_se_with_zero_se(self):
-        """Test filling Z from BETA/SE when SE is zero (division by zero)."""
+        """Filling Z from BETA/SE: a zero SE gives a missing Z, not an infinite one."""
         beta = np.array([0.1, 0.2, 0.3])
         se = np.array([0.05, 0.0, 0.1])  # One zero SE
         self.n_variants = 3
@@ -732,8 +732,7 @@ class TestFillData(unittest.TestCase):
         result = fill_data(sumstats, cols=["Z"], log=self.log)
         
         self.assertIn("Z", result.columns)
-        # Z should be inf or very large when SE is zero
-        self.assertTrue(np.isinf(result["Z"][1]) or np.abs(result["Z"][1]) > 1e10)
+        self.assertTrue(np.isnan(result["Z"][1]))
         # Other values should be calculated correctly
         self.assertAlmostEqual(result["Z"][0], beta[0] / se[0], places=10)
         self.assertAlmostEqual(result["Z"][2], beta[2] / se[2], places=10)

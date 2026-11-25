@@ -160,6 +160,14 @@ def fit_cojo(stats, selected, covariance, collinear, *, check_pivots=True):
     Signed LD uses the study effect alleles. Singular or collinear sets
     cannot supply a joint fit.
 
+    With ``check_pivots``, the set is also rejected when the largest
+    diagonal entry of the Cholesky factor $L$ of the reference genotype
+    covariance (not the LD correlation) exceeds 30 times the smallest. This
+    pivot rule is inherited from GCTA. Because the covariance is scaled by
+    allele frequency, it can reject uncorrelated variants whose genotype
+    variances differ by more than $30^2=900$-fold, for example a common
+    variant and a very rare one.
+
     References
     ----------
     [Yang et al. (2012), GCTA-COJO](https://doi.org/10.1038/ng.2213).

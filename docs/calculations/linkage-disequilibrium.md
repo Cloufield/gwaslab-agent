@@ -13,14 +13,10 @@ PLINK exposes the phased and unphased calculations as separate modes.
 
 <div class="calc-card calc-card--method" markdown="block">
 
-### Signed dosage correlation and squared LD
-
-$$
-r=\operatorname{corr}(X,Y), \qquad r^2=\operatorname{corr}(X,Y)^2.
-$$
+### Signed dosage correlation
 
 For paired dosages $x_i,y_i$ and their means $\bar x,\bar y$ over the
-jointly observed sample, the signed dosage correlation is
+jointly observed samples,
 
 $$
 r=\frac{\sum_i (x_i-\bar x)(y_i-\bar y)}
@@ -28,8 +24,28 @@ r=\frac{\sum_i (x_i-\bar x)(y_i-\bar y)}
 $$
 
 Replacing one biallelic diploid dosage by $2-x_i$ reverses the sign of
-$r$ and preserves $r^2$. The regional-plot calculation returns NaN if
-either population variance over the paired sample is at most $10^{-12}$.
+$r$ and preserves $r^2$. The squared LD used by the proxy and VCF
+matrix routes is $r^2$ from this function.
+
+**Sources** [PLINK 2.0 linkage disequilibrium documentation](https://www.cog-genomics.org/plink/2.0/ld) · [Linkage disequilibrium between loci with unknown phase](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710162/)
+
+**Implementation** `gwaslab.ops.ld._dosage_r`
+
+</div>
+
+<div class="calc-card calc-card--method" markdown="block">
+
+### Squared LD for regional plots
+
+$$
+r^2=\operatorname{corr}(X,Y)^2
+$$
+
+$X$ is the lead variant's dosage and $Y$ another variant's dosage over
+their jointly observed samples. Only $r^2$ is returned, so the sign of
+the correlation (and the counted allele) does not matter here. The
+regional-plot calculation returns NaN if either population variance over
+the paired sample is at most $10^{-12}$.
 
 **Sources** [PLINK 2.0 linkage disequilibrium documentation](https://www.cog-genomics.org/plink/2.0/ld) · [Linkage disequilibrium between loci with unknown phase](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710162/)
 

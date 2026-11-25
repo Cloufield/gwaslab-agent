@@ -521,7 +521,7 @@ back.
 | 9 | `strand` = `skipped` |
 | 10–13 | `strand` = `not_applicable`; `fixed` `swapped` and `rc` give the four combinations |
 | 14 | `chr` or `pos` invalid or missing, or `allele` = `same`, `non_acgt` or `missing` |
-| 15 / 16 | `panel` = `not_found` / `multiple` |
+| 15 / 16 | `panel` = `not_found` or `strand` = `not_in_panel` / `panel` = `multiple` |
 | 17 | `strand` = `af_missing` |
 | 18 | `strand` = `maf_too_high` |
 | `hm_coordinate_conversion` `rs` / `lo` | `fixed` `from_rsid` / `lifted` |
@@ -538,7 +538,17 @@ status.to_hm_code(new).tolist()        # [11, <NA>]
 `from_legacy(s, ea=..., nea=...)` also reads the allele type (insertion, deletion, SNP)
 from the alleles, which the 7-digit code does not record. `to_legacy(from_legacy(c)) == c`
 for every code v4 writes. A few 7-digit values that v4 never writes, or combinations it
-cannot produce, convert back to another value.
+cannot produce, convert back to another value. `to_legacy` passes 7-digit codes and `<NA>`
+through and raises `ValueError` for values that are neither 7-digit nor field codes.
+
+The 7-digit code holds less than the field code, so `to_legacy` drops `dup`, `stats`,
+`filled`, `panel` (except what the strand digit implies), `source` `ref_sumstats` /
+`panel_alleles` and `fixed` `lifted` / `from_rsid`, and writes the nearest 7-digit value for
+`align` `no_ref` (unchecked) and `rc_ambiguous` (not on reference), `allele` `insertion` /
+`deletion` (indel), `mnp` (long indel), `same` / `missing` (non-ACGT), `rsid` `assigned` /
+`conflict` (valid) and `missing` (unchecked), built SNPIDs (valid / invalid form), missing
+SNPID (unchecked), missing CHR/POS (invalid), `strand` `blocked` / `skipped` (unchecked),
+`af_missing` (not in panel) and `assumed_forward` / `assumed_reverse` (forward / reverse).
 
 <details class="status-disclosure" markdown="1">
 <summary>Round-trip exceptions</summary>

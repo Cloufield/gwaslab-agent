@@ -136,7 +136,8 @@ def test_every_non_round_trip_is_a_listed_merge():
         explaining = [k for k in range(3, 8) if _explained(int(c), k)]
         assert explaining, f"{c} -> {b} is not a listed merge"
         used.update((k, _digit(c, k)) for k in explaining)
-        assert set(changed) <= set(range(3, 8))
+        assert changed, f"{c} -> {b} changed no digit 3-7"
+        assert set(changed) <= set(explaining), f"{c} -> {b}: digits {set(changed) - set(explaining)} unexplained"
     listed = {(k, v) for k, v, _, _ in LEGACY_MERGES if k >= 3}
     assert listed <= used, f"merges never seen: {listed - used}"
 

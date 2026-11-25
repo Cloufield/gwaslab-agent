@@ -42,6 +42,17 @@ positive SE and EAF for each study. Optional N supplies the sample size and
 pooled EAF annotations. The reported BETA and SE describe the intercept.
 The association P value tests the intercept and ancestry coefficients jointly.
 
+Coefficient SEs scale the inverse weighted information by the residual
+weighted sum of squares divided by $K-p$, for $K$ cohorts and $p$
+coefficients. As in v0.2, this factor has no floor at 1. A near-perfect
+fit therefore gives a near-zero SE, and a Z computed as BETA/SE can be very
+large. That Z is not the joint association test behind the reported P.
+
+Per-study BETA, SE and EAF are stored as 32-bit floats before fitting, as
+v0.2 stores them. Inputs keep about seven significant digits (relative
+precision near $10^{-7}$), which bounds agreement with double-precision
+calculations.
+
 ### Cohort and PC limits
 
 The official v0.2 executable requires $T < K_v-2$ for each variant, where

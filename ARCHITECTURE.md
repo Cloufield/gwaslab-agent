@@ -202,6 +202,7 @@ Infrastructure with no GWAS knowledge.
 | `package_data.py` | `DATA_DIR`, the only way to locate `gwaslab/data/` from library code |
 | `download.py` | HTTP streaming download, md5 check |
 | `paths.py` | output path construction; per-run temp directories under the settings temp dir |
+| `patterns.py` | regex constants (SNPID, rsID) |
 | `formatting.py` | `format_bytes`, `format_duration` |
 | `kwargs.py` | kwargs merging helpers (shrinks to nothing as `*_kwargs` parameters go, §5.8) |
 | `tools.py` | detection of external binaries and R packages |
@@ -217,7 +218,6 @@ The sumstats data model, used by every layer above. v4 scatters it across `qc_ch
 | `headers.py` | reserved columns: kinds, headers, packs, the registry and its API (below); data in `data/headers/` |
 | `dtypes.py` | datatype checks and casts (`check_datatype`, categorical helpers), driven by `headers` |
 | `status/` | STATUS field registry (`fields`), named reads and writes (`code`), legacy (`legacy`) and hm_code (`hm_code`) mappings (below), the IO boundary (`boundary`: `ensure_status_int`, `frame_for_output`, `write_status`) and the generated docs tables (`doc`) |
-| `patterns.py` | regex constants (SNPID, rsID) |
 | `build.py` | genome build codes, normalisation, build ↔ assembly, species compatibility |
 | `chromosomes.py` | species chromosome tables, chr ↔ number ↔ NCBI RefSeq maps, sex chromosomes |
 | `region.py` | the one parser for `CHR:START-END` (1-based, inclusive) |
@@ -273,7 +273,8 @@ states only what differs.
 | `allele_freq` | complement (1 − x) | EAF, EAF_CASE, EAF_CONTROL |
 | `stat_signed` | negate | Z, T, Z_RANDOM |
 | `direction` | reverse each sign | DIRECTION |
-| `minor_freq`, `stat_unsigned`, `pvalue`, `mlog10p`, `se`, `count`, `id`, `chrom`, `pos`, `label`, `enum` | none | MAF, CHISQ, F, P, Q, P_HET, MLOG10P, SE, N, SNPID, CHR, POS, STUDY |
+| `allele_freq_difference` | negate | DAF |
+| `frequency`, `stat_unsigned`, `pvalue`, `mlog10p`, `se`, `real`, `count`, `integer`, `variant_id`, `chrom`, `position`, `status`, `label` | none | MAF, CHISQ, F, P, Q, P_HET, MLOG10P, SE, N, SNPID, CHR, POS, STATUS, STUDY |
 | `allele` | swap with `pair` | EA ↔ NEA |
 
 Rules:
@@ -388,13 +389,15 @@ field `0`. Bitmasks (`stats`, `filled`, `fixed`) use `0` for "nothing flagged".
 | 8 | `rsid` | 1 original, 2 assigned from reference, 3 missing, 4 invalid format, 5 conflicts with reference | `fix_id`, `assign_rsid` |
 | 7, 6 | `chr`, `pos` | 1 valid, 2 invalid, 3 missing (unmapped rows: missing, with `build` 5) | `fix_chr`, `fix_pos`, `liftover`, `rsid_to_chrpos` |
 | 5 | `allele` | 1 SNP, 2 insertion, 3 deletion, 4 MNP, 5 long indel (not normalized), 6 EA = NEA, 7 non-ACGT, 8 missing, 9 indel of unrecorded type (converted v4 code without alleles) | `fix_allele`, `normalize_allele` |
-| 4 | `align` | NEA vs REF now: 1 match, 2 flip, 3 rc, 4 rc + flip, 5 ambiguous indel (both alleles on REF), 6 rc ambiguous, 7 not on reference, 8 no reference (CHR/POS not in FASTA) | `check_ref`, `infer_strand` (indels), `casting`; `flip_allele_stats` sets it to 1 and records the change in `fixed` |
-| 3 | `source` | what settled `align`: 1 FASTA, 2 panel AF (indel orientation), 3 reference sumstats, 4 panel REF/ALT | writers of `align` |
+| 4 | `align` | NEA vs REF now: 1 match, 2 flip, 3 rc, 4 rc + flip, 5 ambiguous indel (both alleles on REF), 6 rc ambiguous, 7 not on reference, 8 no reference (CHR/POS not in FASTA) | `check_ref`, `infer_strand` (indels), `align_to_template`, `merge_studies`; `flip_allele_stats` sets it to 1 and records the change in `fixed` |
+| 3 | `source` | what settled `align`: 1 FASTA, 2 panel AF (indel orientation), 3 reference sumstats, 4 panel REF/ALT | `check_ref`, `infer_strand`, `align_to_template`, `merge_studies` |
 | 2 | `strand` | palindromic SNPs: 1 not applicable (other SNPs, indels), 2 forward (inferred), 3 reverse (inferred), 4 MAF too high, 5 not in panel, 6 blocked: `align` not settled, 7 EAF or panel AF missing, 8 assumed forward, 9 assumed reverse, A skipped (drop mode) | `infer_strand`, `flip_allele_stats` |
 | 1–0 | `fixed` (bits) | `0x01` EA/NEA swapped, `0x02` reverse-complemented, `0x04` strand flipped, `0x08` normalized, `0x10` lifted over, `0x20` CHR/POS from rsID; `0x40`, `0x80` reserved | `flip_allele_stats`, `normalize_allele`, `liftover`, `rsid_to_chrpos` |
 
 A new field or value goes into a reserved value first; a new layout increments `version`,
-and decoding dispatches on it.
+and decoding dispatches on it. Writing or testing a value a field does not define (a reserved
+bit, an int that would spill into the next digit) and `new_status(version=)` outside 1–7 raise
+`ValueError`. For a bit field `0`, `"none"` and an empty set all mean no bit set.
 
 **Rules.**
 
@@ -404,7 +407,8 @@ and decoding dispatches on it.
 - An op writes only the fields it owns (table above).
 - Writing an upstream field resets its downstream fields to `0`, applied by `schema/status`,
   never by the op: `chr`, `pos`, `allele` → `align`, `source`, `strand`, `panel`, `dup`, and
-  built `snpid` values (3–4); `align` → `strand`. The reset applies where the value changes,
+  built `snpid` values (3–4); `align` → `strand`. The reset applies where a checked value
+  changes (not on a first check, unchecked → value, which only records what is known),
   or on every written row with `set_status(..., data_changed=True)`, which ops that change the
   coordinates or alleles themselves pass (`liftover`, `normalize_allele`, `rsid_to_chrpos`):
   a state that stays `valid` does not show that the data moved. `build` resets nothing
@@ -440,6 +444,13 @@ and decoding dispatches on it.
   the exceptions are listed in `legacy.LEGACY_MERGES` and tested exhaustively. v4 merges some
   cases, which map to the weaker value with a log line: digit 6 `8` (rc ambiguous or not on reference), digit 6 `2` from `5` (the flip
   is lost), digit 5 `3` after normalisation (may be a SNP), digit 3 `0`/`4`.
+  `to_legacy` passes v4 7-digit codes and NA through and, like `from_legacy`, raises
+  `ValueError` for codes that are neither v4 nor v5.
+- v5 → v4 loses: `dup`, `stats`, `filled`; `panel` except what digit 7 implies (not in
+  panel, ambiguous indel found); `source` 3–4; `fixed` `0x10`/`0x20`; `align` 8 no reference
+  (→ unchecked) and 6 (→ 7 not on reference); `allele` 2–3 (→ 9 indel), 4 (→ 5), 6/8 (→ 7);
+  `rsid` 2/5 (→ original), 3 (→ unchecked); `snpid` 3/4 (→ 1/2), 5 (→ unchecked); `chr`/`pos`
+  3 (→ invalid); `strand` 6/A (→ unchecked), 7 (→ 5), 8/9 (→ 2/3).
 - `to_hm_code` / `from_hm_code` map to and from the GWAS Catalog harmonisation codes; every
   code is a function of STATUS alone:
 
@@ -451,7 +462,7 @@ and decoding dispatches on it.
 | 9 | `strand` A |
 | 10–13 | `strand` 1 (SNP); `fixed` `0x01` and `0x02` give the four combinations |
 | 14 | `chr`/`pos` 2–3, or `allele` 6–8 |
-| 15 / 16 | `panel` 4 / 5 |
+| 15 / 16 | `panel` 4 or `strand` 5 / `panel` 5 |
 | 17 | `strand` 7 |
 | 18 | `strand` 4 |
 | `hm_coordinate_conversion` `rs` / `lo` | `fixed` `0x20` / `0x10` |

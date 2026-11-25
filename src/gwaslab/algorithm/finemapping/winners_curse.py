@@ -81,8 +81,7 @@ References
     if np.ndim(beta) == 0 and np.ndim(se) == 0:
         return _solve_scalar(float(beta), float(se))
 
-    beta_arr = np.asarray(beta, dtype=float)
-    se_arr = np.asarray(se, dtype=float)
+    beta_arr, se_arr = np.broadcast_arrays(np.asarray(beta, dtype=float), np.asarray(se, dtype=float))
     out = np.empty_like(beta_arr, dtype=float)
     for idx in np.ndindex(beta_arr.shape):
         out[idx] = _solve_scalar(beta_arr[idx], se_arr[idx])

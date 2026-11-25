@@ -42,7 +42,39 @@ def _vcf_ld_dosage(genotypes, matches):
 
 
 def _dosage_r(left, right):
-    """Signed dosage correlation over the samples called for both variants."""
+    r"""Signed dosage correlation over the samples called for both variants.
+
+    Parameters
+    ----------
+    left, right : array-like
+        Genotype counts, one row per variant; missing calls are excluded
+        pair by pair.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``(len(left), len(right))`` correlations clipped to [-1, 1].
+
+    Notes
+    -----
+    For paired dosages $x_i,y_i$ and their means $\bar x,\bar y$ over the
+    jointly observed samples,
+
+    $$
+    r=\frac{\sum_i (x_i-\bar x)(y_i-\bar y)}
+      {\sqrt{\sum_i (x_i-\bar x)^2\sum_i (y_i-\bar y)^2}}.
+    $$
+
+    Replacing one biallelic diploid dosage by $2-x_i$ reverses the sign of
+    $r$ and preserves $r^2$. The squared LD used by the proxy and VCF
+    matrix routes is $r^2$ from this function.
+
+    References
+    ----------
+    [PLINK 2.0 linkage disequilibrium documentation](https://www.cog-genomics.org/plink/2.0/ld).
+
+    Rogers, A. R., & Huff, C. (2009). [Linkage disequilibrium between loci with unknown phase](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710162/). Genetics, 182(3), 839–844.
+    """
     from allel import rogers_huff_r_between
 
     shape = (len(left), len(right))

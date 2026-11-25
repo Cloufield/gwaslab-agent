@@ -87,5 +87,9 @@ def test_density_summary():
     assert s == {"mean": pytest.approx(3.5), "median": pytest.approx(4.0), "std": pytest.approx(np.std([1, 5, 3, 5])),
                  "max": 5.0, "max_index": 1}
     assert density_summary(np.array([2]))["std"] == 0.0
+    # max_index refers to the input array, including positions of NaN values.
+    assert density_summary(np.array([np.nan, 1, 5]))["max_index"] == 2
+    assert density_summary(np.array([np.nan, np.inf, 0, 3, np.nan, 7, 2]))["max_index"] == 5
+    assert density_summary(np.array([np.nan, 4, np.nan, 4]))["max_index"] == 1
     empty = density_summary(np.array([]))
     assert empty["max_index"] == -1 and math.isnan(empty["mean"])

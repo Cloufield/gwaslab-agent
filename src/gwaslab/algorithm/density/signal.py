@@ -33,7 +33,7 @@ numpy.ndarray
 Notes
 -----
     Implementation note: GWASLab sliding-window density using ``searchsorted``.
-    Orchestration lives in ``util.util_in_get_density``.
+    The table-level caller is ``gwaslab.ops.density``.
 """
     positions = np.asarray(positions, dtype=np.int64)
     n = positions.size
@@ -66,7 +66,8 @@ numpy.ndarray
 
 Notes
 -----
-    Implementation note: GWASLab conditional density for ``sig_sumstats`` mode.
+    Implementation note: GWASLab conditional density for ``sig_sumstats`` mode,
+    called from ``gwaslab.ops.density``.
 """
     all_positions = np.asarray(all_positions, dtype=np.int64)
     signal_positions = np.asarray(signal_positions, dtype=np.int64)
@@ -90,11 +91,13 @@ Returns
 DensitySummary
     Mean, median, std, max, and argmax index.
 """
-    valid = np.asarray(counts, dtype=float)
-    valid = valid[np.isfinite(valid)]
+    values = np.asarray(counts, dtype=float)
+    finite = np.isfinite(values)
+    valid = values[finite]
     if valid.size == 0:
         return DensitySummary(mean=float("nan"), median=float("nan"), std=float("nan"), max=float("nan"), max_index=-1)
-    max_index = int(np.nanargmax(valid))
+    # Index into the original array, not the finite subset.
+    max_index = int(np.flatnonzero(finite)[np.argmax(valid)])
     std = float(valid.std()) if valid.size > 1 else 0.0
     return DensitySummary(
         mean=float(np.nanmean(valid)),

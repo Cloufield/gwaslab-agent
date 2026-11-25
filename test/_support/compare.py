@@ -33,6 +33,7 @@ KIND_TOLERANCE: dict[str, tuple[float, float]] = {
     "real": (1e-9, 1e-12),
     "allele_freq": (0.0, 1e-9),
     "frequency": (0.0, 1e-9),
+    "allele_freq_difference": (0.0, 1e-9),  # DAF: a difference of frequencies, absolute
     "pvalue": (1e-6, 0.0),  # relative: P spans 1 to 1e-300
     "mlog10p": (1e-9, 1e-6),
 }

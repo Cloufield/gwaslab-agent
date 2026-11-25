@@ -236,9 +236,16 @@ $N$ is sample size, $p$ is effect allele frequency, $\beta$ is the per-allele
 effect and $V_Y$ is phenotype variance (default 1). $c_\alpha$ is the upper-tail
 critical value of the central chi-square distribution with one degree of freedom.
 
+The noncentrality is the expected Wald $\chi^2$ of an additive regression of
+the phenotype on allele dosage, $\beta^2/\mathrm{SE}^2$, with
+$\mathrm{SE}^2\approx V_Y/(N\,\mathrm{Var}(G))$ and
+$\mathrm{Var}(G)=2p(1-p)$ under Hardy-Weinberg equilibrium. It assumes the
+variant explains a small share of $V_Y$, so the residual variance is close
+to $V_Y$.
+
 References
 ----------
-[Skol et al. (2006)](https://csg.sph.umich.edu/abecasis/publications/pdf/Nat.Genet.vol.38-pp.209.pdf). Nature Genetics, 38(2), 209–213.
+[SciPy noncentral chi-square distribution](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ncx2.html).
 """
     return float(power_quantitative_values(beta, eaf, n, sig_level, phenotypic_variance))
 

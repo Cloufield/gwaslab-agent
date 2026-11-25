@@ -20,7 +20,9 @@ $$
 
 Use frequencies $p_1,p_2$ for the same allele in the two populations,
 with $\bar p=(p_1+p_2)/2$. This is an equally weighted
-heterozygosity ratio on the supplied frequencies. A zero $H_T$ gives NaN.
+heterozygosity ratio on the supplied frequencies: Nei's $G_{ST}$ for two
+populations, an estimator of Wright's $F_{ST}$ that applies no
+sample-size correction. A zero $H_T$ gives NaN.
 
 **Sources** [Nei (1973)](https://pubmed.ncbi.nlm.nih.gov/4519626/)
 

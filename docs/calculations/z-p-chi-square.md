@@ -22,7 +22,9 @@ P &= 2[1-\Phi(|z|)]
 $$
 
 For an effect estimate $\hat\beta$ and its strictly positive standard error
-$s$, the Wald statistic $z$ is signed according to the effect allele.
+$s$, the Wald statistic $z$ is signed according to the effect allele. A zero,
+negative or nonfinite $s$ gives a missing $z$ (and so a missing P and
+$-\log_{10}P$) instead of an infinite or sign-reversed one.
 $\Phi$ is the standard normal CDF under the null. The implementation uses the
 normal survival function for the two-sided tail and computes $-\log_{10}P$ as
 $-[\ln 2 + \ln(1-\Phi(|z|))]/\ln 10$ in log space.
@@ -62,7 +64,9 @@ $$
 
 For a nonzero effect and a two-sided Wald $P$ with $0<P<1$,
 this inversion requires a P value from the same normal test. It cannot
-recover a finite positive standard error from a rounded zero P or a zero effect.
+recover a finite positive standard error from a rounded zero P or a zero effect:
+$P=0$, and $\hat\beta=0$ with $P<1$ (inputs that contradict each other), give a
+missing SE. $P=1$ gives $|z|=0$ and an infinite SE for a nonzero effect.
 
 **Sources** [SciPy inverse complementary error function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.erfcinv.html)
 
@@ -121,9 +125,11 @@ P underflows to zero.
 
 ## Boundary behavior
 
-- `fill_data` computes the raw quotient for finite nonpositive SE values.
-  With `BETA=0.2`, `SE=0` gives positive infinity and `SE=-0.1` gives `Z=-2`.
-  Missing inputs propagate in the numeric conversions.
+- SE must be finite and positive. A zero, negative or nonfinite SE gives a
+  missing Z, P and MLOG10P (for example `BETA=0.2` with `SE=0` or `SE=-0.1`);
+  `check_sanity` flags such rows. Missing inputs propagate in the numeric conversions.
+- SE from BETA and P is missing when `P=0` (an underflowed P) or when `BETA=0`
+  with `P<1`; `P=1` gives an infinite SE for a nonzero effect.
 - The chi-square inverse maps `P=1` to zero and `P=0` to infinity. `DOF`
   affects CHISQ-to-P but is ignored in P-to-CHISQ. The current chi-square
   log-tail route can underflow. For `CHISQ=1600, DOF=2` it yields infinite
