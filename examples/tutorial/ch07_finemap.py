@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import time
+from pathlib import Path
 
 from _common import collect_figures, enter_work
 
@@ -75,7 +76,9 @@ def main():
     # --8<-- [end:susie]
     t_py = time.perf_counter() - t0
     print(s.get_cs_lead().to_string())
-    shutil.copy("finemap/BBJ_T2D_7_127253550_C_T_500_susie.png", "susie_diagnostic.png")
+    # the LD export writes into a new finemap/locus-ld-*/ directory on every run
+    ld_dir = Path(pd.read_csv(files["filelist"], sep="\t")["LD_R_MATRIX"].iloc[0]).parent
+    shutil.copy(ld_dir / "BBJ_T2D_7_127253550_C_T_500_susie.png", "susie_diagnostic.png")
 
     ann = pipcs.merge(s.data[["SNPID", "rsID", "EAF", "P"]], on="SNPID")
     cs = ann[ann["CREDIBLE_SET_INDEX"] > 0].sort_values(["CREDIBLE_SET_INDEX", "PIP"],

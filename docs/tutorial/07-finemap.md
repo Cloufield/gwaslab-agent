@@ -132,7 +132,7 @@ whether they persist with a better-matched LD estimate.
 After the LD input checks, `run_susie_rss` can draw a `kriging_rss` diagnostic
 that compares each variant's observed z-score with the z-score predicted from its
 neighbours through the LD matrix. It is saved next to the PIP table of the locus
-(`finemap/..._susie.png`).
+(`finemap/locus-ld-*/..._susie.png`).
 
 ![SuSiE diagnostic, expected vs observed z](../images/tutorial/susie_diagnostic.png){ width="400" }
 

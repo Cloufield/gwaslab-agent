@@ -196,14 +196,14 @@ Read [summary statistics](guides/load-save/load.md) and [genotype files](Genomic
 
 ### Find and interpret loci
 
-[Find lead variants and nearby genes](tutorial/05-loci.md), check [known loci](ExtractNovel.md) or [clump variants](Clumping.md). Use [LD proxies](LDProxy.md) and [LD matrices](tutorial/06-locus.md) to investigate a signal, then [fine-map a credible set](tutorial/07-finemap.md).
+[Find lead variants and nearby genes](tutorial/05-loci.md), check [known loci](ExtractNovel.md) or [clump variants](Clumping.md). Select independent signals with [conditional and joint analysis (COJO)](guides/loci/cojo.md). Use [LD proxies](LDProxy.md) and [LD matrices](tutorial/06-locus.md) to investigate a signal, then [fine-map a credible set](tutorial/07-finemap.md) with [ABF](calculations/abf-finemapping.md) or [SuSiE](calculations/susie-finemapping.md).
 
 </section>
 <section class="gl-diagram-card" markdown>
 
 ### Estimate effects and compare studies
 
-Estimate [heritability and genetic correlation](examples/ldsc.md), calculate [power](tutorial/08-heritability.md) or [simulate summary statistics](calculations/summary-statistics-simulation.md). Compare traits and cohorts with [meta-analysis](examples/meta-analysis.md), [colocalization](calculations/colocalization.md), [Mendelian randomization](guides/analysis/mendelian-randomization.md) or [Genomic SEM](guides/analysis/genomic-sem.md).
+Estimate [heritability and genetic correlation](examples/ldsc.md), calculate [power](tutorial/08-heritability.md) or [simulate summary statistics](calculations/summary-statistics-simulation.md). Compare traits and cohorts with [meta-analysis](examples/meta-analysis.md), [colocalization](calculations/colocalization.md), [Mendelian randomization](guides/analysis/mendelian-randomization.md), [SMR and HEIDI](guides/analysis/smr.md), [MTAG](calculations/mtag.md), [CC-GWAS](calculations/cc-gwas.md) or [Genomic SEM](guides/analysis/genomic-sem.md). Test genes and cell types with [MAGMA](calculations/magma.md) and [scDRS](calculations/scdrs.md).
 
 </section>
 <section class="gl-diagram-card" markdown>
