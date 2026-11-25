@@ -57,7 +57,7 @@ all = [
   "zstandard>=0.19",
 ]
 docs = ["mkdocstrings-python>=1.0"]
-dev = ["pytest>=7", "pytest-xdist>=3", "pytest-cov>=5", "hypothesis>=6", "ruff", "import-linter"]
+dev = ["pytest>=7", "pytest-xdist>=3", "pytest-cov>=5", "hypothesis>=6", "ruff", "import-linter", "docstring_parser"]
 
 [project.urls]
 Homepage = "https://cloufield.github.io/gwaslab/"
