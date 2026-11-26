@@ -51,14 +51,11 @@ path in the environment where the agent runs commands.
 === "DeepSeek Harness"
 
     **Install the GWASLab plugin.** In DeepSeek Harness, open **Plugins → Add plugin**.
-    Enter the absolute path to `plugins/gwaslab-agent` inside your v5 checkout, or to a local
-    `gwaslab-dsh-0.1.0.tgz` plugin archive. Select **Install**, reopen Harness if prompted,
-    and ask the agent to use the `gwaslab` skill. In the Harness CLI, the equivalent
-    command for a local archive is:
+    Enter the absolute path to `plugins/gwaslab-agent` inside your v5 checkout. Select
+    **Install**, reopen Harness if prompted, and ask the agent to use the `gwaslab` skill.
 
-    ```bash
-    dsh plugin --profile tui add ./gwaslab-dsh-0.1.0.tgz
-    ```
+    A packaged `gwaslab-dsh` plugin archive will be attached to the first v5 release on
+    GitHub. Until then, install from the checkout path above.
 
     **Manual skill installation.** [Copy the skill folder](#copy-the-skill-folder) into
     `.dsh/skills/` at your project root or `~/.dsh/skills/` for all projects.
