@@ -63,7 +63,7 @@
 - **New plot guides:** Phenogram, Sankey, Lead overlap (plot pages + workflow examples under Examples); Gallery and CLI/download docs updated
 - Added `plot_lead_overlap()`: Venn (2–3 studies) or UpSet visualization of annotated lead-locus overlap across multiple Sumstats objects (`gl.plot_lead_overlap()`)
 - Added `plot_sankey()`: Sankey / alluvial diagrams for ordered categorical stages with MAF/P/BETA presets or custom columns (`gl.plot_sankey()`, `mysumstats.plot_sankey()`)
-- Added AlphaGenome panel types for `plot_panels()`: `ag_tracks`, `ag_overlay`, `ag_contact`, `ag_sashimi` via `viz_plot_alphagenome.py`; optional fetch through [gwaslab-alphagenome](https://github.com/Cloufield/gwaslab-alphagenome) with `ag_spec` on `gl.Panel`
+- Added AlphaGenome panel types for `plot_panels()`: `ag_tracks`, `ag_overlay`, `ag_contact`, `ag_sashimi` via `viz_plot_alphagenome.py`; optional fetch through the `gwaslab-alphagenome` companion package with `ag_spec` on `gl.Panel`
 - Enhanced `plot_phenogram()`: refactored into `viz_aux_phenogram.py`; grouped marker shapes/colors with legend, text wrap/repel, and `include_sex_chr` / `only_anno_chr` layout options
 - Improved `plot_track()` and `plot_arc()`: gene-label collision avoidance, y-limit padding for track labels, and score-based arc coloring in stacked panel layouts
 - **`compare_effect()`:** new `save_merged` argument (`True` → default filename, path string, or `False` to skip writing merged table)
@@ -90,7 +90,7 @@
 - CLI docs: processing execution order and early-exit rules for `--plot` / `--get`; clarify harmonization `basic_check` default (`not --qc` unless `--basic-check` / `--no-basic-check` is set)
 - Package: expose `gwaslab_agent.__version__` from `gwaslab_info()`
 - Viz params: QQ default figsize 5×5; register `plot_qq:qq` in viz aux registry with `save` / `save_kwargs`
-- README: link to [gwaslab-skills](https://github.com/Cloufield/gwaslab-skills) agent library and install notes
+- README: link to the `gwaslab-skills` agent library and install notes
 - CLI tests: `--plot qq` routing and `__version__` consistency
 
 # v4.1.6 20260416
