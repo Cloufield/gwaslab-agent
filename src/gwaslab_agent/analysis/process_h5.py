@@ -259,7 +259,7 @@ Parameters
 vcf : str
     Path to VCF/BCF file (must be indexed with .tbi or .csi)
 directory : str, optional
-    Output directory for HDF5 file
+    Output directory for the HDF5 files; created when missing. Defaults to the VCF's directory.
 chr_dict : dict, optional
     Dictionary for chromosome mapping
 complevel : int, default 3
@@ -299,8 +299,12 @@ InputError
     
     vcf_file_name = os.path.basename(vcf)
     vcf_file_name_base = vcf_file_name[:-3] if vcf_file_name.endswith('.gz') else vcf_file_name
-    directory = os.path.dirname(vcf) if directory is None else directory.rstrip('/')
-    # Output directory for chromosome-specific HDF5 files
+    if directory is None:
+        directory = os.path.dirname(vcf) or "."  # a bare file name means the working directory
+    else:
+        directory = str(directory).rstrip("/") or "/"
+    # Output directory for chromosome-specific HDF5 files; created when missing
+    os.makedirs(directory, exist_ok=True)
     h5_dir = directory
     log_path = "{}/{}.rsID_CHR_POS_mod10.log".format(directory, vcf_file_name_base)
     log.write(" -HDF5 Output directory: {}".format(h5_dir))

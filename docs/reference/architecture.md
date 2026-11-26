@@ -22,7 +22,7 @@ The graph covers 18 packages and 411 modules in six layers. Upward imports: 1. T
 <tr><td>L4</td><td><code>gwaslab_agent.api</code></td><td>9</td><td>3703</td><td>55</td><td>gl.* functions registered as ops</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.sumstats</code></td><td>27</td><td>9376</td><td>112</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.phenotype</code></td><td>3</td><td>724</td><td></td><td>individual-level traits, covariates and analysis samples</td></tr>
-<tr><td>L3</td><td><code>gwaslab_agent.analysis</code></td><td>48</td><td>11414</td><td></td><td>statistical analyses and external-tool runners</td></tr>
+<tr><td>L3</td><td><code>gwaslab_agent.analysis</code></td><td>48</td><td>11418</td><td></td><td>statistical analyses and external-tool runners</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.viz</code></td><td>99</td><td>14099</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.extension</code></td><td>11</td><td>2898</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.ops</code></td><td>22</td><td>6194</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
