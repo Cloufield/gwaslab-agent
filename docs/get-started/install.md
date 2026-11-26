@@ -1,6 +1,9 @@
 # Install
 
-GWASLab v5 requires Python 3.12 or newer.
+GWASLab v5 requires Python 3.12 or newer. It is published on PyPI as `gwaslab-agent`,
+imported as `gwaslab_agent` and run as `gwaslab-agent` on the command line. The `gwaslab`
+package on PyPI is GWASLab 4.x, which v5 does not replace; see
+[Coming from GWASLab 4.x](#coming-from-gwaslab-4x).
 
 ## Published release
 
@@ -86,6 +89,39 @@ gwaslab-agent config get-default-directory
 ```
 
 The default directory is where downloaded reference data is stored.
+
+## Coming from GWASLab 4.x
+
+GWASLab v5 is a separate package, not an upgrade of `gwaslab`. Installing
+`gwaslab-agent` leaves an existing GWASLab 4.x install, its `gwaslab` command and its
+`~/.gwaslab/` directory untouched, so both versions can share an environment.
+
+| | GWASLab 4.x | GWASLab v5 |
+|---|---|---|
+| Install | `pip install gwaslab` | `pip install gwaslab-agent` |
+| Import | `import gwaslab as gl` | `import gwaslab_agent as gl` |
+| Command line | `gwaslab --input ... --qc` | `gwaslab-agent <group> <op>` ([CLI](../CLI.md#migrating-from-the-v4-cli)) |
+| Extras | `gwaslab[viz]` | `gwaslab-agent[viz]` |
+| Data directory | `~/.gwaslab/` | `~/.gwaslab_agent/` |
+| Environment variables | — | `GWASLAB_AGENT_DATA_DIR`, `GWASLAB_AGENT_CONFIG` |
+
+Scripts that use the `gl.` alias only need the import line changed, then the v5 API
+changes described in the [tutorial](../tutorial/index.md) and the [guides](../guides/index.md).
+
+**Files.** Text files written with `fmt="gwaslab"` keep that format name, so
+`gl.load(path, fmt="gwaslab")` reads 4.x output. Pickles saved by 4.x do not load in v5.
+
+**Downloaded references.** v5 starts with an empty `~/.gwaslab_agent/`. To use the
+reference files that GWASLab 4.x already downloaded without copying them, register them
+in the v5 registry; the files stay in `~/.gwaslab/`.
+
+```bash
+gwaslab-agent reference scan-downloaded-files --directory ~/.gwaslab
+```
+
+To keep all v5 downloads somewhere else, set the directory once with
+`gwaslab-agent config set-default-directory --dir-path DIR`. Avoid pointing v5 at
+`~/.gwaslab/` itself, so that the two versions keep separate settings and registries.
 
 ## Next
 

@@ -198,6 +198,10 @@ Other reference datasets GWASLab uses to create regional plot and annotate varia
 
 Downloaded **files** go under `~/.gwaslab_agent/` (`data_directory`). The local **registry** (`config.json`, mapping keywords → paths) also defaults to `~/.gwaslab_agent/config.json`. On first import, GWASLab migrates a legacy registry from `{package}/data/config.json` if present.
 
+GWASLab 4.x keeps its files in `~/.gwaslab/`, which v5 does not read. Register those files
+in the v5 registry with `gwaslab-agent reference scan-downloaded-files --directory ~/.gwaslab`;
+they stay where they are. See [Coming from GWASLab 4.x](get-started/install.md#coming-from-gwaslab-4x).
+
 | Key | Default | Override |
 |-----|---------|----------|
 | `data_directory` | `~/.gwaslab_agent/` | `gl.set_default_directory()`, `gwaslab-agent config set-default-directory --dir-path DIR`, or `GWASLAB_AGENT_DATA_DIR` |

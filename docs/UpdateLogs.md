@@ -6,6 +6,7 @@
 
 # v5.0.0
 
+- **New package name.** v5 is not compatible with 4.x and is published separately as `gwaslab-agent`: import `gwaslab_agent`, command `gwaslab-agent`, extras `gwaslab-agent[...]`, data directory `~/.gwaslab_agent/` and environment variables `GWASLAB_AGENT_*`. The `gwaslab` package stays 4.x. The `gwaslab` file format, the `gwaslab` plot style and the `gwaslab` metadata key keep their names. [Coming from GWASLab 4.x](get-started/install.md#coming-from-gwaslab-4x)
 - Python 3.12 is the minimum supported version.
 - The Python API and CLI share a registry of operations. Use `gl.load()` for Python workflows and `gwaslab-agent list ops` to inspect CLI operations.
 - GSF stores sumstats, metadata and recorded steps. Use `gwaslab-agent io history --as-pipeline` to export steps for replay.

@@ -11,6 +11,21 @@
 * Each process is modularized and can be customized to your needs.
 * Sumstats-specific manipulations are designed as methods of a Python object, `gwaslab_agent.Sumstats`.
 
+## Package name
+
+GWASLab v5 is published as **`gwaslab-agent`** because it is not compatible with
+GWASLab 4.x. The two are separate packages and can be installed in the same environment.
+
+| | GWASLab 4.x | GWASLab v5 |
+|---|---|---|
+| PyPI | `pip install gwaslab` | `pip install gwaslab-agent` |
+| Import | `import gwaslab as gl` | `import gwaslab_agent as gl` |
+| Command line | `gwaslab` | `gwaslab-agent` |
+| Data directory | `~/.gwaslab/` | `~/.gwaslab_agent/` |
+
+Files written by GWASLab keep the `gwaslab` format name, so v5 still reads them with
+`fmt="gwaslab"`. See [Coming from GWASLab 4.x](docs/get-started/install.md#coming-from-gwaslab-4x).
+
 ## Install GWASLab v5
 
 Use a Python 3.12 environment.
