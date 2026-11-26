@@ -6,12 +6,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.viz.layers import get_layer
-from gwaslab.viz.layers.distribution import series_style
-from gwaslab.viz.layers.legend import draw_key, find_keys
-from gwaslab.viz.layout.figure import make_figure
-from gwaslab.viz.prepare.distribution import box_summaries, histogram_counts
-from gwaslab.viz.themes import style_context
+from gwaslab_agent.viz.layers import get_layer
+from gwaslab_agent.viz.layers.distribution import series_style
+from gwaslab_agent.viz.layers.legend import draw_key, find_keys
+from gwaslab_agent.viz.layout.figure import make_figure
+from gwaslab_agent.viz.prepare.distribution import box_summaries, histogram_counts
+from gwaslab_agent.viz.themes import style_context
 
 
 @pytest.mark.parametrize("overrides", [{}, {

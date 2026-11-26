@@ -3,9 +3,9 @@
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.viz.prepare.labels import CHR_POS, check_anno, select_labels
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.viz.prepare.labels import CHR_POS, check_anno, select_labels
 
 
 def _rows():
@@ -67,7 +67,7 @@ def test_column_from_source_and_errors():
 
 
 def test_chr_pos_names_sex_and_mt_chromosomes():
-    from gwaslab.viz.prepare.labels import chr_pos
+    from gwaslab_agent.viz.prepare.labels import chr_pos
 
     rows = pd.DataFrame({"CHR": [1, 23, 24, 25], "POS": [10, 20.0, 30, 40]})
     assert chr_pos(rows).tolist() == ["1:10", "X:20", "Y:30", "MT:40"]

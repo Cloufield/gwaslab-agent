@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab_cli.calculations import PAGES, _method_sections, render_calculations
-from gwaslab_cli.manifest import read_manifest
+from gwaslab_agent_cli.calculations import PAGES, _method_sections, render_calculations
+from gwaslab_agent_cli.manifest import read_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,9 +42,9 @@ def test_overview_cards_share_formulas_and_citations_with_method_cards():
 def test_calculation_method_requires_a_documented_function():
     source = ROOT / "src"
     with pytest.raises(ValueError, match="unknown calculation function"):
-        _method_sections(source, "gwaslab.algorithm.core.conversions.does_not_exist")
+        _method_sections(source, "gwaslab_agent.algorithm.core.conversions.does_not_exist")
     with pytest.raises(ValueError, match="needs Notes and References"):
-        _method_sections(source, "gwaslab.algorithm.core.conversions.z_to_p")
+        _method_sections(source, "gwaslab_agent.algorithm.core.conversions.z_to_p")
 
 
 def test_calculations_navigation_contains_every_topic_once():

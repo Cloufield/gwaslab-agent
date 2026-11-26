@@ -6,9 +6,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from gwaslab.analysis.prscs import _run_prscs
-from gwaslab.common.errors import DependencyError, InputError, OpError
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.prscs import _run_prscs
+from gwaslab_agent.common.errors import DependencyError, InputError, OpError
+from gwaslab_agent.common.log import Log
 
 
 @pytest.fixture

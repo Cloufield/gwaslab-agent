@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from gwaslab.algorithm.population.clumping import (
+from gwaslab_agent.algorithm.population.clumping import (
     assign_clumps,
     hardcall_stride,
     pack_clump_calls,

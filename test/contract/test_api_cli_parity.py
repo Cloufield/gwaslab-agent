@@ -1,7 +1,7 @@
 """Every op gives the same table through the Python API and the CLI (ARCHITECTURE.md §5.7, L4–L5).
 
 Both sides start from the same GSF. The Python side calls the method on ``load_gsf``; the CLI
-side runs ``gwaslab <group> <op> --in X --out Y`` in-process (``gwaslab_cli.v5.main``), which
+side runs ``gwaslab-agent <group> <op> --in X --out Y`` in-process (``gwaslab_agent_cli.v5.main``), which
 parses the flags from the manifest and writes a GSF. The two tables must have the same
 content checksum (``pipeline.outputs.table_checksum``, stable across the GSF round trip).
 
@@ -18,8 +18,8 @@ from typing import Any
 import pytest
 
 from _support.op_cases import CASES, EXCLUDED, RAW, build_inputs
-from gwaslab.common.registry import MANIFEST_PATH, load_manifest
-from gwaslab.pipeline.outputs import table_checksum
+from gwaslab_agent.common.registry import MANIFEST_PATH, load_manifest
+from gwaslab_agent.pipeline.outputs import table_checksum
 
 MANIFEST = {o["id"]: o for o in load_manifest(MANIFEST_PATH)["ops"]}
 
@@ -43,7 +43,7 @@ def _cli_args(entry: dict[str, Any], kwargs: dict[str, Any]) -> list[str]:
 
 @pytest.fixture(scope="module")
 def gsfs(tmp_path_factory):
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     paths = build_inputs(tmp_path_factory.mktemp("parity"))
     return {key: (path, load_gsf(path, verbose=False)) for key, path in paths.items()}
@@ -59,7 +59,7 @@ def _python(entry: dict[str, Any], baseline, kwargs: dict[str, Any]):
 
 
 def _main(argv: list[str], capsys) -> dict[str, Any]:
-    from gwaslab_cli import v5
+    from gwaslab_agent_cli import v5
 
     capsys.readouterr()
     code = v5.main(argv)
@@ -71,7 +71,7 @@ def _main(argv: list[str], capsys) -> dict[str, Any]:
 
 
 def _cli(entry: dict[str, Any], gsf: Path, kwargs: dict[str, Any], out: Path, capsys):
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     group, name = entry["id"].split(".", 1)
     result = _main([group, name.replace("_", "-"), "--in", str(gsf), "--out", str(out), "--quiet",
@@ -82,7 +82,7 @@ def _cli(entry: dict[str, Any], gsf: Path, kwargs: dict[str, Any], out: Path, ca
 
 def _last_step(obj) -> dict[str, Any]:
     """The op's step record with run-specific fields dropped and values as JSON would hold them."""
-    from gwaslab.common.history import steps_of
+    from gwaslab_agent.common.history import steps_of
 
     record = steps_of(obj.meta)[-1]
     params = {k: v for k, v in record["params"].items() if k != "verbose"}
@@ -138,7 +138,7 @@ def test_value_output_matches(gsfs, capsys, args, kwargs):
      {"mode": "q", "effect_size": 0.05, "n_samples": 50000, "sig_level": 5e-8}),
 ])
 def test_input_none_op_matches(capsys, args, kwargs):
-    from gwaslab.api.ops import get_power
+    from gwaslab_agent.api.ops import get_power
 
     value = _main(["stats", "get-power", "--quiet", *args], capsys)["value"]
     assert value == pytest.approx(get_power(verbose=False, **kwargs), rel=1e-12)
@@ -165,8 +165,8 @@ def test_figure_matches(gsfs, tmp_path, capsys):
     ([], {}),
 ])
 def test_raw_input_route_matches(tmp_path, capsys, load_args, load_kwargs):
-    import gwaslab as gl
-    from gwaslab.sumstats.sumstats import load_gsf
+    import gwaslab_agent as gl
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     raw = RAW / "dirty_sumstats.tsv"
     api = gl.load(str(raw), verbose=False, **load_kwargs)
@@ -183,7 +183,7 @@ def test_threads_flag_matches_the_threads_argument(gsfs, tmp_path, capsys):
     api.basic_check(threads=2, verbose=False)
     result = _main(["qc", "check", "--in", str(path), "--out", str(tmp_path / "o.gsf"), "--threads", "2",
                     "--quiet"], capsys)
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     cli = load_gsf(result["outputs"]["out"], verbose=False)
     assert _state(api) == _state(cli)

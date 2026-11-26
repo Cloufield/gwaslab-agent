@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
 
 
 @pytest.fixture

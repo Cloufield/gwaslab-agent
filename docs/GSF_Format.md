@@ -99,7 +99,7 @@ it fully. Files without these fields (plain Parquet) load without a version chec
 ### Saving to GSF Format
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # Load sumstats
 mysumstats = gl.load("sumstats.txt.gz", fmt="auto")
@@ -232,7 +232,7 @@ df = table.to_pandas()
 ### Complete Workflow
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # Load data
 mysumstats = gl.load("input.txt.gz", fmt="auto")

@@ -28,9 +28,9 @@ matplotlib.use("Agg")
 
 REPO = Path(__file__).resolve().parents[2]
 REF = REPO / "test" / "ref"
-WORK = Path(os.environ.get("GWASLAB_TUTORIAL_WORK", Path(__file__).parent / "output"))
+WORK = Path(os.environ.get("GWASLAB_AGENT_TUTORIAL_WORK", Path(__file__).parent / "output"))
 # tests render into a temporary folder instead of the docs
-FIG_DIR = Path(os.environ.get("GWASLAB_DOCS_FIG_DIR", REPO / "docs" / "images" / "tutorial"))
+FIG_DIR = Path(os.environ.get("GWASLAB_AGENT_DOCS_FIG_DIR", REPO / "docs" / "images" / "tutorial"))
 
 T2D = REF / "bbj_t2d_hm3_chr7_variants.txt.gz"
 FASTA = REF / "chr7.fasta.gz"

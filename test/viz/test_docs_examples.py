@@ -17,7 +17,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 EXAMPLES = ROOT / "examples" / "7_visualization"
-GTF = Path.home() / ".gwaslab" / "Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz"
+GTF = Path.home() / ".gwaslab_agent" / "Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz"
 
 _IMAGE = re.compile(r"\]\((?:\.\./)*(images/viz/[^)\s]+)\)")
 _SNIPPET = re.compile(r'--8<-- "([^":]+)(?::([\w-]+))?"')
@@ -66,7 +66,7 @@ def test_single_study_examples_run(tmp_path):
     for script in scripts:
         figures = tmp_path / script
         completed = subprocess.run([sys.executable, str(EXAMPLES / "render_all.py"), script],
-                                   cwd=ROOT, env={**env, "GWASLAB_DOCS_FIG_DIR": str(figures)},
+                                   cwd=ROOT, env={**env, "GWASLAB_AGENT_DOCS_FIG_DIR": str(figures)},
                                    capture_output=True, text=True, timeout=900)
         assert completed.returncode == 0, (script, completed.stdout[-3000:], completed.stderr[-3000:])
         text = (EXAMPLES / f"{script}.py").read_text()

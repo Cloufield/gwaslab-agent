@@ -1,6 +1,6 @@
 """Probe format metadata without reading a complete feature table."""
 
-from gwaslab.io.formats.contigs import contig_format, read_contigs
+from gwaslab_agent.io.formats.contigs import contig_format, read_contigs
 
 
 def test_bed_track_header_and_bounded_sampling(tmp_path):

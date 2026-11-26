@@ -7,9 +7,9 @@ import sys
 import pandas as pd
 import pytest
 
-from gwaslab.analysis.mtag import _run_mtag
-from gwaslab.common.errors import InputError, OpError
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.mtag import _run_mtag
+from gwaslab_agent.common.errors import InputError, OpError
+from gwaslab_agent.common.log import Log
 
 
 def _table():

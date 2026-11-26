@@ -3,11 +3,11 @@ title: Two-sample Mendelian randomization
 definition: Estimate the effect of an exposure on an outcome from allele-aligned genetic instruments.
 interpretation: The estimate is in outcome effect units per exposure effect unit and depends on the instrument assumptions.
 methods:
-  Wald ratio: gwaslab.algorithm.core.two_sample_mr.mr_wald_ratios
-  Inverse-variance weighted regression: gwaslab.algorithm.core.two_sample_mr.mr_ivw
-  MR-Egger regression: gwaslab.algorithm.core.two_sample_mr.mr_egger
-  Weighted median and mode: gwaslab.algorithm.core.two_sample_mr.mr_ratio_estimate
-  Steiger directionality: gwaslab.algorithm.core.two_sample_mr.mr_steiger
+  Wald ratio: gwaslab_agent.algorithm.core.two_sample_mr.mr_wald_ratios
+  Inverse-variance weighted regression: gwaslab_agent.algorithm.core.two_sample_mr.mr_ivw
+  MR-Egger regression: gwaslab_agent.algorithm.core.two_sample_mr.mr_egger
+  Weighted median and mode: gwaslab_agent.algorithm.core.two_sample_mr.mr_ratio_estimate
+  Steiger directionality: gwaslab_agent.algorithm.core.two_sample_mr.mr_steiger
 ops: [analysis.run_two_sample_mr, analysis.clump_multi]
 ---
 

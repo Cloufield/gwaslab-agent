@@ -8,8 +8,8 @@ import numpy as np
 from matplotlib.colors import same_color
 from matplotlib.figure import Figure
 
-from gwaslab.viz.layers.upset import upset_matrix
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.viz.layers.upset import upset_matrix
+from gwaslab_agent.viz.themes import resolve_style
 
 STYLE = resolve_style().section("upset")
 

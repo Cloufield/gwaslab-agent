@@ -12,8 +12,8 @@ import pandas as pd
 import pytest
 import yaml
 
-import gwaslab as gl
-from gwaslab.sumstats.sumstats import Sumstats
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def _sumstats(**changes):

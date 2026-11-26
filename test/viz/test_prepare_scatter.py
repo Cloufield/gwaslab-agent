@@ -4,9 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.viz.prepare.compare import fit_line
-from gwaslab.viz.prepare.scatter import fit_text, scatter_points
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.viz.prepare.compare import fit_line
+from gwaslab_agent.viz.prepare.scatter import fit_text, scatter_points
 
 
 def test_points_drop_non_numeric_and_zero_missing_se():

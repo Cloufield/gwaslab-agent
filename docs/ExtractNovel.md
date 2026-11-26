@@ -15,7 +15,7 @@ associations, follow the [GWAS Catalog query workflow](GWASCatalogAPI.md).
 
     ```python
     from pathlib import Path
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     sumstats = gl.Sumstats("my-grch38-sumstats.tsv.gz", fmt="auto", build="38")
     result = sumstats.get_novel(
@@ -30,7 +30,7 @@ associations, follow the [GWAS Catalog query workflow](GWASCatalogAPI.md).
 === "CLI"
 
     ```bash
-    gwaslab annotation get-novel --in grch38.gsf \
+    gwaslab-agent annotation get-novel --in grch38.gsf \
       --known-path t2d-catalog-known-grch38.tsv --novel-window-kb 1000 --out novelty.tsv
     ```
 

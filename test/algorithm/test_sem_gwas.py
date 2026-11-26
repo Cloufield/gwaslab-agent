@@ -3,8 +3,8 @@ import numpy as np
 import pytest
 from _support import genomicsem_case as case
 
-from gwaslab.algorithm.sem.fit import Ram, fit_dwls
-from gwaslab.algorithm.sem.gwas import (
+from gwaslab_agent.algorithm.sem.fit import Ram, fit_dwls
+from gwaslab_agent.algorithm.sem.gwas import (
     BatchRam,
     analytic_gwas,
     commonfactor_gwas,
@@ -15,7 +15,7 @@ from gwaslab.algorithm.sem.gwas import (
     snp_v_block,
     user_gwas,
 )
-from gwaslab.algorithm.sem.model import build
+from gwaslab_agent.algorithm.sem.model import build
 
 LDSC = (case.R_LDSC_S, case.R_LDSC_V, case.R_LDSC_I)
 MODEL = "F1 =~ NA*T1 + T2 + T3 + T4\nF1 ~~ 1*F1\nF1 ~ SNP"
@@ -144,7 +144,7 @@ def test_snp_v_block_genomic_control():
 def test_commonfactor_gwas_warns_on_a_heywood_case(monkeypatch):
     # BBJ T2D, BMI and height (EAS LD scores): rg -0.28, -0.02, -0.04. One factor of three traits that
     # barely correlate has a negative factor variance; GenomicSEM stops with a singular matrix.
-    from gwaslab.algorithm.sem import gwas
+    from gwaslab_agent.algorithm.sem import gwas
 
     caps = []
     real = gwas.fit_dwls

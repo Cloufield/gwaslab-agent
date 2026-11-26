@@ -26,7 +26,7 @@ GWASLab can generate **simulated GWAS summary statistics** (BETA, SE, Z, P) from
 Both return a `Sumstats`; the causal variant IDs and the main settings are in `sumstats.meta["gwaslab"]["simulation"]`:
 
 ```python
-from gwaslab import simulate_sumstats_region, simulate_sumstats_global
+from gwaslab_agent import simulate_sumstats_region, simulate_sumstats_global
 
 sumstats = simulate_sumstats_region(
     vcf_path="path/to/panel.vcf.gz",
@@ -73,7 +73,7 @@ z = μ_causal + b_strat + ε
 - **ε** — noise scaled by cryptic relatedness (`lambda_gc`)
 - **b_strat** — optional stratification bias (`sigma_strat`)
 
-Effect sizes are drawn on a standardized scale; summary columns are derived from Z and effective sample size. See docstrings in `gwaslab.ops.simulate` for the full mathematical description.
+Effect sizes are drawn on a standardized scale; summary columns are derived from Z and effective sample size. See docstrings in `gwaslab_agent.ops.simulate` for the full mathematical description.
 
 ### Model assumptions
 
@@ -196,7 +196,7 @@ Runnable examples with figures: [Simulate sumstats workflow](utility_simulate_su
 
 !!! example "Region, sparse architecture"
     ```python
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     vcf = "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
     sumstats = gl.simulate_sumstats_region(

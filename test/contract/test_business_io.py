@@ -1,10 +1,10 @@
-"""Business modules route file codecs through gwaslab.io."""
+"""Business modules route file codecs through gwaslab_agent.io."""
 
 import ast
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2] / "src" / "gwaslab"
+ROOT = Path(__file__).resolve().parents[2] / "src" / "gwaslab_agent"
 CONSUMERS = ("analysis", "api", "harmonize", "ops", "pipeline", "qc", "reference", "sumstats", "viz")
 CODECS = {
     "pandas": {"read_csv", "read_table", "read_parquet", "read_hdf", "read_json", "HDFStore"},

@@ -9,11 +9,11 @@ import pandas as pd
 import pytest
 from matplotlib.lines import Line2D
 
-import gwaslab as gl
-from gwaslab.common.errors import UsageError
-from gwaslab.viz.coords import YAxis
-from gwaslab.viz.panels.association import HEADROOM
-from gwaslab.viz.themes import resolve_style
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.viz.coords import YAxis
+from gwaslab_agent.viz.panels.association import HEADROOM
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _style(**over):

@@ -11,15 +11,15 @@ from types import SimpleNamespace
 import pytest
 from requests import exceptions
 
-import gwaslab as gl
-from gwaslab.common.download import NetworkError, ebi_file_request
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.common import settings
-from gwaslab.reference import pgscatalog
-from gwaslab.reference.download import update_record
-from gwaslab.reference.gwascatalog import sumstats_download as gwascatalog
-from gwaslab_cli.v5 import main
+import gwaslab_agent as gl
+from gwaslab_agent.common.download import NetworkError, ebi_file_request
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common import settings
+from gwaslab_agent.reference import pgscatalog
+from gwaslab_agent.reference.download import update_record
+from gwaslab_agent.reference.gwascatalog import sumstats_download as gwascatalog
+from gwaslab_agent_cli.v5 import main
 
 PGS = "PGS000001"
 GCST = "GCST90002446"

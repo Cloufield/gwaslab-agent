@@ -32,7 +32,7 @@ def test_every_float_header_kind_has_a_tolerance():
 
     from _support.compare import KIND_TOLERANCE
 
-    path = Path(__file__).resolve().parents[2] / "src" / "gwaslab" / "data" / "headers" / "kinds.json"
+    path = Path(__file__).resolve().parents[2] / "src" / "gwaslab_agent" / "data" / "headers" / "kinds.json"
     kinds = json.loads(path.read_text())["kinds"]
     floats = {name for name, k in kinds.items() if k["dtype"].startswith("float")}
     assert "allele_freq_difference" in floats
@@ -107,7 +107,7 @@ def test_unchanged_detects_mutation_even_on_error():
 # --- edge cases ----------------------------------------------------------------------------
 
 def test_base_frame_is_consistent_and_canonical():
-    from gwaslab.schema.headers import is_valid_dtype
+    from gwaslab_agent.schema.headers import is_valid_dtype
 
     df = edge_cases.base_frame()
     for col in df.columns:
@@ -185,13 +185,13 @@ def test_golden_missing_fails_without_writing(golden_dir, monkeypatch):
 # --- isolation fixture ---------------------------------------------------------------------
 
 def test_options_leak_part1():
-    from gwaslab.common.settings import options
+    from gwaslab_agent.common.settings import options
 
     options.paths["__leak_probe__"] = "x"
 
 
 def test_options_leak_part2():
-    from gwaslab.common.settings import options
+    from gwaslab_agent.common.settings import options
 
     assert "__leak_probe__" not in options.paths
 

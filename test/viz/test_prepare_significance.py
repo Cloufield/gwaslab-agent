@@ -1,11 +1,11 @@
-"""gwaslab.viz.prepare.significance: deterministic pixel-bin thinning (rule 9, §8 step 8b.1)."""
+"""gwaslab_agent.viz.prepare.significance: deterministic pixel-bin thinning (rule 9, §8 step 8b.1)."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.viz.prepare.significance import thin, thin_mask
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.viz.prepare.significance import thin, thin_mask
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _points(n=200_000, seed=0):

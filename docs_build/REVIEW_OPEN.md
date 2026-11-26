@@ -39,7 +39,7 @@
 - `SumstatsMulti` 没有 `history()`，多研究会话无法 replay。
 - `SumstatsObject.md` 的代码块没有单独的文档测试（审阅时全部能跑）。
 
-## L5：`gwaslab/__init__.py`、`gwaslab_cli/`、技能包
+## L5：`gwaslab_agent/__init__.py`、`gwaslab_agent_cli/`、技能包
 
 - 没有新的待办。
 - `pipeline.runner.run(..., verbose=False)` 仍会把 `#WARNING!` 行打到 stdout。这符合 §5.4（警告总是显示），但从 Python 调用时可能不是想要的。

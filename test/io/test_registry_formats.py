@@ -2,8 +2,8 @@
 
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.io.registry import resolve_format
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.io.registry import resolve_format
 
 
 def test_bed_suffix_is_resolved_by_data_family(tmp_path):

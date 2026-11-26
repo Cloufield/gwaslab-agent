@@ -3,10 +3,10 @@
 import json
 from pathlib import Path
 
-import gwaslab as gl
-from gwaslab.common.settings import options
-from gwaslab.io.formatbook import get_format_dict
-from gwaslab.reference import download
+import gwaslab_agent as gl
+from gwaslab_agent.common.settings import options
+from gwaslab_agent.io.formatbook import get_format_dict
+from gwaslab_agent.reference import download
 
 
 def test_bundled_when_configured_missing(tmp_path, monkeypatch):

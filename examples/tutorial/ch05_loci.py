@@ -5,7 +5,7 @@ from _common import collect_figures, enter_work
 
 def main():
     enter_work()
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # --8<-- [start:lead]
     s = gl.load("t2d_hm.gsf")

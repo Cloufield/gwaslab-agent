@@ -19,7 +19,7 @@ from _end_to_end_catalog import TUTORIAL_GWAS, TUTORIAL_PGS, check_catalog_sumst
 from _end_to_end_data import BUILD, COVARIATES, REGION, SEED, WINDOW_KB, write_inputs
 from scipy.stats import t
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 HERE = Path(__file__).resolve().parent
 
@@ -188,7 +188,7 @@ def evaluate_score(leads, block, target, results, figures):
 
 
 def export_and_replay(study, raw, out, env, *, build, region, name, minimum_rows=100_000):
-    from gwaslab.pipeline.outputs import table_checksum
+    from gwaslab_agent.pipeline.outputs import table_checksum
 
     # --8<-- [start:export]
     # Preserve the source IDs in GSF. The optional SSF variant_id has a different format.
@@ -205,7 +205,7 @@ def export_and_replay(study, raw, out, env, *, build, region, name, minimum_rows
     qc.filter_region(region=region, verbose=False)
     qc.save(fmt="gsf", out=checkpoint, write_log=False, verbose=False)
 
-    cli = [sys.executable, "-m", "gwaslab_cli.main"]
+    cli = [sys.executable, "-m", "gwaslab_agent_cli.main"]
     subprocess.run([*cli, "io", "history", "--in", str(checkpoint), "--as-pipeline", str(pipeline), "--quiet"],
                    env=env, check=True, stdout=subprocess.PIPE)
     run = subprocess.run([*cli, "run", str(pipeline), "--in", str(raw), "--out-dir", str(replay), "--quiet"],
@@ -287,7 +287,7 @@ def run_core(out, env, bmi, *, full_args=None, check_catalog=False):
             report["bbj_traits"]["download_seconds"] = trait_download_seconds
     catalog_return = 0
     if check_catalog:
-        from gwaslab.common.errors import GwaslabError
+        from gwaslab_agent.common.errors import GwaslabError
 
         try:
             report["catalog_novelty"] = bbj.check_catalog_novelty(lead_study, inputs, results)
@@ -384,8 +384,8 @@ def plot_catalog_associations(associations, out):
 
 
 def run_catalog(out, sumstats_accessions):
-    from gwaslab.common.errors import GwaslabError
-    from gwaslab.reference.gwascatalog.client import GWASCatalogClient
+    from gwaslab_agent.common.errors import GwaslabError
+    from gwaslab_agent.reference.gwascatalog.client import GWASCatalogClient
 
     # --8<-- [start:catalog]
     variant = "rs2233580"
@@ -422,7 +422,7 @@ def registry_environment(directory):
         json.dump({"downloaded": {}}, handle)
     gl.options.set_option("config", str(config))
     gl.options.set_option("data_directory", str(directory))
-    return {**os.environ, "GWASLAB_CONFIG": str(config), "GWASLAB_DATA_DIR": str(directory)}
+    return {**os.environ, "GWASLAB_AGENT_CONFIG": str(config), "GWASLAB_AGENT_DATA_DIR": str(directory)}
 
 
 def main(argv=None):
@@ -459,7 +459,7 @@ def main(argv=None):
     if (args.bbj_height or args.bbj_sbp) and not args.include_bbj_traits:
         parser.error("--bbj-height and --bbj-sbp require --include-bbj-traits")
     if args.catalog_sumstats is not None:
-        from gwaslab.reference.catalog_data import GCST_ID
+        from gwaslab_agent.reference.catalog_data import GCST_ID
 
         if args.section != "catalog" or not all(GCST_ID.fullmatch(id_) for id_ in args.catalog_sumstats):
             parser.error("--catalog-sumstats requires --section catalog and one or more GCST accessions")
@@ -485,7 +485,7 @@ def main(argv=None):
         if args.section == "simulated":
             run_simulated(out, env)
         else:
-            from gwaslab.common.errors import GwaslabError
+            from gwaslab_agent.common.errors import GwaslabError
 
             if args.section == "full":
                 write_json(out / "run.json", {"section": "full", "status": "running"})

@@ -78,7 +78,7 @@ has four reports and three distinct combinations, so its single label is accompa
 markers. The grid includes chromosome X.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 import pandas as pd
 
 --8<-- "examples/7_visualization/genome_layouts.py:phenogram_ancestry_subtype"
@@ -99,7 +99,7 @@ Set `phenogram.halo_width` above zero to add an outline when text needs to stand
 ## Command line
 
 ```bash
-gwaslab viz plot-phenogram --in t2d.gsf --anno rsID --out phenogram.pdf
+gwaslab-agent viz plot-phenogram --in t2d.gsf --anno rsID --out phenogram.pdf
 ```
 
 Parameters: [plot_phenogram](reference/viz.md#vizplot_phenogram).

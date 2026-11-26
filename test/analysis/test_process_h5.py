@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-import gwaslab.analysis.process_h5 as process_h5
-from gwaslab.common.errors import DependencyError, InputError
-from gwaslab.common.log import Log
+import gwaslab_agent.analysis.process_h5 as process_h5
+from gwaslab_agent.common.errors import DependencyError, InputError
+from gwaslab_agent.common.log import Log
 
 
 def test_missing_bcftools_is_a_dependency_error(tmp_path, monkeypatch):

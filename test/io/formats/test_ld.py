@@ -5,9 +5,9 @@ import pandas as pd
 import pytest
 from scipy import sparse
 
-from gwaslab.common.errors import InputError
-from gwaslab.io.formats.ld import VariantCorrelation, read_ld_bundle, read_plink_ld, write_ld_bundle
-from gwaslab.io.formats.matrix import read_matrix, subset_matrix
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.io.formats.ld import VariantCorrelation, read_ld_bundle, read_plink_ld, write_ld_bundle
+from gwaslab_agent.io.formats.matrix import read_matrix, subset_matrix
 
 
 @pytest.mark.parametrize("layout,encoded", [

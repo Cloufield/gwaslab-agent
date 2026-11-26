@@ -14,7 +14,7 @@ if SRC not in sys.path:
 import numpy as np
 import pandas as pd
 
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def make_sumstats(n=400, with_effects=True):
@@ -150,7 +150,7 @@ class TestSumstatsObject(unittest.TestCase):
         self.assertAlmostEqual(lam, want, places=12)
 
     def test_liftover_updates_build_after_conversion(self):
-        from gwaslab.schema import status
+        from gwaslab_agent.schema import status
 
         frame = pd.DataFrame({"CHR": [1], "POS": [725932], "EA": ["A"], "NEA": ["G"]})
         study = Sumstats(frame, fmt="gwaslab", build="19", verbose=False)
@@ -180,8 +180,8 @@ def test_infer_build_keeps_a_known_build_when_inconclusive():
     """No HapMap3 matches decide nothing: the build given at load stays in _build, meta and STATUS."""
     import pandas as pd
 
-    import gwaslab as gl
-    from gwaslab.schema.status import build_summary
+    import gwaslab_agent as gl
+    from gwaslab_agent.schema.status import build_summary
 
     df = pd.DataFrame({"SNPID": ["1:5:A:G", "2:7:C:T"], "CHR": [1, 2], "POS": [5, 7], "EA": ["A", "C"],
                        "NEA": ["G", "T"], "BETA": [0.1, -0.2], "SE": [0.05, 0.05], "P": [0.05, 0.01]})

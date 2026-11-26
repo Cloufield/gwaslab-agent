@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from gwaslab import io
-from gwaslab.common.errors import InputError
+from gwaslab_agent import io
+from gwaslab_agent.common.errors import InputError
 
 
 @pytest.mark.extra("pysam")
@@ -47,7 +47,7 @@ def test_plink_region_and_sample_subset(tmp_path):
 
 
 def test_plink_block_uses_native_indices_and_preserves_raw_labels(tmp_path, monkeypatch):
-    from gwaslab.io.formats import genotypes
+    from gwaslab_agent.io.formats import genotypes
 
     prefix = tmp_path / "panel"
     Path(f"{prefix}.pvar").write_text("##reference=GRCh38\n#CHROM\tPOS\tID\tREF\tALT\nchr1\t20\trs1\tC\tA,G\n")

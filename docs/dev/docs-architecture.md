@@ -10,7 +10,7 @@ Use the table to choose a build step for your change, then preview the site from
 |---|---|---|
 | An operation signature, docstring, or contract | [Rebuild the manifest, docs, and skill](#rebuild-generated-pages) | The updated parameter or requirement appears in the operation reference and its guide. |
 | A task guide or example | [Regenerate the guide and run its examples](edit-a-guide.md#check-the-result) | The code tabs show the edited example. Guides marked `skill: true` also appear in the agent reference. |
-| A calculation, package layout, or cataloged test | `gwaslab dev docs` | The topic, architecture, or test index reflects the change. For observed test results, [record fresh evidence](documented-test-case.md#check-the-published-result). |
+| A calculation, package layout, or cataloged test | `gwaslab-agent dev docs` | The topic, architecture, or test index reflects the change. For observed test results, [record fresh evidence](documented-test-case.md#check-the-published-result). |
 | A figure script or gallery entry | [Rebuild the gallery](#update-the-gallery) | Review the rendered figure and check that its gallery entry is current. |
 | Navigation, a handwritten page, or a stylesheet | [Preview the site](#preview-the-site) | Follow the link from the sidebar and inspect the rendered page. |
 
@@ -36,9 +36,9 @@ The rendered site starts at `site/index.html`. GitHub Pages publishes the clean 
 The docs and skill builders read the saved operation manifest. Run these commands in order after changing the operation definitions.
 
 ```bash
-gwaslab dev manifest
-gwaslab dev docs
-gwaslab dev skill-ref
+gwaslab-agent dev manifest
+gwaslab-agent dev docs
+gwaslab-agent dev skill-ref
 ```
 
 ### Sources and outputs
@@ -66,8 +66,8 @@ gwaslab dev skill-ref
 To check generated files without rewriting them, run the individual builder with `--check`, or check the manifest, docs, skill reference, and handwritten skill instructions together.
 
 ```bash
-gwaslab dev docs --check
-gwaslab dev check
+gwaslab-agent dev docs --check
+gwaslab-agent dev check
 ```
 
 A stale-file error names the output and the command to rebuild it. The combined check stops at the first failed step.

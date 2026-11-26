@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from gwaslab.common.errors import UsageError
-from gwaslab.ops.simulate_ld import _binary_liability_mu_scale
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.ops.simulate_ld import _binary_liability_mu_scale
 
 
 @pytest.mark.parametrize("K, expected", [(0.5, 0.798), (0.1, 0.975), (0.01, 1.346)])

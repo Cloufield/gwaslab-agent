@@ -16,9 +16,9 @@ The commands call the same methods as the Python `Phenotype` object. To run them
 ## Quick start
 
 ```bash
-gwaslab phenotype qc --data cohort.tsv \
+gwaslab-agent phenotype qc --data cohort.tsv \
   --traits '{"SBP":"quantitative"}' --out qc.tsv
-gwaslab phenotype prepare-gwas --data cohort.tsv --trait SBP \
+gwaslab-agent phenotype prepare-gwas --data cohort.tsv --trait SBP \
   --covariates '{"age":"quantitative","site":"categorical"}' \
   --adjust age site --residualize --transform int --out sbp_inputs
 ```
@@ -46,7 +46,7 @@ latest complete and mean phenotypes. The worked example supplies the YAML and
 all five source tables.
 
 ```bash
-gwaslab phenotype assemble --config study.yaml --out assembled
+gwaslab-agent phenotype assemble --config study.yaml --out assembled
 ```
 
 **Medication-adjusted blood pressure.** The downloadable pipeline runs QC,
@@ -55,7 +55,7 @@ it on the selected sample. Adapt the study-specific correction and missing codes
 to your protocol. Run the file after saving it locally. [Download the YAML workflow](../../phenotype/prepare-gwas.yaml)
 
 ```bash
-gwaslab run prepare-gwas.yaml --set cohort=cohort.tsv \
+gwaslab-agent run prepare-gwas.yaml --set cohort=cohort.tsv \
   --out-dir results
 ```
 
@@ -64,11 +64,11 @@ plot their scores by site. The last command plots genetic coordinates from a
 PLINK eigenvector table for the cohort and the GWAS keep file.
 
 ```bash
-gwaslab phenotype pca --data cohort.tsv --fields BMI height \
+gwaslab-agent phenotype pca --data cohort.tsv --fields BMI height \
   --out trait_pcs
-gwaslab phenotype plot-pcs --data cohort.tsv --pca trait_pcs \
+gwaslab-agent phenotype plot-pcs --data cohort.tsv --pca trait_pcs \
   --group site --out phenotype_pcs.png
-gwaslab phenotype plot-ancestry-pcs --data cohort.tsv \
+gwaslab-agent phenotype plot-ancestry-pcs --data cohort.tsv \
   --pcs geno.eigenvec \
   --group site --samples sbp_inputs/keep.tsv --out ancestry.png
 ```
@@ -78,7 +78,8 @@ age distribution by site on the exact sample used for association testing. The
 file holds the site indicator `site_B`, so group by it.
 
 ```bash
-gwaslab phenotype plot-covariates --data sbp_inputs/covariates.tsv \
+gwaslab-agent phenotype plot-covariates \
+  --data sbp_inputs/covariates.tsv \
   --covariates '{"age":"quantitative","site_B":"categorical"}' \
   --fields age --group site_B --out age_by_site.png
 ```

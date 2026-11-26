@@ -7,7 +7,7 @@
 #   bash test/sexchr/run_cli_sexchr_simulated.sh
 #
 # Uses the v5 CLI: io load -> qc fix-chr / fix-pos / basic-check -> harmonize harmonize -> io save.
-# If `gwaslab` is not on PATH, uses `python3 -m gwaslab_cli.main` with PYTHONPATH set to repo `src/`.
+# If `gwaslab` is not on PATH, uses `python3 -m gwaslab_agent_cli.main` with PYTHONPATH set to repo `src/`.
 #
 set -euo pipefail
 
@@ -62,7 +62,7 @@ GSF="$TMP/xy.gsf"
 if command -v gwaslab >/dev/null 2>&1; then
   CLI=(gwaslab)
 else
-  CLI=(python3 -m gwaslab_cli.main)
+  CLI=(python3 -m gwaslab_agent_cli.main)
 fi
 
 cmds=(

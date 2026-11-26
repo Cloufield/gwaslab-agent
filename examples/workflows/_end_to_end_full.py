@@ -11,11 +11,11 @@ import numpy as np
 import pandas as pd
 import pysam
 
-import gwaslab as gl
-from gwaslab.common.download import stream_download
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.io.formats.compress import open_text
+import gwaslab_agent as gl
+from gwaslab_agent.common.download import stream_download
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.formats.compress import open_text
 
 KOGES = {
     "koges_dm": ("KoGES_DM", "KoGES Diabetes", 5083 + 67127),

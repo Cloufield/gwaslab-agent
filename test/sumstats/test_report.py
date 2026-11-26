@@ -11,8 +11,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.sumstats.report import generate_qc_report
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.report import generate_qc_report
 
 RAW = Path(__file__).resolve().parents[1] / "raw" / "realistic_sumstats.tsv"
 LEADS = {"sig_level": 5e-8, "window_kb": 500, "anno": False}
@@ -111,7 +111,7 @@ def test_report_with_harmonization(tmp_path, sumstats):
 
 
 def test_report_with_regional_ld_from_vcf(tmp_path, sumstats):
-    from gwaslab.reference.download import get_default_directory
+    from gwaslab_agent.reference.download import get_default_directory
 
     vcf = Path(get_default_directory()) / "EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz"
     if not vcf.exists():

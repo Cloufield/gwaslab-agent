@@ -4,17 +4,17 @@ import pandas as pd
 import pytest
 
 from _support.workflow_evidence import observe
-from gwaslab.common.log import Log
-from gwaslab.harmonize.assign_rsid import _assign_rsid
-from gwaslab.harmonize.check_ref import _check_ref
-from gwaslab.harmonize.harmonize import _prepare_rsid_overwrite
-from gwaslab.harmonize.infer_af import _infer_strand, _infer_strand_with_annotation
-from gwaslab.qc.fix_sumstats import fix_id
-from gwaslab.qc.flip import flip_allele_stats
-from gwaslab.schema import status
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.harmonize.assign_rsid import _assign_rsid
+from gwaslab_agent.harmonize.check_ref import _check_ref
+from gwaslab_agent.harmonize.harmonize import _prepare_rsid_overwrite
+from gwaslab_agent.harmonize.infer_af import _infer_strand, _infer_strand_with_annotation
+from gwaslab_agent.qc.fix_sumstats import fix_id
+from gwaslab_agent.qc.flip import flip_allele_stats
+from gwaslab_agent.schema import status
 
 
-@pytest.mark.docs_case("gwaslab.harmonize.check_ref", "harm-fasta-match", "harm-fasta-swap", "harm-fasta-rc",
+@pytest.mark.docs_case("gwaslab_agent.harmonize.check_ref", "harm-fasta-match", "harm-fasta-swap", "harm-fasta-rc",
                        "harm-fasta-rc-swap", "harm-fasta-ambiguous", "harm-fasta-rc-ambiguous",
                        "harm-fasta-equal", "harm-fasta-rc-equal", "harm-fasta-mismatch",
                        "harm-fasta-no-reference", "harm-fasta-row-skip")
@@ -64,7 +64,7 @@ def test_fasta_alignment_and_correction(tmp_path, docs_case):
                       for label, values in output.items()})
 
 
-@pytest.mark.docs_case("gwaslab.harmonize.infer_af", "harm-af-non-pal", "harm-pal-forward", "harm-pal-reverse",
+@pytest.mark.docs_case("gwaslab_agent.harmonize.infer_af", "harm-af-non-pal", "harm-pal-forward", "harm-pal-reverse",
                        "harm-pal-study-maf", "harm-pal-ref-maf", "harm-pal-no-eaf", "harm-pal-no-raf",
                        "harm-pal-blocked", "harm-pal-ineligible")
 def test_palindrome_frequency_inference_and_correction(docs_case):
@@ -113,7 +113,7 @@ def test_palindrome_frequency_inference_and_correction(docs_case):
     assert observe(twice, cols, fields) == observe(corrected, cols, fields)
 
 
-@pytest.mark.docs_case("gwaslab.harmonize.infer_af", "harm-indel-direct-only", "harm-indel-swapped-only",
+@pytest.mark.docs_case("gwaslab_agent.harmonize.infer_af", "harm-indel-direct-only", "harm-indel-swapped-only",
                        "harm-indel-two-records", "harm-indel-keep", "harm-indel-swap", "harm-indel-unresolved",
                        "harm-indel-no-eaf", "harm-indel-no-raf", "harm-indel-maf", "harm-indel-ineligible",
                        "harm-af-direct", "harm-af-swapped", "harm-af-no-match", "harm-af-duplicate")
@@ -185,7 +185,7 @@ def test_indel_panel_candidates_and_orientation(tmp_path, docs_case):
                              ("align", "strand", "panel", "source", "fixed")))
 
 
-@pytest.mark.docs_case("gwaslab.harmonize.assign_rsid", "harm-rsid-assigned", "harm-rsid-missing",
+@pytest.mark.docs_case("gwaslab_agent.harmonize.assign_rsid", "harm-rsid-assigned", "harm-rsid-missing",
                        "harm-rsid-ineligible", "harm-rsid-kept", "harm-rsid-empty", "harm-rsid-invalid", "harm-rsid-all")
 def test_rsid_lookup_respects_overwrite_and_eligibility(tmp_path, docs_case):
     """Preserve or look up existing IDs according to the overwrite option, then compare both allele orders."""
@@ -227,7 +227,7 @@ def test_rsid_lookup_respects_overwrite_and_eligibility(tmp_path, docs_case):
     docs_case.verify(observed)
 
 
-@pytest.mark.docs_case("gwaslab.qc.fix_sumstats", "harm-snpid-full", "harm-snpid-coordinates", "harm-snpid-ineligible")
+@pytest.mark.docs_case("gwaslab_agent.qc.fix_sumstats", "harm-snpid-full", "harm-snpid-coordinates", "harm-snpid-ineligible")
 def test_rebuild_snpids_from_harmonized_or_coordinate_status(docs_case):
     """Build the full ID only for harmonized rows and leave ineligible coordinates alone."""
     rows = [
@@ -248,10 +248,10 @@ def test_rebuild_snpids_from_harmonized_or_coordinate_status(docs_case):
     docs_case.verify(observe(out, ("SNPID",), ("snpid",)))
 
 
-@pytest.mark.docs_case("gwaslab.sumstats.mixins.harmonize", "harm-fasta-skip", "harm-af-skip", "harm-rsid-skip")
+@pytest.mark.docs_case("gwaslab_agent.sumstats.mixins.harmonize", "harm-fasta-skip", "harm-af-skip", "harm-rsid-skip")
 def test_harmonize_skips_unconfigured_reference_stages(docs_case):
     """Harmonize without references finishes sorting without writing reference statuses."""
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     data = {"SNPID": "kept-id", "CHR": 1, "POS": 10, "EA": "T", "NEA": "A", "BETA": .25, "EAF": .75}
     rows = [

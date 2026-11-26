@@ -27,9 +27,9 @@ scikit-allel 1.3.13, pysam 0.22.1, pyarrow 24.0.0 and polars 1.41.2.
 
 ## Z, P and chi-square
 
-**Reproduced differences.** [Core conversions](../src/gwaslab/algorithm/core/conversions.py),
-[fill_data](../src/gwaslab/qc/fill.py) and
-[check_data_consistency](../src/gwaslab/qc/sanity_check.py).
+**Reproduced differences.** [Core conversions](../src/gwaslab_agent/algorithm/core/conversions.py),
+[fill_data](../src/gwaslab_agent/qc/fill.py) and
+[check_data_consistency](../src/gwaslab_agent/qc/sanity_check.py).
 
 | Check | Independent expectation and observed behavior |
 | --- | --- |
@@ -53,9 +53,9 @@ nonfinite: `BETA=0.2` with SE 0 or −0.1 now gives a missing Z instead of +∞ 
 
 ## Genomic inflation
 
-**Reproduced differences.** [Core λGC helpers](../src/gwaslab/algorithm/core/genomic_control.py),
-[get_gc](../src/gwaslab/ops/gc.py) and
-[QQ preparation](../src/gwaslab/viz/prepare/qq.py).
+**Reproduced differences.** [Core λGC helpers](../src/gwaslab_agent/algorithm/core/genomic_control.py),
+[get_gc](../src/gwaslab_agent/ops/gc.py) and
+[QQ preparation](../src/gwaslab_agent/viz/prepare/qq.py).
 
 For Z=[1,3], median χ²=5 and the null median is
 `NormalDist().inv_cdf(0.75)**2`, giving expected λGC=10.9905466916.
@@ -82,9 +82,9 @@ Tests: `test/algorithm/core/test_genomic_control.py`.
 
 ## Hardy-Weinberg equilibrium
 
-**Implementation gap and verified input behavior.** [Column schema](../src/gwaslab/data/headers/core.json),
-[load](../src/gwaslab/api/io.py), [GSF](../src/gwaslab/io/sumstats/gsf.py) and
-[check_sanity](../src/gwaslab/qc/sanity_check.py). The registry provides
+**Implementation gap and verified input behavior.** [Column schema](../src/gwaslab_agent/data/headers/core.json),
+[load](../src/gwaslab_agent/api/io.py), [GSF](../src/gwaslab_agent/io/sumstats/gsf.py) and
+[check_sanity](../src/gwaslab_agent/qc/sanity_check.py). The registry provides
 `HWE_P` as a supplied column. Source search found no HWE computation
 op in the library.
 
@@ -105,10 +105,10 @@ separate capability.
 
 ## LD correlation and matrix
 
-**Reproduced differences.** [Regional calculation](../src/gwaslab/viz/prepare/region.py),
-[proxy](../src/gwaslab/analysis/ld_proxy.py),
-[VCF matrix](../src/gwaslab/ops/ld.py) and
-[PLINK wrapper](../src/gwaslab/analysis/ld_matrix.py).
+**Reproduced differences.** [Regional calculation](../src/gwaslab_agent/viz/prepare/region.py),
+[proxy](../src/gwaslab_agent/analysis/ld_proxy.py),
+[VCF matrix](../src/gwaslab_agent/ops/ld.py) and
+[PLINK wrapper](../src/gwaslab_agent/analysis/ld_matrix.py).
 
 | Input and expected behavior | Observed |
 | --- | --- |
@@ -127,8 +127,8 @@ The original observations above describe the pre-fix implementation.
 
 ## Per-SNP R-squared and F
 
-**Reproduced differences.** [R² and allele-frequency formulas](../src/gwaslab/algorithm/core/h2.py)
-and [public-op implementation](../src/gwaslab/ops/h2.py).
+**Reproduced differences.** [R² and allele-frequency formulas](../src/gwaslab_agent/algorithm/core/h2.py)
+and [public-op implementation](../src/gwaslab_agent/ops/h2.py).
 
 - For `X=[0,0,1,1,1,1,2,2]` and `Y=X+[-1,1,-1,1,-1,1,-1,1]`, the
   independently fitted slope is 1, phenotype variance 1.5 and sample R²=1/3.
@@ -154,10 +154,10 @@ separately reviewed change.
 
 ## Meta-analysis
 
-**Reproduced differences.** [Study merge](../src/gwaslab/ops/merge.py),
-[wide-table calculation](../src/gwaslab/ops/meta.py),
-[fixed-effect and two-study helpers](../src/gwaslab/algorithm/heterogeneity/meta.py)
-and [public entry point](../src/gwaslab/sumstats/multi_mixins/ops.py).
+**Reproduced differences.** [Study merge](../src/gwaslab_agent/ops/merge.py),
+[wide-table calculation](../src/gwaslab_agent/ops/meta.py),
+[fixed-effect and two-study helpers](../src/gwaslab_agent/algorithm/heterogeneity/meta.py)
+and [public entry point](../src/gwaslab_agent/sumstats/multi_mixins/ops.py).
 
 | Check | Independent expectation and observed behavior |
 | --- | --- |
@@ -184,7 +184,7 @@ external results.
 | --- | --- |
 | PLINK 2 | `plink2 --vcf /tmp/gwaslab-statistics/audit.vcf --hardy --out /tmp/gwaslab-statistics/exact`, and repeat with `--hardy midp` and a separate output prefix. Variant `v500` should match 5/231 and 5/462 within printed precision. [PLINK HWE](https://www.cog-genomics.org/plink/2.0/basic_stats#hardy) |
 | PLINK 2 | `plink2 --vcf /tmp/gwaslab-statistics/audit.vcf --bad-ld --r-unphased square ref-based --out /tmp/gwaslab-statistics/r`, and repeat with `--r2-unphased`. Check the variant-order file, signs by REF orientation, and r² 1 and 0.25 for the two pairs above. `--bad-ld` is for this six-founder fixture. [PLINK LD](https://www.cog-genomics.org/plink/2.0/ld) |
-| PLINK 1 | Convert the fixture with `plink --vcf /tmp/gwaslab-statistics/audit.vcf --make-bed --out /tmp/gwaslab-statistics/panel`. Then run `gwaslab analysis calculate-ld-matrix --in /tmp/gwaslab-statistics/ld.gsf --bfile /tmp/gwaslab-statistics/panel --loci v100 --window-kb 1 --mode r --out /tmp/gwaslab-statistics/plink-r` and repeat with `--mode r2` and a separate output directory. Check the emitted SNP order and signed versus squared entries against PLINK with the same allele coding. Existing wrapper tests exercise command construction with mocks. |
+| PLINK 1 | Convert the fixture with `plink --vcf /tmp/gwaslab-statistics/audit.vcf --make-bed --out /tmp/gwaslab-statistics/panel`. Then run `gwaslab-agent analysis calculate-ld-matrix --in /tmp/gwaslab-statistics/ld.gsf --bfile /tmp/gwaslab-statistics/panel --loci v100 --window-kb 1 --mode r --out /tmp/gwaslab-statistics/plink-r` and repeat with `--mode r2` and a separate output directory. Check the emitted SNP order and signed versus squared entries against PLINK with the same allele coding. Existing wrapper tests exercise command construction with mocks. |
 | METAL | Put `metal` on PATH and run `python -m pytest test/test_meta_analyze_metal.py`. The existing METAL comparisons cover fixed effects and heterogeneity. Match reported precision and compare aligned effect alleles. [METAL](https://csg.sph.umich.edu/abecasis/publications/pdf/Bioinformatics.vol.26-pp.2190.pdf) |
 | R metafor | `Rscript -e 'print(metafor::rma.uni(yi=c(.1,.3), sei=c(.05,.05), method="DL", test="z"))'`. Compare τ²=0.0175, effect 0.2, SE 0.1, Q=8, and convert its I² percentage to a fraction. [metafor](https://wviechtb.github.io/metafor/reference/rma.uni.html) |
 | TwoSampleMR | `Rscript -e 'print(TwoSampleMR::get_r_from_lor(log(8/3), .3, 50, 50, .1)^2)'`. Compare to 0.047781756514. [TwoSampleMR](https://cambridge-ceu.github.io/TwoSampleMR/reference/get_r_from_lor.html) |
@@ -209,25 +209,25 @@ the power-contour check allows absolute power error below 0.003.
 
 | Topic | Expected and observed behavior |
 | --- | --- |
-| Winner’s curse | Independent normal tails and bisection give about ±0.228283701886 for `BETA=±0.30`, `SE=0.05` and `alpha=5e-8`. The core and public `get_lead` agree within tolerance. The effect-comparison path uses the same estimator for selected points. At `alpha=1e-20`, `1-alpha` rounds to one and the solver reports a NaN at the lower bracket. A direct inverse survival function would avoid the initial loss of precision. [Implementation](../src/gwaslab/algorithm/finemapping/winners_curse.py) |
-| Allele frequency | The public MAF fill maps EAFs `[0.8,0.2,NaN]` to `[0.2,0.2,NaN]`. An indexed VCF with ALT frequency 0.25 and study MAF 0.2 gives EAF 0.8 for EA=REF and 0.2 for EA=ALT. The unmatched position stays missing. The reference-only `check_af` and `infer_af` routes were reviewed for ALT/REF orientation and are pending an execution with bcftools. [Frequency operators](../src/gwaslab/harmonize/check_af.py) |
-| Effective sample size | Public `get_ess` reproduces 9600, 3600 and 10000 for the three positive count pairs in the script. A zero case count gives zero via a reciprocal division. [Implementation](../src/gwaslab/algorithm/core/ess.py) |
-| Heritability | At sample and population prevalence one half, the conversion factor is π/2. The public API returns about `(0.314159265,0.078539816)` for observed `(0.20,0.05)`. The normal-tail operation returns `3.16712418e-5` for either sign of a standardized estimate of magnitude four. It uses the absolute statistic and half the two-sided probability. [Implementation](../src/gwaslab/algorithm/core/h2.py) |
-| Statistical power | Independent normal tails give 0.292988936 for the quantitative example and 0.809319906 for the case-control example. The public API agrees. The independent power of the tested 500-point `get_beta` contour stays within 0.003 of its target of 0.8. [Implementation](../src/gwaslab/algorithm/core/power.py) |
-| ABF and credible sets | Effects `[0.2,0]`, SE `[0.1,0.1]` and prior SD 0.2 give PIPs `[0.8320183851,0.1679816149]`, and the public 0.8 set keeps only the first variant. With exact PIPs 0.75 and 0.25 and requested coverage 0.75, the strict crossing rule includes the second row. [Implementation](../src/gwaslab/ops/abf_finemapping.py) |
-| FST and ancestry | Same-allele frequencies 0.2 and 0.8 yield FST 0.36. Identical fixed frequencies give NaN. The two-variant reference fixture gives EUR for correctly oriented frequencies. Incompatible study allele pairs at both positions still yield EUR, since the current join primarily matches coordinates and complements only when EA is ALT. Validate both alleles before comparing frequencies. [Ancestry implementation](../src/gwaslab/analysis/infer_ancestry.py) |
-| Lead variants and density | Positions 1000, 2000 and 3000 form a single locus with a 1 kb gap. The smallest P selects position 3000, and public density returns `[1,2,1]`. [Clustering](../src/gwaslab/algorithm/leads/window.py) · [Density](../src/gwaslab/algorithm/density/signal.py) |
-| Summary-statistics simulation | With r=0.5, one effect 0.1 and effective N=100, the noiseless two-variant mean is `[1,0.5]`. Fixed-seed runs with noise amplitudes 1 and 2 double the centered noise, implying four times the variance. The earlier covariance description used a linear term and has been corrected. The public regional fixture satisfies `BETA / SE = Z`. [Panel model](../src/gwaslab/ops/simulate_ld.py) |
+| Winner’s curse | Independent normal tails and bisection give about ±0.228283701886 for `BETA=±0.30`, `SE=0.05` and `alpha=5e-8`. The core and public `get_lead` agree within tolerance. The effect-comparison path uses the same estimator for selected points. At `alpha=1e-20`, `1-alpha` rounds to one and the solver reports a NaN at the lower bracket. A direct inverse survival function would avoid the initial loss of precision. [Implementation](../src/gwaslab_agent/algorithm/finemapping/winners_curse.py) |
+| Allele frequency | The public MAF fill maps EAFs `[0.8,0.2,NaN]` to `[0.2,0.2,NaN]`. An indexed VCF with ALT frequency 0.25 and study MAF 0.2 gives EAF 0.8 for EA=REF and 0.2 for EA=ALT. The unmatched position stays missing. The reference-only `check_af` and `infer_af` routes were reviewed for ALT/REF orientation and are pending an execution with bcftools. [Frequency operators](../src/gwaslab_agent/harmonize/check_af.py) |
+| Effective sample size | Public `get_ess` reproduces 9600, 3600 and 10000 for the three positive count pairs in the script. A zero case count gives zero via a reciprocal division. [Implementation](../src/gwaslab_agent/algorithm/core/ess.py) |
+| Heritability | At sample and population prevalence one half, the conversion factor is π/2. The public API returns about `(0.314159265,0.078539816)` for observed `(0.20,0.05)`. The normal-tail operation returns `3.16712418e-5` for either sign of a standardized estimate of magnitude four. It uses the absolute statistic and half the two-sided probability. [Implementation](../src/gwaslab_agent/algorithm/core/h2.py) |
+| Statistical power | Independent normal tails give 0.292988936 for the quantitative example and 0.809319906 for the case-control example. The public API agrees. The independent power of the tested 500-point `get_beta` contour stays within 0.003 of its target of 0.8. [Implementation](../src/gwaslab_agent/algorithm/core/power.py) |
+| ABF and credible sets | Effects `[0.2,0]`, SE `[0.1,0.1]` and prior SD 0.2 give PIPs `[0.8320183851,0.1679816149]`, and the public 0.8 set keeps only the first variant. With exact PIPs 0.75 and 0.25 and requested coverage 0.75, the strict crossing rule includes the second row. [Implementation](../src/gwaslab_agent/ops/abf_finemapping.py) |
+| FST and ancestry | Same-allele frequencies 0.2 and 0.8 yield FST 0.36. Identical fixed frequencies give NaN. The two-variant reference fixture gives EUR for correctly oriented frequencies. Incompatible study allele pairs at both positions still yield EUR, since the current join primarily matches coordinates and complements only when EA is ALT. Validate both alleles before comparing frequencies. [Ancestry implementation](../src/gwaslab_agent/analysis/infer_ancestry.py) |
+| Lead variants and density | Positions 1000, 2000 and 3000 form a single locus with a 1 kb gap. The smallest P selects position 3000, and public density returns `[1,2,1]`. [Clustering](../src/gwaslab_agent/algorithm/leads/window.py) · [Density](../src/gwaslab_agent/algorithm/density/signal.py) |
+| Summary-statistics simulation | With r=0.5, one effect 0.1 and effective N=100, the noiseless two-variant mean is `[1,0.5]`. Fixed-seed runs with noise amplitudes 1 and 2 double the centered noise, implying four times the variance. The earlier covariance description used a linear term and has been corrected. The public regional fixture satisfies `BETA / SE = Z`. [Panel model](../src/gwaslab_agent/ops/simulate_ld.py) |
 
 ### Analysis models
 
 | Model | Verification and remaining comparison |
 | --- | --- |
-| LDSC | Reviewed Z derivation, allele/ID mappings, the weighted-slope model and the bundled LDSC calls. The offline public univariate integration fixture in `test/test_ldsc.py` passed. Cross-trait, partitioned and cell-type-specific fits were reviewed at the entry points. [Wrapper](../src/gwaslab/analysis/ldsc.py) |
+| LDSC | Reviewed Z derivation, allele/ID mappings, the weighted-slope model and the bundled LDSC calls. The offline public univariate integration fixture in `test/test_ldsc.py` passed. Cross-trait, partitioned and cell-type-specific fits were reviewed at the entry points. [Wrapper](../src/gwaslab_agent/analysis/ldsc.py) |
 | MR-MEGA | An analytical example checks the fitted intercept and coefficient SE. The native regression also matches official v0.2 reference output for aligned synthetic studies covering the four input/output GC settings, odd and even observation counts and partially missing study rows. [Tests and reference generator](../test/extension/test_mrmega.py) |
-| SuSiE / MultiSuSiE / MESuSiE | Reviewed the locus-table and signed-LD contracts, sample-size inputs and PIP/credible-set outputs. The file-list smoke fixture runs when the Python MultiSuSiE dependencies are present. This environment is missing numba; R-based SuSiE and MESuSiE fits remain pending. [R SuSiE](../src/gwaslab/analysis/r/susie.py) · [Python MultiSuSiE](../src/gwaslab/analysis/multisusie.py) |
-| Colocalization | Reviewed how the aligned BETA/SE tables and LD are passed to R, and where the outputs distinguish coloc ABF, coloc with SuSiE, and HyPrColoc. The hypothesis-score example is an illustrative posterior normalization. Full R runs remain pending. [coloc](../src/gwaslab/analysis/r/coloc.py) · [HyPrColoc](../src/gwaslab/analysis/r/hyprcoloc.py) |
-| Polygenic scores | Synthetic per-chromosome PLINK score rows with sums 0.40 and −0.10 and denominators two each give a combined sum 0.30 and average 0.075. Reviewed allele matching and the PLINK score command. End-to-end PLINK scoring and fitting PRS-CS weights against a suitable LD panel remain pending. [Scoring](../src/gwaslab/analysis/prs.py) · [PRS-CS](../src/gwaslab/analysis/prscs.py) |
+| SuSiE / MultiSuSiE / MESuSiE | Reviewed the locus-table and signed-LD contracts, sample-size inputs and PIP/credible-set outputs. The file-list smoke fixture runs when the Python MultiSuSiE dependencies are present. This environment is missing numba; R-based SuSiE and MESuSiE fits remain pending. [R SuSiE](../src/gwaslab_agent/analysis/r/susie.py) · [Python MultiSuSiE](../src/gwaslab_agent/analysis/multisusie.py) |
+| Colocalization | Reviewed how the aligned BETA/SE tables and LD are passed to R, and where the outputs distinguish coloc ABF, coloc with SuSiE, and HyPrColoc. The hypothesis-score example is an illustrative posterior normalization. Full R runs remain pending. [coloc](../src/gwaslab_agent/analysis/r/coloc.py) · [HyPrColoc](../src/gwaslab_agent/analysis/r/hyprcoloc.py) |
+| Polygenic scores | Synthetic per-chromosome PLINK score rows with sums 0.40 and −0.10 and denominators two each give a combined sum 0.30 and average 0.075. Reviewed allele matching and the PLINK score command. End-to-end PLINK scoring and fitting PRS-CS weights against a suitable LD panel remain pending. [Scoring](../src/gwaslab_agent/analysis/prs.py) · [PRS-CS](../src/gwaslab_agent/analysis/prscs.py) |
 
 The regional synthetic simulation and the existing global simulation
 integration fixtures passed. The latter exercised both the core operation
@@ -313,13 +313,13 @@ maintainer review for any change to public calculation behavior.
   failure for nonpositive SE. The fill-data Python and CLI and the
   forest-plot run passed 77 tests. The wheel-based native clumping run
   passed 20 tests.
-- `gwaslab dev manifest`, `gwaslab dev docs`, `gwaslab dev skill-ref` and
-  `gwaslab dev check` passed. `pytest test/test_calculations_docs.py`
+- `gwaslab-agent dev manifest`, `gwaslab-agent dev docs`, `gwaslab-agent dev skill-ref` and
+  `gwaslab-agent dev check` passed. `pytest test/test_calculations_docs.py`
   passed all four tests. `zensical build --clean` rendered the overview
   and all 31 topics with formulas. An HTML check resolved 116 local links
   and anchors in the topic articles.
 - `lint-imports` kept all eight contracts. `ruff check src` and
-  `gwaslab dev structure --check` reported findings also present at the
+  `gwaslab-agent dev structure --check` reported findings also present at the
   start of the audit. The broader guide tests reproduced three failures
   on the starting source snapshot covering the check mock, CLI error
   wording and regional-plot skill image markup.

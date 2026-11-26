@@ -355,7 +355,7 @@ for the step order, options and troubleshooting.
 ### Recommended Pipeline
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # Load sumstats
 mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")

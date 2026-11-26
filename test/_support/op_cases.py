@@ -18,7 +18,7 @@ def op_id(case: str) -> str:
 
 def build_inputs(directory: Path) -> dict[str, Path]:
     """The two GSF inputs the cases name: ``raw`` and ``checked``."""
-    from gwaslab.api.io import load
+    from gwaslab_agent.api.io import load
 
     raw = load(str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", build="19", verbose=False)
     raw.save(fmt="gsf", out=str(directory / "raw.gsf"), verbose=False)

@@ -4,7 +4,7 @@
 # =============================================================================
 # The scripts use the v5 grammar (ARCHITECTURE.md §4.3):
 #   gwaslab <group> <op> --in s.gsf --out s.gsf ...    one op on a GSF file
-#   gwaslab run <pipeline> --in RAW --out-dir DIR       a built-in or YAML pipeline
+#   gwaslab-agent run <pipeline> --in RAW --out-dir DIR       a built-in or YAML pipeline
 #
 # Usage (from anywhere):
 #   bash examples/10_cli/run_all.sh
@@ -13,7 +13,7 @@
 # Network: 06_extract.sh queries the GWAS Catalog and 08_utility.sh downloads sumstats.
 #   OFFLINE=1 bash run_all.sh     # 06 skips its GWAS Catalog steps; 08 is skipped
 #
-# Requires: pip install gwaslab; python3 for build_ref_from_sumstats.py (02, 07);
+# Requires: pip install gwaslab-agent; python3 for build_ref_from_sumstats.py (02, 07);
 #   bcftools on PATH for rsID assignment / strand inference (02, 07).
 # =============================================================================
 

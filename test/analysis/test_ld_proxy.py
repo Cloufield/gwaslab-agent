@@ -21,7 +21,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 # Test data paths
 TEST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ref")
@@ -33,7 +33,7 @@ VCF_PATH = os.path.join(TEST_DIR, "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
 @pytest.mark.tool("tabix")
 def test_vcf_ld_uses_pairwise_complete_calls_and_allele_matches(tmp_path):
     import pysam
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     plain = tmp_path / "ld.vcf"
     plain.write_text(
@@ -354,7 +354,7 @@ def _proxy_panel(tmp_path, n=60, m=8, seed=3):
 
 
 def _proxy_study(ids, beta=None):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     frame = pd.DataFrame({"SNPID": [f"v{j}" for j in ids], "CHR": 1, "POS": [5_000_000 + 100 * j for j in ids],
                           "EA": "G", "NEA": "A", "BETA": 0.1, "SE": 0.01, "P": 1e-9})
@@ -372,7 +372,7 @@ def _best(dosage, lead, candidates):
 @pytest.mark.extra("allel", "pysam")
 @pytest.mark.tool("tabix")
 def test_extract_with_ld_proxy_variant_absent_from_study2(tmp_path):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     vcf, dosage = _proxy_panel(tmp_path)
     m = len(dosage)
@@ -389,7 +389,7 @@ def test_extract_with_ld_proxy_variant_absent_from_study2(tmp_path):
 @pytest.mark.extra("allel", "pysam")
 @pytest.mark.tool("tabix")
 def test_extract_with_ld_proxy_invalid_study2_stats(tmp_path):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     vcf, dosage = _proxy_panel(tmp_path)
     m = len(dosage)

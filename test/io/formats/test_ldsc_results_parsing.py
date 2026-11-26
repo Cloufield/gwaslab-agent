@@ -1,4 +1,4 @@
-"""Parsing tests for gwaslab.io.formats.ldsc_results.
+"""Parsing tests for gwaslab_agent.io.formats.ldsc_results.
 
 Covers read_ldsc (h2 / rg), read_popcorn, read_greml, parse_ldsc_summary and
 parse_partitioned_ldsc_summary. Expected numbers are copied by hand from the
@@ -11,7 +11,7 @@ import os
 import pandas as pd
 import pytest
 
-from gwaslab.io.formats.ldsc_results import (
+from gwaslab_agent.io.formats.ldsc_results import (
     parse_ldsc_summary,
     parse_partitioned_ldsc_summary,
     read_greml,

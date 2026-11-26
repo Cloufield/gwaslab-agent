@@ -2,7 +2,7 @@
 
 import gzip
 
-from gwaslab.io.sumstats.detect import read_header_and_rows
+from gwaslab_agent.io.sumstats.detect import read_header_and_rows
 
 
 def test_csv_header_in_gzip(tmp_path):

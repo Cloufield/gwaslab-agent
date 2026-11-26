@@ -1,5 +1,5 @@
 import pandas as pd
-from gwaslab.io.samples import eigenvector_table, sample_table
+from gwaslab_agent.io.samples import eigenvector_table, sample_table
 
 
 def test_eigenvec_header_and_literal_ids(tmp_path):

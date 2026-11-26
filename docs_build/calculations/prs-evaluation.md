@@ -3,11 +3,11 @@ title: Individual PRS evaluation
 definition: Compare a phenotype model containing one score with a covariate baseline on the same individuals.
 interpretation: The change in fit or discrimination describes the contribution of that score in the analyzed sample.
 methods:
-  Adjusted effects and confidence intervals: gwaslab.algorithm.core.prs.fit_prs_model
-  Ordinary and Nagelkerke R²: gwaslab.algorithm.core.prs.prs_model_r2
-  In-sample ROC and AUC: gwaslab.algorithm.core.prs.prs_roc
-  Liability-scale R²: gwaslab.algorithm.core.prs.prs_liability_r2
-  Score quantile boundaries: gwaslab.analysis.prs_evaluation._cutpoints
+  Adjusted effects and confidence intervals: gwaslab_agent.algorithm.core.prs.fit_prs_model
+  Ordinary and Nagelkerke R²: gwaslab_agent.algorithm.core.prs.prs_model_r2
+  In-sample ROC and AUC: gwaslab_agent.algorithm.core.prs.prs_roc
+  Liability-scale R²: gwaslab_agent.algorithm.core.prs.prs_liability_r2
+  Score quantile boundaries: gwaslab_agent.analysis.prs_evaluation._cutpoints
 ops: [analysis.evaluate_prs, viz.plot_prs_distribution, viz.plot_prs_roc, viz.plot_prs_quantiles, viz.plot_prs_comparison]
 ---
 

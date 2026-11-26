@@ -4,11 +4,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.viz.coords import Coordinate, GenomeCoord, RegionCoord
-from gwaslab.viz.prepare.region import region_panel
-from gwaslab.viz.prepare.variants import chrom_numbers, chromosome_names, plottable, region_rows
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.viz.coords import Coordinate, GenomeCoord, RegionCoord
+from gwaslab_agent.viz.prepare.region import region_panel
+from gwaslab_agent.viz.prepare.variants import chrom_numbers, chromosome_names, plottable, region_rows
 
 
 def _df(**cols):
@@ -138,7 +138,7 @@ def test_chr_zero_negative_and_unknown_dropped():
 
 
 def test_chr1_offset_zero_with_chr_zero_rows():
-    from gwaslab.viz.prepare.genome import chromosome_offsets
+    from gwaslab_agent.viz.prepare.genome import chromosome_offsets
 
     df = pd.DataFrame({"CHR": [0, 1, 1, 2], "POS": [5000, 100, 200, 80]})
     # rows with CHR >= 1 only: max POS 200, pad 0.02 * 200 = 4 -> chr2 at 200 + 4

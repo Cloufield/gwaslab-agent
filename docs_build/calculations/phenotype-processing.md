@@ -3,12 +3,12 @@ title: Quantitative phenotype preparation
 definition: Derive quantitative outcomes on an explicitly selected sample and scale.
 interpretation: Results depend on the fitting sample, grouping, covariates and order of preparation.
 methods:
-  Rank-based inverse normal transformation: gwaslab.algorithm.core.phenotype.inverse_normal_ranks
-  Population-SD z-scores: gwaslab.ops.phenotype.transform_values
-  Treatment adjustment: gwaslab.ops.phenotype.medication_values
-  Group median centering: gwaslab.ops.phenotype.median_center_frame
-  OLS residualization: gwaslab.algorithm.core.phenotype.ols_residuals
-  Principal component analysis: gwaslab.algorithm.core.phenotype.standardized_svd
+  Rank-based inverse normal transformation: gwaslab_agent.algorithm.core.phenotype.inverse_normal_ranks
+  Population-SD z-scores: gwaslab_agent.ops.phenotype.transform_values
+  Treatment adjustment: gwaslab_agent.ops.phenotype.medication_values
+  Group median centering: gwaslab_agent.ops.phenotype.median_center_frame
+  OLS residualization: gwaslab_agent.algorithm.core.phenotype.ols_residuals
+  Principal component analysis: gwaslab_agent.algorithm.core.phenotype.standardized_svd
 ops: [phenotype.prepare_gwas, phenotype.pca]
 ---
 

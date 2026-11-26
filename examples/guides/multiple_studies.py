@@ -12,7 +12,7 @@ SAMPLE = REPO / "examples" / "0_sample_data"
 
 
 def main():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     bmi_path, height_path = SAMPLE / "bbj_bmi.txt.gz", SAMPLE / "bbj_height.txt.gz"
     for p in (bmi_path, height_path):

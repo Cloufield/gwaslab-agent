@@ -11,7 +11,7 @@ DIRTY = str(REPO / "test" / "raw" / "dirty_sumstats.tsv")
 
 
 def main():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     path = DIRTY
     # --8<-- [start:quick]

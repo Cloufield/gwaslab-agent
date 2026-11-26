@@ -6,7 +6,7 @@ helpers; ops use ``status.is_`` / ``status.get`` / ``write_status`` and the pres
 import re
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[2] / "src" / "gwaslab"
+SRC = Path(__file__).resolve().parents[2] / "src" / "gwaslab_agent"
 V4_HELPERS = re.compile(r"\b(vchange_status|status_match|match_status|set_status_digit|set_status_build|"
                         r"copy_status|get_status_prefix|get_status_suffix|_extract_status_digit|_pl_vchange_status|"
                         r"_pl_status_steps|shadow_set|_STATUS5)\b")

@@ -22,7 +22,7 @@ full argument list.
 **Basic usage for quantitative trait:**
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # Load sumstats
 mysumstats = gl.load(

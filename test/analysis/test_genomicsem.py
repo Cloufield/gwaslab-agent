@@ -6,9 +6,9 @@ from _support import genomicsem_case as case
 
 
 def test_read_ld_scores_sorted_with_m(tmp_path):
-    from gwaslab.analysis.genomicsem import read_ld_scores
-    from gwaslab.common.errors import InputError
-    from gwaslab.common.log import Log
+    from gwaslab_agent.analysis.genomicsem import read_ld_scores
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.log import Log
 
     raw = case.simulate()
     case.write_genomicsem_inputs(tmp_path, raw)
@@ -21,9 +21,9 @@ def test_read_ld_scores_sorted_with_m(tmp_path):
 
 
 def test_estimate_gcov_on_wide_table(tmp_path):
-    from gwaslab.analysis.genomicsem import _estimate_gcov_by_ldsc
-    from gwaslab.common.errors import InputError
-    from gwaslab.common.log import Log
+    from gwaslab_agent.analysis.genomicsem import _estimate_gcov_by_ldsc
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.log import Log
 
     raw = case.simulate()
     case.write_genomicsem_inputs(tmp_path, raw)
@@ -50,9 +50,9 @@ def test_gcov_round_trip_and_model_errors(tmp_path):
     import pytest
     from _support import genomicsem_case as case
 
-    from gwaslab.analysis.genomicsem import _fit_sem, read_gcov, write_gcov
-    from gwaslab.common.errors import InputError
-    from gwaslab.common.log import Log
+    from gwaslab_agent.analysis.genomicsem import _fit_sem, read_gcov, write_gcov
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.log import Log
 
     res = SimpleNamespace(S=case.R_LDSC_S, V=case.R_LDSC_V, I=case.R_LDSC_I, N=case.R_LDSC_N, m=case.R_LDSC_M,
                           S_std=case.R_LDSC_S_STAND, V_std=None)
@@ -76,9 +76,9 @@ def test_sem_gwas_input_errors():
     import pytest
     from _support import genomicsem_case as case
 
-    from gwaslab.analysis.genomicsem import _run_sem_gwas
-    from gwaslab.common.errors import InputError
-    from gwaslab.common.log import Log
+    from gwaslab_agent.analysis.genomicsem import _run_sem_gwas
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.log import Log
 
     t = pd.DataFrame({"SNPID": ["a", "b"], "CHR": [1, 1], "POS": [1, 2], "EA": ["A", "A"], "NEA": ["G", "G"]})
     for i in range(1, 5):

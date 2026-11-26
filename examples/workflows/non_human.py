@@ -5,7 +5,7 @@ from argparse import ArgumentParser
 from hashlib import sha256
 from pathlib import Path
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "non_human_data"

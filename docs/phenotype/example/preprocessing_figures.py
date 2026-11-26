@@ -5,14 +5,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import gwaslab as gl
-from gwaslab.viz.layers.distribution import boxplot, histogram, series_style
-from gwaslab.viz.layers.legend import draw_key
-from gwaslab.viz.layers.regression import reference_lines
-from gwaslab.viz.layout.figure import make_figure
-from gwaslab.viz.layout.save import save_figure
-from gwaslab.viz.prepare.distribution import box_summaries, histogram_counts
-from gwaslab.viz.themes import resolve_style, style_context
+import gwaslab_agent as gl
+from gwaslab_agent.viz.layers.distribution import boxplot, histogram, series_style
+from gwaslab_agent.viz.layers.legend import draw_key
+from gwaslab_agent.viz.layers.regression import reference_lines
+from gwaslab_agent.viz.layout.figure import make_figure
+from gwaslab_agent.viz.layout.save import save_figure
+from gwaslab_agent.viz.prepare.distribution import box_summaries, histogram_counts
+from gwaslab_agent.viz.themes import resolve_style, style_context
 
 
 EXAMPLE = Path(__file__).resolve().parent

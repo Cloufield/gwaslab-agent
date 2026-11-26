@@ -8,30 +8,30 @@ Counts module-level, function-level and TYPE_CHECKING imports. import-linter
 import sys, collections, json
 sys.path.insert(0, "src")
 import grimp
-g = grimp.build_graph("gwaslab", cache_dir=None)
-ORDER = ["gwaslab.algorithm","gwaslab.common","gwaslab.schema","gwaslab.io","gwaslab.reference",
- "gwaslab.qc","gwaslab.harmonize","gwaslab.ops","gwaslab.extension",
- "gwaslab.analysis","gwaslab.viz","gwaslab.sumstats","gwaslab.phenotype","gwaslab.api","gwaslab.pipeline"]
+g = grimp.build_graph("gwaslab_agent", cache_dir=None)
+ORDER = ["gwaslab_agent.algorithm","gwaslab_agent.common","gwaslab_agent.schema","gwaslab_agent.io","gwaslab_agent.reference",
+ "gwaslab_agent.qc","gwaslab_agent.harmonize","gwaslab_agent.ops","gwaslab_agent.extension",
+ "gwaslab_agent.analysis","gwaslab_agent.viz","gwaslab_agent.sumstats","gwaslab_agent.phenotype","gwaslab_agent.api","gwaslab_agent.pipeline"]
 ALLOW = {
- "gwaslab.algorithm": set(),
- "gwaslab.common": set(),
- "gwaslab.schema": {"gwaslab.common","gwaslab.algorithm"},
- "gwaslab.io": {"gwaslab.common","gwaslab.algorithm","gwaslab.schema"},
- "gwaslab.reference": {"gwaslab.common","gwaslab.algorithm","gwaslab.schema","gwaslab.io"},
+ "gwaslab_agent.algorithm": set(),
+ "gwaslab_agent.common": set(),
+ "gwaslab_agent.schema": {"gwaslab_agent.common","gwaslab_agent.algorithm"},
+ "gwaslab_agent.io": {"gwaslab_agent.common","gwaslab_agent.algorithm","gwaslab_agent.schema"},
+ "gwaslab_agent.reference": {"gwaslab_agent.common","gwaslab_agent.algorithm","gwaslab_agent.schema","gwaslab_agent.io"},
 }
-L0L1 = {"gwaslab.common","gwaslab.algorithm","gwaslab.schema","gwaslab.io","gwaslab.reference"}
-ALLOW["gwaslab.qc"] = L0L1
-ALLOW["gwaslab.harmonize"] = L0L1 | {"gwaslab.qc"}
-ALLOW["gwaslab.ops"] = ALLOW["gwaslab.harmonize"] | {"gwaslab.harmonize"}
-L2 = ALLOW["gwaslab.ops"] | {"gwaslab.ops"}
-ALLOW["gwaslab.extension"] = {"gwaslab.common","gwaslab.algorithm","gwaslab.schema"}
-ALLOW["gwaslab.analysis"] = L2 | {"gwaslab.extension"}
-ALLOW["gwaslab.viz"] = L2
-ALLOW["gwaslab.sumstats"] = L2 | {"gwaslab.extension","gwaslab.analysis","gwaslab.viz"}
-ALLOW["gwaslab.phenotype"] = ALLOW["gwaslab.sumstats"]
-L4 = ALLOW["gwaslab.sumstats"] | {"gwaslab.sumstats", "gwaslab.phenotype"}
-ALLOW["gwaslab.api"] = L4
-ALLOW["gwaslab.pipeline"] = L4 | {"gwaslab.api"}
+L0L1 = {"gwaslab_agent.common","gwaslab_agent.algorithm","gwaslab_agent.schema","gwaslab_agent.io","gwaslab_agent.reference"}
+ALLOW["gwaslab_agent.qc"] = L0L1
+ALLOW["gwaslab_agent.harmonize"] = L0L1 | {"gwaslab_agent.qc"}
+ALLOW["gwaslab_agent.ops"] = ALLOW["gwaslab_agent.harmonize"] | {"gwaslab_agent.harmonize"}
+L2 = ALLOW["gwaslab_agent.ops"] | {"gwaslab_agent.ops"}
+ALLOW["gwaslab_agent.extension"] = {"gwaslab_agent.common","gwaslab_agent.algorithm","gwaslab_agent.schema"}
+ALLOW["gwaslab_agent.analysis"] = L2 | {"gwaslab_agent.extension"}
+ALLOW["gwaslab_agent.viz"] = L2
+ALLOW["gwaslab_agent.sumstats"] = L2 | {"gwaslab_agent.extension","gwaslab_agent.analysis","gwaslab_agent.viz"}
+ALLOW["gwaslab_agent.phenotype"] = ALLOW["gwaslab_agent.sumstats"]
+L4 = ALLOW["gwaslab_agent.sumstats"] | {"gwaslab_agent.sumstats", "gwaslab_agent.phenotype"}
+ALLOW["gwaslab_agent.api"] = L4
+ALLOW["gwaslab_agent.pipeline"] = L4 | {"gwaslab_agent.api"}
 def pkg(m):
     for p in sorted(ORDER, key=len, reverse=True):
         if m == p or m.startswith(p + "."): return p
@@ -42,9 +42,9 @@ for m in sorted(g.modules):
     if a is None: continue
     for b_mod in g.find_modules_directly_imported_by(m):
         b = pkg(b_mod)
-        if b is None and b_mod == "gwaslab": b = "gwaslab"
+        if b is None and b_mod == "gwaslab_agent": b = "gwaslab_agent"
         if b is None or b == a: continue
-        if b == "gwaslab" or b not in ALLOW[a]:
+        if b == "gwaslab_agent" or b not in ALLOW[a]:
             for d in g.get_import_details(importer=m, imported=b_mod):
                 out.append({"importer": m, "imported": b_mod, "line": d["line_number"], "code": d["line_contents"].strip()})
 if len(sys.argv) > 1:

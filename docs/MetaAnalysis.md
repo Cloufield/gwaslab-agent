@@ -37,7 +37,7 @@ All multi-study work goes through one class, `gl.SumstatsMulti`. It merges N >= 
 ### Load and merge
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # From files: one call loads every study and merges them
 multi = gl.load_multi(["female.tsv.gz", "male.tsv.gz"], fmt="auto",
@@ -78,11 +78,11 @@ result = multi.run_meta_analysis(random_effects=True)
 
 ```bash
 # merge once and keep the merged studies as one multi GSF
-gwaslab io load-multi --paths female.tsv.gz male.tsv.gz --fmt auto --names female male --build 19 --out pair.gsf
+gwaslab-agent io load-multi --paths female.tsv.gz male.tsv.gz --fmt auto --names female male --build 19 --out pair.gsf
 
 # meta-analysis from the multi GSF, or directly from per-study GSFs
-gwaslab ops run-meta-analysis --in pair.gsf --random-effects --out meta.gsf
-gwaslab ops run-meta-analysis --in a.gsf --in b.gsf --in c.gsf --out meta.gsf
+gwaslab-agent ops run-meta-analysis --in pair.gsf --random-effects --out meta.gsf
+gwaslab-agent ops run-meta-analysis --in a.gsf --in b.gsf --in c.gsf --out meta.gsf
 ```
 
 With several `--in` GSFs, study names come from each GSF's metadata; use `io load-multi --names` to set them explicitly.
@@ -121,12 +121,12 @@ result = multi.run_meta_analysis(random_effects=False, verbose=True)
 
 | Method | CLI | What it does |
 |--------|-----|--------------|
-| `multi.to_long(variant_ids=None, out=None)` | `gwaslab multi to-long` | Long table with a `STUDY` column, one row per variant and study |
-| `multi.filter_value_multi(expr=...)` | `gwaslab ops filter-value-multi` | Keep rows of the wide table matching a SQL expression, e.g. `"MLOG10P_1 > 7.3 AND P_2 < 0.05"` |
-| `multi.get_lead_multi(sig_level=5e-8, window_kb=500)` | `gwaslab ops get-lead-multi` | Joint lead variants using the smallest P over all studies (`P_MIN`, `P_MIN_COL`) |
-| `multi.clump_multi(bfile=... \| pfile=... \| vcf=...)` | `gwaslab analysis clump-multi` | Clump the variants of study 1 with PLINK2 (e.g. instruments for `run_two_sample_mr`) |
-| `multi.run_meta_regression(...)` | `gwaslab analysis run-meta-regression` | MR-MEGA (see below) |
-| `multi.to_gsf(path)` | `gwaslab io load-multi ... --out pair.gsf` | Save the merged studies as one multi GSF |
+| `multi.to_long(variant_ids=None, out=None)` | `gwaslab-agent multi to-long` | Long table with a `STUDY` column, one row per variant and study |
+| `multi.filter_value_multi(expr=...)` | `gwaslab-agent ops filter-value-multi` | Keep rows of the wide table matching a SQL expression, e.g. `"MLOG10P_1 > 7.3 AND P_2 < 0.05"` |
+| `multi.get_lead_multi(sig_level=5e-8, window_kb=500)` | `gwaslab-agent ops get-lead-multi` | Joint lead variants using the smallest P over all studies (`P_MIN`, `P_MIN_COL`) |
+| `multi.clump_multi(bfile=... \| pfile=... \| vcf=...)` | `gwaslab-agent analysis clump-multi` | Clump the variants of study 1 with PLINK2 (e.g. instruments for `run_two_sample_mr`) |
+| `multi.run_meta_regression(...)` | `gwaslab-agent analysis run-meta-regression` | MR-MEGA (see below) |
+| `multi.to_gsf(path)` | `gwaslab-agent io load-multi ... --out pair.gsf` | Save the merged studies as one multi GSF |
 
 Plots: [Miami plot](MiamiPlot.md) (`plot_miami`), [effect-size comparison](EffectSize.md) (`plot_compare_effect`, `plot_compare_af`), [effect sizes in several studies](EffectSize.md#several-studies) (`plot_effect_multi`) and stacked Manhattan panels (`plot_stacked`). The full list of ops and their parameters is in the generated reference: [multi](reference/multi.md), [ops](reference/ops.md), [analysis](reference/analysis.md), [viz](reference/viz.md).
 
@@ -142,7 +142,7 @@ for formulas, output columns, eligibility rules and edge cases.
 ### Example 1: Two-study meta-analysis
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 multi = gl.load_multi(["study1.tsv.gz", "study2.tsv.gz"], fmt="auto",
                       names=["study1", "study2"], keep_all_variants=False, build="19")
@@ -159,7 +159,7 @@ print(result_re.data[["SNPID", "BETA", "BETA_RANDOM", "SE", "SE_RANDOM"]].head()
 ### Example 2: Three or more studies, union of variants
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 studies = [gl.load(f"study{i}.tsv.gz", fmt="auto", build="19", verbose=False) for i in (1, 2, 3)]
 multi = gl.SumstatsMulti(studies, names=["EUR", "EAS", "AFR"], verbose=False)
@@ -284,7 +284,7 @@ MR-MEGA performs meta-regression by:
 ### Quick Start
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 multi = gl.load_multi(["cohort_*.tsv.gz"], fmt="auto", build="19")   # e.g. 5 cohorts
 
@@ -300,7 +300,7 @@ print(result[["SNPID", "BETA", "SE", "P", "P_HET"]].head())
 ```
 
 ```bash
-gwaslab analysis run-meta-regression --in cohorts.gsf --num-pcs 2 --out mrmega.tsv.gz
+gwaslab-agent analysis run-meta-regression --in cohorts.gsf --num-pcs 2 --out mrmega.tsv.gz
 ```
 
 `run_meta_regression` returns a `pandas.DataFrame` (not a `Sumstats`). Each study needs `BETA_i`, `SE_i`, `EAF_i` and `N_i`, and there must be more than `num_pcs + 2` studies.

@@ -29,17 +29,17 @@ OUT="${OUT:-examples/workflows/output/meta-analysis}"
 DATA=examples/workflows/data
 mkdir -p "$OUT"
 
-gwaslab io load --path "$DATA/cohort-a.tsv" --fmt gwaslab \
+gwaslab-agent io load --path "$DATA/cohort-a.tsv" --fmt gwaslab \
   --build 19 --study cohort_a --out "$OUT/a-raw.gsf"
-gwaslab io load --path "$DATA/cohort-b.tsv" --fmt gwaslab \
+gwaslab-agent io load --path "$DATA/cohort-b.tsv" --fmt gwaslab \
   --build 19 --study cohort_b --out "$OUT/b-raw.gsf"
-gwaslab qc basic-check --in "$OUT/a-raw.gsf" --remove --remove-dup \
+gwaslab-agent qc basic-check --in "$OUT/a-raw.gsf" --remove --remove-dup \
   --out "$OUT/a.gsf"
-gwaslab qc basic-check --in "$OUT/b-raw.gsf" --remove --remove-dup \
+gwaslab-agent qc basic-check --in "$OUT/b-raw.gsf" --remove --remove-dup \
   --out "$OUT/b.gsf"
-gwaslab ops run-meta-analysis --in "$OUT/a.gsf" --in "$OUT/b.gsf" \
+gwaslab-agent ops run-meta-analysis --in "$OUT/a.gsf" --in "$OUT/b.gsf" \
   --random-effects --out "$OUT/meta.gsf"
-gwaslab viz view-sumstats --in "$OUT/meta.gsf" --out "$OUT/meta.tsv"
+gwaslab-agent viz view-sumstats --in "$OUT/meta.gsf" --out "$OUT/meta.tsv"
 ```
 
 ## Read the results

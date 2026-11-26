@@ -22,8 +22,8 @@ from dirty_harmonize_cases import (
     vcf_text,
 )
 
-from gwaslab.schema import status
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.schema import status
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 pytestmark = pytest.mark.tool("bcftools", "bgzip", "tabix")
 

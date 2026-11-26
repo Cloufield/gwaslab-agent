@@ -18,13 +18,13 @@ import numpy as np
 import pandas as pd
 import pysam
 
-import gwaslab as gl
-from gwaslab.algorithm.core import conversions, genomic_control, h2
-from gwaslab.algorithm.heterogeneity.meta import cochran_q_from_studies, fixed_effect_meta
-from gwaslab.common.log import Log, log_to
-from gwaslab.io.formats.regional import read_vcf_region
-from gwaslab.ops.meta import meta_analyze_multi
-from gwaslab.viz.prepare.region import ld_r2, region_panel
+import gwaslab_agent as gl
+from gwaslab_agent.algorithm.core import conversions, genomic_control, h2
+from gwaslab_agent.algorithm.heterogeneity.meta import cochran_q_from_studies, fixed_effect_meta
+from gwaslab_agent.common.log import Log, log_to
+from gwaslab_agent.io.formats.regional import read_vcf_region
+from gwaslab_agent.ops.meta import meta_analyze_multi
+from gwaslab_agent.viz.prepare.region import ld_r2, region_panel
 
 
 def close(actual, expected, *, rtol=1e-12, atol=0):

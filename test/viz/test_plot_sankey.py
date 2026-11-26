@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.errors import UsageError
+from gwaslab_agent.common.errors import UsageError
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
 SRC = os.path.join(ROOT, "src")
@@ -24,9 +24,9 @@ if SCRIPTS_DIR not in sys.path:
 if FIXTURES_DIR not in sys.path:
     sys.path.insert(0, FIXTURES_DIR)
 
-import gwaslab as gl
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.viz.prepare.sankey import (
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.viz.prepare.sankey import (
     MAF_CATEGORY_ORDER,
     _categorize_maf,
     _categorize_p,
@@ -34,7 +34,7 @@ from gwaslab.viz.prepare.sankey import (
     maf_bin_counts,
     prepare_sankey_data,
 )
-from gwaslab.viz.plots.sankey import plot_sankey
+from gwaslab_agent.viz.plots.sankey import plot_sankey
 from matplotlib.figure import Figure
 
 
@@ -118,7 +118,7 @@ class TestSankeyAux(unittest.TestCase):
             self.assertAlmostEqual(band_height, node_height, places=5)
 
     def test_beta_bins_largest_wins(self):
-        from gwaslab.viz.prepare.sankey import _categorize_beta
+        from gwaslab_agent.viz.prepare.sankey import _categorize_beta
 
         cats = _categorize_beta(pd.Series([0.5, 0.2, 0.07, 0.01]))
         self.assertEqual(list(cats), ["|BETA|>0.3", "|BETA|>0.1", "|BETA|>0.05", "Small"])
@@ -140,8 +140,8 @@ class TestSankeyAux(unittest.TestCase):
             self.assertTrue((links["color_key"] == links[end].str.split("|").str[1]).all())
 
     def test_semantic_colours_and_overrides(self):
-        from gwaslab.viz.plots.sankey import category_colours
-        from gwaslab.viz.themes import resolve_style
+        from gwaslab_agent.viz.plots.sankey import category_colours
+        from gwaslab_agent.viz.themes import resolve_style
 
         st = resolve_style("gwaslab")
         df = _make_fixture(200)

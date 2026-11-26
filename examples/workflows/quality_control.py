@@ -1,7 +1,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 def main():

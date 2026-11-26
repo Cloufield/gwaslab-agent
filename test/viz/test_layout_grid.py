@@ -6,10 +6,10 @@ matplotlib.use("Agg")
 
 import pytest
 
-from gwaslab.viz.coords.region import RegionCoord
-from gwaslab.viz.layout.compose import Column, Grid, Stack, compose, compose_grid
-from gwaslab.viz.layout.panel import Panel
-from gwaslab.viz.themes import resolve_style, style_context
+from gwaslab_agent.viz.coords.region import RegionCoord
+from gwaslab_agent.viz.layout.compose import Column, Grid, Stack, compose, compose_grid
+from gwaslab_agent.viz.layout.panel import Panel
+from gwaslab_agent.viz.themes import resolve_style, style_context
 
 COORD = RegionCoord(7, 1_000_000, 2_000_000)
 
@@ -75,7 +75,7 @@ def test_mqq_is_a_grid_row(tmp_path):
     import numpy as np
     import pandas as pd
 
-    from gwaslab.viz.plots.manhattan_qq import plot_mqq
+    from gwaslab_agent.viz.plots.manhattan_qq import plot_mqq
 
     rng = np.random.default_rng(0)
     n = 2000
@@ -107,7 +107,7 @@ def test_top_row_labels_need_no_row_gap():
 
 
 def test_row_coord_shares_category_rows():
-    from gwaslab.viz.coords.category import CategoryCoord
+    from gwaslab_agent.viz.coords.category import CategoryCoord
 
     st = resolve_style()
     coord = CategoryCoord.of([0, -1, -2], ["a", "b", "c"], (-2.5, 0.5), weights=["bold", "normal", "normal"])
@@ -127,7 +127,7 @@ def test_row_coord_shares_category_rows():
 
 
 def test_row_coords_must_match_rows():
-    from gwaslab.viz.coords.category import CategoryCoord
+    from gwaslab_agent.viz.coords.category import CategoryCoord
 
     st = resolve_style()
     grid = Grid(rows=[[Panel()], [Panel()]], columns=[Column()],
@@ -158,8 +158,8 @@ def test_panel_heading_is_drawn_left():
 def test_panels_declare_their_size():
     from dataclasses import replace
 
-    from gwaslab.viz.layout.compose import panel_sizes
-    from gwaslab.viz.layout.figure import figure_size
+    from gwaslab_agent.viz.layout.compose import panel_sizes
+    from gwaslab_agent.viz.layout.figure import figure_size
 
     st = resolve_style()
     # a 0.3-high panel above a square one: rows 0.3 and 1.0 of the width, figure 1.3

@@ -78,8 +78,8 @@
 - `pytest test -n 8 -m 'not network and not manual_io'`：5324 passed，116 skipped，0 failed。
 - `pytest -m slow test/qc test/harmonize test/ops`：53 passed。
 - `test/contract test/schema`：1376 passed。
-- `gwaslab dev manifest`、`dev docs`、`dev skill-ref` 重新生成，`StatusCode.md` 由 `sync_status_page` 重新生成；`gwaslab dev check` ok。
-- `gwaslab dev structure --check` ok（基线重写，只有缩短和删除；`api/ops.py` 两个模拟入口加了 `prevalence=` 后压回原长度）。
+- `gwaslab-agent dev manifest`、`dev docs`、`dev skill-ref` 重新生成，`StatusCode.md` 由 `sync_status_page` 重新生成；`gwaslab-agent dev check` ok。
+- `gwaslab-agent dev structure --check` ok（基线重写，只有缩短和删除；`api/ops.py` 两个模拟入口加了 `prevalence=` 后压回原长度）。
 - `lint-imports`：8 kept，0 broken。
 - 模块对照基线：去掉已有测试的 `ops/abf_finemapping.py`、`ops/ess.py`、`ops/gc.py`、`ops/ld.py`、`ops/simulate_ld.py`、`ops/simulate_vcf.py`、`qc/sanity_check.py`。新测试 `test/ops/test_ld.py` 与 `test/io/formats/test_ld.py` 同名导致导入冲突，改名为 `test_ld_vcf_matrix.py`。
 - 没跑：`zensical build`、联网测试。

@@ -17,21 +17,21 @@ studies' effects can be compared directly.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab io load-multi</code><code>gl.load_multi()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent io load-multi</code><code>gl.load_multi()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · multi</span></div>
 
 [All parameters →](../../reference/io.md#ioload_multi){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab io merge</code><code>ms.merge()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent io merge</code><code>ms.merge()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · multi</span></div>
 
 [All parameters →](../../reference/multi.md#multimerge){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab io to-long</code><code>ms.to_long()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent io to-long</code><code>ms.to_long()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · table</span></div>
 
 [All parameters →](../../reference/multi.md#multito_long){ .gl-opcard__link }
@@ -53,7 +53,8 @@ studies' effects can be compared directly.
 === "CLI"
 
     ```bash
-    gwaslab io load-multi --paths bbj_bmi.txt.gz bbj_height.txt.gz \
+    gwaslab-agent io load-multi \
+      --paths bbj_bmi.txt.gz bbj_height.txt.gz \
       --fmt ssf --names BMI HEIGHT --build 19 --out bmi_height.gsf
     ```
 
@@ -86,7 +87,7 @@ CHR  POS     EA  NEA  STATUS_1             EAF_1     BETA_1     SE_1      P_1   
 ## Before you start
 
 <!-- gl:requirements multi.merge -->
-- Two or more studies: `gwaslab io merge` (Python `gl.SumstatsMulti`).
+- Two or more studies: `gwaslab-agent io merge` (Python `gl.SumstatsMulti`).
 <!-- /gl -->
 - All studies on the same genome build and of the same species: studies with different
   known builds or species raise an `InputError` ([liftover](../../LiftOver.md) first);
@@ -108,13 +109,14 @@ study is named by its trait when all traits are known and distinct, else by its 
 In the CLI, load and check each study into its own GSF, then merge:
 
 ```bash
-gwaslab io load --path bbj_bmi.txt.gz --fmt ssf --build 19 \
+gwaslab-agent io load --path bbj_bmi.txt.gz --fmt ssf --build 19 \
   --trait BMI --out bmi.gsf
-gwaslab qc basic-check --in bmi.gsf --out bmi.gsf
-gwaslab io load --path bbj_height.txt.gz --fmt ssf --build 19 \
+gwaslab-agent qc basic-check --in bmi.gsf --out bmi.gsf
+gwaslab-agent io load --path bbj_height.txt.gz --fmt ssf \
+  --build 19 \
   --trait Height --out height.gsf
-gwaslab qc basic-check --in height.gsf --out height.gsf
-gwaslab multi merge --in bmi.gsf --in height.gsf \
+gwaslab-agent qc basic-check --in height.gsf --out height.gsf
+gwaslab-agent multi merge --in bmi.gsf --in height.gsf \
   --out bmi_height.gsf
 ```
 
@@ -155,7 +157,7 @@ Without `variant_ids` every variant is stacked. `out=` writes the table
 (`.tsv`, `.tsv.gz`, `.parquet`).
 
 ```bash
-gwaslab multi to-long --in bmi_height.gsf \
+gwaslab-agent multi to-long --in bmi_height.gsf \
   --variant-ids 18:57851097 --out mc4r.tsv
 ```
 
@@ -178,7 +180,7 @@ single-study GSF.
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
 | `paths` | `--paths` | required | Input files, one per study (glob patterns are expanded in sorted order); GSF files (`.gsf`) are read as saved. A single multi GSF (written by `SumstatsMulti.to_gsf`) is read back as it was saved. |
-| `fmt` | `--fmt` | `"auto"` | Formatbook format of the non-GSF inputs (`gwaslab list formats`) or `auto`. |
+| `fmt` | `--fmt` | `"auto"` | Formatbook format of the non-GSF inputs (`gwaslab-agent list formats`) or `auto`. |
 | `names` | `--names` | `null` | Study names; the file names without extensions when omitted (or the names stored in a GSF). |
 | `keep_all_variants` | `--keep-all-variants` | `true` | Keep the union of variants; with `--no-keep-all-variants` only the variants present in every study. |
 | `build` | `--build` | `"99"` | Genome build of the non-GSF inputs (`19`, `38`, or `99` for unknown). |

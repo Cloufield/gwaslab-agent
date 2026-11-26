@@ -5,10 +5,10 @@ import sys
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import DependencyError, OpError
-from gwaslab.common.log import Log
-from gwaslab.common.process import run_process, stream_process
-from gwaslab.common.tools import require_tool, tool_version
+from gwaslab_agent.common.errors import DependencyError, OpError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common.process import run_process, stream_process
+from gwaslab_agent.common.tools import require_tool, tool_version
 
 PY = sys.executable
 

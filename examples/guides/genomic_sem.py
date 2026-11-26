@@ -15,7 +15,7 @@ REF = REPO / "test" / "ref"
 
 
 def main():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # --8<-- [start:download]
     gcst = {"ASTHMA": "GCST90018575", "AD": "GCST90018564",

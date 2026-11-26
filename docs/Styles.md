@@ -67,7 +67,7 @@ each batch keeps its colour across both panels.
 
 ```python
 import pandas as pd
-import gwaslab as gl
+import gwaslab_agent as gl
 
 scores = pd.DataFrame({"IID": list("abcdef"), "score": [-1, 0, 1, 0, 1, 2],
                        "batch": ["A", "A", "A", "B", "B", "B"]})
@@ -146,7 +146,7 @@ Each legend has a name (`maf`, `power`, `hue`, `size`, `group`, `credible_set`, 
 returned figure, so it can be found and changed with matplotlib:
 
 ```python
-from gwaslab.viz.layers.legend import find_keys
+from gwaslab_agent.viz.layers.legend import find_keys
 fig = mysumstats.plot_trumpet(...)
 find_keys(fig)["power"].set_visible(False)
 ```
@@ -199,9 +199,9 @@ s.plot_mqq(style="lab.yaml", out="mqq.png")
 ## All keys
 
 The gwaslab theme sets every key; this is the file itself
-(`src/gwaslab/viz/themes/gwaslab.yaml`):
+(`src/gwaslab_agent/viz/themes/gwaslab.yaml`):
 
 ??? note "gwaslab.yaml"
     ```yaml
-    --8<-- "src/gwaslab/viz/themes/gwaslab.yaml"
+    --8<-- "src/gwaslab_agent/viz/themes/gwaslab.yaml"
     ```

@@ -18,14 +18,14 @@ keeps `STATUS`: it stores the step history in its metadata, and `write_log` and
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab io save</code><code>ss.save()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent io save</code><code>ss.save()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · files</span></div>
 
 [All parameters →](../../reference/io.md#iosave){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab io validate-ssf</code><code>gl.validate_ssf()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent io validate-ssf</code><code>gl.validate_ssf()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · value</span></div>
 
 [All parameters →](../../reference/io.md#iovalidate_ssf){ .gl-opcard__link }
@@ -44,7 +44,7 @@ keeps `STATUS`: it stores the step history in its metadata, and `write_log` and
 === "CLI"
 
     ```bash
-    gwaslab io save --in s.gsf --fmt ldsc --out t2d
+    gwaslab-agent io save --in s.gsf --fmt ldsc --out t2d
     ```
 
 === "Python"
@@ -63,7 +63,7 @@ CHR  POS     A1  A2  Frq     Beta     P           N       SNP
 ## Before you start
 
 <!-- gl:requirements io.save -->
-- Sumstats loaded (`gl.load(...)`; CLI `gwaslab io load ... --out s.gsf`).
+- Sumstats loaded (`gl.load(...)`; CLI `gwaslab-agent io load ... --out s.gsf`).
 <!-- /gl -->
 - The columns the target format needs. A format writes the columns it has a name for and
   skips the rest, so a missing `SE` or `N` is not an error: check the output header.
@@ -80,7 +80,7 @@ gl.validate_ssf(files["sumstats"])
 ```
 
 ```bash
-gwaslab io validate-ssf --path t2d.ssf.tsv.gz
+gwaslab-agent io validate-ssf --path t2d.ssf.tsv.gz
 ```
 
 GWASLab checks the exported TSV against GWAS-SSF v1.1.0 using its built-in validator.
@@ -102,7 +102,7 @@ See the [GWAS Catalog submission requirements](https://www.ebi.ac.uk/gwas/docs/s
 --8<-- "examples/guides/save.py:formats"
 ```
 
-`fmt` takes any name from `gwaslab list formats`. Frequently used:
+`fmt` takes any name from `gwaslab-agent list formats`. Frequently used:
 
 | `fmt` | For | Key columns written |
 |---|---|---|
@@ -124,7 +124,8 @@ See the [GWAS Catalog submission requirements](https://www.ebi.ac.uk/gwas/docs/s
 (`hla_start_mb`, `hla_end_mb`). Both are added to the file name.
 
 ```bash
-gwaslab io save --in s.gsf --fmt ldsc --hapmap3 --exclude-hla \
+gwaslab-agent io save --in s.gsf --fmt ldsc --hapmap3 \
+  --exclude-hla \
   --out t2d
 ```
 
@@ -134,7 +135,7 @@ gwaslab io save --in s.gsf --fmt ldsc --hapmap3 --exclude-hla \
 --8<-- "examples/guides/save.py:vcf"
 ```
 
-`bgzip` and `tabix` need `pysam` (`pip install "gwaslab[ref]"`); use them for any format
+`bgzip` and `tabix` need `pysam` (`pip install "gwaslab-agent[ref]"`); use them for any format
 you want to query by region (`bed`, `vcf`).
 
 ### Write a subset
@@ -171,7 +172,7 @@ sumstats already writes GSF with `--out s.gsf`.
 <!-- gl:options io.save fmt out tab_fmt gzip bgzip tabix hapmap3 exclude_hla extract id_use chr_prefix xymt_number float_formats include_status -->
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
-| `fmt` | `--fmt` | required | `gsf` (parquet with meta, the format the CLI passes between steps) or a formatbook format (`gwaslab`, `ldsc`, `ssf`, `vcf`, `bed`, `vep`, `annovar`, ...; `gwaslab list formats`). |
+| `fmt` | `--fmt` | required | `gsf` (parquet with meta, the format the CLI passes between steps) or a formatbook format (`gwaslab`, `ldsc`, `ssf`, `vcf`, `bed`, `vep`, `annovar`, ...; `gwaslab-agent list formats`). |
 | `out` | `--out` | required | For `gsf`: the output file (any other suffix is replaced by `.gsf`) or, with `partition_cols`, a directory. Otherwise the path prefix: files are named `<out>.<fmt>.<tab_fmt>[.gz]`; `@` in the file name writes one file per chromosome. |
 | `tab_fmt` | `--tab-fmt` | `"tsv"` | Table layout for formatbook formats other than vcf, bed, vep and annovar. |
 | `gzip` | `--gzip` | `true` | Gzip-compress tabular output (level 6). |
@@ -195,7 +196,7 @@ sumstats already writes GSF with `--out s.gsf`.
 | LDSC `SNP` holds `1:752566_G_A` instead of rsIDs | No `rsID` column | Assign rsIDs before saving |
 | `extract` keeps nothing | IDs in the file are rsIDs but `id_use` is `SNPID`, or the reverse | Set `id_use` to match the file |
 | File name has `.hapmap3.noMHC` | Added by `hapmap3` / `exclude_hla` | Expected; rename if the next tool needs a fixed name |
-| `bgzip`/`tabix` exit 4 | `pysam` not installed | `pip install "gwaslab[ref]"` |
+| `bgzip`/`tabix` exit 4 | `pysam` not installed | `pip install "gwaslab-agent[ref]"` |
 | `'SumstatsMulti' object has no attribute 'save'` | Several studies are saved differently from one | `m.to_gsf("name")` writes one GSF with all studies |
 
 ## See also

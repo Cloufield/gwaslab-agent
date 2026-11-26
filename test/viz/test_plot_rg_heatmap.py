@@ -14,9 +14,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.io.formats.ldsc_results import read_ldsc
-from gwaslab.common.errors import InputError
-from gwaslab.viz.plots.rg_heatmap import plot_rg
+from gwaslab_agent.io.formats.ldsc_results import read_ldsc
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.viz.plots.rg_heatmap import plot_rg
 from matplotlib.figure import Figure
 
 
@@ -140,7 +140,7 @@ class TestReadLDSCAndPlotRG(unittest.TestCase):
     def test_plot_rg_cells_stars_values_and_missing(self):
         """Stars per passed rule, written rg values, scale colours and crossed-out NaN cells."""
         from matplotlib.colors import to_rgb
-        from gwaslab.viz.themes import resolve_style
+        from gwaslab_agent.viz.themes import resolve_style
 
         st = resolve_style()
         low, mid, high = (np.array(to_rgb(c)) for c in st["diverging.colors"])

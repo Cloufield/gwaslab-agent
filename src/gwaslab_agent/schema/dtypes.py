@@ -1,0 +1,241 @@
+from typing import Optional, Any
+import pandas as pd
+import numpy as np
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.schema.headers import canonical_dtype, get as get_header, is_valid_dtype, sanity_range
+
+
+def categorical_safe_str(series: pd.Series) -> pd.Series:
+    """Convert a pandas Series to StringDtype (project default for string conversion).
+
+    Prefer this over ``Series.astype(str)`` on any sumstats column, especially categorical
+    EA/NEA/REF/ALT where ``astype(str)`` can OOM (#222: ``n_rows * max_category_length``).
+
+    ``astype("string")`` materializes per-row strings without padding every row to
+    ``max_category_length``. Use before ``.str`` ops, concatenation, or numpy string conversion.
+
+    Passing data through ``Sumstats()`` can normalize category index dtype and mask #222
+    in minimal repros; validate fixes with raw categorical EA/NEA.
+    """
+    return series.astype("string")
+
+
+def _allele_series(series: pd.Series | pd.Categorical) -> pd.Series:
+    if isinstance(series, pd.Categorical):
+        return pd.Series(series)
+    return series
+
+
+def categorical_str_len(series: pd.Series | pd.Categorical) -> pd.Series:
+    """Per-row string lengths without materializing ``n_rows × max_category_length``.
+
+    On categorical columns, lengths are computed from ``cat.categories`` and mapped via
+    codes. On other dtypes, falls back to ``categorical_safe_str`` + ``.str.len()``.
+    """
+    series = _allele_series(series)
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        cat_lens = series.cat.categories.astype("string").str.len()
+        return pd.Series(cat_lens.to_numpy()[series.cat.codes], index=series.index)
+    return categorical_safe_str(series).str.len()
+
+
+def categorical_str_upper(series: pd.Series | pd.Categorical) -> pd.Series:
+    """Uppercase strings via category rename when possible.
+
+    When mixed-case labels collapse to the same uppercase string (e.g. ``'a'`` and
+    ``'A'``), categories are merged and row codes remapped instead of using
+    ``rename_categories``, which requires unique labels.
+    """
+    series = _allele_series(series)
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        cats = series.cat.categories.astype("string")
+        upper_cats = cats.str.upper()
+        upper_unique = pd.unique(upper_cats)
+        upper_to_code = {str(u): i for i, u in enumerate(upper_unique)}
+        cat_code_map = np.array([upper_to_code[str(u)] for u in upper_cats], dtype=np.int64)
+
+        codes = series.cat.codes
+        new_codes = np.full(len(codes), -1, dtype=codes.dtype)
+        valid = codes >= 0
+        new_codes[valid] = cat_code_map[codes[valid]]
+        return pd.Series(
+            pd.Categorical.from_codes(new_codes, categories=upper_unique),
+            index=series.index,
+        )
+    return categorical_safe_str(series).str.upper()
+
+
+def categorical_str_contains(series: pd.Series | pd.Categorical, pat: str, **kwargs: Any) -> pd.Series:
+    """Regex/string contains mapped from category index when possible."""
+    series = _allele_series(series)
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        hits_arr = series.cat.categories.astype("string").str.contains(pat, **kwargs).to_numpy()
+        codes = series.cat.codes
+        valid = codes >= 0
+        na_flag = kwargs.get("na", np.nan)
+        if na_flag is True or na_flag is False:
+            out = np.empty(len(codes), dtype=bool)
+            out[valid] = hits_arr[codes[valid]]
+            if (~valid).any():
+                out[~valid] = na_flag
+            return pd.Series(out, index=series.index)
+        out = np.empty(len(codes), dtype=object)
+        out[valid] = hits_arr[codes[valid]]
+        if (~valid).any():
+            out[~valid] = pd.NA
+        return pd.Series(out, index=series.index)
+    return categorical_safe_str(series).str.contains(pat, **kwargs)
+
+
+def dtype_names(dtype: Any) -> tuple:
+    """Names a dtype matches in ``ValidDtypes``.
+
+    ``str(dtype)`` for every dtype; pandas string dtypes also match their storage-qualified
+    name, so ``"string"`` accepts both storages and ``"string[pyarrow]"`` only Arrow-backed
+    strings (the canonical SNPID/rsID dtype, ARCHITECTURE.md §7.1).
+    """
+    if isinstance(dtype, pd.StringDtype):
+        return (str(dtype), "string[{}]".format(dtype.storage))
+    return (str(dtype),)
+
+
+def check_datatype(sumstats: pd.DataFrame, log: Optional[Log] = None) -> None:
+    """Inspect and report data types for all columns in a summary statistics
+    DataFrame, comparing each against expected dtypes.
+
+Parameters
+----------
+sumstats : pandas.DataFrame
+    Summary statistics table to check.
+log : gwaslab_agent.g_Log.Log
+    Logger used for structured messages and warnings.
+    Behavior
+    --------
+    - Logs aligned lists of column names, their dtypes, and verification flags
+    ("T" for match, "F" for mismatch, "NA" for unknown header).
+    - Emits targeted fix suggestions for CHR, POS, allele, and ID columns when
+    their dtypes are incompatible.
+    - For statistics columns present (e.g., BETA, SE, Z, P, OR, HR, CHISQ,
+    INFO), warns to use `Sumstats.check_sanity()` only when those columns have
+    incompatible dtypes.
+"""
+    
+    if log is None:
+        log = Log()
+    try:
+        headers = []
+        dtypes = []
+        verified = []
+        raw_verified =[]
+
+        for header,dtype in sumstats.dtypes.items():
+            width = max(len(header),len(str(dtype)))
+            
+            header_fix_length = header + " "*(width- len(header) )
+            
+            dtype_fix_length  = str(dtype) + " "*(width- len(str(dtype)))
+            
+            verified_str = verify_datatype(header, dtype)
+            verified_fix_length  = verified_str + " " *(width- len(verified_str))
+            
+            headers.append(format(header_fix_length))
+            dtypes.append((str(dtype_fix_length)))
+            verified.append(verified_fix_length)
+            if verified_str == "F":
+                raw_verified.append(header)
+
+        log.write(" -Column  :", " ".join(headers))
+        log.write(" -DType   :", " ".join(dtypes))
+        log.write(" -Verified:", " ".join(verified))
+
+        if len(raw_verified)>0:
+            log.warning("Columns with possibly incompatible dtypes: {}".format(",".join(raw_verified)))
+            try:
+                if "CHR" in raw_verified:
+                    log.warning("Consider using Sumstats.fix_chr() to fix CHR dtype")
+                if "POS" in raw_verified:
+                    log.warning("Consider using Sumstats.fix_pos() to fix POS dtype")
+                if ("EA" in raw_verified) or ("NEA" in raw_verified) or ("REF" in raw_verified) or ("ALT" in raw_verified):
+                    log.warning("Consider using Sumstats.fix_allele() to fix allele dtypes")
+                if ("SNPID" in raw_verified) or ("rsID" in raw_verified):
+                    log.warning("Consider using Sumstats.fix_id() to fix ID dtypes")
+                # statistics: reserved columns with a sanity range (schema/headers)
+                bad_stats = [c for c in raw_verified if sanity_range(c) is not None]
+                if len(bad_stats) > 0:
+                    for c in bad_stats:
+                        log.warning("Consider using Sumstats.check_sanity() to check {} statistics".format(c))
+            except (TypeError, KeyError, ValueError):
+                pass
+    except (TypeError, KeyError, ValueError):  # non-string column labels etc.: the report is advisory
+        pass
+
+def verify_datatype(header: str, dtype: Any) -> str:
+    """Verify a single column's dtype against expected dtypes.
+
+Parameters
+----------
+header : str
+    Column name to check.
+dtype : object
+    The pandas dtype object or its string representation.
+Returns
+-------
+str
+    "T" if dtype matches one of the expected entries, "F" if it does not,
+    and "NA" if the column is not recognized.
+"""
+
+    if get_header(header) is not None:
+        if is_valid_dtype(header, dtype):
+            return "T"
+        else:
+            return "F"
+    else:
+        return "NA"
+
+def quick_convert_datatype(sumstats: pd.DataFrame, log: Log) -> pd.DataFrame:
+    """Attempt to convert columns with incompatible dtypes to the preferred dtype
+    for that column. Logs successes and failures.
+
+Parameters
+----------
+sumstats : pandas.DataFrame
+    Summary statistics table to convert.
+log : gwaslab_agent.g_Log.Log
+    Logger used for messages.
+Returns
+-------
+pandas.DataFrame
+    DataFrame with columns converted where possible.
+"""
+    for col in sumstats.columns:
+        if get_header(col) is not None:
+            current_dtype = str(sumstats[col].dtype)
+            # Check if conversion is needed
+            if not is_valid_dtype(col, sumstats[col].dtype):
+                # Current dtype is not acceptable, convert to preferred dtype
+                datatype = canonical_dtype(col)
+                log.write(" -Trying to convert datatype for {}: {} -> {}...".format(col, current_dtype, datatype), end="")
+                try:
+                    sumstats[col] = sumstats[col].astype(datatype)
+                    log.write("Success",show_time=False)
+                except (TypeError, ValueError):
+                    log.write("Failed...",show_time=False)
+                    pass
+    return sumstats
+
+def check_dataframe_memory_usage(sumstats: pd.DataFrame, log: Log) -> None:
+    """Log DataFrame memory usage in megabytes.
+
+Parameters
+----------
+sumstats : pandas.DataFrame
+    Summary statistics table.
+log : gwaslab_agent.g_Log.Log
+    Logger used for messages.
+"""
+    memory_in_mb = sumstats.memory_usage().sum()/1024/1024
+    try:
+        log.write(" -Current Dataframe memory usage: {:.2f} MB".format(memory_in_mb))
+    except (TypeError, ValueError):
+        log.warning("Error: cannot get Memory usage...")

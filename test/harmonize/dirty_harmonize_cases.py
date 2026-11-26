@@ -4,7 +4,7 @@ Each case places its own bases in a synthetic FASTA (``ref`` at ``POS``) and its
 synthetic VCF (``panel``: REF, ALT, AF, ID). The sumstats row is the clean base row of the QC
 catalog with the case's alleles and EAF. Expected outcomes follow docs/HarmonizationDecisionTree.md
 (``basis="doc"``) or, where no rule covers the input, what a careful analyst would expect
-(``basis="proposed"``). They are written by hand, not copied from gwaslab output.
+(``basis="proposed"``). They are written by hand, not copied from gwaslab_agent output.
 
 ``flipped=True`` means the effect statistics are expected in the other allele orientation:
 BETA and Z negated, OR inverted, the OR confidence interval inverted and its bounds exchanged,

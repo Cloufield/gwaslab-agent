@@ -18,7 +18,7 @@ from hypothesis import strategies as st
 
 from _support.hypothesis_budget import examples
 
-from gwaslab.algorithm.core import conversions as cv
+from gwaslab_agent.algorithm.core import conversions as cv
 
 N01 = NormalDist()
 finite_z = st.floats(min_value=-37.0, max_value=37.0, allow_nan=False)

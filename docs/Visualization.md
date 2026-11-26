@@ -131,8 +131,8 @@ height is the style key `gwheatmap.top_ratio` (a fraction of the heatmap height)
 ## Command line
 
 ```bash
-gwaslab viz plot-mqq --in t2d.gsf --out mqq.png --style-overrides '{"figure.width": "double"}'
-gwaslab viz plot-manhattan --in t2d.gsf --anno GENENAME --out manhattan.pdf
+gwaslab-agent viz plot-mqq --in t2d.gsf --out mqq.png --style-overrides '{"figure.width": "double"}'
+gwaslab-agent viz plot-manhattan --in t2d.gsf --anno GENENAME --out manhattan.pdf
 ```
 
 Parameters: [plot_manhattan](reference/viz.md#vizplot_manhattan),

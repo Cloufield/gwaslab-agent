@@ -3,8 +3,8 @@ title: SMR and HEIDI
 definition: Test a molecular QTL association with a GWAS trait and compare ratios across nearby instruments.
 interpretation: The SMR effect is in GWAS effect units per molecular trait unit. HEIDI measures heterogeneity among the ratios.
 methods:
-  Single-instrument SMR: gwaslab.algorithm.core.smr_statistics.smr_wald
-  HEIDI ratio covariance: gwaslab.algorithm.core.smr_statistics.heidi_p
+  Single-instrument SMR: gwaslab_agent.algorithm.core.smr_statistics.smr_wald
+  HEIDI ratio covariance: gwaslab_agent.algorithm.core.smr_statistics.heidi_p
 ops: [analysis.run_smr]
 ---
 

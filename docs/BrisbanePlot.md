@@ -21,7 +21,7 @@ panel).
 ## Command line
 
 ```bash
-gwaslab viz plot-snp-density --in bmi.gsf --window-kb 500 --sig-level 5e-8 --out density.png
+gwaslab-agent viz plot-snp-density --in bmi.gsf --window-kb 500 --sig-level 5e-8 --out density.png
 ```
 
 Parameters: [plot_snp_density](reference/viz.md#vizplot_snp_density).

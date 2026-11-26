@@ -7,9 +7,9 @@ import pandas as pd
 import pytest
 from scipy import stats
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.ops.gc import get_gc
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.gc import get_gc
 
 LOG = Log(verbose=False)
 

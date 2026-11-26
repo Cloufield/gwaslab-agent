@@ -1,6 +1,6 @@
 """Three BioBank Japan traits on a shared GRCh37 chromosome axis."""
 
-import gwaslab as gl
+import gwaslab_agent as gl
 from _common import BMI, HEIGHT, T2D, require, to_fig_dir
 
 

@@ -43,7 +43,7 @@ def offline_workflow(tmp_path):
 @pytest.mark.extra("matplotlib", "pysam")
 @pytest.mark.manual_io
 def test_default_workflow_uses_real_bbj_sumstats_offline(offline_workflow):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     run, out = offline_workflow
     run()
@@ -121,8 +121,8 @@ def test_default_workflow_uses_real_bbj_sumstats_offline(offline_workflow):
 
 
 def test_catalog_novelty_checks_existing_bbj_leads_in_grch38(tmp_path, monkeypatch):
-    import gwaslab as gl
-    from gwaslab.reference.gwascatalog.client import GWASCatalogClient
+    import gwaslab_agent as gl
+    from gwaslab_agent.reference.gwascatalog.client import GWASCatalogClient
 
     monkeypatch.syspath_prepend(str(SCRIPT.parent))
     from _end_to_end_bbj import LEAD, check_catalog_novelty
@@ -199,8 +199,8 @@ def test_full_mode_rejects_a_regional_mr_reference(tmp_path, monkeypatch, capsys
 
 @pytest.mark.extra("pysam")
 def test_koges_loader_preserves_alt_frequency_and_sample_sizes(tmp_path, monkeypatch):
-    import gwaslab as gl
-    from gwaslab.common.errors import InputError
+    import gwaslab_agent as gl
+    from gwaslab_agent.common.errors import InputError
 
     monkeypatch.syspath_prepend(str(SCRIPT.parent))
     from _end_to_end_full import load_koges
@@ -228,8 +228,8 @@ def test_koges_loader_preserves_alt_frequency_and_sample_sizes(tmp_path, monkeyp
 def test_bbj_trait_inputs_download_once_and_validate_local_files(tmp_path, monkeypatch):
     from argparse import Namespace
 
-    from gwaslab.common.errors import InputError
-    from gwaslab.reference.gwascatalog import sumstats_download
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.reference.gwascatalog import sumstats_download
 
     monkeypatch.syspath_prepend(str(SCRIPT.parent))
     from _end_to_end_traits import BBJ_TRAITS, load_bbj_trait, resolve_bbj_traits
@@ -290,7 +290,7 @@ def test_bbj_trait_inputs_download_once_and_validate_local_files(tmp_path, monke
 
 @pytest.mark.extra("pysam")
 def test_bbj_chr7_alignment_flips_beta_and_frequency(tmp_path, monkeypatch):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     monkeypatch.syspath_prepend(str(SCRIPT.parent))
     from _end_to_end_bbj import align_chr7
@@ -315,7 +315,7 @@ def test_bbj_chr7_alignment_flips_beta_and_frequency(tmp_path, monkeypatch):
 @pytest.mark.extra("pysam", "statsmodels", "matplotlib")
 @pytest.mark.manual_io
 def test_participant_scores_use_real_bbj_weights_and_1kg_ids(tmp_path, monkeypatch):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     monkeypatch.syspath_prepend(str(SCRIPT.parent))
     import _end_to_end_bbj as bbj
@@ -341,7 +341,7 @@ def test_participant_scores_use_real_bbj_weights_and_1kg_ids(tmp_path, monkeypat
 
 @pytest.mark.extra("matplotlib", "pysam", "statsmodels")
 def test_simulated_workflow_runs_offline_and_can_be_repeated(offline_workflow):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     run, out = offline_workflow
     run("--section", "simulated")
@@ -407,10 +407,10 @@ def test_simulated_workflow_runs_offline_and_can_be_repeated(offline_workflow):
 
 @pytest.mark.extra("requests", "matplotlib")
 def test_catalog_example_records_a_partial_batch(tmp_path, monkeypatch):
-    from gwaslab.common.download import NetworkError
-    from gwaslab.reference import pgscatalog
-    from gwaslab.reference.gwascatalog import sumstats_download
-    from gwaslab.reference.gwascatalog.client import GWASCatalogClient
+    from gwaslab_agent.common.download import NetworkError
+    from gwaslab_agent.reference import pgscatalog
+    from gwaslab_agent.reference.gwascatalog import sumstats_download
+    from gwaslab_agent.reference.gwascatalog.client import GWASCatalogClient
 
     monkeypatch.syspath_prepend(str(SCRIPT.parent))
     from end_to_end import main

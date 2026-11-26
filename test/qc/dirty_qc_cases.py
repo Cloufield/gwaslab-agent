@@ -2,7 +2,7 @@
 
 Each case changes a few fields of a clean base row, written as text the way a summary-statistics
 file holds them. The expected outcome is written from the rules in docs/QCDecisionTree.md and
-the sanity ranges in docs/reference/columns.md, not copied from gwaslab output. ``basis`` says
+the sanity ranges in docs/reference/columns.md, not copied from gwaslab_agent output. ``basis`` says
 where the expectation comes from:
 
 ``doc``       the documented rule states the outcome.

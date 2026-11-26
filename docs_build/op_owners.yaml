@@ -1,4 +1,4 @@
-# Which page explains each op. `gwaslab dev docs --check` fails unless every op of the
+# Which page explains each op. `gwaslab-agent dev docs --check` fails unless every op of the
 # manifest has exactly one owner:
 #   - a written guide lists it in its front matter `ops:` (the guide is then the source), or
 #   - it is planned below under the page that will explain it, or

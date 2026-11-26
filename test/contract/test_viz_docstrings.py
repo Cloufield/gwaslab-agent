@@ -7,9 +7,9 @@ import re
 
 import pytest
 
-import gwaslab as gl
-from gwaslab.sumstats.multi import SumstatsMulti
-from gwaslab.sumstats.sumstats import Sumstats
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.multi import SumstatsMulti
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 _PARAM_LINE = re.compile(r"^(\w+) : .+$", re.MULTILINE)
 _SECTION_END = r"(?=^\s*(?:Returns|Yields|Raises|Notes|Examples|References|Attributes|Other Parameters)\n\s*-+\n|\Z)"

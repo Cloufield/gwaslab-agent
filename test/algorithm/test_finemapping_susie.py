@@ -4,7 +4,7 @@ import pytest
 from _support.susie_case import R_PIP, R_PIP_NO_N, P, R, Z
 from _support.susie_case import expected as _expected
 
-from gwaslab.algorithm.finemapping.susie import estimate_s_rss, kriging_rss, susie_rss
+from gwaslab_agent.algorithm.finemapping.susie import estimate_s_rss, kriging_rss, susie_rss
 
 
 def test_matches_susier_with_n():

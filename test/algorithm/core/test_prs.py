@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from gwaslab.algorithm.core.prs import fit_prs_model, prs_liability_r2, prs_model_r2, prs_roc
+from gwaslab_agent.algorithm.core.prs import fit_prs_model, prs_liability_r2, prs_model_r2, prs_roc
 
 pytestmark = pytest.mark.extra("statsmodels")
 

@@ -23,13 +23,13 @@ stderr; see [Command Line Interface](CLI.md) for the grammar.
 ## A typical chain
 
 ```bash
-gwaslab io load --path raw.tsv.gz --fmt auto --build 19 --out s.gsf
-gwaslab qc basic-check --in s.gsf --remove --remove-dup --out s.gsf
-gwaslab harmonize harmonize --in s.gsf --no-basic-check --ref-seq hg19.fa.gz --out s.gsf
-gwaslab harmonize liftover --in s.gsf --to-build 38 --out s.gsf
-gwaslab ops get-lead --in s.gsf --out leads.tsv
-gwaslab viz plot-mqq --in s.gsf --out mqq.png
-gwaslab io save --in s.gsf --fmt vcf --bgzip --tabix --out s_hg38
+gwaslab-agent io load --path raw.tsv.gz --fmt auto --build 19 --out s.gsf
+gwaslab-agent qc basic-check --in s.gsf --remove --remove-dup --out s.gsf
+gwaslab-agent harmonize harmonize --in s.gsf --no-basic-check --ref-seq hg19.fa.gz --out s.gsf
+gwaslab-agent harmonize liftover --in s.gsf --to-build 38 --out s.gsf
+gwaslab-agent ops get-lead --in s.gsf --out leads.tsv
+gwaslab-agent viz plot-mqq --in s.gsf --out mqq.png
+gwaslab-agent io save --in s.gsf --fmt vcf --bgzip --tabix --out s_hg38
 ```
 
 `--out s.gsf` names the GSF written (another suffix is replaced: `--out s.tsv` writes `s.gsf`; the JSON result's
@@ -73,15 +73,15 @@ steps:
 ```
 
 ```bash
-gwaslab run my_pipeline.yaml --in raw.tsv.gz --set ref_seq=hg19.fa.gz --out-dir out/ --dry-run
-gwaslab run my_pipeline.yaml --in raw.tsv.gz --set ref_seq=hg19.fa.gz --out-dir out/
+gwaslab-agent run my_pipeline.yaml --in raw.tsv.gz --set ref_seq=hg19.fa.gz --out-dir out/ --dry-run
+gwaslab-agent run my_pipeline.yaml --in raw.tsv.gz --set ref_seq=hg19.fa.gz --out-dir out/
 ```
 
 ## Replay a chain
 
 ```bash
-gwaslab io history --in s.gsf --as-pipeline steps.yaml
-gwaslab run steps.yaml --in raw.tsv.gz --out-dir replay/
+gwaslab-agent io history --in s.gsf --as-pipeline steps.yaml
+gwaslab-agent run steps.yaml --in raw.tsv.gz --out-dir replay/
 ```
 
 The replay applies the recorded steps to the original input; the run result includes a

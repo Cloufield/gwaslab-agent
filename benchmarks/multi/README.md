@@ -1,8 +1,8 @@
 # Multi-study merge and meta benchmarks
 
 Run [benchmark.py](benchmark.py) in a fresh process for each measurement. To
-compare changes, save copies of the original `src/gwaslab/ops/merge.py` and
-`src/gwaslab/ops/meta.py` in the same directory and pass `--baseline-dir`
+compare changes, save copies of the original `src/gwaslab_agent/ops/merge.py` and
+`src/gwaslab_agent/ops/meta.py` in the same directory and pass `--baseline-dir`
 when measuring the original kernels.
 
 ## In-memory kernels
@@ -60,7 +60,7 @@ comparison.
 ```python
 from pathlib import Path
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 root = Path("/tmp/multi-metal")
 studies = [root / f"study{i}.tsv" for i in (1, 2, 3)]

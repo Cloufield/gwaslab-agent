@@ -11,10 +11,10 @@ import yaml
 from _end_to_end_catalog import download_catalog_batch
 from _end_to_end_full import AUTOSOMES, coordinate_keys, read_input
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.schema.build import resolve_build
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.schema.build import resolve_build
 
 BBJ_TRAITS = {
     "height": ("GCST90018739", "BBJ height", 165_056),

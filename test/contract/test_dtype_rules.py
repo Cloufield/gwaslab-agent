@@ -15,8 +15,8 @@ import pytest
 
 from _support import edge_cases
 from _support.op_cases import CASES, build_inputs, op_id
-from gwaslab.common.registry import MANIFEST_PATH, load_manifest
-from gwaslab.schema.headers import canonical_dtype, get, is_valid_dtype
+from gwaslab_agent.common.registry import MANIFEST_PATH, load_manifest
+from gwaslab_agent.schema.headers import canonical_dtype, get, is_valid_dtype
 
 MANIFEST = {o["id"]: o for o in load_manifest(MANIFEST_PATH)["ops"]}
 CANONICALIZING = {"qc.check_sanity", "qc.basic_check"}
@@ -48,7 +48,7 @@ def _edge_cases():
 
 @pytest.fixture(scope="module")
 def studies(tmp_path_factory):
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     paths = build_inputs(tmp_path_factory.mktemp("dtype"))
     return {key: load_gsf(path, verbose=False) for key, path in paths.items()}
@@ -81,7 +81,7 @@ def test_fixing_ops_make_their_columns_canonical(case, fixed, studies):
 
 @pytest.mark.parametrize("case, kwargs", _edge_cases())
 def test_float32_statistics(case, kwargs):
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     s = Sumstats(edge_cases.make("float32_stats"), fmt="gwaslab", verbose=False)
     out = _call(s, case, kwargs).data
@@ -91,7 +91,7 @@ def test_float32_statistics(case, kwargs):
 
 @pytest.mark.parametrize("case, kwargs", _edge_cases())
 def test_integers_with_missing_values_stay_nullable(case, kwargs):
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     s = Sumstats(edge_cases.make("nan_N"), fmt="gwaslab", verbose=False)
     out = _call(s, case, kwargs).data

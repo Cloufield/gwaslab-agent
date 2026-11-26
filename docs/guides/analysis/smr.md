@@ -19,7 +19,7 @@ and QTL samples, and choose an LD panel that represents their ancestry. [Zhu et 
 ## Quick start
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 gwas = gl.load("trait.gsf")
 results = gwas.run_smr(
@@ -31,7 +31,7 @@ results = gwas.run_smr(
 ```
 
 ```bash
-gwaslab analysis run-smr --in trait.gsf --besd qtl/tissue \
+gwaslab-agent analysis run-smr --in trait.gsf --besd qtl/tissue \
   --qtl-build GRCh38 --bfile reference/eur --out smr.tsv
 ```
 
@@ -54,7 +54,7 @@ matches by chromosome, position and allele pair, so GWAS and QTL variant IDs may
 When available, aligned frequencies more than `diff_freq=0.2` apart exclude the variant.
 
 Choose one LD input for HEIDI. A PLINK BED prefix (`bfile`) or PGEN prefix (`pfile`)
-requires the `gwaslab[plink]` extra. A [GWASLab signed LD bundle](../../concepts/intermediate-files.md#ld-bundles) (`ld`) supplies variant
+requires the `gwaslab-agent[plink]` extra. A [GWASLab signed LD bundle](../../concepts/intermediate-files.md#ld-bundles) (`ld`) supplies variant
 order, allele coding and signed `r`. Use `heidi=False` or `--no-heidi` to run the
 single-instrument test with no LD input.
 

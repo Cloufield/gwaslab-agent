@@ -32,7 +32,7 @@ results = multi.run_two_sample_mr(
 ```
 
 ```bash
-gwaslab analysis run-two-sample-mr --in exposure_outcome.gsf \
+gwaslab-agent analysis run-two-sample-mr --in exposure_outcome.gsf \
   --instruments instruments.tsv \
   --methods mr_ivw mr_weighted_median mr_egger_regression \
   --strobe-mr --out mr-results
@@ -56,7 +56,7 @@ when a stronger exposure association in the same LD window has no usable outcome
 effect. Clumping ranks candidates by exposure significance. Leave the option off
 to select instruments using exposure significance across the wide table, including
 exposure-only rows. MR applies its own validity and strength checks after clumping.
-For CLI use, run `gwaslab loci clump-multi` with `--require-outcome --out instruments.tsv`
+For CLI use, run `gwaslab-agent loci clump-multi` with `--require-outcome --out instruments.tsv`
 and pass that file to `--instruments`.
 
 ## Before you start
@@ -161,7 +161,7 @@ compares the six single-SNP Wald estimates.
 
 ![TwoSampleMR and GWASLab effect estimates, standard errors and negative log P for method-level and single-SNP fits.](../../images/guides/mendelian-randomization/twosamplemr-agreement.png)
 
-From a source checkout with `gwaslab[dev,viz]` installed, run
+From a source checkout with `gwaslab-agent[dev,viz]` installed, run
 `python scripts/plot_port_agreement.py two-sample-mr`.
 [R reference generator](https://github.com/Cloufield/gwaslab-v5/blob/main/test/_support/two_sample_mr_reference.R)
 

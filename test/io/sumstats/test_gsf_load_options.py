@@ -1,15 +1,15 @@
 """GSF loading options: ``nrows`` reads only the batches it needs, ``gl.load(species=...)`` on a
-GSF, and a multi GSF given to ``gl.load`` (src/gwaslab/io/sumstats/gsf.py, src/gwaslab/api/io.py)."""
+GSF, and a multi GSF given to ``gl.load`` (src/gwaslab_agent/io/sumstats/gsf.py, src/gwaslab_agent/api/io.py)."""
 
 import pandas as pd
 import pyarrow.parquet as pq
 import pytest
 
-import gwaslab as gl
-import gwaslab.io.sumstats.gsf as gsf
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
+import gwaslab_agent as gl
+import gwaslab_agent.io.sumstats.gsf as gsf
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 N, GROUP = 1000, 100  # 10 row groups of 100 rows
 

@@ -241,7 +241,7 @@ From the root of the [v5 checkout](get-started/install.md#v5-development-checkou
     ```python
     from pathlib import Path
 
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     output = Path("examples/workflows/output/quickstart")
     output.mkdir(parents=True, exist_ok=True)
@@ -258,18 +258,18 @@ From the root of the [v5 checkout](get-started/install.md#v5-development-checkou
     OUT=examples/workflows/output/quickstart
     mkdir -p "$OUT"
 
-    gwaslab io load --path test/ref/bbj_t2d_hm3_chr7_variants.txt.gz \
+    gwaslab-agent io load --path test/ref/bbj_t2d_hm3_chr7_variants.txt.gz \
       --fmt gwaslab --build 19 --out "$OUT/checked.gsf"
-    gwaslab qc basic-check --in "$OUT/checked.gsf" --remove --out "$OUT/checked.gsf"
-    gwaslab ops get-lead --in "$OUT/checked.gsf" --out "$OUT/leads.tsv"
-    gwaslab viz plot-mqq --in "$OUT/checked.gsf" --out "$OUT/mqq.png"
+    gwaslab-agent qc basic-check --in "$OUT/checked.gsf" --remove --out "$OUT/checked.gsf"
+    gwaslab-agent ops get-lead --in "$OUT/checked.gsf" --out "$OUT/leads.tsv"
+    gwaslab-agent viz plot-mqq --in "$OUT/checked.gsf" --out "$OUT/mqq.png"
     ```
 
 ### Run with a coding agent
 
 After the [agent setup](get-started/agents.md), try this prompt with the checkpoint from the quick start.
 
-> List available operations with `gwaslab list ops` and inspect the QC parameters with `gwaslab describe qc.basic_check`. Export the history of `examples/workflows/output/quickstart/checked.gsf` to YAML. Replay its QC steps on the original BBJ file in a new output directory and report the run status.
+> List available operations with `gwaslab-agent list ops` and inspect the QC parameters with `gwaslab-agent describe qc.basic_check`. Export the history of `examples/workflows/output/quickstart/checked.gsf` to YAML. Replay its QC steps on the original BBJ file in a new output directory and report the run status.
 
 [Export and replay a pipeline](CLI.md#from-a-chain-of-commands-to-a-pipeline) · [CLI results and errors](CLI.md#machine-contract) · [More agent prompts](get-started/agents/examples.md)
 

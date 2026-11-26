@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 @pytest.fixture(scope="module")

@@ -11,12 +11,12 @@ import pytest
 import yaml
 from matplotlib.colors import same_color, to_hex
 
-import gwaslab as gl
-from gwaslab.viz.layers.legend import find_keys
-from gwaslab.api.panels import register_panel_loader  # noqa: F401  (public extension point)
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.viz.layers import register_layer
-from gwaslab.viz.themes import resolve_style
+import gwaslab_agent as gl
+from gwaslab_agent.viz.layers.legend import find_keys
+from gwaslab_agent.api.panels import register_panel_loader  # noqa: F401  (public extension point)
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.viz.layers import register_layer
+from gwaslab_agent.viz.themes import resolve_style
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "fixtures"))
 from panel_demo_fixtures import setup_demo  # noqa: E402
@@ -144,7 +144,7 @@ def test_plot_panels_relative_paths_and_overrides(demo, tmp_path):
 
 
 def test_plot_panels_bundles_from_data(demo):
-    from gwaslab.viz.prepare.bundles import OverlayBundle, TrackBundle
+    from gwaslab_agent.viz.prepare.bundles import OverlayBundle, TrackBundle
 
     start, end = 126253550, 128253550
     meta = pd.DataFrame({"name": ["RNA_SEQ"], "strand": ["+"]})
@@ -167,7 +167,7 @@ def test_plot_panels_bundles_from_data(demo):
 
 
 def test_plot_panels_generic_layer_by_name(monkeypatch):
-    from gwaslab.viz import layers
+    from gwaslab_agent.viz import layers
 
     monkeypatch.setattr(layers, "_LAYERS", layers._LAYERS.copy())
     calls = {}
@@ -215,7 +215,7 @@ def test_plot_panels_bad_kind_inputs_and_ratios(layout, region, match):
 
 
 def test_build_stack_pip_needs_pipcs():
-    from gwaslab.viz.panels.kinds import StackContext, build_stack
+    from gwaslab_agent.viz.panels.kinds import StackContext, build_stack
 
     with pytest.raises(UsageError, match="panel kind 'pip' needs pipcs"):
         build_stack([{"kind": "pip"}], StackContext(style=resolve_style(), region=(7, 1, 1000)))
@@ -427,8 +427,8 @@ def _ag_meta(n):
 
 
 def test_alphagenome_kind_overlay_difference_and_tracks():
-    from gwaslab.viz.panels.alphagenome import DIFFERENCE
-    from gwaslab.viz.prepare.bundles import OverlayBundle, TrackBundle
+    from gwaslab_agent.viz.panels.alphagenome import DIFFERENCE
+    from gwaslab_agent.viz.prepare.bundles import OverlayBundle, TrackBundle
 
     start, end = 126253550, 128253550
     reg = (7, start, end)
@@ -456,14 +456,14 @@ def test_alphagenome_kind_overlay_difference_and_tracks():
 
 
 def _xy(bundle, i):
-    from gwaslab.viz.prepare.tracks import bundle_signal
+    from gwaslab_agent.viz.prepare.tracks import bundle_signal
 
     s = bundle_signal(bundle, i)
     return s["x"].to_numpy(), s["value"].to_numpy()
 
 
 def test_alphagenome_kind_contact_and_junctions(demo):
-    from gwaslab.viz.prepare.bundles import JunctionBundle
+    from gwaslab_agent.viz.prepare.bundles import JunctionBundle
 
     start = 126253550
     j = pd.DataFrame({"donor": [start + 1e5, start + 3e5], "acceptor": [start + 2e5, start + 6e5],
@@ -478,7 +478,7 @@ def test_alphagenome_kind_contact_and_junctions(demo):
 
 
 def test_layer_names_are_kinds(demo):
-    from gwaslab.api.panels import list_panel_kinds
+    from gwaslab_agent.api.panels import list_panel_kinds
 
     kinds = list_panel_kinds()
     assert {"alphagenome", "ld_block", "feature_track", "signal_track", "regional"} <= set(kinds)
@@ -494,7 +494,7 @@ def test_layer_names_are_kinds(demo):
 
 
 def test_thin_ld_block_keeps_highlight_and_order():
-    from gwaslab.viz.prepare.ld_block import LDBlock, thin_ld_block
+    from gwaslab_agent.viz.prepare.ld_block import LDBlock, thin_ld_block
 
     n = 10
     r2 = np.arange(n * n, dtype=float).reshape(n, n)

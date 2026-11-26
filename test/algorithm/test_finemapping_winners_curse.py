@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from scipy import optimize, stats
 
-from gwaslab.algorithm.finemapping.winners_curse import winners_curse_correct
+from gwaslab_agent.algorithm.finemapping.winners_curse import winners_curse_correct
 
 
 def _conditional_mean(mu, se, alpha):

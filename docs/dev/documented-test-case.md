@@ -9,10 +9,10 @@ In a test file under `test/`, mark the test with the dotted name of an existing 
 ```python
 import pytest
 
-from gwaslab.algorithm.core.ess import metal_effective_sample_size
+from gwaslab_agent.algorithm.core.ess import metal_effective_sample_size
 
 
-@pytest.mark.docs_case("gwaslab.algorithm.core.ess")
+@pytest.mark.docs_case("gwaslab_agent.algorithm.core.ess")
 def test_balanced_effective_sample_size(docs_case):
     """A study with 50 cases and 50 controls has an effective sample size of 100."""
     docs_case.describe({"cases": 50, "controls": 50}, {"N_EFF": 100})
@@ -41,7 +41,7 @@ pytest test/qc/test_qc_workflow_decisions.py::test_coordinate_boundaries_and_rem
 With the development dependencies installed, rebuild the catalog and record fresh results.
 
 ```bash
-gwaslab dev docs
+gwaslab-agent dev docs
 python scripts/run_docs_tests.py
 ```
 

@@ -13,9 +13,9 @@ import numpy as np
 import pytest
 import yaml
 
-from gwaslab.pipeline.outputs import table_checksum
-from gwaslab.pipeline.runner import run
-from gwaslab.sumstats.sumstats import load_gsf
+from gwaslab_agent.pipeline.outputs import table_checksum
+from gwaslab_agent.pipeline.runner import run
+from gwaslab_agent.sumstats.sumstats import load_gsf
 
 FIXTURES = Path(__file__).resolve().parents[1]
 DIRTY = str(FIXTURES / "raw" / "dirty_sumstats.tsv")
@@ -23,7 +23,7 @@ HM3_SMALL = str(FIXTURES / "fixtures" / "hm3_small.tsv")
 
 
 def _session(path: str, steps, **load_kwargs):
-    from gwaslab.api.io import load
+    from gwaslab_agent.api.io import load
 
     s = load(path, fmt="gwaslab", verbose=False, **load_kwargs)
     for method, kwargs in steps:

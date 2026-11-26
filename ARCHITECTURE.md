@@ -6,7 +6,7 @@ Audience: coding agents. GWASLab v5 is maintained and operated by agents, so thi
 optimises for predictability and low search cost, not for human shortcuts. Every rule has one
 correct form. When the existing code and this document disagree, this document wins and the
 code is migrated. Agents operate GWASLab through the plugin in [§11](#11-agent-plugin).
-This document supersedes the conflicting parts of `src/gwaslab/dev_principles.txt` and of
+This document supersedes the conflicting parts of `src/gwaslab_agent/dev_principles.txt` and of
 the v4 CLI (listed in [§10](#10-superseded-rules)).
 
 ## 1. Design goals
@@ -25,7 +25,7 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
 6. **One syntax per construct.** One import form, one function signature shape per layer,
    one logging path, one error path, one way to locate package data.
 7. **Cheap to start, load and test.** Help and operation catalog queries import no
-   `gwaslab` module. `import gwaslab` loads class definitions; implementations load
+   `gwaslab` module. `import gwaslab_agent` loads class definitions; implementations load
    when an op runs ([§7.4](#74-budgets)).
 8. **pandas at boundaries, polars inside hot paths.** Every function takes and returns
    pandas DataFrames; functions on the measured hot path use polars internally. One
@@ -57,7 +57,7 @@ the v4 CLI (listed in [§10](#10-superseded-rules)).
 ## 2. Layers
 
 ```
-L5  entry       _gwaslab_catalog/  ->  (gwaslab_cli/ | gwaslab/__init__.py)
+L5  entry       _gwaslab_agent_catalog/  ->  (gwaslab_agent_cli/ | gwaslab_agent/__init__.py)
 L4  facade      (sumstats/ | phenotype/)  ->  api/  ->  pipeline/
 L3  features    extension/  ->  analysis/        viz/
 L2  pipeline    qc/  ->  harmonize/  ->  ops/
@@ -84,9 +84,9 @@ own layer (respecting that order) or lower layers. Anything not listed is forbid
 | L4 | `sumstats/`, `phenotype/` | L0–L3 |
 | L4 | `api/` | L0–L3, `sumstats/`, `phenotype/` |
 | L4 | `pipeline/` | L0–L3, `sumstats/`, `phenotype/`, `api/` |
-| L5 | `_gwaslab_catalog/` | Reads installed catalog data without importing the execution package |
-| L5 | `gwaslab/__init__.py` | L4 (`sumstats/`, `phenotype/`, `api/`) plus L0–L1 supporting names (`schema/chromosomes`, `common/settings`, `common/log`, `reference/download`, `io/formatbook`), the public `io` facade and `_gwaslab_catalog` through `gwaslab.catalog`; never `analysis/` or `viz/` at import (`run_susie_rss`, `rank_based_int` resolve on first access) |
-| L5 | `gwaslab_cli/` | `_gwaslab_catalog` at startup, plus `gwaslab.common.registry` and L4 when executing an op |
+| L5 | `_gwaslab_agent_catalog/` | Reads installed catalog data without importing the execution package |
+| L5 | `gwaslab_agent/__init__.py` | L4 (`sumstats/`, `phenotype/`, `api/`) plus L0–L1 supporting names (`schema/chromosomes`, `common/settings`, `common/log`, `reference/download`, `io/formatbook`), the public `io` facade and `_gwaslab_agent_catalog` through `gwaslab_agent.catalog`; never `analysis/` or `viz/` at import (`run_susie_rss`, `rank_based_int` resolve on first access) |
+| L5 | `gwaslab_agent_cli/` | `_gwaslab_agent_catalog` at startup, plus `gwaslab_agent.common.registry` and L4 when executing an op |
 
 `Sumstats` and `SumstatsMulti` exist only in L4. Code below L4 never imports them, not
 even under `TYPE_CHECKING`. Ops are declared only in L4.
@@ -98,14 +98,14 @@ Individual-level phenotypes have a separate L4 facade, `phenotype/`, alongside
 population and ownership of each operation are specified in the
 [phenotype architecture](docs/phenotype/architecture.md).
 
-Each entry describes what belongs there. `gwaslab dev docs` generates the source file tree,
+Each entry describes what belongs there. `gwaslab-agent dev docs` generates the source file tree,
 public definitions, explicit re-exports and operation IDs in `docs/reference/modules.md`.
 
 ### Ownership: one home per capability
 
 Every capability is implemented in exactly one module (its *owner*); everything else calls the
 owner. A new capability gets a row here before it gets code. The rules below are checked by
-`gwaslab dev structure --check` and ruff (§6); what still breaks them is listed as debt in
+`gwaslab-agent dev structure --check` and ruff (§6); what still breaks them is listed as debt in
 `test/structure_baseline.json` and `pyproject.toml`, and debt only shrinks.
 
 Rules:
@@ -131,7 +131,7 @@ Rules:
    layers, themes); otherwise it is deleted. No v4 compatibility shims (§9 lists what is
    kept on purpose).
 7. **Small units.** A new function has at most 120 lines and a module at most 1000
-   (`gwaslab dev structure` fails on 121 and 1001); existing larger ones are baselined and
+   (`gwaslab-agent dev structure` fails on 121 and 1001); existing larger ones are baselined and
    may only shrink.
 
 | Capability | Owner | Notes / debt (to be merged into the owner) |
@@ -200,7 +200,7 @@ Infrastructure with no GWAS knowledge.
 | `log.py` | `Log`: records, levels, sink, verbosity, `muted()`, message helpers (§5.4) |
 | `version.py` | version info |
 | `settings.py` | user settings, data and temp directory resolution, description updates |
-| `package_data.py` | `DATA_DIR`, the only way to locate `gwaslab/data/` from library code |
+| `package_data.py` | `DATA_DIR`, the only way to locate `gwaslab_agent/data/` from library code |
 | `download.py` | HTTP streaming download, md5 check |
 | `paths.py` | output path construction; per-run temp directories under the settings temp dir |
 | `patterns.py` | regex constants (SNPID, rsID) |
@@ -324,7 +324,7 @@ column is never left unflipped silently.
 **API.** Consumers call these and hold no column lists of their own:
 
 ```python
-from gwaslab.schema import headers
+from gwaslab_agent.schema import headers
 
 headers.get("EAF_2")            # Header (study suffix resolved) or None
 headers.canonical_dtype(col)    # the only cast target: load, GSF, pickles, merge, check_sanity
@@ -509,7 +509,7 @@ matrix, a counted allele per variant, a scale declaration and NaN for missing ca
 
 ### L1 `io/`
 
-The public namespace is `from gwaslab import io`. Its typed interfaces select a
+The public namespace is `from gwaslab_agent import io`. Its typed interfaces select a
 codec from the built-in registry. File and sidecar resolution, encoding,
 validation and file publication belong here. GWAS data are returned without
 constructing study objects. CLI and pipeline consume the same codecs.
@@ -586,7 +586,7 @@ A **multi GSF** (written by `SumstatsMulti.to_gsf`, read by `load_multi_gsf` /
 - columns: shared `SNPID`, `rsID`, `CHR`, `POS`, `EA`, `NEA` (the merged alleles), then
   every other column of study `i` with the suffix `_i` (`STATUS_1`, `BETA_1`, …,
   `STATUS_2`, …); `STATUS_i` is NA where study `i` lacks the variant;
-- meta `gwaslab`: `gwaslab_object = "gwaslab.SumstatsMulti"` (how readers tell it from a
+- meta `gwaslab`: `gwaslab_object = "gwaslab_agent.SumstatsMulti"` (how readers tell it from a
   single-study GSF), `study_names` (study order = suffix order), `number_of_studies`,
   `keep_all_variants`, `group_name`, `genome_build`, the step records of the multi object,
   and `studies`: the full meta of every component study, in order;
@@ -676,7 +676,7 @@ Rules:
    `themes/style_schema.yaml` (`"scatter.size": 4`, `"labels.fontsize": 8`,
    `"figure.size": [12, 4]`, `"save.dpi": 300`). Unknown keys or wrong types raise
    `UsageError`. This replaces every `*_kwargs` parameter and both v4 parameter files.
-   `gwaslab list styles` lists the themes; the keys and their types are in
+   `gwaslab-agent list styles` lists the themes; the keys and their types are in
    `themes/style_schema.yaml`.
 6. **Fixed parameter types.** `anno: str | None` names the column used as label text (add
    `GENENAME` first with `ops.annotate_genes`); `highlight: list[str]` is variant IDs
@@ -771,8 +771,8 @@ Viz foundation as built (§8 step 8b.1), where it refines the design above:
   and `ld_vcfs`. Panels sharing a genome axis use `prepare.genome.merge_spans` for ticks
   and tones; with shared `offsets`, `genome_x` applies them to single-chromosome studies too.
 - No re-export shims: `viz/components/` is deleted whole. gwaslab-alphagenome (which
-  imports the v4 path `gwaslab.viz.viz_aux_track_bundle`) imports
-  `gwaslab.viz.prepare.bundles` from v5.
+  imports the v4 path `gwaslab_agent.viz.viz_aux_track_bundle`) imports
+  `gwaslab_agent.viz.prepare.bundles` from v5.
 
 ### L4 `sumstats/`
 Objects that hold sumstats in memory, and their ops.
@@ -823,10 +823,10 @@ Ops that do not act on a loaded object, as plain functions. One module per CLI g
 | `runner.py` | executes a validated pipeline in memory, checkpoints, resume, result collection |
 | `history.py` | converts step records into a pipeline (§4.9) |
 
-Built-in pipelines are data: `gwaslab/data/pipelines/<name>.yaml`.
+Built-in pipelines are data: `gwaslab_agent/data/pipelines/<name>.yaml`.
 
-### L5 `gwaslab/__init__.py`
-Public API (`gwaslab.__all__`): `Sumstats`, `SumstatsMulti`, `Phenotype`,
+### L5 `gwaslab_agent/__init__.py`
+Public API (`gwaslab_agent.__all__`): `Sumstats`, `SumstatsMulti`, `Phenotype`,
 `PhenotypeStudy`, the `io` facade, `catalog`, and the functions of `api/` (`load`,
 `load_multi`, `read_prs`, reference, config, ops, phenotype, analysis and `plot_*`
 functions). Supporting names are also exported: `__version__`, `show_version`,
@@ -835,12 +835,12 @@ functions). Supporting names are also exported: `__version__`, `show_version`,
 (`get_format_dict`, `list_formats_with_descriptions`, `check_and_download`, ...),
 `load_gsf` / `load_pickle` / `dump_pickle`, `generate_qc_report`, `rank_based_int` and
 `run_susie_rss`. There is no `gl.run` and no `gl.version`: pipelines run with
-`gwaslab run` or `gwaslab.pipeline.runner.run` (path inputs, `overrides=`), and the version
+`gwaslab-agent run` or `gwaslab_agent.pipeline.runner.run` (path inputs, `overrides=`), and the version
 is `gl.__version__` / `gl.show_version()`. `__init__` imports no `analysis/` or `viz/`
 module; names backed by them load on first use. It also enables pandas copy-on-write
 (§7.3).
 
-### L5 `gwaslab_cli/`
+### L5 `gwaslab_agent_cli/`
 | Module | Content |
 |---|---|
 | `v5.py` | command dispatcher and JSON query commands |
@@ -849,7 +849,7 @@ module; names backed by them load on first use. It also enables pandas copy-on-w
 | `execute.py` | sets `POLARS_MAX_THREADS`, then imports `gwaslab`, loads inputs, calls the op through the registry, saves outputs |
 | `result.py` | stdout JSON result and exit codes |
 
-The lightweight `_gwaslab_catalog` reader serves the CLI and `gwaslab.catalog` without
+The lightweight `_gwaslab_agent_catalog` reader serves the CLI and `gwaslab_agent.catalog` without
 loading the execution package. The website renders the same manifest. Operation bodies live
 in the Python API or its objects.
 
@@ -860,8 +860,8 @@ in the Python API or its objects.
 An op is one user-level capability, declared exactly once in L4:
 
 ```python
-# gwaslab/sumstats/mixins/qc.py
-from gwaslab.common.registry import op
+# gwaslab_agent/sumstats/mixins/qc.py
+from gwaslab_agent.common.registry import op
 
 class QCMixin:
     @op(group="qc", input="sumstats", output="sumstats", needs=["CHR"], produces=["CHR"])
@@ -875,7 +875,7 @@ remove : bool
 verbose : bool
     Write progress to the log.
 """
-        from gwaslab.qc.fix_chr_pos import fix_chr
+        from gwaslab_agent.qc.fix_chr_pos import fix_chr
         self.data = fix_chr(self.data, remove=remove, log=self.log, verbose=verbose)
         return self
 ```
@@ -929,7 +929,7 @@ Output kinds:
 
 | Concept | Python | CLI | Pipeline YAML |
 |---|---|---|---|
-| op | `ss.lead_variants(...)` | `gwaslab loci lead` | `- op: ops.get_lead` |
+| op | `ss.lead_variants(...)` | `gwaslab-agent loci lead` | `- op: ops.get_lead` |
 | parameter | `ref_seq="hg19.fa"` | `--ref-seq hg19.fa` | `ref_seq: hg19.fa` |
 | bool | `remove=True` / `False` | `--remove` / `--no-remove` | `remove: true` |
 | list | `cols=["P", "BETA"]` | `--cols P BETA` | `cols: [P, BETA]` |
@@ -937,7 +937,7 @@ Output kinds:
 | path | `Path` or `str` | path | path |
 
 The manifest assigns CLI groups by task, except that `io` and `config` ops keep their op
-group (`io.read_ldsc` → `gwaslab io read-ldsc`), and records the public Python entry point.
+group (`io.read_ldsc` → `gwaslab-agent io read-ldsc`), and records the public Python entry point.
 Existing v5 command spellings, including the task-group spelling an `io` op had, resolve to
 the same ID as aliases. CLI parameter flags use `-` for `_`, and each
 record describes any Python adapter with a different signature.
@@ -946,14 +946,14 @@ record describes any Python adapter with a different signature.
 
 ```
 gwaslab <group> <op> [--in PATH]... [--out PATH] [op params] [global]
-gwaslab run <pipeline.yaml|builtin> [--in NAME=PATH]... [--out-dir DIR] [--set KEY=VALUE]... [--resume] [global]
-gwaslab list ops|topics|pipelines|formats|refs|styles
-gwaslab search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]
-gwaslab describe <op-id> | <group> <op> | <pipeline>
-gwaslab version
-gwaslab dev manifest|skill-ref|docs [--check] [--root DIR]
-gwaslab dev structure [--check | --write-baseline] [--root DIR]
-gwaslab dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]
+gwaslab-agent run <pipeline.yaml|builtin> [--in NAME=PATH]... [--out-dir DIR] [--set KEY=VALUE]... [--resume] [global]
+gwaslab-agent list ops|topics|pipelines|formats|refs|styles
+gwaslab-agent search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]
+gwaslab-agent describe <op-id> | <group> <op> | <pipeline>
+gwaslab-agent version
+gwaslab-agent dev manifest|skill-ref|docs [--check] [--root DIR]
+gwaslab-agent dev structure [--check | --write-baseline] [--root DIR]
+gwaslab-agent dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]
 ```
 
 - Single-study ops take one raw summary-statistics file or GSF through `--in`. Specify
@@ -968,15 +968,15 @@ gwaslab dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]
   folder and the `--log` folder must exist, else `UsageError`; an unreadable `--in` is an
   `InputError`. The log is written to `--log` even when the op fails.
 - List parameters take one or more values, and a repeated flag extends the list.
-- `gwaslab dev` writes generated files only under a root with a `docs/` folder (`--check`
+- `gwaslab-agent dev` writes generated files only under a root with a `docs/` folder (`--check`
   runs anywhere); unknown `dev` flags are a `UsageError`.
 - Example chain, lossless through GSF:
   ```
-  gwaslab io load --path raw.tsv.gz --fmt regenie --out s.gsf
-  gwaslab qc basic-check --in s.gsf --remove --out s.gsf
-  gwaslab harmonize harmonize --in s.gsf --ref-seq hg38.fa --ref-rsid-vcf dbsnp.vcf.gz --out s.gsf
-  gwaslab viz plot-mqq --in s.gsf --out mqq.png
-  gwaslab io save --in s.gsf --fmt ldsc --out s        # prefix: writes s.ldsc.tsv.gz
+  gwaslab-agent io load --path raw.tsv.gz --fmt regenie --out s.gsf
+  gwaslab-agent qc basic-check --in s.gsf --remove --out s.gsf
+  gwaslab-agent harmonize harmonize --in s.gsf --ref-seq hg38.fa --ref-rsid-vcf dbsnp.vcf.gz --out s.gsf
+  gwaslab-agent viz plot-mqq --in s.gsf --out mqq.png
+  gwaslab-agent io save --in s.gsf --fmt ldsc --out s        # prefix: writes s.ldsc.tsv.gz
   ```
 
 A chain of single-op calls gives the same data as the same steps in one pipeline.
@@ -1041,7 +1041,7 @@ Rules:
 - `run.json` in the output directory is rewritten atomically after every step; its
   `params` are the resolved values of all pipeline params (`--set` values and defaults).
 
-Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
+Built-in pipelines (`gwaslab_agent/data/pipelines/`, same schema): `qc-standard`,
 `harmonize-standard`, `liftover`, `format-convert`, `ldsc-munge`, `plot-standard`,
 `lead-and-novel`, `report`. They replace the v4 fixed 13-step flag order.
 
@@ -1060,7 +1060,7 @@ Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
   {"op": "viz.plot_mqq", "status": "error",
    "error": {"type": "InputError", "message": "column MLOG10P missing",
              "hint": {"op": "qc.fill_data",
-                      "command": "gwaslab qc fill-data --in s.gsf --cols MLOG10P --out s.gsf"}}}
+                      "command": "gwaslab-agent qc fill-data --in s.gsf --cols MLOG10P --out s.gsf"}}}
   ```
   `hint` is present when a known op fixes the error (missing `needs` column, missing
   reference, wrong N). For `run`, `steps` holds one such object per step; a failed run's
@@ -1084,17 +1084,17 @@ Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
   | 5 | `OpError` | the op failed on valid input (e.g. no variants left) |
   | 130 | — (`Interrupted`) | Ctrl-C; an op's `sys.exit(n≠0)` is exit 1 |
 
-- `gwaslab describe <op-id>` prints the op schema as JSON: public calls, summary,
+- `gwaslab-agent describe <op-id>` prints the op schema as JSON: public calls, summary,
   input/output kinds, `n_inputs`, `needs`, `produces`, `requires`, and
   for each parameter: name, CLI flag, type, default, required, choices, description.
-  `describe <pipeline>` prints params, inputs and steps. Python's `gwaslab.catalog`
+  `describe <pipeline>` prints params, inputs and steps. Python's `gwaslab_agent.catalog`
   returns the same query result payload. The website and bundled skill use the same
   catalog records.
 
 ### 4.6 Python API (same ops)
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 ss = gl.load("raw.tsv.gz", fmt="regenie")
 ss.basic_check(remove=True).harmonize(ref_seq="hg38.fa", ref_rsid_vcf="dbsnp.vcf.gz")
@@ -1106,7 +1106,7 @@ multi = gl.SumstatsMulti([ss, ss2], names=["T2D", "BMI"])     # N >= 2
 multi.run_coloc_susie(...)                                     # pairwise op, N == 2
 long = multi.to_long()                                         # STUDY column
 
-from gwaslab.pipeline.runner import run                       # not re-exported as gl.run
+from gwaslab_agent.pipeline.runner import run                       # not re-exported as gl.run
 result = run("harmonize-standard",
              inputs={"sumstats": "raw.tsv.gz"},                  # input name -> file path
              overrides={"sumstats_fmt": "regenie", "ref_seq": "hg38.fa"},
@@ -1118,16 +1118,16 @@ result = run("harmonize-standard",
 - `sumstats`-output ops modify the object. Keep the original with `ss.copy()` first; it is
   cheap under copy-on-write (§7.3). There is no `inplace`.
 - Library use below the facade imports the defining function directly
-  (`from gwaslab.qc.fix_chr_pos import fix_chr`) and follows the §5.3 shape.
+  (`from gwaslab_agent.qc.fix_chr_pos import fix_chr`) and follows the §5.3 shape.
 
 ### 4.7 Coverage
 
-`gwaslab/data/ops_manifest.json` is generated from the registry by `gwaslab dev manifest`
+`gwaslab_agent/data/ops_manifest.json` is generated from the registry by `gwaslab-agent dev manifest`
 and committed. Tests:
 - every public method of `Sumstats` and `SumstatsMulti` and every public name in
-  `gwaslab/__init__.py` is an op, except an allow-list of object plumbing (`copy`,
+  `gwaslab_agent/__init__.py` is an op, except an allow-list of object plumbing (`copy`,
   `__getitem__`, `__len__`, `summary`);
-- `gwaslab dev manifest --check`, `gwaslab dev skill-ref --check` and `gwaslab dev docs --check` pass;
+- `gwaslab-agent dev manifest --check`, `gwaslab-agent dev skill-ref --check` and `gwaslab-agent dev docs --check` pass;
 - for every op, `describe` succeeds and `--dry-run` with minimal valid arguments succeeds;
 - every built-in pipeline runs on the `test/raw` fixtures;
 - `examples/10_cli/` uses only the v5 grammar.
@@ -1188,12 +1188,12 @@ prose. Both come from the same calls, so they cannot disagree.
   from the step records by `sumstats/meta`; there is no second status store.
 - Per-variant history is the `STATUS` code (§3 `schema/`); step records stay table-level
   and never hold row-level diffs.
-- `gwaslab io history --in s.gsf` prints the records as JSON;
+- `gwaslab-agent io history --in s.gsf` prints the records as JSON;
   `--as-pipeline steps.yaml` writes them as a pipeline (the `io.load` record becomes the
   input's `fmt` and `load`; a recorded `out` becomes `${out_dir}/<file name>`), so an
   exploratory chain of CLI calls becomes a reproducible pipeline that runs from any
   directory and writes into its output directory.
-- `gwaslab run steps.yaml` with the original inputs reproduces the data; the run result
+- `gwaslab-agent run steps.yaml` with the original inputs reproduces the data; the run result
   includes a checksum of the output table for comparison.
 - Randomness (simulation, bootstrap, tie breaking) takes `seed: int` and records it.
 
@@ -1201,7 +1201,7 @@ prose. Both come from the same calls, so they cannot disagree.
 
 - `run` writes `<out_dir>/run.json` after every step (status, outputs, timings) and a GSF
   checkpoint after steps with `checkpoint: true`.
-- `gwaslab run ... --resume` skips steps completed in `run.json` and restarts from the last
+- `gwaslab-agent run ... --resume` skips steps completed in `run.json` and restarts from the last
   checkpoint. Agents with command time limits split long jobs with `--resume` instead of
   raising timeouts.
 
@@ -1209,12 +1209,12 @@ prose. Both come from the same calls, so they cannot disagree.
 
 ### 5.1 Imports
 - Absolute only: `from gwaslab.<package>.<module> import <name>`.
-- Import from the **defining** module. No re-exports anywhere except `gwaslab/__init__.py`.
+- Import from the **defining** module. No re-exports anywhere except `gwaslab_agent/__init__.py`.
 - Every `__init__.py` below `gwaslab/` contains one docstring line and nothing else.
 - Module-level imports, with exactly three exceptions, each always written this way:
   1. type-only imports under `if TYPE_CHECKING:`;
   2. in L4 op bodies, the implementation function is imported inside the body (every op,
-     not some), which keeps `import gwaslab` free of implementation modules;
+     not some), which keeps `import gwaslab_agent` free of implementation modules;
   3. optional extras (`pysam`, `h5py`, `numba`, `pyBigWig`, `scikit-allel`, R bridges) are
      imported inside the function that needs them.
 - `matplotlib` is imported only under `viz/`. `polars` is imported only in
@@ -1260,7 +1260,7 @@ prose. Both come from the same calls, so they cannot disagree.
 #### Errors
 - Invalid input raises an exception from `common/errors.py`. Never log-and-return `None`,
   never warn-and-return the input unchanged.
-- No `print` outside `gwaslab_cli/result.py`. Expected situations go to the result's
+- No `print` outside `gwaslab_agent_cli/result.py`. Expected situations go to the result's
   `warnings`, not `warnings.warn`.
 
 #### The log
@@ -1284,7 +1284,7 @@ nothing is decided by reading it (step records, §4.9, are the machine-readable 
 - Sink: where shown records go is set on the `Log`, not by the caller. Python API: stdout.
   CLI: stderr, as plain text whether or not stderr is a TTY (§4.5). No `redirect_stdout`.
 - Who creates a `Log`: `Sumstats` / `SumstatsMulti` (one per object, copied with it),
-  `api/` functions without an object, and `gwaslab_cli`. Nothing below L4 creates one; it
+  `api/` functions without an object, and `gwaslab_agent_cli`. Nothing below L4 creates one; it
   receives `log` as a required keyword-only argument (§5.3).
 - Message vocabulary: the step start/finish lines are written only by `@op` (below). Inside
   a step, functions write details through a few helpers on `Log` — variants removed,
@@ -1342,8 +1342,8 @@ the op body.
   called directly as ops, a missing column raises `InputError` at `@op` entry.
 
 ### 5.5 Files
-- Shipped data lives in `gwaslab/data/` and is located only via
-  `gwaslab.common.package_data.DATA_DIR` (CLI startup: §3 L5). No `Path(__file__).parents[n]`.
+- Shipped data lives in `gwaslab_agent/data/` and is located only via
+  `gwaslab_agent.common.package_data.DATA_DIR` (CLI startup: §3 L5). No `Path(__file__).parents[n]`.
   This includes the header packs (`data/headers/`).
 - Temporary files go only under the per-run directory from `common/paths.py` (settings temp
   dir), removed on success. Nothing is written to the current directory unless it is an
@@ -1364,7 +1364,7 @@ independent oracles), **coverage** (L1–L3 per module on edge cases), **stable 
 "column exists" covers none of them.
 
 #### Layout
-`test/` mirrors `src/gwaslab/`: `test/<package>/test_<module>.py`. L0–L3 tests build
+`test/` mirrors `src/gwaslab_agent/`: `test/<package>/test_<module>.py`. L0–L3 tests build
 DataFrames directly; only `test/sumstats/`, `test/api/`, `test/pipeline/` and `test/cli/`
 build objects or run ops.
 
@@ -1384,7 +1384,7 @@ test/
   contract/          cross-layer rules: §6 checks, manifest, docstrings, API ≡ CLI, test ↔ module map
 ```
 
-A contract test (`test/contract/test_module_map.py`) maps every `src/gwaslab` module to its
+A contract test (`test/contract/test_module_map.py`) maps every `src/gwaslab_agent` module to its
 test file: `test/<dir>/test_<stem>.py` covers `<dir>/<module>.py` when `stem` is the module
 path below `<dir>` with `/` as `_`, alone or followed by `_<topic>`; a subpackage is a target
 too. Modules without tests and test files without a module are listed in
@@ -1423,9 +1423,9 @@ properties are tested instead, §3 viz rule 10).
 - **Golden outputs** compare a structured summary, not files or log text: sorted key
   columns within tolerance, dtypes, STATUS counts per field, row counts
   (`_support/golden.py`, stored as `test/golden/<name>/table.tsv` + `meta.json`). They
-  change only through `scripts/update_golden.py`, which sets `GWASLAB_UPDATE_GOLDEN=1` for
+  change only through `scripts/update_golden.py`, which sets `GWASLAB_AGENT_UPDATE_GOLDEN=1` for
   the named tests; plain runs never write, and the diff is reviewed in the same commit.
-  Each golden records its source (tool, version, command; gwaslab version and commit when
+  Each golden records its source (tool, version, command; gwaslab-agent version and commit when
   gwaslab produced it).
 - **Test strength.** Coverage is reported per layer (`scripts/coverage_by_layer.py`); L0–L2 have a line-coverage floor that
   only rises (`test/coverage_floors.json`, measured on the CI coverage tier; `--check` fails below
@@ -1453,7 +1453,7 @@ Markers (registered in `pyproject.toml`; unregistered markers fail):
 | `reference` | `@pytest.mark.reference("test/ref/x.vcf.gz")`: skips when the file is absent |
 | `slow` | listed in `test/slow_tests.txt` (≥ 2 s, §6) |
 | `snapshot` | image snapshot comparison |
-| `perf` | per-op budgets on 1M rows; skipped unless `GWASLAB_PERF=1` |
+| `perf` | per-op budgets on 1M rows; skipped unless `GWASLAB_AGENT_PERF=1` |
 
 | Tier | Command | When |
 |---|---|---|
@@ -1507,7 +1507,7 @@ Additional rules:
   contracts for the same-layer orders of §2, for `extension/` → anything above L0, for
   `matplotlib` outside `viz/`, and for `polars` outside the §7.1 modules.
 - `ruff` on `src/`: `TID252` (relative imports), `F403` (`import *`), `T201` (`print`,
-  except `gwaslab_cli/result.py`), `E722`/`BLE001` (bare or blind `except`),
+  except `gwaslab_agent_cli/result.py`), `E722`/`BLE001` (bare or blind `except`),
   `B006`/`B008` (mutable or call defaults).
 - Registry checks at manifest generation: allowed parameter types (§4.1), no `**kwargs`, no
   column-name parameters, vocabulary (§5.8), unique `<group>.<op>`, unique summaries,
@@ -1520,7 +1520,7 @@ Additional rules:
   13–17 finish:
   - the strings `"Start to"` and `"Finished"` appear only in `common/log`
     (`Log.section`); *(enforced)*
-  - no `Log(` call below L4 (outside `sumstats/`, `api/`, `gwaslab_cli/`, `common/log`);
+  - no `Log(` call below L4 (outside `sumstats/`, `api/`, `gwaslab_agent_cli/`, `common/log`);
   - no function below L4 has a `verbose` parameter, apart from the exceptions in §5.3;
     *(enforced)*
   - no `redirect_stdout` in `src/`; *(enforced)*
@@ -1536,7 +1536,7 @@ Additional rules:
   `harmonize/casting`. *(enforced)*
 - Style keys used by `viz/layers/` exist in `viz/themes/style_schema.yaml`.
 - Tests: sub-`__init__.py` files are docstring-only; no `parents[` next to `"data"` under
-  `src/gwaslab`; budgets of §7.4.
+  `src/gwaslab_agent`; budgets of §7.4.
 - Test runs: `pytest test -n 8` is the quick run (default `-m "not slow and not manual_io"`, xdist
   `--dist worksteal`). `pytest test -n 8 -m "not manual_io"` is the full automatic run, used at
   merges and releases. `slow` comes from
@@ -1551,10 +1551,10 @@ Additional rules:
     `[tool.ruff.lint.per-file-ignores]`.
   - import-linter contracts for the inner order of `viz` and `io/formats`; current
     violations are `ignore_imports` marked as debt.
-  - `gwaslab dev structure --check`: duplicate top-level names, dead modules, functions over
+  - `gwaslab-agent dev structure --check`: duplicate top-level names, dead modules, functions over
     120 lines and modules over 1000 lines, against `test/structure_baseline.json`. A new
     violation fails; so does a baseline entry that no longer applies or has grown, so the
-    baseline is rewritten (`gwaslab dev structure --write-baseline`) only when debt shrinks.
+    baseline is rewritten (`gwaslab-agent dev structure --write-baseline`) only when debt shrinks.
 
 ## 7. Efficiency
 
@@ -1597,25 +1597,25 @@ step 5.
 
 Threads: polars sizes its pool at import. The CLI sets `POLARS_MAX_THREADS` from
 `--threads` before importing `gwaslab`; Python callers set the variable before
-`import gwaslab`.
+`import gwaslab_agent`.
 
 ### 7.2 Loading
 
-- `gwaslab --help`, `list ops|topics|pipelines|formats|styles`, `describe` and `version`
+- `gwaslab-agent --help`, `list ops|topics|pipelines|formats|styles`, `describe` and `version`
   read only installed data (the manifest, formatbook, pipeline and theme files) and import
   no `gwaslab` module. `list refs` reads the local reference registry through
-  `gwaslab.reference.download`, so it imports `gwaslab` and pays the `import gwaslab`
+  `gwaslab_agent.reference.download`, so it imports `gwaslab` and pays the `import gwaslab_agent`
   cost.
-- `import gwaslab` loads pandas, L0, and L4 class definitions with `@op` metadata. Op
+- `import gwaslab_agent` loads pandas, L0, and L4 class definitions with `@op` metadata. Op
   bodies import their implementation on first call (§5.1), so `viz/`, `analysis/`,
-  `extension/`, polars and extras load only when an op needs them; no `gwaslab.analysis*`
-  or `gwaslab.viz*` module is loaded by `import gwaslab`.
-- A pipeline keeps data in memory across steps; prefer `gwaslab run` (or
-  `gwaslab.pipeline.runner.run`) over chained CLI calls for large inputs.
+  `extension/`, polars and extras load only when an op needs them; no `gwaslab_agent.analysis*`
+  or `gwaslab_agent.viz*` module is loaded by `import gwaslab_agent`.
+- A pipeline keeps data in memory across steps; prefer `gwaslab-agent run` (or
+  `gwaslab_agent.pipeline.runner.run`) over chained CLI calls for large inputs.
 - Packaging extras (`pyproject.toml`; import name → extra in `common/extras.py`):
-  `gwaslab[viz]` (matplotlib, seaborn, adjustText, matplotlib-venn), `gwaslab[ref]`
+  `gwaslab-agent[viz]` (matplotlib, seaborn, adjustText, matplotlib-venn), `gwaslab-agent[ref]`
   (pysam, scikit-allel, tables, requests: VCF/FASTA/tabix, LD from
-  VCF, HDF5 rsID tables and reference downloads), `gwaslab[all]`.
+  VCF, HDF5 rsID tables and reference downloads), `gwaslab-agent[all]`.
   MultiSuSiE uses a separately installed Python backend. Core: pandas ≥ 2.2, numpy, scipy, pyarrow,
   polars, pyyaml (scipy and polars are core but still imported inside functions, §7.4).
   Optional packages are imported inside the function that needs them; the `@op` wrapper
@@ -1630,7 +1630,7 @@ Threads: polars sizes its pool at import. The CLI sets `POLARS_MAX_THREADS` from
 v4 copies defensively: 320 `.copy()` calls, and `filter_*(inplace=False)` deep-copies the
 whole object before filtering.
 
-- `gwaslab/__init__.py` sets `pd.set_option("mode.copy_on_write", True)` (default from
+- `gwaslab_agent/__init__.py` sets `pd.set_option("mode.copy_on_write", True)` (default from
   pandas 3.0). It is the one process-wide setting GWASLab changes, and it is stated in the
   package docstring.
 - Under copy-on-write, "return a new DataFrame, never mutate the input" (§5.3) copies
@@ -1648,8 +1648,8 @@ Checked by tests on the CI machine:
 
 | Measure | Budget |
 |---|---|
-| `gwaslab list ops`, `describe`, `version` | < 0.2 s; no `gwaslab` module in `sys.modules` (`list refs` imports `gwaslab`, §7.2) |
-| `import gwaslab` | < 0.5 s (v4: 1.7 s); afterwards `matplotlib`, `seaborn`, `scipy`, `pysam`, `h5py`, `allel`, `requests`, `polars` and every `gwaslab.analysis*` / `gwaslab.viz*` module absent from `sys.modules` |
+| `gwaslab-agent list ops`, `describe`, `version` | < 0.2 s; no `gwaslab` module in `sys.modules` (`list refs` imports `gwaslab`, §7.2) |
+| `import gwaslab_agent` | < 0.5 s (v4: 1.7 s); afterwards `matplotlib`, `seaborn`, `scipy`, `pysam`, `h5py`, `allel`, `requests`, `polars` and every `gwaslab_agent.analysis*` / `gwaslab_agent.viz*` module absent from `sys.modules` |
 | fast test tier (§5.7) | < 90 s with `-n 8` |
 
 ## 8. Migration order
@@ -1661,7 +1661,7 @@ Each step is a separate commit series with descriptive messages; tests are compa
    plink, R, references, network) into skips; record the new baseline.
 1. Move files to the layout in §3 and rewrite imports mechanically (appendix). Empty all
    sub-`__init__.py`. Replace data paths with `DATA_DIR`. Pickle loading uses the module
-   map. The v4 polars twins go to a temporary `gwaslab/_retired/` package, exempt from the
+   map. The v4 polars twins go to a temporary `gwaslab_agent/_retired/` package, exempt from the
    rules.
 2. Add import-linter in report mode; list violations.
 3. Remove violations by moving functions to their §3 homes:
@@ -1680,7 +1680,7 @@ Each step is a separate commit series with descriptive messages; tests are compa
    - extension modules stop importing above L0 (helpers replaced or glue moved to
      `analysis/`).
    Delete function-level imports that avoided cycles.
-4. Add `common/registry.py`, `common/errors.py`, `gwaslab_cli/` generator and manifest.
+4. Add `common/registry.py`, `common/errors.py`, `gwaslab_agent_cli/` generator and manifest.
    Decorate existing methods and top-level functions with `@op` as they are; registry checks
    run in report mode and list what later steps fix.
 5. Require pandas ≥ 2.2, enable copy-on-write, add `common/frames.py`, run the conversion
@@ -1823,8 +1823,8 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 
 - Old import paths raise `ModuleNotFoundError`. Translate with the appendix table.
 - `gl.researved_header` (the v4 reserved-column text) is removed; the same facts are in
-  `gwaslab.schema.headers.table()` and the generated reserved-columns reference page.
-- Old CLI flags (`gwaslab --input ... --qc ...`) exit with code 2. Translate to ops or a
+  `gwaslab_agent.schema.headers.table()` and the generated reserved-columns reference page.
+- Old CLI flags (`gwaslab-agent --input ... --qc ...`) exit with code 2. Translate to ops or a
   built-in pipeline.
 - `load_pickle` uses the current `Sumstats` and `SumstatsMulti` class layout. To migrate
   pre-v5 pickles, open them in the original version, export a summary-statistics table
@@ -1843,7 +1843,7 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 | `dev_principles`: functions accept both DataFrame and Sumstats as `sumstats_obj` | Below L4, DataFrame only (§5.3) |
 | `dev_principles`: `inplace` parameter standardised across functions | `inplace` does not exist; ops modify the object, `copy()` first to keep it |
 | `dev_principles`: Sumstats properties (`sumstats_obj.ldsc_h2`) delegate to the result manager | One access path: plain Sumstats attributes (`sumstats_obj.ldsc_h2`, `.clumps`, `.pipcs`; `sumstats.RESULTS`) |
-| `dev_principles`: `DownstreamResultManager` in `gwaslab.downstream.ds_result_manager` | Results are stored directly on `Sumstats` |
+| `dev_principles`: `DownstreamResultManager` in `gwaslab_agent.downstream.ds_result_manager` | Results are stored directly on `Sumstats` |
 | `dev_principles`: `SumstatsPair` for two datasets, `SumstatsMulti` for 3+ | `SumstatsMulti` for N ≥ 2; pairwise ops require N = 2 |
 | `dev_principles`: SumstatsMulti supports pandas and polars engines | No `engine`; polars is internal to accelerated functions (§7.1) |
 | `dev_principles`: validate columns with `@with_logging(start_cols=...)`, arguments with `must_kwargs`; skip on a missing column | `@op` checks `needs` / `requires` and required keyword-only parameters; a missing column raises (§5.4) |
@@ -1872,9 +1872,9 @@ Logging, step lifecycle and checks (§5.4), one branch per step, full test run b
 GWASLab ships a Claude Code plugin in the repository, versioned with the package.
 
 ```
-.claude-plugin/marketplace.json          marketplace entry pointing at plugins/gwaslab
-plugins/gwaslab/
-  .claude-plugin/plugin.json             name, version (= gwaslab version), description
+.claude-plugin/marketplace.json          marketplace entry pointing at plugins/gwaslab-agent
+plugins/gwaslab-agent/
+  .claude-plugin/plugin.json             name, version (= gwaslab-agent version), description
   skills/gwaslab/SKILL.md                operate: run analyses through the CLI
   skills/gwaslab/references/ops.md       generated from the manifest (do not edit)
   skills/gwaslab/references/pipelines.md generated from data/pipelines (do not edit)
@@ -1883,15 +1883,15 @@ plugins/gwaslab/
 
 - `gwaslab` skill: the operating procedure (inspect → choose pipeline or op → `--dry-run`
   → run → read the JSON result → act on the exit code and `hint`), a task-to-op map, data
-  flow rules. It does not copy parameter lists; agents call `gwaslab describe` or read the
+  flow rules. It does not copy parameter lists; agents call `gwaslab-agent describe` or read the
   generated `references/`.
 - `gwaslab-dev` skill: checklists for adding an op, a plot, a layer, a style key, a
   pipeline, an accelerated function; the commands that must pass before a commit. It links
   to sections of this document instead of restating rules.
-- `gwaslab dev skill-ref` regenerates `references/`; `--check` runs in CI.
+- `gwaslab-agent dev skill-ref` regenerates `references/`; `--check` runs in CI.
 - Test: every `gwaslab ...` line inside a fenced `bash` block of either skill parses with
   `--dry-run` against the current manifest.
-- Install: `/plugin marketplace add Cloufield/gwaslab`, then `/plugin install gwaslab`.
+- Install: `/plugin marketplace add Cloufield/gwaslab`, then `/plugin install gwaslab-agent`.
 
 ## Appendix: module mapping (v4 → v5)
 
@@ -1904,161 +1904,161 @@ are resolved per symbol to the defining module.
 
 | Old module | New module |
 |---|---|
-| `gwaslab.bd.bd_ancestry_ref` | `gwaslab.reference.ancestry` |
-| `gwaslab.bd.bd_build` | `gwaslab.schema.build` |
-| `gwaslab.bd.bd_chromosome_mapper` | `gwaslab.io.formats.chromosome_mapper` |
-| `gwaslab.bd.bd_common_data` | `gwaslab.reference.common_data` |
-| `gwaslab.bd.bd_config` | `gwaslab.common.settings` |
-| `gwaslab.bd.bd_download` | `gwaslab.reference.download` |
-| `gwaslab.bd.bd_get_hapmap3` | `gwaslab.ops.hapmap3` |
-| `gwaslab.bd.bd_io` | `gwaslab.common.download` |
-| `gwaslab.bd.bd_sex_chromosomes` | `gwaslab.schema.chromosomes` |
-| `gwaslab.bd.bd_sumstats_formats` | `gwaslab.reference.sumstats_formats` |
-| `gwaslab.extension.extension_version` | `gwaslab.common.tools` |
-| `gwaslab.extension.prscs.precs_mcmc_gtb2` | External PRS-CS, called by `gwaslab.analysis.prscs` |
-| `gwaslab.g_Sumstats` | `gwaslab.sumstats.sumstats` |
-| `gwaslab.g_SumstatsMulti` | `gwaslab.sumstats.multi` |
-| `gwaslab.g_SumstatsPair` | removed; use `gwaslab.sumstats.multi` (`SumstatsMulti`, N = 2) |
-| `gwaslab.g_SumstatsSet` | removed; use `gwaslab.sumstats.multi` (`SumstatsMulti.to_long`) |
-| `gwaslab.g_SumstatsT` | removed; use `harmonize.align_to_template` or `gwaslab.sumstats.multi` |
-| `gwaslab.g_Sumstats_polars` | removed (step 1: `gwaslab._retired.sumstats`; deleted in step 7) |
-| `gwaslab.hm.hm_assign_rsid` | `gwaslab.harmonize.assign_rsid` |
-| `gwaslab.hm.hm_casting` | `gwaslab.harmonize.casting` |
-| `gwaslab.hm.hm_casting_polars` | removed (step 1: `gwaslab._retired.casting`; deleted in step 7) |
-| `gwaslab.hm.hm_check_af` | `gwaslab.harmonize.check_af` |
-| `gwaslab.hm.hm_harmonize_sumstats` | `gwaslab.harmonize.harmonize` |
-| `gwaslab.hm.hm_infer_with_af` | `gwaslab.harmonize.infer_af` |
-| `gwaslab.hm.hm_liftover_v2` | `gwaslab.harmonize.liftover` |
-| `gwaslab.hm.hm_lookup_cache` | `gwaslab.harmonize.lookup_cache` |
-| `gwaslab.info.g_Log` | `gwaslab.common.log` |
-| `gwaslab.info.g_Sumstats_summary` | `gwaslab.sumstats.summary` |
-| `gwaslab.info.g_meta` | `gwaslab.sumstats.meta` |
-| `gwaslab.info.g_numpy_doc` | `gwaslab.common.numpy_doc` |
-| `gwaslab.info.g_object_helper` | `gwaslab.sumstats.doc_helpers` |
-| `gwaslab.info.g_vchange_status` | `gwaslab.schema.status` |
-| `gwaslab.info.g_vchange_status_polars` | removed (step 1: `gwaslab._retired.status`; deleted in step 7) |
-| `gwaslab.info.g_version` | `gwaslab.common.version` |
-| `gwaslab.io.io_bedpe` | `gwaslab.io.formats.bedpe` |
-| `gwaslab.io.io_bigwig_bigbed` | `gwaslab.io.formats.bigwig_bigbed` |
-| `gwaslab.io.io_chain` | `gwaslab.io.formats.chain` |
-| `gwaslab.io.io_compress` | `gwaslab.io.formats.compress` |
-| `gwaslab.io.io_fasta` | `gwaslab.io.formats.fasta` |
-| `gwaslab.io.io_gtf` | `gwaslab.io.formats.gtf` |
-| `gwaslab.io.io_gwaslab_standard` | `gwaslab.io.sumstats.gsf` |
-| `gwaslab.io.io_input_type` | `gwaslab.common.input_type` |
-| `gwaslab.io.io_load_ld` | `gwaslab.analysis.ld_load` |
-| `gwaslab.io.io_plink` | `gwaslab.io.formats.plink` |
-| `gwaslab.io.io_preformat_input` | `gwaslab.io.sumstats.load` |
-| `gwaslab.io.io_preformat_input_polars` | removed (step 1: `gwaslab._retired.load`; deleted in step 7) |
-| `gwaslab.io.io_process_kwargs` | `gwaslab.common.kwargs` |
-| `gwaslab.io.io_read_ldsc` | `gwaslab.io.formats.ldsc_results` |
-| `gwaslab.io.io_read_pipcs` | `gwaslab.io.sumstats.pipcs` |
-| `gwaslab.io.io_read_tabular` | `gwaslab.io.formats.tabular` (split: readers → `gwaslab.reference.tabular`) |
-| `gwaslab.io.io_to_formats` | `gwaslab.io.sumstats.export` |
-| `gwaslab.io.io_to_pickle` | `gwaslab.sumstats.pickle` |
-| `gwaslab.io.io_ucsc_bed` | `gwaslab.io.formats.bed` |
-| `gwaslab.io.io_vcf` | `gwaslab.io.formats.vcf` |
-| `gwaslab.qc.qc_build` | `gwaslab.qc.build` (split: codes → `gwaslab.schema.build`) |
-| `gwaslab.qc.qc_check_datatype` | `gwaslab.schema.dtypes` |
-| `gwaslab.qc.qc_check_datatype_polars` | removed (step 1: `gwaslab._retired.check_datatype`; deleted in step 7) |
-| `gwaslab.qc.qc_decorator` | `gwaslab.common.decorators` (`qc/decorators` deleted in §8 step 8a; checks became op `needs`) |
-| `gwaslab.qc.qc_fix_sumstats` | `gwaslab.qc.fix_sumstats` (split in step 11: `fix_chr_pos`, `fix_allele`, `flip`, `sort`, `fix_helpers`) |
-| `gwaslab.qc.qc_fix_sumstats_polars` | removed (step 1: `gwaslab._retired.fix_sumstats`; deleted in step 7) |
-| `gwaslab.qc.qc_normalize_args` | `gwaslab.qc.normalize_args` |
-| `gwaslab.qc.qc_pattern` | `gwaslab.common.patterns` |
-| `gwaslab.qc.qc_pipeline` | `gwaslab.qc.pipeline` |
-| `gwaslab.qc.qc_reserved_headers` | `gwaslab.schema.headers` |
-| `gwaslab.qc.qc_sanity_check` | `gwaslab.qc.sanity_check` |
-| `gwaslab.util.cwrapper.util_ex_command_runner` | `gwaslab.analysis.runners.command` |
-| `gwaslab.util.general.util_ex_result_manager` | `gwaslab.analysis.runners.result_manager` |
-| `gwaslab.util.general.util_path_manager` | `gwaslab.common.paths` |
-| `gwaslab.util.general.util_wrapper_log` | `gwaslab.analysis.runners.wrapper_log` |
-| `gwaslab.util.pwrapper.util_ex_python_runner` | `gwaslab.analysis.runners.python` |
-| `gwaslab.util.rwrapper.util_ex_r_runner` | `gwaslab.analysis.runners.r` |
-| `gwaslab.util.rwrapper.util_ex_run_2samplemr` | `gwaslab.analysis.r.twosample_mr` |
-| `gwaslab.util.rwrapper.util_ex_run_ccgwas` | `gwaslab.analysis.r.ccgwas` |
-| `gwaslab.util.rwrapper.util_ex_run_coloc` | `gwaslab.analysis.r.coloc` |
-| `gwaslab.util.rwrapper.util_ex_run_hyprcoloc` | `gwaslab.analysis.r.hyprcoloc` |
-| `gwaslab.util.rwrapper.util_ex_run_mesusie` | `gwaslab.analysis.r.mesusie` |
-| `gwaslab.util.rwrapper.util_ex_run_mesusie2` | `gwaslab.analysis.r.mesusie` |
-| `gwaslab.util.rwrapper.util_ex_run_susie` | `gwaslab.analysis.r.susie` |
-| `gwaslab.util.rwrapper.util_ex_run_susie2` | `gwaslab.analysis.r.susie2` |
-| `gwaslab.util.util_abf_finemapping` | `gwaslab.ops.abf_finemapping` |
-| `gwaslab.util.util_ex_calculate_ldmatrix` | `gwaslab.analysis.ld_matrix` |
-| `gwaslab.util.util_ex_calculate_prs` | `gwaslab.analysis.prs` |
-| `gwaslab.util.util_ex_gwascatalog` | `gwaslab.analysis.gwascatalog` |
-| `gwaslab.util.util_ex_infer_ancestry` | `gwaslab.analysis.infer_ancestry` |
-| `gwaslab.util.util_ex_ldproxyfinder` | `gwaslab.analysis.ld_proxy` |
-| `gwaslab.util.util_ex_ldsc` | `gwaslab.analysis.ldsc` |
-| `gwaslab.util.util_ex_match_ldmatrix` | `gwaslab.analysis.match_ldmatrix` |
-| `gwaslab.util.util_ex_phewwas` | `gwaslab.analysis.phewas` |
-| `gwaslab.util.util_ex_plink_filter` | `gwaslab.analysis.plink_filter` |
-| `gwaslab.util.util_ex_process_h5` | `gwaslab.analysis.process_h5` |
+| `gwaslab.bd.bd_ancestry_ref` | `gwaslab_agent.reference.ancestry` |
+| `gwaslab.bd.bd_build` | `gwaslab_agent.schema.build` |
+| `gwaslab.bd.bd_chromosome_mapper` | `gwaslab_agent.io.formats.chromosome_mapper` |
+| `gwaslab.bd.bd_common_data` | `gwaslab_agent.reference.common_data` |
+| `gwaslab.bd.bd_config` | `gwaslab_agent.common.settings` |
+| `gwaslab.bd.bd_download` | `gwaslab_agent.reference.download` |
+| `gwaslab.bd.bd_get_hapmap3` | `gwaslab_agent.ops.hapmap3` |
+| `gwaslab.bd.bd_io` | `gwaslab_agent.common.download` |
+| `gwaslab.bd.bd_sex_chromosomes` | `gwaslab_agent.schema.chromosomes` |
+| `gwaslab.bd.bd_sumstats_formats` | `gwaslab_agent.reference.sumstats_formats` |
+| `gwaslab.extension.extension_version` | `gwaslab_agent.common.tools` |
+| `gwaslab.extension.prscs.precs_mcmc_gtb2` | External PRS-CS, called by `gwaslab_agent.analysis.prscs` |
+| `gwaslab.g_Sumstats` | `gwaslab_agent.sumstats.sumstats` |
+| `gwaslab.g_SumstatsMulti` | `gwaslab_agent.sumstats.multi` |
+| `gwaslab.g_SumstatsPair` | removed; use `gwaslab_agent.sumstats.multi` (`SumstatsMulti`, N = 2) |
+| `gwaslab.g_SumstatsSet` | removed; use `gwaslab_agent.sumstats.multi` (`SumstatsMulti.to_long`) |
+| `gwaslab.g_SumstatsT` | removed; use `harmonize.align_to_template` or `gwaslab_agent.sumstats.multi` |
+| `gwaslab.g_Sumstats_polars` | removed (step 1: `gwaslab_agent._retired.sumstats`; deleted in step 7) |
+| `gwaslab.hm.hm_assign_rsid` | `gwaslab_agent.harmonize.assign_rsid` |
+| `gwaslab.hm.hm_casting` | `gwaslab_agent.harmonize.casting` |
+| `gwaslab.hm.hm_casting_polars` | removed (step 1: `gwaslab_agent._retired.casting`; deleted in step 7) |
+| `gwaslab.hm.hm_check_af` | `gwaslab_agent.harmonize.check_af` |
+| `gwaslab.hm.hm_harmonize_sumstats` | `gwaslab_agent.harmonize.harmonize` |
+| `gwaslab.hm.hm_infer_with_af` | `gwaslab_agent.harmonize.infer_af` |
+| `gwaslab.hm.hm_liftover_v2` | `gwaslab_agent.harmonize.liftover` |
+| `gwaslab.hm.hm_lookup_cache` | `gwaslab_agent.harmonize.lookup_cache` |
+| `gwaslab.info.g_Log` | `gwaslab_agent.common.log` |
+| `gwaslab.info.g_Sumstats_summary` | `gwaslab_agent.sumstats.summary` |
+| `gwaslab.info.g_meta` | `gwaslab_agent.sumstats.meta` |
+| `gwaslab.info.g_numpy_doc` | `gwaslab_agent.common.numpy_doc` |
+| `gwaslab.info.g_object_helper` | `gwaslab_agent.sumstats.doc_helpers` |
+| `gwaslab.info.g_vchange_status` | `gwaslab_agent.schema.status` |
+| `gwaslab.info.g_vchange_status_polars` | removed (step 1: `gwaslab_agent._retired.status`; deleted in step 7) |
+| `gwaslab.info.g_version` | `gwaslab_agent.common.version` |
+| `gwaslab.io.io_bedpe` | `gwaslab_agent.io.formats.bedpe` |
+| `gwaslab.io.io_bigwig_bigbed` | `gwaslab_agent.io.formats.bigwig_bigbed` |
+| `gwaslab.io.io_chain` | `gwaslab_agent.io.formats.chain` |
+| `gwaslab.io.io_compress` | `gwaslab_agent.io.formats.compress` |
+| `gwaslab.io.io_fasta` | `gwaslab_agent.io.formats.fasta` |
+| `gwaslab.io.io_gtf` | `gwaslab_agent.io.formats.gtf` |
+| `gwaslab.io.io_gwaslab_standard` | `gwaslab_agent.io.sumstats.gsf` |
+| `gwaslab.io.io_input_type` | `gwaslab_agent.common.input_type` |
+| `gwaslab.io.io_load_ld` | `gwaslab_agent.analysis.ld_load` |
+| `gwaslab.io.io_plink` | `gwaslab_agent.io.formats.plink` |
+| `gwaslab.io.io_preformat_input` | `gwaslab_agent.io.sumstats.load` |
+| `gwaslab.io.io_preformat_input_polars` | removed (step 1: `gwaslab_agent._retired.load`; deleted in step 7) |
+| `gwaslab.io.io_process_kwargs` | `gwaslab_agent.common.kwargs` |
+| `gwaslab.io.io_read_ldsc` | `gwaslab_agent.io.formats.ldsc_results` |
+| `gwaslab.io.io_read_pipcs` | `gwaslab_agent.io.sumstats.pipcs` |
+| `gwaslab.io.io_read_tabular` | `gwaslab_agent.io.formats.tabular` (split: readers → `gwaslab_agent.reference.tabular`) |
+| `gwaslab.io.io_to_formats` | `gwaslab_agent.io.sumstats.export` |
+| `gwaslab.io.io_to_pickle` | `gwaslab_agent.sumstats.pickle` |
+| `gwaslab.io.io_ucsc_bed` | `gwaslab_agent.io.formats.bed` |
+| `gwaslab.io.io_vcf` | `gwaslab_agent.io.formats.vcf` |
+| `gwaslab.qc.qc_build` | `gwaslab_agent.qc.build` (split: codes → `gwaslab_agent.schema.build`) |
+| `gwaslab.qc.qc_check_datatype` | `gwaslab_agent.schema.dtypes` |
+| `gwaslab.qc.qc_check_datatype_polars` | removed (step 1: `gwaslab_agent._retired.check_datatype`; deleted in step 7) |
+| `gwaslab.qc.qc_decorator` | `gwaslab_agent.common.decorators` (`qc/decorators` deleted in §8 step 8a; checks became op `needs`) |
+| `gwaslab.qc.qc_fix_sumstats` | `gwaslab_agent.qc.fix_sumstats` (split in step 11: `fix_chr_pos`, `fix_allele`, `flip`, `sort`, `fix_helpers`) |
+| `gwaslab.qc.qc_fix_sumstats_polars` | removed (step 1: `gwaslab_agent._retired.fix_sumstats`; deleted in step 7) |
+| `gwaslab.qc.qc_normalize_args` | `gwaslab_agent.qc.normalize_args` |
+| `gwaslab.qc.qc_pattern` | `gwaslab_agent.common.patterns` |
+| `gwaslab.qc.qc_pipeline` | `gwaslab_agent.qc.pipeline` |
+| `gwaslab.qc.qc_reserved_headers` | `gwaslab_agent.schema.headers` |
+| `gwaslab.qc.qc_sanity_check` | `gwaslab_agent.qc.sanity_check` |
+| `gwaslab.util.cwrapper.util_ex_command_runner` | `gwaslab_agent.analysis.runners.command` |
+| `gwaslab.util.general.util_ex_result_manager` | `gwaslab_agent.analysis.runners.result_manager` |
+| `gwaslab.util.general.util_path_manager` | `gwaslab_agent.common.paths` |
+| `gwaslab.util.general.util_wrapper_log` | `gwaslab_agent.analysis.runners.wrapper_log` |
+| `gwaslab.util.pwrapper.util_ex_python_runner` | `gwaslab_agent.analysis.runners.python` |
+| `gwaslab.util.rwrapper.util_ex_r_runner` | `gwaslab_agent.analysis.runners.r` |
+| `gwaslab.util.rwrapper.util_ex_run_2samplemr` | `gwaslab_agent.analysis.r.twosample_mr` |
+| `gwaslab.util.rwrapper.util_ex_run_ccgwas` | `gwaslab_agent.analysis.r.ccgwas` |
+| `gwaslab.util.rwrapper.util_ex_run_coloc` | `gwaslab_agent.analysis.r.coloc` |
+| `gwaslab.util.rwrapper.util_ex_run_hyprcoloc` | `gwaslab_agent.analysis.r.hyprcoloc` |
+| `gwaslab.util.rwrapper.util_ex_run_mesusie` | `gwaslab_agent.analysis.r.mesusie` |
+| `gwaslab.util.rwrapper.util_ex_run_mesusie2` | `gwaslab_agent.analysis.r.mesusie` |
+| `gwaslab.util.rwrapper.util_ex_run_susie` | `gwaslab_agent.analysis.r.susie` |
+| `gwaslab.util.rwrapper.util_ex_run_susie2` | `gwaslab_agent.analysis.r.susie2` |
+| `gwaslab.util.util_abf_finemapping` | `gwaslab_agent.ops.abf_finemapping` |
+| `gwaslab.util.util_ex_calculate_ldmatrix` | `gwaslab_agent.analysis.ld_matrix` |
+| `gwaslab.util.util_ex_calculate_prs` | `gwaslab_agent.analysis.prs` |
+| `gwaslab.util.util_ex_gwascatalog` | `gwaslab_agent.analysis.gwascatalog` |
+| `gwaslab.util.util_ex_infer_ancestry` | `gwaslab_agent.analysis.infer_ancestry` |
+| `gwaslab.util.util_ex_ldproxyfinder` | `gwaslab_agent.analysis.ld_proxy` |
+| `gwaslab.util.util_ex_ldsc` | `gwaslab_agent.analysis.ldsc` |
+| `gwaslab.util.util_ex_match_ldmatrix` | `gwaslab_agent.analysis.match_ldmatrix` |
+| `gwaslab.util.util_ex_phewwas` | `gwaslab_agent.analysis.phewas` |
+| `gwaslab.util.util_ex_plink_filter` | `gwaslab_agent.analysis.plink_filter` |
+| `gwaslab.util.util_ex_process_h5` | `gwaslab_agent.analysis.process_h5` |
 | `gwaslab.util.util_ex_process_ref` | (deleted, §8 step 10) |
-| `gwaslab.util.util_ex_run_clumping` | `gwaslab.analysis.clumping` |
-| `gwaslab.util.util_ex_run_magma` | `gwaslab.analysis.magma` |
-| `gwaslab.util.util_ex_run_mtag` | `gwaslab.analysis.mtag` |
-| `gwaslab.util.util_ex_run_multisusie` | `gwaslab.analysis.multisusie` |
-| `gwaslab.util.util_ex_run_prscs` | `gwaslab.analysis.prscs` |
-| `gwaslab.util.util_ex_run_scdrs` | `gwaslab.analysis.scdrs` |
-| `gwaslab.util.util_in_calculate_gc` | `gwaslab.ops.gc` |
-| `gwaslab.util.util_in_calculate_power` | `gwaslab.ops.power` |
-| `gwaslab.util.util_in_convert_h2` | `gwaslab.ops.h2` |
-| `gwaslab.util.util_in_correct_winnerscurse` | `gwaslab.ops.winners_curse` |
-| `gwaslab.util.util_in_estimate_ess` | `gwaslab.ops.ess` |
-| `gwaslab.util.util_in_fill_data` | `gwaslab.qc.fill` |
-| `gwaslab.util.util_in_filter_value` | `gwaslab.ops.filter` |
-| `gwaslab.util.util_in_get_density` | `gwaslab.ops.density` |
-| `gwaslab.util.util_in_get_sig` | `gwaslab.ops.signals` (split: novel → `gwaslab.analysis.novel`) |
-| `gwaslab.util.util_in_merge` | `gwaslab.ops.merge` |
-| `gwaslab.util.util_in_meta` | `gwaslab.ops.meta` |
-| `gwaslab.util.util_in_meta_polars` | removed (step 1: `gwaslab._retired.meta`; deleted in step 7) |
-| `gwaslab.util.util_in_reference_run` | `gwaslab.harmonize.run_plan` |
-| `gwaslab.util.util_in_simulate` | `gwaslab.ops.simulate` |
+| `gwaslab.util.util_ex_run_clumping` | `gwaslab_agent.analysis.clumping` |
+| `gwaslab.util.util_ex_run_magma` | `gwaslab_agent.analysis.magma` |
+| `gwaslab.util.util_ex_run_mtag` | `gwaslab_agent.analysis.mtag` |
+| `gwaslab.util.util_ex_run_multisusie` | `gwaslab_agent.analysis.multisusie` |
+| `gwaslab.util.util_ex_run_prscs` | `gwaslab_agent.analysis.prscs` |
+| `gwaslab.util.util_ex_run_scdrs` | `gwaslab_agent.analysis.scdrs` |
+| `gwaslab.util.util_in_calculate_gc` | `gwaslab_agent.ops.gc` |
+| `gwaslab.util.util_in_calculate_power` | `gwaslab_agent.ops.power` |
+| `gwaslab.util.util_in_convert_h2` | `gwaslab_agent.ops.h2` |
+| `gwaslab.util.util_in_correct_winnerscurse` | `gwaslab_agent.ops.winners_curse` |
+| `gwaslab.util.util_in_estimate_ess` | `gwaslab_agent.ops.ess` |
+| `gwaslab.util.util_in_fill_data` | `gwaslab_agent.qc.fill` |
+| `gwaslab.util.util_in_filter_value` | `gwaslab_agent.ops.filter` |
+| `gwaslab.util.util_in_get_density` | `gwaslab_agent.ops.density` |
+| `gwaslab.util.util_in_get_sig` | `gwaslab_agent.ops.signals` (split: novel → `gwaslab_agent.analysis.novel`) |
+| `gwaslab.util.util_in_merge` | `gwaslab_agent.ops.merge` |
+| `gwaslab.util.util_in_meta` | `gwaslab_agent.ops.meta` |
+| `gwaslab.util.util_in_meta_polars` | removed (step 1: `gwaslab_agent._retired.meta`; deleted in step 7) |
+| `gwaslab.util.util_in_reference_run` | `gwaslab_agent.harmonize.run_plan` |
+| `gwaslab.util.util_in_simulate` | `gwaslab_agent.ops.simulate` |
 | `gwaslab.util.util_in_snphwe` | (deleted, §8 step 10) |
-| `gwaslab.view.view_report` | `gwaslab.viz.report.report` |
-| `gwaslab.view.view_sumstats` | `gwaslab.viz.report.view_sumstats` |
-| `gwaslab.viz.viz_aux_annotate_plot` | `gwaslab.viz.layers.labels` |
-| `gwaslab.viz.viz_aux_chromatin` | `gwaslab.viz.layers.chromatin` |
+| `gwaslab.view.view_report` | `gwaslab_agent.viz.report.report` |
+| `gwaslab.view.view_sumstats` | `gwaslab_agent.viz.report.view_sumstats` |
+| `gwaslab.viz.viz_aux_annotate_plot` | `gwaslab_agent.viz.layers.labels` |
+| `gwaslab.viz.viz_aux_chromatin` | `gwaslab_agent.viz.layers.chromatin` |
 | `gwaslab.viz.viz_aux_doc` | (deleted, §8 step 8b.3) |
 | `gwaslab.viz.viz_aux_materialize` | (deleted, §8 step 8b.3) |
-| `gwaslab.viz.viz_aux_panel` | `gwaslab.viz.layout.panel` |
+| `gwaslab.viz.viz_aux_panel` | `gwaslab_agent.viz.layout.panel` |
 | `gwaslab.viz.viz_aux_params` | (deleted, §8 step 8b.3) |
-| `gwaslab.viz.viz_aux_phenogram` | `gwaslab.viz.prepare.phenogram` |
+| `gwaslab.viz.viz_aux_phenogram` | `gwaslab_agent.viz.prepare.phenogram` |
 | `gwaslab.viz.viz_aux_property` | (deleted, §8 step 10) |
 | `gwaslab.viz.viz_aux_quickfix` | (deleted, §8 step 8b.3) |
-| `gwaslab.viz.viz_aux_reposition_text` | `gwaslab.viz.layers.labels` |
-| `gwaslab.viz.viz_aux_sankey` | `gwaslab.viz.prepare.sankey` |
-| `gwaslab.viz.viz_aux_save_figure` | `gwaslab.viz.layout.save` |
-| `gwaslab.viz.viz_aux_style_options` | `gwaslab.viz.themes` |
-| `gwaslab.viz.viz_aux_track_bundle` | `gwaslab.viz.prepare.bundles` |
-| `gwaslab.viz.viz_aux_xaxis_manager` | `gwaslab.viz.layout.genome_axis` |
-| `gwaslab.viz.viz_plot_alphagenome` | `gwaslab.viz.plots.alphagenome` |
-| `gwaslab.viz.viz_plot_arc` | `gwaslab.viz.plots.arc` |
-| `gwaslab.viz.viz_plot_associations` | `gwaslab.viz.plots.associations` |
-| `gwaslab.viz.viz_plot_compare_af` | `gwaslab.viz.plots.compare_af` |
-| `gwaslab.viz.viz_plot_compare_effect` | `gwaslab.viz.plots.compare_effect` |
-| `gwaslab.viz.viz_plot_credible_sets` | `gwaslab.viz.plots.credible_sets` |
-| `gwaslab.viz.viz_plot_density` | `gwaslab.viz.plots.snp_density` |
-| `gwaslab.viz.viz_plot_density_mode` | `gwaslab.viz.plots.snp_density` |
-| `gwaslab.viz.viz_plot_effect` | `gwaslab.viz.plots.effect` |
-| `gwaslab.viz.viz_plot_forestplot` | `gwaslab.viz.plots.forest` |
-| `gwaslab.viz.viz_plot_ld_block` | `gwaslab.viz.plots.ld_heatmap` |
-| `gwaslab.viz.viz_plot_ld_link` | `gwaslab.viz.plots.ld_heatmap` |
+| `gwaslab.viz.viz_aux_reposition_text` | `gwaslab_agent.viz.layers.labels` |
+| `gwaslab.viz.viz_aux_sankey` | `gwaslab_agent.viz.prepare.sankey` |
+| `gwaslab.viz.viz_aux_save_figure` | `gwaslab_agent.viz.layout.save` |
+| `gwaslab.viz.viz_aux_style_options` | `gwaslab_agent.viz.themes` |
+| `gwaslab.viz.viz_aux_track_bundle` | `gwaslab_agent.viz.prepare.bundles` |
+| `gwaslab.viz.viz_aux_xaxis_manager` | `gwaslab_agent.viz.layout.genome_axis` |
+| `gwaslab.viz.viz_plot_alphagenome` | `gwaslab_agent.viz.plots.alphagenome` |
+| `gwaslab.viz.viz_plot_arc` | `gwaslab_agent.viz.plots.arc` |
+| `gwaslab.viz.viz_plot_associations` | `gwaslab_agent.viz.plots.associations` |
+| `gwaslab.viz.viz_plot_compare_af` | `gwaslab_agent.viz.plots.compare_af` |
+| `gwaslab.viz.viz_plot_compare_effect` | `gwaslab_agent.viz.plots.compare_effect` |
+| `gwaslab.viz.viz_plot_credible_sets` | `gwaslab_agent.viz.plots.credible_sets` |
+| `gwaslab.viz.viz_plot_density` | `gwaslab_agent.viz.plots.snp_density` |
+| `gwaslab.viz.viz_plot_density_mode` | `gwaslab_agent.viz.plots.snp_density` |
+| `gwaslab.viz.viz_plot_effect` | `gwaslab_agent.viz.plots.effect` |
+| `gwaslab.viz.viz_plot_forestplot` | `gwaslab_agent.viz.plots.forest` |
+| `gwaslab.viz.viz_plot_ld_block` | `gwaslab_agent.viz.plots.ld_heatmap` |
+| `gwaslab.viz.viz_plot_ld_link` | `gwaslab_agent.viz.plots.ld_heatmap` |
 | `gwaslab.viz.viz_plot_lead_overlap` | (deleted, §8 step 8b.3) |
-| `gwaslab.viz.viz_plot_manhattan_like` | `gwaslab.viz.plots.manhattan` |
-| `gwaslab.viz.viz_plot_manhattan_mode` | `gwaslab.viz.plots.manhattan` |
-| `gwaslab.viz.viz_plot_miamiplot2` | `gwaslab.viz.plots.miami` |
-| `gwaslab.viz.viz_plot_mqqplot` | `gwaslab.viz.plots.manhattan_qq` |
-| `gwaslab.viz.viz_plot_phe_heatmap` | `gwaslab.viz.plots.phe_heatmap` |
-| `gwaslab.viz.viz_plot_phenogram` | `gwaslab.viz.plots.phenogram` |
-| `gwaslab.viz.viz_plot_qqplot` | `gwaslab.viz.plots.qqplot` |
-| `gwaslab.viz.viz_plot_regional2` | `gwaslab.viz.plots.region` |
-| `gwaslab.viz.viz_plot_rg_heatmap` | `gwaslab.viz.plots.rg_heatmap` |
-| `gwaslab.viz.viz_plot_sankey` | `gwaslab.viz.plots.sankey` |
+| `gwaslab.viz.viz_plot_manhattan_like` | `gwaslab_agent.viz.plots.manhattan` |
+| `gwaslab.viz.viz_plot_manhattan_mode` | `gwaslab_agent.viz.plots.manhattan` |
+| `gwaslab.viz.viz_plot_miamiplot2` | `gwaslab_agent.viz.plots.miami` |
+| `gwaslab.viz.viz_plot_mqqplot` | `gwaslab_agent.viz.plots.manhattan_qq` |
+| `gwaslab.viz.viz_plot_phe_heatmap` | `gwaslab_agent.viz.plots.phe_heatmap` |
+| `gwaslab.viz.viz_plot_phenogram` | `gwaslab_agent.viz.plots.phenogram` |
+| `gwaslab.viz.viz_plot_qqplot` | `gwaslab_agent.viz.plots.qqplot` |
+| `gwaslab.viz.viz_plot_regional2` | `gwaslab_agent.viz.plots.region` |
+| `gwaslab.viz.viz_plot_rg_heatmap` | `gwaslab_agent.viz.plots.rg_heatmap` |
+| `gwaslab.viz.viz_plot_sankey` | `gwaslab_agent.viz.plots.sankey` |
 | `gwaslab.viz.viz_plot_scatter_with_reg` | (deleted, §8 step 8b.3) |
-| `gwaslab.viz.viz_plot_stackedpanel` | `gwaslab.viz.plots.panels` |
-| `gwaslab.viz.viz_plot_stackedregional` | `gwaslab.viz.plots.stacked` |
+| `gwaslab.viz.viz_plot_stackedpanel` | `gwaslab_agent.viz.plots.panels` |
+| `gwaslab.viz.viz_plot_stackedregional` | `gwaslab_agent.viz.plots.stacked` |
 | `gwaslab.viz.viz_plot_template` | (deleted, §8 step 10) |
-| `gwaslab.viz.viz_plot_track` | `gwaslab.viz.plots.track` |
-| `gwaslab.viz.viz_plot_trumpetplot` | `gwaslab.viz.plots.trumpet` |
+| `gwaslab.viz.viz_plot_track` | `gwaslab_agent.viz.plots.track` |
+| `gwaslab.viz.viz_plot_trumpetplot` | `gwaslab_agent.viz.plots.trumpet` |

@@ -3,7 +3,7 @@ title: Meta-analysis
 definition: A pooled effect estimate from studies aligned to the same effect allele.
 interpretation: Under inverse-variance weighting, studies with smaller standard errors contribute more.
 methods:
-  Fixed effects, heterogeneity and random effects: gwaslab.ops.meta.meta_analyze_multi
+  Fixed effects, heterogeneity and random effects: gwaslab_agent.ops.meta.meta_analyze_multi
 ops: [io.load_multi, ops.run_meta_analysis, analysis.run_meta_regression, viz.plot_forest, viz.plot_compare_effect]
 ---
 

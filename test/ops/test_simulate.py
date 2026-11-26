@@ -10,21 +10,21 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.ops.simulate import (
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab_agent.ops.simulate import (
     simulate_sumstats_region,
     simulate_sumstats_global,
 )
-from gwaslab.ops.simulate_ld import (
+from gwaslab_agent.ops.simulate_ld import (
     _accumulate_V_g_from_causal_snps,
     _merge_causal_ld_windows,
     _build_panel_mask,
     _resolve_null_mode,
     _compute_V_g_block,
 )
-from gwaslab.ops.simulate_vcf import _autodetect_chromosomes_from_vcf
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab import Log
+from gwaslab_agent.ops.simulate_vcf import _autodetect_chromosomes_from_vcf
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent import Log
 
 
 # Median of chi-square(1) under the null (genomic-control normalization constant).
@@ -536,7 +536,7 @@ class TestSimulateSumstats(unittest.TestCase):
             **sim_kwargs,
         )
         with patch(
-            "gwaslab.ops.simulate._autodetect_chromosomes_from_vcf",
+            "gwaslab_agent.ops.simulate._autodetect_chromosomes_from_vcf",
             return_value=["7"],
         ):
             auto, causals_auto = simulate_sumstats_global(
@@ -554,9 +554,9 @@ class TestSimulateSumstats(unittest.TestCase):
     def test_sparse_h2_causal_only(self):
         """Sparse h2 calibration uses causal SNP genotypes only."""
         import polars as pl
-        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-        from gwaslab.ops.simulate_vcf import _read_vcf_variants
-        from gwaslab.ops.simulate_variants import _select_causal_variants, _filter_variants
+        from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+        from gwaslab_agent.ops.simulate_vcf import _read_vcf_variants
+        from gwaslab_agent.ops.simulate_variants import _select_causal_variants, _filter_variants
 
         mapper = ChromosomeMapper(log=self.log)
         df = _read_vcf_variants(
@@ -666,7 +666,7 @@ class TestSimulateSumstats(unittest.TestCase):
         self.assertTrue(mask[1])
 
     def test_region_bad_region_string(self):
-        from gwaslab.common.errors import InputError
+        from gwaslab_agent.common.errors import InputError
 
         with self.assertRaises(InputError):
             simulate_sumstats_region(
@@ -683,7 +683,7 @@ class TestSimulateSumstatsApi(unittest.TestCase):
             self.skipTest(f"Test VCF file not found: {self.vcf_path}")
 
     def test_api_region_returns_sumstats_with_causal_meta(self):
-        from gwaslab.api.ops import simulate_sumstats_region as api_region
+        from gwaslab_agent.api.ops import simulate_sumstats_region as api_region
 
         s = api_region(
             self.vcf_path,
@@ -703,7 +703,7 @@ class TestSimulateSumstatsApi(unittest.TestCase):
         self.assertEqual(int(s.data["IS_CAUSAL"].sum()), 3)
 
     def test_api_region_binary(self):
-        from gwaslab.api.ops import simulate_sumstats_region as api_region
+        from gwaslab_agent.api.ops import simulate_sumstats_region as api_region
 
         s = api_region(
             self.vcf_path,
@@ -720,7 +720,7 @@ class TestSimulateSumstatsApi(unittest.TestCase):
         self.assertEqual(s.meta["gwaslab"]["simulation"]["trait"], "binary")
 
     def test_api_global_returns_sumstats(self):
-        from gwaslab.api.ops import simulate_sumstats_global as api_global
+        from gwaslab_agent.api.ops import simulate_sumstats_global as api_global
 
         s = api_global(
             self.vcf_path,

@@ -20,11 +20,11 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab import Sumstats
-from gwaslab.schema.chromosomes import get_chr_list
-from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.io.formats.fasta import load_and_build_fasta_records
-from gwaslab.common.log import Log
+from gwaslab_agent import Sumstats
+from gwaslab_agent.schema.chromosomes import get_chr_list
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab_agent.io.formats.fasta import load_and_build_fasta_records
+from gwaslab_agent.common.log import Log
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _mod_name = "gwaslab_sexchr_simulate_ref"
@@ -41,7 +41,7 @@ build_xy_reference = _sim.build_xy_reference
 bundled_sumstats_path = _sim.bundled_sumstats_path
 
 
-from gwaslab.schema.status import to_legacy  # noqa: E402
+from gwaslab_agent.schema.status import to_legacy  # noqa: E402
 
 
 def _ref_align_digit(status) -> int:

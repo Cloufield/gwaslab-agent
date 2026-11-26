@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from gwaslab.io.formats.hdf import open_rsid_store, read_rsid_group, rsid_group_key
+from gwaslab_agent.io.formats.hdf import open_rsid_store, read_rsid_group, rsid_group_key
 
 
 @pytest.mark.extra("tables")

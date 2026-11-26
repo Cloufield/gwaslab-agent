@@ -35,7 +35,7 @@
 ## api/ 与 CLI
 
 - 核对无误：io load/save、qc、set-build、liftover、ops（get-ess、filter-*、hapmap3、lead、top、gc、power 等）、native clump、多研究 meta 与 lead、作图（字节相同的 PNG）、原始表输入、replay，两条路径结果完全一致；manifest 的参数名、类型、默认值与签名一致。
-- 已修：全局 `--threads` 从未传给有 `threads` 参数的 op（17 个，如 basic_check、harmonize、clump）；`gwaslab run --threads` 现在也填 pipeline 的 `threads` 参数（`--set` 优先）。
+- 已修：全局 `--threads` 从未传给有 `threads` 参数的 op（17 个，如 basic_check、harmonize、clump）；`gwaslab-agent run --threads` 现在也填 pipeline 的 `threads` 参数（`--set` 优先）。
 - 已修（错误类）：读不存在的文件 → InputError（原 FileNotFoundError，CLI 退出码 1 与 3 不一致）；未知格式 → UsageError（原 KeyError）；`save(fmt='nonsense')`、`remove_dup` 的非法 `mode`/`keep`、`get_density(window_kb<=0)`、`liftover` 未知目标 build（原来悄悄变成 99 再去下载 "19to99"）→ UsageError；`--dry-run` 缺输入与真实运行同为 InputError（退出码 3）。
 - 已修：CLI 无法给默认非 None 的可选参数传 None（`remove_dup.keep_col` 等 6 个）——现在 `none`/`null` 表示 None；选项不区分大小写（`--mode z` → `Z`）。`api/reference.py` 三个函数和 `process_vcf_to_hfd5` 遵守 `verbose`。
 - 已修：`plot_power_x` 在没有扫描量时（默认参数，或每个量只给一个值）报 `Categorical categories cannot be null`（`viz/plots/power.py`）。
@@ -57,7 +57,7 @@
 
 - 核对无误：秩逆正态变换（含 14 个并列和缺失）、分性别变换、z 分数、残差化（与 statsmodels 差 ≤ 6e-15）、中位数中心化、病例/对照编码、样本对齐、计算页的例子。
 - 已修（教程页面，代码正确、页面过时）：01-load 格式得分（41.839/17.322/15.936），删去顺序不定的列名行；02-qc 插入/缺失计数原来写反（经 `decode_status` 和等位基因长度核对：插入 313+2，缺失 695+1）、λ 日志措辞、messy 文件 STATUS 表与 "19 rows remain"；03-harmonize 改为 QC 之后 9,816 个无 rsID；multiple-studies 合并 13,479,295 行（全部研究共有 13,479,178，独立用 pandas 核对），示例脚本的断言同改。
-- 已补测试：默认测试里比对 messy 文件的页面日志块和 STATUS 表（2.7 秒）；slow 里比对第 1、2 章页面输出；完整章节测试比对第 3 章和第 8 章 h2 表的每一位；MR 章节断言 IVW SE 0.0429、Egger 0.2952/0.1437/0.109。`GWASLAB_TUTORIAL_DATA_DIR` 有 GTF 时完整章节测试不再需要网络标记。两个在负载下超时的测试放宽到 600 秒。
+- 已补测试：默认测试里比对 messy 文件的页面日志块和 STATUS 表（2.7 秒）；slow 里比对第 1、2 章页面输出；完整章节测试比对第 3 章和第 8 章 h2 表的每一位；MR 章节断言 IVW SE 0.0429、Egger 0.2952/0.1437/0.109。`GWASLAB_AGENT_TUTORIAL_DATA_DIR` 有 GTF 时完整章节测试不再需要网络标记。两个在负载下超时的测试放宽到 600 秒。
 - 保留：LDSC 结果表的 `Catagories` 列名（代码注明是历史列名，改名会改变输出表）。
 - 待办：`SumstatsObject.md` 的代码块没有单独的文档测试（审阅时全部能跑）。
 
@@ -65,8 +65,8 @@
 
 - 全部离线测试（`python -m pytest test -n 8 -q -p no:cacheprovider -W ignore -m 'not network and not manual_io'`）：5546 passed，109 skipped，0 failed。之前一次运行有 1 个失败（见下条 infer_build），修复后通过。
 - L4 慢测试（`-m 'slow and not network and not manual_io'`，sumstats、api、pipeline、phenotype、cli、test_docs_guides）：88 passed；`test/contract -m slow`：14 passed。
-- `gwaslab dev manifest`、`dev docs`、`dev skill-ref`、`dev check`：ok。
-- `gwaslab dev structure --check`：ok；基线只缩小（`paths:_path` 182→178、`export:_to_format` 182→179、`pipeline.runner:run` 降到 120 行以下移出）。
+- `gwaslab-agent dev manifest`、`dev docs`、`dev skill-ref`、`dev check`：ok。
+- `gwaslab-agent dev structure --check`：ok；基线只缩小（`paths:_path` 182→178、`export:_to_format` 182→179、`pipeline.runner:run` 降到 120 行以下移出）。
 - `lint-imports`：8 kept，0 broken。
 - `test/contract/module_map_baseline.json`：去掉已有测试的 `api/reference.py`、`pipeline/spec.py`。
 - 修复代理另跑：完整教程章节（离线、缓存 GTF）1 passed；`test/pipeline -m ""` 74 passed。

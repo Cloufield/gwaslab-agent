@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab.common import settings as bd_config
+from gwaslab_agent.common import settings as bd_config
 
 
 def test_resolve_default_paths_uses_home_config(tmp_path, monkeypatch):
     data_dir = tmp_path / "gwaslab_home"
-    monkeypatch.setenv("GWASLAB_DATA_DIR", str(data_dir) + "/")
-    monkeypatch.delenv("GWASLAB_CONFIG", raising=False)
+    monkeypatch.setenv("GWASLAB_AGENT_DATA_DIR", str(data_dir) + "/")
+    monkeypatch.delenv("GWASLAB_AGENT_CONFIG", raising=False)
     paths = bd_config._resolve_default_paths()
     assert paths["data_directory"] == str(data_dir) + "/"
     assert paths["config"] == str(data_dir / "config.json")

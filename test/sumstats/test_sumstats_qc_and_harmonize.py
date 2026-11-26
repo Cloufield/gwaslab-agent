@@ -28,8 +28,8 @@ import gzip
 import subprocess
 import tempfile
 import shutil
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.schema.status import to_legacy
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.schema.status import to_legacy
 
 
 def _legacy_frame(data):
@@ -101,7 +101,7 @@ class TestUnifiedQcPipeline(unittest.TestCase):
             ea="EA", nea="NEA", p="P", verbose=False,
         )
         gl.data = gl.data.iloc[::20].reset_index(drop=True)
-        from gwaslab.qc.pipeline import _run_qc_core
+        from gwaslab_agent.qc.pipeline import _run_qc_core
         gl.data = _run_qc_core(gl.data, chromosomes=gl.chromosomes, include_consistency=False,
                                normalize=False, remove_dup=False, log=gl.log)
         ran = {e["name"]: e["ran"] for e in gl.log.events if e["kind"] == "substep"}
@@ -110,7 +110,7 @@ class TestUnifiedQcPipeline(unittest.TestCase):
 
     def test_composite_skips_sub_steps_without_columns(self):
         """§5.4: basic_check skips a sub-step whose columns are missing; the op called directly raises."""
-        from gwaslab.common.errors import InputError
+        from gwaslab_agent.common.errors import InputError
         df = pd.DataFrame({"SNPID": ["1:100:A:G", "1:200:C:T"], "CHR": [1, 1], "EA": ["A", "C"],
                            "NEA": ["G", "T"], "P": [0.1, 0.2]})
         gl = Sumstats(df, snpid="SNPID", chrom="CHR", ea="EA", nea="NEA", p="P", verbose=False)
@@ -860,7 +860,7 @@ class TestPValueConsistencyCheck(unittest.TestCase):
         
         # Capture log output to verify fold change reporting
         import io
-        from gwaslab.common.log import Log
+        from gwaslab_agent.common.log import Log
         import sys
         
         log = Log()

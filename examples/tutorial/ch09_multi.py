@@ -13,7 +13,7 @@ def main():
         return
 
     enter_work()
-    import gwaslab as gl
+    import gwaslab_agent as gl
     from matplotlib import pyplot as plt
 
     # --8<-- [start:load]

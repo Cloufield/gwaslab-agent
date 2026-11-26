@@ -11,7 +11,7 @@
 #   code      script.py:snippet, shown under the figure (pymdownx.snippets)
 #   guide     docs page (and anchor) explaining the figure, optional
 #   kinds     panel kinds drawn (gl.plot_panels / plot_stacked), optional
-#   layers    layers drawn (gwaslab.viz.layers registry), optional
+#   layers    layers drawn (gwaslab_agent.viz.layers registry), optional
 #   illustrative: true when part of the data is made up (fixed seeds)
 #   full_example: the one visible example for this op in the Full examples index
 #   setup     optional list of script.py:snippet references to display before code

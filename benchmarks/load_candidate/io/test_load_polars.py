@@ -19,8 +19,8 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "qc")]
 import _load_pandas_ref as ref  # noqa: E402
 from _equality import RAW, assert_same_frame, log_messages, make_sumstats  # noqa: E402
 
-from gwaslab.common.log import Log  # noqa: E402
-from gwaslab.io.sumstats import load as new  # noqa: E402
+from gwaslab_agent.common.log import Log  # noqa: E402
+from gwaslab_agent.io.sumstats import load as new  # noqa: E402
 
 FIXTURES = {
     "dirty": dict(fmt="gwaslab", other=["NOTE"]),

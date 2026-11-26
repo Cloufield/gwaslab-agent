@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.log import Log
-from gwaslab.qc.flip import FLIP_OPS, flip_allele_stats, flip_stats
-from gwaslab.schema import headers as H
-from gwaslab.schema.status import new_status, set_status
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.qc.flip import FLIP_OPS, flip_allele_stats, flip_stats
+from gwaslab_agent.schema import headers as H
+from gwaslab_agent.schema.status import new_status, set_status
 
 
 def _frame():
@@ -30,7 +30,7 @@ def _flip_all(df, matched, **kwargs):
     return flip_stats(df, matched, Log(), **kwargs)
 
 
-@pytest.mark.docs_case("gwaslab.qc.flip")
+@pytest.mark.docs_case("gwaslab_agent.qc.flip")
 def test_flip_covers_allele_dependent_columns(docs_case):
     """Swap the selected alleles and adjust their effect statistics. Leave the other row unchanged."""
     before = _frame()

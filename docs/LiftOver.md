@@ -10,7 +10,7 @@ study.flip_allele_stats()
 
 Use the FASTA for the **target build** to check the alleles after moving the coordinates. The reference check reports how many variants it compared and how many were skipped because their chromosomes were absent from the FASTA.
 
-The step record of `liftover` names the chain that was read under `inputs`: `chain_path` (the shipped chain, or the one you passed) and, with `bridge_chain=True`, `bridge_chain_path`, each with its path and `blake2b` fingerprint. `study.history()` and `gwaslab io history --in study.gsf` show them. A chain GWASLab chose is not added to the parameters, so a replay chooses the chain for the builds again.
+The step record of `liftover` names the chain that was read under `inputs`: `chain_path` (the shipped chain, or the one you passed) and, with `bridge_chain=True`, `bridge_chain_path`, each with its path and `blake2b` fingerprint. `study.history()` and `gwaslab-agent io history --in study.gsf` show them. A chain GWASLab chose is not added to the parameters, so a replay chooses the chain for the builds again.
 
 ## Recovering unmapped GRCh37 positions
 
@@ -21,8 +21,8 @@ study.liftover(to_build="38", bridge_chain=True)
 ```
 
 ```bash
-gwaslab harmonize liftover --in study.grch37.gsf --to-build 38 --bridge-chain --out study.grch38.gsf
-gwaslab run liftover --in study.grch37.gsf --set to_build=38 --set bridge_chain=true --out-dir lifted
+gwaslab-agent harmonize liftover --in study.grch37.gsf --to-build 38 --bridge-chain --out study.grch38.gsf
+gwaslab-agent run liftover --in study.grch37.gsf --set to_build=38 --set bridge_chain=true --out-dir lifted
 ```
 
 ## Mapping rules

@@ -16,10 +16,10 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.common.log import Log
-from gwaslab.harmonize.harmonize import _prepare_rsid_overwrite
-from gwaslab.schema.status import from_legacy
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.harmonize.harmonize import _prepare_rsid_overwrite
+from gwaslab_agent.schema.status import from_legacy
 
 
 STATUS_OK = int(from_legacy(9980000)[0])   # coords_ok
@@ -126,7 +126,7 @@ class TestHarmonizeOverwrite(unittest.TestCase):
             captured["rsID"] = sumstats["rsID"].copy()
             return sumstats
 
-        with patch("gwaslab.harmonize.assign_rsid._assign_rsid", side_effect=_fake_assign_rsid):
+        with patch("gwaslab_agent.harmonize.assign_rsid._assign_rsid", side_effect=_fake_assign_rsid):
             ss.harmonize(
                 basic_check=False,
                 ref_rsid_vcf=Path("dummy.vcf.gz"),

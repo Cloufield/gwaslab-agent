@@ -14,8 +14,8 @@ import pandas as pd
 import pytest
 from dirty_qc_cases import CASES, COLUMNS, DEDUP_GROUPS, Case, dedup_rows, table_rows
 
-from gwaslab.schema import status
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.schema import status
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def _write(path, rows, *, newline="\n", bom=False, quote=False):

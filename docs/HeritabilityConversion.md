@@ -54,7 +54,7 @@ gl.h2_obs_to_liab(h2_obs, P, K, se_obs=None)
 **Basic conversion without standard error:**
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # Example: Type 2 diabetes
 # Observed-scale heritability from LDSC
@@ -116,7 +116,7 @@ gl.h2_se_to_p(h2, se)
 ### Example
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # Heritability estimate and standard error
 h2 = 0.15

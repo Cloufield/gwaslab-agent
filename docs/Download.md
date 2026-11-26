@@ -5,7 +5,7 @@
 
 ## Download GWAS studies and PGS scoring files
 
-Install the network extra with `pip install "gwaslab[ref]"`. Start with a `GCST…` study
+Install the network extra with `pip install "gwaslab-agent[ref]"`. Start with a `GCST…` study
 accession for full GWAS Catalog summary statistics or a `PGS…` score accession for a PGS
 Catalog scoring file. Full summary statistics are available only for studies that provide them.
 
@@ -26,7 +26,7 @@ the PGS file's gzip integrity, accession, and requested version.
 === "Python"
 
     ```python
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     sumstats_path = gl.download_sumstats("GCST90002446")
     score_path = gl.download_pgs("PGS000001", build="GRCh38")
@@ -43,9 +43,9 @@ the PGS file's gzip integrity, accession, and requested version.
 === "CLI"
 
     ```bash
-    gwaslab reference download-sumstats --accession GCST90002446
-    gwaslab reference download-pgs --accession PGS000001 --build GRCh38
-    gwaslab reference download-datasets --accessions GCST90002446 PGS000001 \
+    gwaslab-agent reference download-sumstats --accession GCST90002446
+    gwaslab-agent reference download-pgs --accession PGS000001 --build GRCh38
+    gwaslab-agent reference download-datasets --accessions GCST90002446 PGS000001 \
       --build GRCh38 --output-dir ./catalog-data
     ```
 
@@ -67,12 +67,12 @@ to the EMBL-EBI file server, GWASLab retries over HTTP and records the protocol 
 ### Find, import or remove local datasets
 
 ```bash
-gwaslab list refs --kind sumstats
-gwaslab list refs --kind pgs --source pgs_catalog
-gwaslab reference get-path --name GCST90002446:harmonised
-gwaslab reference get-path --name PGS000001:GRCh38
-gwaslab reference scan-downloaded-files --directory ./catalog-data --recursive
-gwaslab reference remove-local-record --keyword PGS000001:GRCh38
+gwaslab-agent list refs --kind sumstats
+gwaslab-agent list refs --kind pgs --source pgs_catalog
+gwaslab-agent reference get-path --name GCST90002446:harmonised
+gwaslab-agent reference get-path --name PGS000001:GRCh38
+gwaslab-agent reference scan-downloaded-files --directory ./catalog-data --recursive
+gwaslab-agent reference remove-local-record --keyword PGS000001:GRCh38
 ```
 
 The Python equivalents are `gl.check_downloaded_ref(kind="pgs", source="pgs_catalog")`,
@@ -162,7 +162,7 @@ Datasets you need to download explicitly if needed.
     gl.download_ref("1kg_eas_hg19")
 
     gl.get_path("1kg_eas_hg19")
-    '/Users/user/work/gwaslab/src/gwaslab/data/EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz'
+    '/Users/user/work/gwaslab/src/gwaslab_agent/data/EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz'
     ```
 
 !!! example "Download to a custom directory"
@@ -196,45 +196,45 @@ Other reference datasets GWASLab uses to create regional plot and annotate varia
 
 ## Configuration and paths
 
-Downloaded **files** go under `~/.gwaslab/` (`data_directory`). The local **registry** (`config.json`, mapping keywords → paths) also defaults to `~/.gwaslab/config.json`. On first import, GWASLab migrates a legacy registry from `{package}/data/config.json` if present.
+Downloaded **files** go under `~/.gwaslab_agent/` (`data_directory`). The local **registry** (`config.json`, mapping keywords → paths) also defaults to `~/.gwaslab_agent/config.json`. On first import, GWASLab migrates a legacy registry from `{package}/data/config.json` if present.
 
 | Key | Default | Override |
 |-----|---------|----------|
-| `data_directory` | `~/.gwaslab/` | `gl.set_default_directory()`, `gwaslab config set-default-directory --dir-path DIR`, or `GWASLAB_DATA_DIR` |
-| `config` | `config.json` under the startup data directory | `gl.options.set_option("config", path)` or `GWASLAB_CONFIG` |
+| `data_directory` | `~/.gwaslab_agent/` | `gl.set_default_directory()`, `gwaslab-agent config set-default-directory --dir-path DIR`, or `GWASLAB_AGENT_DATA_DIR` |
+| `config` | `config.json` under the startup data directory | `gl.options.set_option("config", path)` or `GWASLAB_AGENT_CONFIG` |
 | `reference` | package `data/reference.json` | `gl.update_available_ref()` to refresh from GitHub |
 
-`set-default-directory` persists the data directory in `~/.gwaslab/settings.json`.
+`set-default-directory` persists the data directory in `~/.gwaslab_agent/settings.json`.
 Use `persist=True` with `gl.options.set_option("config", path)` to persist a registry path.
-For an isolated CLI workflow, set both `GWASLAB_DATA_DIR` and `GWASLAB_CONFIG` before running GWASLab.
+For an isolated CLI workflow, set both `GWASLAB_AGENT_DATA_DIR` and `GWASLAB_AGENT_CONFIG` before running GWASLab.
 
 !!! example
     ```python
     gl.set_default_directory("/data/refs/")
-    gl.options.paths["config"]  # ~/.gwaslab/config.json by default
+    gl.options.paths["config"]  # ~/.gwaslab_agent/config.json by default
     gl.get_path("1kg_eas_hg19")  # resolves from registry; does not download
     ```
 
 ```bash
-gwaslab config get-default-directory
-gwaslab config set-default-directory --dir-path /data/refs
-gwaslab reference scan-downloaded-files --recursive
+gwaslab-agent config get-default-directory
+gwaslab-agent config set-default-directory --dir-path /data/refs
+gwaslab-agent reference scan-downloaded-files --recursive
 ```
 
 ### Storage layout
 
 | Location | Purpose |
 |----------|---------|
-| `~/.gwaslab/` (`data_directory`) | Downloaded genomic refs, Catalog subdirs (`GCST…/` and `PGS…/`), recombination extracts |
-| `~/.gwaslab/config.json` | Registry: keyword → `{local_path, kind, source, …}` |
-| `~/.gwaslab/settings.json` | Persisted path overrides |
-| `~/.gwaslab/lookup/` | Harmonize rsID sweep cache (per workflow) |
-| `~/.gwaslab/recombination/hg19/`, `hg38/` | Lazy-downloaded recombination maps |
+| `~/.gwaslab_agent/` (`data_directory`) | Downloaded genomic refs, Catalog subdirs (`GCST…/` and `PGS…/`), recombination extracts |
+| `~/.gwaslab_agent/config.json` | Registry: keyword → `{local_path, kind, source, …}` |
+| `~/.gwaslab_agent/settings.json` | Persisted path overrides |
+| `~/.gwaslab_agent/lookup/` | Harmonize rsID sweep cache (per workflow) |
+| `~/.gwaslab_agent/recombination/hg19/`, `hg38/` | Lazy-downloaded recombination maps |
 | Package `data/` | Read-only catalog (`reference.json`), built-in HapMap3/chains |
 | `platformdirs` user cache (`gwaspipe`) | infer_strand HDF5 cache (outside `data_directory`) |
 
 Registry entries have a `kind` of `ref`, `sumstats`, or `pgs`. Filter them with
-`gl.check_downloaded_ref(kind="pgs")` or `gwaslab list refs --kind pgs`.
+`gl.check_downloaded_ref(kind="pgs")` or `gwaslab-agent list refs --kind pgs`.
 
 `gl.check_downloaded_ref()` lists the registered files, `gl.remove_file(keyword)` deletes
 one (or delete it from `data_directory`), and `gl.update_available_ref()` refreshes the

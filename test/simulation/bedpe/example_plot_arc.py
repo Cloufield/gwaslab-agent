@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "src"))
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 region = "10:127000000-128000000"
 

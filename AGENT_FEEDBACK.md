@@ -10,7 +10,7 @@ the LOG id in **Ref**.
 - **trap** — the code works, but an agent easily calls it wrong (v4 form, wrong parameter
   name, surprising default).
 - **gap** — information an agent needs is missing or wrong in the manifest (`needs`, params),
-  the skill (`plugins/gwaslab/skills/gwaslab/`) or the docs.
+  the skill (`plugins/gwaslab-agent/skills/gwaslab/`) or the docs.
 
 **Status**: **open** · **fixed** · **skill** (written into the skill so agents avoid it) ·
 **wontfix** (with a reason).
@@ -26,7 +26,7 @@ fixed with a regression test.
 |---|---|---|---|---|---|---|---|
 | A12 | 2026-11-20 | trap | load / QC | A GWAS Catalog SSF file loaded with `fmt="ssf"` and run through `basic_check(remove=True)` still warns "Columns with possibly incompatible dtypes: CHR … consider fix_chr()" (once per study, even with `verbose=False`); the data are fine, so the warning reads as an instruction the agent cannot satisfy | open | — | Genomic SEM GWAS Catalog check |
 | A11 | 2026-11-19 | trap | fine-mapping | `calculate_ld_matrix` silently matches 0 variants when the reference IDs differ in form from SNPID (`7:1:G:T` vs `7:1_G_T`); agents then see an empty SuSiE run | open | convert the panel IDs (`plink2 --set-all-var-ids @:#_$r_$a`, tutorial ch7); code fix in LOG N12 | LOG N12 |
-| A10 | 2026-11-19 | gap | load | `io.load` / `gwaslab io load` has no keyword or flag for 11 reserved columns the internal loader maps (`t`, `f`, `q`, `i2`, `phet`, `dof`, `snpr2`, `test`, `HR`, `HR_95L`, `HR_95U`), and the public names differ from the registry keywords (`or_`, `beta_95l`) | fixed | `references/columns.md` (generated) shows the real flag per column and says to use a formatbook or rename otherwise. Fixed 2026-11-19: `io.load` takes all 11 (`hr`, `hr_95l`, `hr_95u`, `t`, `f`, `dof`, `q`, `test`, `snpr2`, `phet`, `i2`); `test/test_load_keywords.py` | |
+| A10 | 2026-11-19 | gap | load | `io.load` / `gwaslab-agent io load` has no keyword or flag for 11 reserved columns the internal loader maps (`t`, `f`, `q`, `i2`, `phet`, `dof`, `snpr2`, `test`, `HR`, `HR_95L`, `HR_95U`), and the public names differ from the registry keywords (`or_`, `beta_95l`) | fixed | `references/columns.md` (generated) shows the real flag per column and says to use a formatbook or rename otherwise. Fixed 2026-11-19: `io.load` takes all 11 (`hr`, `hr_95l`, `hr_95u`, `t`, `f`, `dof`, `q`, `test`, `snpr2`, `phet`, `i2`); `test/test_load_keywords.py` | |
 | A9 | 2026-11-17 | gap | multiple studies | `SumstatsMulti` has no `save`; a multi GSF is written by `to_gsf`, while a single study uses `save(fmt="gsf")` | skill | `references/workflows/cli-and-python.md`; save guide Troubleshooting. Code: add `SumstatsMulti.save` (still open) | LOG N8 |
 | A8 | 2026-11-17 | trap | load / plotting | v4 form `gl.Sumstats(path, fmt=...)` still used in `examples/7_visualization/`; agents copy it | skill | `references/workflows/cli-and-python.md`. Code: switch `examples/7_visualization/` to `gl.load` (still open) | LOG N7 |
 | A7 | 2026-11-17 | bug | save VCF | `save(fmt="vcf", bgzip=True)` leaves the uncompressed `.vcf` next to `.vcf.gz` | fixed | `io/sumstats/export._bgzip_tabix_md5sum`; `test/test_io_to_formats.py` | LOG E7 |

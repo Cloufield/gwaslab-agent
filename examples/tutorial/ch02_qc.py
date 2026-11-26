@@ -5,7 +5,7 @@ from _common import collect_figures, enter_work
 
 def main():
     enter_work()
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # --8<-- [start:check]
     s = gl.load("t2d_raw.gsf")
@@ -50,7 +50,7 @@ def messy():
 
     Returns the STATUS table after the first call and the number of rows the second keeps.
     """
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # --8<-- [start:messy]
     m = gl.load("messy.tsv", fmt="auto", build="19")

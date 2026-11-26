@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from gwaslab.io.formats.fasta import build_fasta_records, load_and_build_fasta_records
+from gwaslab_agent.io.formats.fasta import build_fasta_records, load_and_build_fasta_records
 
 
 def test_build_fasta_records_empty_matches_loader(tmp_path):

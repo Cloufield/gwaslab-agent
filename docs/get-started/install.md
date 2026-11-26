@@ -11,26 +11,26 @@ pending on the index, use the development checkout below.
 === "pip"
 
     ```bash
-    pip install -U gwaslab
+    pip install -U gwaslab-agent
     ```
 
 === "uv"
 
     ```bash
-    uv pip install -U gwaslab
+    uv pip install -U gwaslab-agent
     ```
 
 === "conda"
 
     ```bash
-    conda create -n gwaslab -c conda-forge python=3.12
-    conda activate gwaslab
-    pip install -U gwaslab
+    conda create -n gwaslab-agent -c conda-forge python=3.12
+    conda activate gwaslab-agent
+    pip install -U gwaslab-agent
     ```
 
     Or from the repository's
     [environment.yml](https://github.com/Cloufield/gwaslab-v5/blob/main/environment.yml):
-    `conda env create -n gwaslab -f environment.yml -c conda-forge`.
+    `conda env create -n gwaslab-agent -f environment.yml -c conda-forge`.
 
 ## v5 development checkout
 
@@ -43,7 +43,7 @@ cd gwaslab-v5
 python -m pip install -e .
 ```
 
-Use `gwaslab version` and `gwaslab list ops` to verify the installed version and
+Use `gwaslab-agent version` and `gwaslab-agent list ops` to verify the installed version and
 that the op-based CLI is available in your environment.
 
 ## Optional extras
@@ -53,13 +53,13 @@ extras; an op that needs a missing package exits with code 4 and names the extra
 
 | Extra | For | Install |
 |---|---|---|
-| `viz` | all plots | `pip install "gwaslab[viz]"` |
-| `ref` | VCF/FASTA references, rsID assignment, liftover, downloads | `pip install "gwaslab[ref]"` |
-| `plink` | PLINK BED/PGEN genotype IO | `pip install "gwaslab[plink]"` |
-| `prs` | individual PRS regression and discrimination metrics | `pip install "gwaslab[prs]"` |
-| `bgen` | BGEN genotype IO | `pip install "gwaslab[bgen]"` |
+| `viz` | all plots | `pip install "gwaslab-agent[viz]"` |
+| `ref` | VCF/FASTA references, rsID assignment, liftover, downloads | `pip install "gwaslab-agent[ref]"` |
+| `plink` | PLINK BED/PGEN genotype IO | `pip install "gwaslab-agent[plink]"` |
+| `prs` | individual PRS regression and discrimination metrics | `pip install "gwaslab-agent[prs]"` |
+| `bgen` | BGEN genotype IO | `pip install "gwaslab-agent[bgen]"` |
 
-Install `gwaslab[all]` for the tutorial. Chapter 3 uses `bcftools` and `tabix`
+Install `gwaslab-agent[all]` for the tutorial. Chapter 3 uses `bcftools` and `tabix`
 for VCF access. Chapter 7 uses PLINK 1.9 and PLINK 2 for LD-based fine-mapping.
 The optional comparison with the R backend requires `Rscript` and `susieR`.
 The sample download script for chapter 9 uses `curl`.
@@ -80,9 +80,9 @@ python -m pip install "MultiSuSiE @ git+https://github.com/jordanero/MultiSuSiE.
 ## Check the install
 
 ```bash
-gwaslab version
-gwaslab list ops
-gwaslab config get-default-directory
+gwaslab-agent version
+gwaslab-agent list ops
+gwaslab-agent config get-default-directory
 ```
 
 The default directory is where downloaded reference data is stored.

@@ -11,7 +11,7 @@ T2D = str(REPO / "test" / "ref" / "bbj_t2d_hm3_chr7_variants.txt.gz")
 
 
 def main():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     path = T2D
     # --8<-- [start:quick]
@@ -42,7 +42,7 @@ def main():
 
 def steps_log(_directory: Path) -> str:
     """Log of one run, checked against the page's How it works (test/test_docs_guides.py)."""
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     s = gl.load(REPO / "test" / "raw" / "realistic_sumstats.tsv", fmt="gwaslab", build="19", verbose=False)
     s.basic_check(verbose=False)

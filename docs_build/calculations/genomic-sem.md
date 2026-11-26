@@ -3,12 +3,12 @@ title: Genomic SEM
 definition: Estimate the genetic covariance among traits and fit a structural model to it.
 interpretation: Factor effects and heterogeneity depend on the trait scales and the specified measurement model.
 methods:
-  Genetic and sampling covariance: gwaslab.algorithm.sem.ldsc_multi.ldsc_multi
-  Diagonally weighted least squares: gwaslab.algorithm.sem.fit.fit_dwls
-  Sandwich standard errors: gwaslab.algorithm.sem.fit.sandwich
-  Closed-form SNP effects and omnibus Q: gwaslab.algorithm.sem.gwas.analytic_gwas
-  Q_Factor: gwaslab.algorithm.sem.fit.q_factor
-  QTrait: gwaslab.algorithm.sem.qtrait.qtrait
+  Genetic and sampling covariance: gwaslab_agent.algorithm.sem.ldsc_multi.ldsc_multi
+  Diagonally weighted least squares: gwaslab_agent.algorithm.sem.fit.fit_dwls
+  Sandwich standard errors: gwaslab_agent.algorithm.sem.fit.sandwich
+  Closed-form SNP effects and omnibus Q: gwaslab_agent.algorithm.sem.gwas.analytic_gwas
+  Q_Factor: gwaslab_agent.algorithm.sem.fit.q_factor
+  QTrait: gwaslab_agent.algorithm.sem.qtrait.qtrait
 ops: [analysis.estimate_gcov_by_ldsc, analysis.fit_sem, analysis.estimate_qtrait, analysis.run_sem_gwas]
 ---
 

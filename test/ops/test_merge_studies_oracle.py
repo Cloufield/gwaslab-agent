@@ -18,8 +18,8 @@ from hypothesis import strategies as st
 from _support import edge_cases
 from _support.compare import assert_series_close, tolerance, unchanged
 from _support.hypothesis_budget import examples
-from gwaslab.common.log import Log
-from gwaslab.ops.merge import merge_studies
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.merge import merge_studies
 
 # Pool: the 8 base SNPs plus a second allele pair at the first SNP's position (multiallelic)
 # and an insertion at a new position. No palindromic pairs: their orientation is ambiguous.
@@ -53,7 +53,7 @@ def _study(idx, swap, seed) -> pd.DataFrame:
                      "BETA": beta, "SE": se, "Z": beta / se, "P": float(rng.uniform(0, 1)),
                      "N": int(rng.integers(1000, 5000))})
     df = pd.DataFrame(rows).sample(frac=1, random_state=seed % 1000).reset_index(drop=True)
-    from gwaslab.schema.status import new_status
+    from gwaslab_agent.schema.status import new_status
 
     df["SNPID"] = pd.array([f"{c}:{p}:{nea}:{ea}" for c, p, ea, nea in
                             zip(df.CHR, df.POS, df.EA, df.NEA)], dtype="string[pyarrow]")
@@ -126,7 +126,7 @@ def test_merge_sorted_by_position_and_order_independent_keys():
 
 
 def test_merge_flips_reverse_order_even_when_target_matches_fasta():
-    from gwaslab.schema.status import new_status, set_status
+    from gwaslab_agent.schema.status import new_status, set_status
 
     ref = pd.DataFrame({
         "CHR": [1, 1], "POS": [10, 20], "EA": ["A", "A"], "NEA": ["G", "G"],
@@ -167,7 +167,7 @@ def test_merge_flips_reverse_order_even_when_target_matches_fasta():
     ],
 )
 def test_merge_leaves_matching_order_and_pending_status_unchanged(mold_align, cohort_fields):
-    from gwaslab.schema.status import new_status, set_status
+    from gwaslab_agent.schema.status import new_status, set_status
 
     ref = pd.DataFrame({
         "CHR": [1], "POS": [10], "EA": ["A"], "NEA": ["T"],
@@ -187,10 +187,10 @@ def test_merge_leaves_matching_order_and_pending_status_unchanged(mold_align, co
 
 
 def test_merge_preserves_nullable_status_bits_through_partitions_and_gsf(monkeypatch, tmp_path):
-    from gwaslab.ops import merge
-    from gwaslab.schema.status import new_status, set_status
-    from gwaslab.sumstats.multi import SumstatsMulti, load_multi_gsf
-    from gwaslab.sumstats.sumstats import sumstats_from_frame
+    from gwaslab_agent.ops import merge
+    from gwaslab_agent.schema.status import new_status, set_status
+    from gwaslab_agent.sumstats.multi import SumstatsMulti, load_multi_gsf
+    from gwaslab_agent.sumstats.sumstats import sumstats_from_frame
 
     log = Log(verbose=False)
     ref = pd.DataFrame({
@@ -228,7 +228,7 @@ def test_merge_preserves_nullable_status_bits_through_partitions_and_gsf(monkeyp
 
 
 def test_merge_flips_stats_with_legacy_status_or_no_status():
-    from gwaslab.schema.status import from_legacy, set_status
+    from gwaslab_agent.schema.status import from_legacy, set_status
 
     template = pd.DataFrame({"CHR": [1], "POS": [10], "EA": ["A"], "NEA": ["G"]})
     cohort = template.assign(EA="G", NEA="A", BETA=0.3, EAF=0.2, STATUS=["1960011"])
@@ -244,9 +244,9 @@ def test_merge_flips_stats_with_legacy_status_or_no_status():
 
 
 def test_single_template_and_multi_agree_on_matched_effects():
-    from gwaslab.schema.status import new_status, set_status
-    from gwaslab.sumstats.multi import SumstatsMulti
-    from gwaslab.sumstats.sumstats import sumstats_from_frame
+    from gwaslab_agent.schema.status import new_status, set_status
+    from gwaslab_agent.sumstats.multi import SumstatsMulti
+    from gwaslab_agent.sumstats.sumstats import sumstats_from_frame
 
     log = Log(verbose=False)
     template = pd.DataFrame({
@@ -347,7 +347,7 @@ def test_merge_maps_text_chromosomes_of_an_unchecked_study(text_chr, number):
 
 @pytest.mark.parametrize("keep_all", [True, False])
 def test_chromosome_partitions_preserve_variant_order_and_missing_studies(monkeypatch, keep_all):
-    from gwaslab.ops import merge
+    from gwaslab_agent.ops import merge
 
     a = _study([0, 1, 8, 9], [False] * 4, 3)
     b = _study([0, 8, 3], [True, False, False], 4)

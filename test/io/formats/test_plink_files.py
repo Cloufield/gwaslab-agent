@@ -1,4 +1,4 @@
-"""L1 tests for gwaslab.io.formats.plink that need neither plink/plink2 nor pgenlib.
+"""L1 tests for gwaslab_agent.io.formats.plink that need neither plink/plink2 nor pgenlib.
 
 Covers file-set discovery (resolve_plink_files, _companion), index checks, BIM/PVAR loaders
 (plain and .zst), input-type dispatch, the VCF/BGEN conversion decision and the command lines
@@ -15,10 +15,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import DependencyError, InputError, OpError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.io.formats import plink as P
-from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab_agent.common.errors import DependencyError, InputError, OpError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.formats import plink as P
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "plink"
 FIX_PREFIX = str(FIXTURES / "1kg_eas_hg19.chr7_head2000")

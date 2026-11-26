@@ -1,12 +1,12 @@
 // Architecture overview (docs/reference/architecture.md): layers L5→L0 as bands of package bricks
 // (width = lines of code), imports drawn on demand, a details panel for packages and modules, and a
-// task (topic) highlight. Data: architecture.json, written by `gwaslab dev docs`.
+// task (topic) highlight. Data: architecture.json, written by `gwaslab-agent dev docs`.
 (function () {
   "use strict";
 
   const SVGNS = "http://www.w3.org/2000/svg";
   const LAYERS = ["L5", "L4", "L3", "L2", "L1", "L0"];
-  const QUIET = new Set(["gwaslab.common"]); // used by everything: not lit by task highlight
+  const QUIET = new Set(["gwaslab_agent.common"]); // used by everything: not lit by task highlight
 
   function el(tag, attrs, children) {
     const node = document.createElement(tag);

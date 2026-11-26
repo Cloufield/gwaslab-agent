@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.analysis import finemap_inputs
-from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis import finemap_inputs
+from gwaslab_agent.analysis.ld_validation import read_ld_filelist, read_locus_ld
+from gwaslab_agent.common.log import Log
 
 
 def test_failed_publication_leaves_previous_ld_export_readable(tmp_path, monkeypatch):

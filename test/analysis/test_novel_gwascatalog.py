@@ -12,11 +12,11 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.reference.gwascatalog.client import (
+from gwaslab_agent.reference.gwascatalog.client import (
     _merge_catalog_query_params,
     GWASCatalogClient,
 )
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def _make_sumstats_one_lead():
@@ -59,7 +59,7 @@ class TestMergeCatalogQueryParams(unittest.TestCase):
 
 
 class TestGetNovelGwascatalogPassthrough(unittest.TestCase):
-    @patch("gwaslab.analysis.novel.GWASCatalogClient")
+    @patch("gwaslab_agent.analysis.novel.GWASCatalogClient")
     def test_forwards_size_and_catalog_kwargs(self, mock_client_cls):
         mock_client = MagicMock()
         mock_client_cls.return_value = mock_client
@@ -83,7 +83,7 @@ class TestGetNovelGwascatalogPassthrough(unittest.TestCase):
         self.assertIsNone(kwargs["sort"])
         self.assertEqual(kwargs["catalog_kwargs"], {"extended_geneset": True})
 
-    @patch("gwaslab.analysis.novel.GWASCatalogClient")
+    @patch("gwaslab_agent.analysis.novel.GWASCatalogClient")
     def test_forwards_sort_and_direction(self, mock_client_cls):
         mock_client = MagicMock()
         mock_client_cls.return_value = mock_client

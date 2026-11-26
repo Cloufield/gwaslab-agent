@@ -19,10 +19,10 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.text import Text
 
-import gwaslab as gl
-from gwaslab.viz.layout.figure import width_mm
-from gwaslab.viz.layers.heatmap import diverging_cmap
-from gwaslab.viz.themes import resolve_style
+import gwaslab_agent as gl
+from gwaslab_agent.viz.layout.figure import width_mm
+from gwaslab_agent.viz.layers.heatmap import diverging_cmap
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _sumstats(seed=1, n=400, drop_top=False):
@@ -226,7 +226,7 @@ def test_effect_order_and_group_through_op(data):
 
 
 def test_effect_size_and_shape_mapping(data):
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     ids = list(data["df"]["SNPID"].iloc[:4])
     study = data["s"].copy()
@@ -240,14 +240,14 @@ def test_effect_size_and_shape_mapping(data):
     sizes = np.concatenate([c.get_sizes() for c in pts])
     assert sizes.min() < sizes.max()  # area grows with NN
     assert len({c.get_paths()[0].vertices.shape for c in pts}) == 2  # two marker shapes
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.common.errors import InputError
 
     with pytest.raises(InputError, match="column ZZ"):
         study.plot_effect(variant_ids=ids, size="ZZ", verbose=False)
 
 
 def test_effect_multi_uses_columns_added_after_merging(data):
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     multi = data["multi"]
     ids = list(data["df"]["SNPID"].iloc[:4])

@@ -65,8 +65,8 @@ frequency of the study effect allele. The 0.08 guide marks frequency outliers.
 ## Command line
 
 ```bash
-gwaslab viz plot-compare-af --in bmi.gsf --in height.gsf --out compare_af.png
-gwaslab viz plot-daf --in harmonized.gsf --daf-threshold 0.2 --out daf.png
+gwaslab-agent viz plot-compare-af --in bmi.gsf --in height.gsf --out compare_af.png
+gwaslab-agent viz plot-daf --in harmonized.gsf --daf-threshold 0.2 --out daf.png
 ```
 
 Parameters: [plot_compare_af](reference/viz.md#vizplot_compare_af),

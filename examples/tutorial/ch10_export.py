@@ -10,9 +10,9 @@ from _common import REPO, collect_figures, enter_work
 
 def main():
     enter_work()
-    import gwaslab as gl
-    from gwaslab.pipeline.outputs import table_checksum
-    from gwaslab.viz.layout.save import save_figure
+    import gwaslab_agent as gl
+    from gwaslab_agent.pipeline.outputs import table_checksum
+    from gwaslab_agent.viz.layout.save import save_figure
     from matplotlib import pyplot as plt
     import pandas as pd
 
@@ -48,7 +48,7 @@ def main():
     assert Path(ssf["sumstats"]).is_file()
 
     # The module form runs the same CLI in the interpreter used by the tutorial.
-    cli = [sys.executable, "-m", "gwaslab_cli.main"]
+    cli = [sys.executable, "-m", "gwaslab_agent_cli.main"]
     subprocess.run([*cli, "io", "history", "--in", "pax4.gsf",
                     "--as-pipeline", "steps.yaml"], check=True, capture_output=True)
     replay = subprocess.run([*cli, "run", "steps.yaml", "--in", "bbj_t2d.txt.gz",

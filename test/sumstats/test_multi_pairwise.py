@@ -16,9 +16,9 @@ matplotlib.use("Agg")
 
 import pandas as pd
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.sumstats.multi import SumstatsMulti, is_multi_gsf, load_multi_gsf
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.sumstats.multi import SumstatsMulti, is_multi_gsf, load_multi_gsf
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 RAW = os.path.join(ROOT, "test", "raw")
 
@@ -89,7 +89,7 @@ class TestSumstatsMultiPairwise(unittest.TestCase):
         row = sp.data.loc[sp.data["POS"] == 200].iloc[0]
         self.assertEqual((row["EA"], row["NEA"]), ("G", "C"))
         self.assertAlmostEqual(row["BETA_2"], -0.25)
-        from gwaslab.schema.status import is_status
+        from gwaslab_agent.schema.status import is_status
         self.assertTrue(is_status(row["STATUS_2"], align="match", fixed="swapped"))
 
     def test_filter_value_multi(self):
@@ -312,7 +312,7 @@ class TestSumstatsMultiN(unittest.TestCase):
                 load_multi_gsf(single, verbose=False)
 
     def test_load_multi(self):
-        import gwaslab as gl
+        import gwaslab_agent as gl
 
         with tempfile.TemporaryDirectory() as d:
             for s, name in ((self.a, "a"), (self.c, "c")):
@@ -326,7 +326,7 @@ class TestSumstatsMultiN(unittest.TestCase):
                 gl.load_multi([os.path.join(d, "a.gsf")], verbose=False)
 
     def test_multi_pickle_round_trip(self):
-        from gwaslab.sumstats.pickle import load_pickle
+        from gwaslab_agent.sumstats.pickle import load_pickle
 
         m = SumstatsMulti([self.a, self.b], verbose=False)
         with tempfile.TemporaryDirectory() as d:

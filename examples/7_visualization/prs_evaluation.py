@@ -6,7 +6,7 @@ from _common import to_fig_dir
 def main():
     to_fig_dir()
     # --8<-- [start:cohort]
-    import gwaslab as gl
+    import gwaslab_agent as gl
     import numpy as np
     import pandas as pd
 

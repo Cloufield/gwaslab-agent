@@ -3,9 +3,9 @@
 import pandas as pd
 import pytest
 
-from gwaslab.common.log import Log
-from gwaslab.harmonize import plink_match as P
-from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.harmonize import plink_match as P
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def test_match_empty_reference(log):
     assert "SNPID_bim" not in ss.columns
 
 
-@pytest.mark.docs_case("gwaslab.harmonize.plink_match")
+@pytest.mark.docs_case("gwaslab_agent.harmonize.plink_match")
 def test_match_with_alleles_same_swapped_and_mismatch(log, docs_case):
     """Match by chromosome, position and either allele order. Keep the original ID when alleles do not match."""
     ss = pd.DataFrame({"SNPID": ["s1", "s2", "s3", "s4", "s5"],

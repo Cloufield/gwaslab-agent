@@ -17,7 +17,7 @@ from hypothesis import strategies as st
 
 from _support.hypothesis_budget import examples
 
-from gwaslab.algorithm.core import genomic_control as gc
+from gwaslab_agent.algorithm.core import genomic_control as gc
 
 NULL_MEDIAN = NormalDist().inv_cdf(0.75) ** 2  # 0.45493642311957...
 PROPS = settings(max_examples=examples(150), deadline=None)

@@ -1,0 +1,318 @@
+"""Simplified Result Management Framework
+
+Provides result tracking, preview, and log file management for script executions.
+"""
+
+from gwaslab_agent.io.table import read_tool_output
+
+import os
+import pandas as pd
+from typing import Optional, Dict, List, Any
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from gwaslab_agent.analysis.runners.r import RExecutionResult
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.analysis.runners.wrapper_log import create_r_log
+
+# Result of one runner execution (R scripts today)
+ExecutionResult = RExecutionResult
+
+
+@dataclass
+class ExecutionRecord:
+    """Record of a single execution with its result and metadata.
+"""
+    identifier: Optional[str]
+    result: ExecutionResult
+    timestamp: str
+    parameters: Dict[str, Any] = field(default_factory=dict)
+    output_data: Dict[str, Any] = field(default_factory=dict)  # Cached output files
+
+
+class ResultManager:
+    """Simplified result manager for tracking script executions, showing previews, and managing logs.
+    
+    Key Features:
+    - Trace execution results and track success/failure
+    - Show previews of DataFrames and images
+    - Create log files for R, Python, and command executions
+    - Manage file workflow
+    
+    Typical Usage:
+    -------------
+    >>> manager = ResultManager(log=my_log)
+    >>> result = runner.execute(...)
+    >>> manager.trace(result, identifier="locus_1", parameters={...})
+    >>> manager.create_r_log(result, script_content, log_file_path, ...)
+    >>> manager.preview_dataframe("output.csv", n_rows=5)
+    >>> manager.show_image("diagnostic.png", title="Diagnostic Plot")
+"""
+    
+    def __init__(self, log: Optional[Log] = None):
+        """Initialize ResultManager.
+        
+Parameters
+            log: Log instance for logging (default: None, creates new Log)
+"""
+        self.log = log if log is not None else Log()
+        self.records: List[ExecutionRecord] = []
+    
+    def trace(
+        self,
+        result: ExecutionResult,
+        identifier: Optional[str] = None,
+        parameters: Optional[Dict[str, Any]] = None,
+        read_outputs: bool = False,
+        expected_files: Optional[List[str]] = None
+    ) -> ExecutionRecord:
+        """Trace an execution result (record it and optionally read outputs).
+        
+Parameters
+            result: ExecutionResult from script execution
+            identifier: Optional identifier (e.g., locus ID, study name)
+            parameters: Optional parameters used for this execution
+            read_outputs: Whether to read output files immediately (default: False)
+            expected_files: List of files to read if read_outputs=True
+        
+Returns
+            ExecutionRecord containing the result and metadata
+"""
+        record = ExecutionRecord(
+            identifier=identifier,
+            result=result,
+            timestamp=datetime.now().isoformat(),
+            parameters=parameters or {}
+        )
+        
+        # Read outputs if requested
+        if read_outputs and expected_files:
+            record.output_data = self._read_outputs(result, expected_files)
+        
+        self.records.append(record)
+        
+        # Log success/failure
+        if result.success:
+            self.log.write(
+                f"  -Execution successful: {identifier or 'unnamed'}",
+                verbose=True
+            )
+        else:
+            self.log.warning(
+                f"  -Execution failed: {identifier or 'unnamed'}",
+                verbose=True
+            )
+            if result.errors:
+                for error in result.errors:
+                    self.log.warning(f"    Error: {error}", verbose=True)
+        
+        return record
+    
+    def _read_outputs(
+        self,
+        result: ExecutionResult,
+        expected_files: List[str]
+    ) -> Dict[str, Any]:
+        """Read output files from a result.
+"""
+        outputs = {}
+        
+        for file_name in expected_files:
+            if file_name in result.output_files:
+                file_path = result.output_files[file_name]
+                try:
+                    outputs[file_name] = read_tool_output(file_path)
+                except (OSError, ValueError) as e:
+                    outputs[file_name] = None
+                    self.log.warning(f"Error reading output file {file_name}: {str(e)}")
+            else:
+                outputs[file_name] = None
+        
+        return outputs
+    
+    def preview_dataframe(
+        self,
+        file_name: str,
+        result: Optional[ExecutionResult] = None,
+        n_rows: int = 5,
+        show_info: bool = True
+    ) -> Optional[pd.DataFrame]:
+        """Show a preview of a DataFrame from an output file.
+        
+Parameters
+            file_name: Name of the output file (as in result.output_files)
+            result: ExecutionResult to read from (if None, uses last successful result)
+            n_rows: Number of rows to show in preview (default: 5)
+            show_info: Whether to show DataFrame info (default: True)
+        
+Returns
+            DataFrame if found, None otherwise
+"""
+        # Find result to use
+        if result is None:
+            # Use last successful result
+            for record in reversed(self.records):
+                if record.result.success and file_name in record.result.output_files:
+                    result = record.result
+                    break
+        
+        if result is None or file_name not in result.output_files:
+            self.log.warning(f"  -Output file not found: {file_name}", verbose=True)
+            return None
+        
+        # Use the path from output_files directly (already resolved and validated)
+        file_path = result.output_files[file_name]
+        
+        # Verify file exists (should always be true since it's in output_files)
+        if not os.path.exists(file_path):
+            self.log.warning(f"  -Output file path does not exist: {file_path}", verbose=True)
+            return None
+        
+        try:
+            df = read_tool_output(file_path, table_only=True)
+
+            # Show preview
+            self.log.write(f"  -Preview of {file_name}:", verbose=True)
+            self.log.write(f"    Shape: {df.shape[0]} rows × {df.shape[1]} columns", verbose=True)
+            
+            if show_info:
+                self.log.write(f"    Columns: {', '.join(df.columns.tolist()[:10])}", verbose=True)
+                if len(df.columns) > 10:
+                    self.log.write(f"    ... and {len(df.columns) - 10} more columns", verbose=True)
+            
+            # Show head
+            preview_df = df.head(n_rows)
+            self.log.write(f"\n    First {n_rows} rows:", verbose=True)
+            self.log.write(f"\n{preview_df.to_string()}\n", verbose=True)
+            
+            return df
+            
+        except (OSError, ValueError) as e:
+            self.log.warning(f"  -Error reading {file_name}: {str(e)}", verbose=True)
+            return None
+    
+    def show_image(
+        self,
+        file_name: str,
+        result: Optional[ExecutionResult] = None,
+        title: Optional[str] = None,
+    ) -> bool:
+        """Show an output image inline in IPython/Jupyter, or log its path elsewhere.
+
+        Analysis code does not plot (ARCHITECTURE.md §2: matplotlib only in viz); the image file
+        written by the external tool is displayed as-is.
+
+Parameters
+            file_name: Name of the image file (as in result.output_files)
+            result: ExecutionResult to read from (if None, uses last successful result)
+            title: Optional caption logged with the path
+
+Returns
+            True if the image exists (displayed or logged), False otherwise
+"""
+        if result is None:
+            for record in reversed(self.records):
+                if record.result.success and file_name in record.result.output_files:
+                    result = record.result
+                    break
+
+        if result is None or file_name not in result.output_files:
+            self.log.warning(f"  -Image file not found: {file_name}", verbose=True)
+            return False
+
+        file_path = result.output_files[file_name]
+        if not os.path.exists(file_path):
+            self.log.warning(f"  -Image file does not exist: {file_path}", verbose=True)
+            return False
+
+        caption = f"{title}: " if title else ""
+        self.log.write(f"  -{caption}{file_path}", verbose=True)
+        try:
+            from IPython import get_ipython
+            from IPython.display import Image, display
+        except ImportError:
+            return True
+        if get_ipython() is not None:
+            display(Image(filename=file_path))
+        return True
+
+    def create_r_log(
+        self,
+        result: ExecutionResult,
+        script_content: str,
+        log_file_path: str,
+        working_dir: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+        r_path: str = "Rscript",
+        package_name: Optional[str] = None
+    ) -> str:
+        """Create a log file for R script execution.
+        
+Parameters
+            result: ExecutionResult from R script execution
+            script_content: Content of the R script
+            log_file_path: Path to save the log file
+            working_dir: Working directory (default: None)
+            metadata: Additional metadata (e.g., {"Study": "X", "SNPID": "Y"})
+            r_path: Path to Rscript executable (default: "Rscript")
+            package_name: R package name for version info (e.g., "susieR")
+        
+Returns
+            Path to the created log file
+"""
+        return create_r_log(
+            result=result,
+            script_content=script_content,
+            log_file_path=log_file_path,
+            working_dir=working_dir,
+            metadata=metadata,
+            r_path=r_path,
+            package_name=package_name,
+            log=self.log
+        )
+    
+    def get_statistics(self) -> Dict[str, Any]:
+        """Get execution statistics.
+        
+Returns
+            Dict with execution statistics
+"""
+        if not self.records:
+            return {
+                "total_executions": 0,
+                "successful_executions": 0,
+                "failed_executions": 0,
+                "success_rate": 0.0,
+                "total_execution_time": 0.0,
+                "average_execution_time": 0.0
+            }
+        
+        total = len(self.records)
+        successful = sum(1 for r in self.records if r.result.success)
+        failed = total - successful
+        total_time = sum(r.result.execution_time for r in self.records)
+        avg_time = total_time / total if total > 0 else 0.0
+        
+        return {
+            "total_executions": total,
+            "successful_executions": successful,
+            "failed_executions": failed,
+            "success_rate": successful / total if total > 0 else 0.0,
+            "total_execution_time": total_time,
+            "average_execution_time": avg_time
+        }
+    
+    def get_failed_executions(self) -> List[ExecutionRecord]:
+        """Get all failed execution records.
+"""
+        return [r for r in self.records if not r.result.success]
+    
+    def get_successful_executions(self) -> List[ExecutionRecord]:
+        """Get all successful execution records.
+"""
+        return [r for r in self.records if r.result.success]
+    
+    def clear(self) -> None:
+        """Clear all stored records.
+"""
+        self.records.clear()

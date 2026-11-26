@@ -11,7 +11,7 @@ Genomic tracks over one region, alone or stacked on one x axis:
 
 The examples use the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visualization.md),
 the 1000 Genomes EAS VCF of `test/ref/` (`VCF`) and the Ensembl GRCh37 protein-coding
-GTF that gwaslab caches in `~/.gwaslab/` when it first annotates genes (`GTF`).
+GTF that gwaslab caches in `~/.gwaslab_agent/` when it first annotates genes (`GTF`).
 
 ## Gene track
 
@@ -212,8 +212,8 @@ For multiple aligned tracks, see the [regional association, PIP and gene example
 ## Command line
 
 ```bash
-gwaslab viz plot-track --track-path genes.gtf.gz --region 7:127053550-127453550 --out track.png
-gwaslab viz plot-panels --layout layout.yaml --out panels.pdf
+gwaslab-agent viz plot-track --track-path genes.gtf.gz --region 7:127053550-127453550 --out track.png
+gwaslab-agent viz plot-panels --layout layout.yaml --out panels.pdf
 ```
 
 Parameters: [plot_track](reference/viz.md#vizplot_track),

@@ -3,7 +3,7 @@ import pickle
 import pandas as pd
 import pytest
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 @pytest.fixture
@@ -23,10 +23,10 @@ def test_current_pickle_round_trip(tmp_path, sumstats):
 
 def test_old_pickle_module_path_fails(tmp_path, sumstats):
     current = pickle.dumps(sumstats, protocol=0)
-    module = b"gwaslab.sumstats.sumstats\nSumstats\n"
+    module = b"gwaslab_agent.sumstats.sumstats\nSumstats\n"
     assert module in current
     path = tmp_path / "old.pickle"
     path.write_bytes(current.replace(module, b"gwaslab.g_Sumstats\nSumstats\n"))
 
-    with pytest.raises(ModuleNotFoundError, match=r"gwaslab\.g_Sumstats"):
+    with pytest.raises(ModuleNotFoundError, match=r"gwaslab"):
         gl.load_pickle(str(path))

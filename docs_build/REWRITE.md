@@ -1,6 +1,6 @@
 # Docs rewrite list
 
-Every page is written fresh from the current ops (`gwaslab describe`, docstrings, running
+Every page is written fresh from the current ops (`gwaslab-agent describe`, docstrings, running
 the code), not migrated. Old pages are deleted once all pages that replace them are done;
 inbound links move to the new page at the same time.
 
@@ -11,7 +11,7 @@ inbound links move to the new page at the same time.
    and the log line each step prints. Audit the op first (contract, logic, maths, edge
    cases, parameters); the audit result becomes the page. Errors found go to `LOG.md`.
 2. **Two readers: people and agents.** The docs are for people; the agent skill
-   (`plugins/gwaslab/skills/gwaslab/`) is for agents. Facts have one source (manifest +
+   (`plugins/gwaslab-agent/skills/gwaslab/`) is for agents. Facts have one source (manifest +
    guide) so the two cannot drift; how each is rendered is decided per reader.
    Open: how the skill is built from the guides (see below).
 
@@ -41,7 +41,7 @@ Order: what a new user meets first. Status: ✅ done · ⬜ to do.
 ## Guides (`docs_build/templates/guide.md`)
 
 The ops each page explains are in its front matter once written, before that in
-`docs_build/op_owners.yaml`; `gwaslab dev docs --check` fails unless every op has one page.
+`docs_build/op_owners.yaml`; `gwaslab-agent dev docs --check` fails unless every op has one page.
 
 | | Stage | Page | Replaces |
 |---|---|---|---|

@@ -3,9 +3,9 @@ title: Conditional and joint association
 definition: Approximate conditional and joint SNP effects using marginal GWAS estimates and reference LD.
 interpretation: Conditional significance depends on the adjustment set and how well the reference represents study LD.
 methods:
-  Phenotypic variance and effective sample size: gwaslab.algorithm.conditional.cojo.phenotype_variance
-  Joint SNP effects: gwaslab.algorithm.conditional.cojo.fit_cojo
-  Conditional SNP effects: gwaslab.algorithm.conditional.cojo.conditional_cojo
+  Phenotypic variance and effective sample size: gwaslab_agent.algorithm.conditional.cojo.phenotype_variance
+  Joint SNP effects: gwaslab_agent.algorithm.conditional.cojo.fit_cojo
+  Conditional SNP effects: gwaslab_agent.algorithm.conditional.cojo.conditional_cojo
 ops: [analysis.run_cojo]
 ---
 

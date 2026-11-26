@@ -1,0 +1,8 @@
+{
+  "name": "gwaslab-agent",
+  "version": "5.0.0-dev",
+  "description": "Skills for running GWAS summary-statistics analyses with the GWASLab v5 CLI and for developing GWASLab under its v5 architecture.",
+  "homepage": "https://cloufield.github.io/gwaslab/",
+  "repository": "https://github.com/Cloufield/gwaslab",
+  "license": "GPL-3.0-only"
+}

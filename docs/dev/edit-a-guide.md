@@ -23,9 +23,9 @@ Write prose outside generated blocks. The builder replaces the content between a
 If you changed the operation's signature or contract, rebuild its manifest first. Then regenerate the guide and the agent reference and check that the outputs match their sources.
 
 ```bash
-gwaslab dev docs
-gwaslab dev skill-ref
-gwaslab dev check
+gwaslab-agent dev docs
+gwaslab-agent dev skill-ref
+gwaslab-agent dev check
 ```
 
 Run the guide tests after changing an example, then open the guide in the [site preview](docs-architecture.md#preview-the-site) to inspect its code tabs and figures.

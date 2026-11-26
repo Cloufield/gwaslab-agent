@@ -13,7 +13,7 @@
 | L2 | 82.3% | 62 | ops 79.5%、harmonize 80.0%（qc 89.8） |
 | L3 | 79.1% | — | extension 35.5%（vendored，只测接口）、analysis 74.4%（viz 93.1） |
 | L4 | 81.8% | — | sumstats 78.1% |
-| L5 | 71.5% | — | gwaslab_cli 70.6% |
+| L5 | 71.5% | — | gwaslab_agent_cli 70.6% |
 
 修正了 `scripts/coverage_by_layer.py` 的包归属：顶层 `io/*.py`（bgen、plink、prs、tracks 等）和 `phenotype/` 原来落在"other"，没有计入任何层；`io/sumstats/` 原来算作 L2，按 ARCHITECTURE.md §3 改为 L1。L2 的数字因此不含 io/sumstats。
 
@@ -40,7 +40,7 @@
 
 ## 4. 文档检查
 
-- `gwaslab dev check`：manifest、docs、skill-ref、skills 全部同步。
+- `gwaslab-agent dev check`：manifest、docs、skill-ref、skills 全部同步。
 - `scripts/run_docs_tests.py`：22 通过、2 跳过。文档测试目录只选了 24 个用例，覆盖面窄。
 - 决策树分支：90 个，全部关联到测试。
 - Gallery 和文档图片测试（`test/viz/test_gallery.py`、`test_docs_examples.py`）：通过。

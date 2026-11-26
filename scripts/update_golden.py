@@ -3,7 +3,7 @@
     python scripts/update_golden.py test/pipeline/test_runner_builtin_golden.py::test_qc_standard
     python scripts/update_golden.py test/algorithm -k gc_lambda
 
-Runs the tests serially with ``GWASLAB_UPDATE_GOLDEN=1``; ``assert_matches_golden`` then
+Runs the tests serially with ``GWASLAB_AGENT_UPDATE_GOLDEN=1``; ``assert_matches_golden`` then
 writes ``test/golden/<name>/`` instead of comparing. Review ``git diff test/golden`` and commit
 it with the change that caused it. Plain test runs never write goldens.
 """
@@ -23,7 +23,7 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         print("error: name the tests to update (node ids, paths or -k)", file=sys.stderr)
         return 2
-    env = {**os.environ, "GWASLAB_UPDATE_GOLDEN": "1"}
+    env = {**os.environ, "GWASLAB_AGENT_UPDATE_GOLDEN": "1"}
     code = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "-n", "0",
                            "-m", "slow or not slow", *argv], cwd=ROOT, env=env).returncode
     subprocess.run(["git", "status", "--short", "test/golden"], cwd=ROOT)

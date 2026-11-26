@@ -14,8 +14,8 @@ from hypothesis import strategies as st
 
 from _support.hypothesis_budget import examples
 
-from gwaslab.algorithm.density.signal import density_all_variants, density_from_signals, density_summary
-from gwaslab.algorithm.leads.window import cluster_ids_from_positions
+from gwaslab_agent.algorithm.density.signal import density_all_variants, density_from_signals, density_summary
+from gwaslab_agent.algorithm.leads.window import cluster_ids_from_positions
 
 PROPS = settings(max_examples=examples(200), deadline=None)
 positions = st.lists(st.integers(min_value=1, max_value=2_000), min_size=0, max_size=60).map(sorted)

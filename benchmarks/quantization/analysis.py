@@ -9,9 +9,9 @@ from inputs import valid_statistics
 from scipy.optimize import linear_sum_assignment
 from scipy.special import erfc
 
-from gwaslab.algorithm.finemapping.susie import susie_rss
-from gwaslab.extension.ldsc.ldsc_regressions import RG, Hsq
-from gwaslab.ops.abf_finemapping import run_abf_finemapping
+from gwaslab_agent.algorithm.finemapping.susie import susie_rss
+from gwaslab_agent.extension.ldsc.ldsc_regressions import RG, Hsq
+from gwaslab_agent.ops.abf_finemapping import run_abf_finemapping
 
 METHODS = ("ABF", "SuSiE-RSS")
 N_BLOCKS = 200

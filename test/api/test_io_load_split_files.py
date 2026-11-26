@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 def _write_split(folder, name="t2d_chr@.tsv"):

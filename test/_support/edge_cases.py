@@ -23,7 +23,7 @@ import pandas as pd
 import pytest
 from scipy import stats
 
-from gwaslab.schema.status import new_status
+from gwaslab_agent.schema.status import new_status
 
 #: Columns that get ``nan_<col>`` and ``all_nan_<col>`` cases.
 NAN_COLUMNS = ("CHR", "POS", "EA", "NEA", "BETA", "SE", "Z", "P", "MLOG10P", "EAF", "N")

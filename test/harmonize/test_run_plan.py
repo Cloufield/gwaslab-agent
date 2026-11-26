@@ -5,12 +5,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-os.environ["GWASLAB_CALIBRATION_ROOT"] = str(
+os.environ["GWASLAB_AGENT_CALIBRATION_ROOT"] = str(
     ROOT / "benchmarks" / "reference_run_calibration" / "runs"
 )
 
-from gwaslab.common.formatting import format_bytes, format_duration
-from gwaslab.harmonize.run_plan import (
+from gwaslab_agent.common.formatting import format_bytes, format_duration
+from gwaslab_agent.harmonize.run_plan import (
     ComputeProfile,
     CpuTier,
     estimate_run_plan,
@@ -19,7 +19,7 @@ from gwaslab.harmonize.run_plan import (
     RunProgressTracker,
     StorageProfile,
 )
-from gwaslab.common.log import Log
+from gwaslab_agent.common.log import Log
 
 
 class TestReferenceRunFormat(unittest.TestCase):
@@ -190,20 +190,20 @@ class TestCalibrationJson(unittest.TestCase):
                 self.assertIn("timing", data)
 
     def test_bundled_ci_in_package(self):
-        from gwaslab.harmonize.run_plan import _bundled_calibration_runs
+        from gwaslab_agent.harmonize.run_plan import _bundled_calibration_runs
 
         bundled = _bundled_calibration_runs()
         self.assertIsNotNone(bundled)
         self.assertTrue(any(bundled.glob("ci/*.json")))
 
     def test_load_merges_without_env(self):
-        old = os.environ.pop("GWASLAB_CALIBRATION_ROOT", None)
+        old = os.environ.pop("GWASLAB_AGENT_CALIBRATION_ROOT", None)
         try:
             runs = load_calibration_runs(force=True)
             self.assertGreaterEqual(len(runs), 5)
         finally:
             if old is not None:
-                os.environ["GWASLAB_CALIBRATION_ROOT"] = old
+                os.environ["GWASLAB_AGENT_CALIBRATION_ROOT"] = old
             load_calibration_runs(force=True)
 
 

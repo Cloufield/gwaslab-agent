@@ -15,14 +15,14 @@ from _end_to_end_catalog import TUTORIAL_GWAS, download_catalog_batch
 import numpy as np
 import pandas as pd
 
-import gwaslab as gl
-from gwaslab.common.download import http_get, stream_download, verify_md5
-from gwaslab.common.errors import DependencyError, GwaslabError, InputError
-from gwaslab.common.log import Log
-from gwaslab.io.files import stage_output, write_json
-from gwaslab.io.sumstats.detect import detect_sumstats_format
-from gwaslab.pipeline.outputs import table_checksum
-from gwaslab.schema.headers import load_keywords
+import gwaslab_agent as gl
+from gwaslab_agent.common.download import http_get, stream_download, verify_md5
+from gwaslab_agent.common.errors import DependencyError, GwaslabError, InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.files import stage_output, write_json
+from gwaslab_agent.io.sumstats.detect import detect_sumstats_format
+from gwaslab_agent.pipeline.outputs import table_checksum
+from gwaslab_agent.schema.headers import load_keywords
 
 PAN_REGION = "16:53750000-53850000"
 GIANT_FILE = "GIANT_HEIGHT_Wood_et_al_2014_publicrelease_HapMapCeuFreq.txt.gz"

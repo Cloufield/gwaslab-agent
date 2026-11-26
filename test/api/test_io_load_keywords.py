@@ -6,9 +6,9 @@ import inspect
 
 import pandas as pd
 
-import gwaslab as gl
-from gwaslab.api.io import load
-from gwaslab.schema import headers as H
+import gwaslab_agent as gl
+from gwaslab_agent.api.io import load
+from gwaslab_agent.schema import headers as H
 
 
 def test_every_registry_keyword_is_a_load_parameter():

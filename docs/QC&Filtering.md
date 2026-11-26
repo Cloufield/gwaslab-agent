@@ -171,7 +171,7 @@ parameters.
 ## Typical workflows
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 ss = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
 ss.basic_check(remove=True, remove_dup=True)

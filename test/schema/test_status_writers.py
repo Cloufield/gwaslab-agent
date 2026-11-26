@@ -5,7 +5,7 @@ step; these tests cover the writers the golden cases do not run (merge).
 """
 import pandas as pd
 
-from gwaslab.schema import status
+from gwaslab_agent.schema import status
 
 
 def _aligned_pair():
@@ -21,9 +21,9 @@ def _aligned_pair():
 
 
 def test_merged_table_keeps_v5_codes_per_study():
-    import gwaslab as gl
-    from gwaslab.common.log import Log
-    from gwaslab.ops.merge import merge_studies
+    import gwaslab_agent as gl
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.ops.merge import merge_studies
 
     df = _aligned_pair()[["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE"]].assign(P=0.1)
     frames = [gl.Sumstats(df, fmt="gwaslab", verbose=False).data for _ in range(2)]
@@ -43,8 +43,8 @@ def test_first_check_resets_nothing():
 
 
 def test_fix_allele_empty_allele_is_indel():
-    from gwaslab.common.log import Log
-    from gwaslab.qc.fix_allele import fix_allele
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.qc.fix_allele import fix_allele
 
     df = pd.DataFrame({"EA": pd.Categorical(["", "A", "A"]), "NEA": pd.Categorical(["C", "", "G"]),
                        "STATUS": status.new(3).array})
@@ -53,8 +53,8 @@ def test_fix_allele_empty_allele_is_indel():
 
 
 def test_fix_id_na_strings_are_missing_ids():
-    from gwaslab.common.log import Log
-    from gwaslab.qc.fix_sumstats import fix_id
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.qc.fix_sumstats import fix_id
 
     df = pd.DataFrame({"SNPID": ["NA", "", "1:100:A:G", "x"], "rsID": ["NA", None, "rs1", "abc"],
                        "STATUS": status.new(4).array})
@@ -64,8 +64,8 @@ def test_fix_id_na_strings_are_missing_ids():
 
 
 def test_remove_dup_writes_dup():
-    from gwaslab.common.log import Log
-    from gwaslab.qc.fix_sumstats import remove_dup
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.qc.fix_sumstats import remove_dup
 
     df = pd.DataFrame({"CHR": pd.array([1, 1, 1, 2, 3, None, None], dtype="Int64"),
                        "POS": pd.array([10, 10, 10, 20, 30, 5, 5], dtype="Int64"),
@@ -80,8 +80,8 @@ def test_remove_dup_writes_dup():
 
 
 def test_check_sanity_flags_with_remove_false():
-    from gwaslab.common.log import Log
-    from gwaslab.qc.sanity_check import check_sanity
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.qc.sanity_check import check_sanity
 
     df = pd.DataFrame({"P": [0.5, 2.0, 0.1, 0.1], "EAF": [0.2, 0.3, 1.5, 0.1], "N": [100, 100, 100, -5],
                        "BETA": [0.1, 0.1, 0.1, 0.1], "STATUS": status.new(4).array})
@@ -92,8 +92,8 @@ def test_check_sanity_flags_with_remove_false():
 
 
 def test_fill_p_only_sig_sets_filled_p():
-    from gwaslab.common.log import Log
-    from gwaslab.qc.fill import fill_p
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.qc.fill import fill_p
 
     df = pd.DataFrame({"P": [0.5, 1e-9], "CHISQ": [0.45, 36.0], "STATUS": status.new(2).array})
     fill_p(df, Log(verbose=False), only_sig=True, overwrite=True)
@@ -101,8 +101,8 @@ def test_fill_p_only_sig_sets_filled_p():
 
 
 def test_check_af_writes_panel():
-    from gwaslab.common.log import Log
-    from gwaslab.harmonize.check_af import _write_panel
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.harmonize.check_af import _write_panel
 
     df = pd.DataFrame({"EAF": [0.3, 0.3, None, 0.3, 0.3], "AF": [0.35, 0.8, 0.2, None, 0.3],
                        "STATUS": status.new(5).array})

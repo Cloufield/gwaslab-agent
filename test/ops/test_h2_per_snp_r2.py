@@ -9,9 +9,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.ops.h2 import get_per_snp_r2
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.h2 import get_per_snp_r2
 
 LOG = Log(verbose=False)
 

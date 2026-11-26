@@ -11,16 +11,16 @@ import pytest
 
 from _support.cli import checkout_cli_env
 
-import gwaslab as gl
-from gwaslab.analysis import match_ldmatrix
-from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
-from gwaslab.analysis.match_ldmatrix import tofinemapping_m
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.common.process import run_process
-from gwaslab.io.formats.ld import VariantCorrelation
-from gwaslab.io.formats.matrix import read_matrix
-from gwaslab.io.ld import write_ld
+import gwaslab_agent as gl
+from gwaslab_agent.analysis import match_ldmatrix
+from gwaslab_agent.analysis.ld_validation import read_ld_filelist, read_locus_ld
+from gwaslab_agent.analysis.match_ldmatrix import tofinemapping_m
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common.process import run_process
+from gwaslab_agent.io.formats.ld import VariantCorrelation
+from gwaslab_agent.io.formats.matrix import read_matrix
+from gwaslab_agent.io.ld import write_ld
 
 
 @pytest.fixture
@@ -73,7 +73,7 @@ def test_ordered_bundles_are_aligned_and_sliced_once(tmp_path, multi, reference)
     for study, path in zip(multi.studies, inputs):
         study.save(fmt="gsf", out=path, verbose=False)
     command = run_process(
-        [sys.executable, "-m", "gwaslab_cli.main", "analysis", "calculate-ld-matrix-multi",
+        [sys.executable, "-m", "gwaslab_agent_cli.main", "analysis", "calculate-ld-matrix-multi",
          "--in", str(inputs[0]), "--in", str(inputs[1]), "--ld-bundle", *map(str, paths),
          "--loci", "rs1", "--out", str(tmp_path / "cli"), "--quiet"],
         env=checkout_cli_env(), timeout=120, merge_stderr=False, check=True,
@@ -224,7 +224,7 @@ def test_single_plink_uses_effect_allele_and_sumstats_order(tmp_path, multi, ref
 
 @pytest.mark.tool("plink")
 def test_coloc_passes_explicit_fill_to_ld_preparation(tmp_path, multi, reference, vcf_paths, monkeypatch):
-    from gwaslab.analysis import ld_sources
+    from gwaslab_agent.analysis import ld_sources
 
     prefix = str(vcf_paths[0].with_suffix(""))
     run_process(["plink", "--vcf", str(vcf_paths[0]), "--make-bed", "--out", prefix], check=True)

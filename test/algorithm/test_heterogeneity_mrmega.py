@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.stats import chi2
 
-from gwaslab.algorithm.heterogeneity.mrmega import ancestry_axes, chi_square_p, genomic_control_lambda, weighted_regression
+from gwaslab_agent.algorithm.heterogeneity.mrmega import ancestry_axes, chi_square_p, genomic_control_lambda, weighted_regression
 
 
 def test_mds_coordinates_recover_pairwise_frequency_distances():

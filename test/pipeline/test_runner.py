@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common import history
-from gwaslab.pipeline import spec
-from gwaslab.pipeline.runner import run
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common import history
+from gwaslab_agent.pipeline import spec
+from gwaslab_agent.pipeline.runner import run
 
 RAW = Path(__file__).resolve().parents[1] / "raw" / "realistic_sumstats.tsv"
 
@@ -95,7 +95,7 @@ def test_missing_input_file(pipe_file, tmp_path):
 
 
 def test_step_records_and_history():
-    from gwaslab.api.io import load
+    from gwaslab_agent.api.io import load
 
     s = load(str(RAW), fmt="auto", verbose=False)
     s.fix_chr(verbose=False)
@@ -136,14 +136,14 @@ def test_builtin_pipelines_run(name, expected, tmp_path):
 
 
 def test_history_op_writes_replayable_pipeline(tmp_path):
-    from gwaslab.api.io import load
+    from gwaslab_agent.api.io import load
 
     s = load(str(RAW), fmt="auto", verbose=False)
     s.fix_chr(verbose=False)
     s.fix_pos(verbose=False)
     gsf = tmp_path / "s.gsf"
     s.save(fmt="gsf", out=str(gsf), verbose=False)
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     loaded = load_gsf(str(gsf), verbose=False)
     yaml_path = tmp_path / "steps.yaml"
@@ -153,13 +153,13 @@ def test_history_op_writes_replayable_pipeline(tmp_path):
     direct = load(str(RAW), fmt="auto", verbose=False)
     direct.fix_chr(verbose=False)
     direct.fix_pos(verbose=False)
-    from gwaslab.pipeline.outputs import table_checksum
+    from gwaslab_agent.pipeline.outputs import table_checksum
 
     assert replay["checksums"]["sumstats"] == table_checksum(direct)
 
 
 def test_gsf_load_continues_history():
-    from gwaslab.common.history import as_pipeline
+    from gwaslab_agent.common.history import as_pipeline
 
     records = [{"op": "io.load", "params": {"path": "raw.tsv", "fmt": "auto"}},
                {"op": "qc.fill_data", "params": {"cols": ["MLOG10P"]}},
@@ -171,7 +171,7 @@ def test_gsf_load_continues_history():
 
 
 def test_manual_edit_stops_the_pipeline():
-    from gwaslab.common.history import as_pipeline
+    from gwaslab_agent.common.history import as_pipeline
 
     records = [{"op": "qc.fill_data", "params": {"cols": ["MLOG10P"]}},
                {"index": 1, "op": "manual_edit", "params": {}, "replayable": False},
@@ -182,7 +182,7 @@ def test_manual_edit_stops_the_pipeline():
 
 
 def test_status_is_a_view_of_the_step_records():
-    from gwaslab.sumstats.meta import status_from_steps
+    from gwaslab_agent.sumstats.meta import status_from_steps
 
     records = [{"op": "qc.basic_check", "end": "t1", "params": {"remove": False},
                 "events": [{"kind": "substep", "name": "chr", "ran": True},
@@ -204,8 +204,8 @@ def test_status_is_a_view_of_the_step_records():
 
 def test_status_invariant_on_every_assignment():
     import pandas as pd
-    from gwaslab.schema.status import ensure_status_int
-    from gwaslab.sumstats.sumstats import sumstats_from_frame
+    from gwaslab_agent.schema.status import ensure_status_int
+    from gwaslab_agent.sumstats.sumstats import sumstats_from_frame
 
     ss = sumstats_from_frame(pd.DataFrame({"CHR": [1, 2], "STATUS": ["1999999", "1999999"]}))
     assert ss.data["STATUS"].dtype == "Int64"
@@ -281,7 +281,7 @@ def test_load_parameters_change_the_resume_fingerprint(tmp_path):
 def test_power_pipeline_standalone_models_and_output(tmp_path, capsys):
     import pandas as pd
 
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     config = """pipeline: power
 steps:

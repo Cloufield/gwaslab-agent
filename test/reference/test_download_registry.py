@@ -1,4 +1,4 @@
-"""Offline tests for the reference-file registry in ``gwaslab.reference.download``.
+"""Offline tests for the reference-file registry in ``gwaslab_agent.reference.download``.
 
 Every config/data path is redirected to ``tmp_path``; ``stream_download`` is replaced by a
 fake that writes a small file, so no network is used. Not duplicated here: md5sum key lookup
@@ -15,16 +15,16 @@ from pathlib import Path
 
 import pytest
 
-import gwaslab.common.settings as settings
-import gwaslab.reference.download as dl
-from gwaslab.common.log import Log
+import gwaslab_agent.common.settings as settings
+import gwaslab_agent.reference.download as dl
+from gwaslab_agent.common.log import Log
 
 MD5_ABC = "900150983cd24fb0d6963f7d28e17f72"  # md5(b"abc")
 
 # The user's real files, captured before any test redirects the paths.
 _REAL_FILES = [
     Path(settings.options.paths["config"]),
-    Path(os.path.expanduser("~/.gwaslab/settings.json")),
+    Path(os.path.expanduser("~/.gwaslab_agent/settings.json")),
 ]
 
 
@@ -293,7 +293,7 @@ def test_download_ref_catalog_local_filename_keeps_builds_apart(reg):
 def test_shipped_catalog_local_filenames_are_unique():
     import json
     from importlib.resources import files
-    catalog = json.loads(files("gwaslab").joinpath("data/reference.json").read_text(encoding="utf-8"))
+    catalog = json.loads(files("gwaslab_agent").joinpath("data/reference.json").read_text(encoding="utf-8"))
     names = [r.get("local_filename") or dl.url_to_local_file_name(None, r["url"], 0)[0]
              for r in catalog.values() if isinstance(r, dict) and r.get("url")]
     dup = {n for n in names if names.count(n) > 1}

@@ -33,7 +33,7 @@ gl.plot_forest(studies, study_col="study", group_col="ancestry",
 ## Command line
 
 ```bash
-gwaslab viz plot-forest --data studies.tsv --study-col study --group-col ancestry --out forest.pdf
+gwaslab-agent viz plot-forest --data studies.tsv --study-col study --group-col ancestry --out forest.pdf
 ```
 
 Parameters: [plot_forest](reference/viz.md#vizplot_forest).

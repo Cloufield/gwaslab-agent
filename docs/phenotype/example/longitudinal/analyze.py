@@ -3,8 +3,8 @@
 import argparse
 from pathlib import Path
 
-import gwaslab as gl
-from gwaslab.viz.layout.save import save_figure
+import gwaslab_agent as gl
+from gwaslab_agent.viz.layout.save import save_figure
 
 
 def analyze(config, out):

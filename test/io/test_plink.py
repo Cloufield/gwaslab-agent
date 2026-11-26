@@ -3,8 +3,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from gwaslab import io
-from gwaslab.common.errors import InputError, OpError, UsageError
+from gwaslab_agent import io
+from gwaslab_agent.common.errors import InputError, OpError, UsageError
 
 
 @pytest.fixture

@@ -8,8 +8,8 @@ from typing import Literal, Optional
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import DependencyError, InputError
-from gwaslab.common.registry import build_manifest, check_manifest, op, op_schema
+from gwaslab_agent.common.errors import DependencyError, InputError
+from gwaslab_agent.common.registry import build_manifest, check_manifest, op, op_schema
 
 
 class Fake:
@@ -47,7 +47,7 @@ def test_schema_types_and_docs():
     assert params["mode"]["choices"] == ["a", "b"]
     assert params["cols"]["type"] == "list[str]"
     assert params["out"]["type"] == "path"
-    assert entry["command"] == "gwaslab qc fix-thing"
+    assert entry["command"] == "gwaslab-agent qc fix-thing"
     assert entry["summary"] == "Fix a thing."
 
 
@@ -136,7 +136,7 @@ class Chooser:
     @op(group="ops", input="sumstats", output="sumstats")
     def choose(self) -> "Chooser":
         """Read files the op chose itself."""
-        from gwaslab.common.registry import record_input
+        from gwaslab_agent.common.registry import record_input
 
         for name, path in zip(("ref", "ref", "other"), self.files):
             record_input(name, path)
@@ -151,7 +151,7 @@ class Chooser:
 def test_record_input_adds_chosen_files_to_the_outermost_step(tmp_path):
     import hashlib
 
-    from gwaslab.common.registry import record_input
+    from gwaslab_agent.common.registry import record_input
 
     files = [tmp_path / name for name in ("a.txt", "b.txt", "c.txt")]
     for i, path in enumerate(files):

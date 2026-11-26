@@ -7,10 +7,10 @@ of the fixes.
 import pandas as pd
 import pytest
 
-from gwaslab.common.log import Log
-from gwaslab.qc.build import set_build
-from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
-from gwaslab.schema.status import from_legacy, to_legacy
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.qc.build import set_build
+from gwaslab_agent.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab_agent.schema.status import from_legacy, to_legacy
 
 
 def _log():
@@ -99,7 +99,7 @@ def test_fix_chr_then_fix_pos_order_does_not_matter():
 
 
 def test_infer_build_only_fills_unknown_rows(monkeypatch):
-    import gwaslab.ops.infer_build as ib
+    import gwaslab_agent.ops.infer_build as ib
 
     monkeypatch.setattr(ib, "match_build_from_hapmap3", lambda s, log: ("19", "low", 5, 1))
     df = pd.DataFrame({"CHR": [1, 1, 1, 1], "POS": [1, 2, 3, 4],
@@ -111,7 +111,7 @@ def test_infer_build_only_fills_unknown_rows(monkeypatch):
 
 
 def test_check_ref_writes_integer_status(tmp_path):
-    from gwaslab.harmonize.check_ref import _check_ref
+    from gwaslab_agent.harmonize.check_ref import _check_ref
 
     fa = tmp_path / "ref.fa"
     fa.write_text(">1\n" + "ACGTACGTAC" * 10 + "\n")
@@ -129,7 +129,7 @@ def test_check_ref_writes_integer_status(tmp_path):
 
 
 def test_load_keeps_input_status(tmp_path):
-    from gwaslab.io.sumstats.load import _process_status
+    from gwaslab_agent.io.sumstats.load import _process_status
 
     df = pd.DataFrame({"STATUS": ["9960010", "1960010", "abc", "12", "9760010"]})
     out = _process_status(df, build="19", status="STATUS", log=_log())
@@ -138,7 +138,7 @@ def test_load_keeps_input_status(tmp_path):
 
 
 def test_load_creates_status_when_absent():
-    from gwaslab.io.sumstats.load import _process_status
+    from gwaslab_agent.io.sumstats.load import _process_status
 
     out = _process_status(pd.DataFrame({"P": [0.1, 0.2]}), build="38", status=None, log=_log())
     assert _v4(out["STATUS"]) == [3899999, 3899999]

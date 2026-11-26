@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.reference.catalog_data import catalog_lookup_keys, identify_catalog_file
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.reference.catalog_data import catalog_lookup_keys, identify_catalog_file
 
 
 def test_catalog_keys_normalize_accessions_and_keep_variant_preference():

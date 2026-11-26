@@ -38,7 +38,7 @@ GWASLab provides curated tables containing ~80M 1KG variants that can be downloa
 
 !!! note "1kg_dbsnp151_hg19_auto format"
     ```python
-    ~/.gwaslab$ zcat 1kg_dbsnp151_hg19_auto.txt.gz |head
+    ~/.gwaslab_agent$ zcat 1kg_dbsnp151_hg19_auto.txt.gz |head
     **SNPID**   **rsID**    **CHR**     **POS**     **NEA**     **EA**
     1:10177:A:AC    rs367896724     1       10177   A       AC
     1:10235:T:TA    rs540431307     1       10235   T       TA

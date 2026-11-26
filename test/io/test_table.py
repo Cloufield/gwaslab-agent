@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from gwaslab import io
+from gwaslab_agent import io
 
 
 def test_table_roundtrip(tmp_path):

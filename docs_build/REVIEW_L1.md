@@ -91,8 +91,8 @@
 
 - `pytest test -n 8 -m 'not network and not manual_io'`：5188 passed，116 skipped，0 failed。第一次跑时 `test_run_plan.py::TestRunProgressTracker::test_log_progress` 失败一次，单独跑 3 次、全量重跑都通过，与本层改动无关，记为偶发。
 - 原来的 7 个 L1 xfail 全部取消；全量里不再有 xfail 以外的已知失败。
-- `gwaslab dev manifest`、`dev docs`、`dev skill-ref` 重新生成；`gwaslab dev check` ok。
-- `gwaslab dev structure --check` ok（基线重写，只有缩短和删除；`chromosome_mapper.py` 压回 1000 行以内）。
+- `gwaslab-agent dev manifest`、`dev docs`、`dev skill-ref` 重新生成；`gwaslab-agent dev check` ok。
+- `gwaslab-agent dev structure --check` ok（基线重写，只有缩短和删除；`chromosome_mapper.py` 压回 1000 行以内）。
 - `lint-imports`：8 kept，0 broken。
 - `test/contract`：1232 passed。模块对照基线删掉了已有测试的 `bed.py`、`tracks.py`、`common_data.py`、`gene_annotation.py` 等条目；新测试文件按模块命名（`test_load_edge_cases.py`、`test_export_findings.py`、`test_export_roundtrip.py`、`test_gene_annotation.py`、`test_common_data_recombination.py`）。
 - 没跑：`zensical build`、联网测试。

@@ -11,7 +11,7 @@ T2D = str(REPO / "test" / "ref" / "bbj_t2d_hm3_chr7_variants.txt.gz")
 
 
 def main():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     s = gl.load(T2D, fmt="gwaslab", build="19", verbose=False)
     s.basic_check(verbose=False)

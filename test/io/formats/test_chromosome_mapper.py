@@ -21,8 +21,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.common.log import Log
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab_agent.common.log import Log
 
 
 class TestChromosomeMapper(unittest.TestCase):
@@ -783,7 +783,7 @@ class TestChromosomeMapper(unittest.TestCase):
 
     def test_nc_format_unsupported_species_build(self):
         """Test NC format with unsupported species/build combination."""
-        from gwaslab.common.errors import InputError
+        from gwaslab_agent.common.errors import InputError
         with self.assertRaises(InputError):  # an unknown species is no longer read as human
             ChromosomeMapper(species="unsupported_species", build="99", log=self.log)
         mapper = ChromosomeMapper(
@@ -912,7 +912,7 @@ if __name__ == '__main__':
 # --- sex/MT numbers follow the autosomes of each species ---------------------------------
 
 def test_xymt_numbers_follow_autosomes():
-    from gwaslab.schema.chromosomes import Chromosomes, non_autosome_numbers
+    from gwaslab_agent.schema.chromosomes import Chromosomes, non_autosome_numbers
 
     assert Chromosomes("homo sapiens").xymt_numbers() == (23, 24, 25)
     assert non_autosome_numbers("chicken") == (29, 30, 31)
@@ -923,7 +923,7 @@ def test_xymt_numbers_follow_autosomes():
 
 def test_chicken_sex_chromosomes_kept_apart_from_autosomes():
     import pandas as pd
-    from gwaslab.ops.filter import chrom_as_number
+    from gwaslab_agent.ops.filter import chrom_as_number
 
     out = chrom_as_number(pd.Series(["Z", "W", "23", "28"]), "chicken").tolist()
     assert out == [29, 30, 23, 28]

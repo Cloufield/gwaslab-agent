@@ -129,8 +129,8 @@ Cochran’s Q. Label up to three heterogeneous variants ranked by effect differe
 ## Command line
 
 ```bash
-gwaslab viz plot-effect --in t2d.gsf --variant-ids 7:127253550_C_T 10:114754088_T_C --out effect.png
-gwaslab viz plot-compare-effect --in bmi.gsf --in height.gsf --het-test fdr --out compare.pdf
+gwaslab-agent viz plot-effect --in t2d.gsf --variant-ids 7:127253550_C_T 10:114754088_T_C --out effect.png
+gwaslab-agent viz plot-compare-effect --in bmi.gsf --in height.gsf --het-test fdr --out compare.pdf
 ```
 
 Parameters: [plot_effect](reference/viz.md#vizplot_effect),

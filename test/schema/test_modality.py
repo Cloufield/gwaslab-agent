@@ -3,11 +3,11 @@
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import UsageError
-from gwaslab.common.log import Log
-from gwaslab.ops.signals import get_lead
-from gwaslab.qc.fix_sumstats import remove_dup
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.signals import get_lead
+from gwaslab_agent.qc.fix_sumstats import remove_dup
 
 
 def _qtl():

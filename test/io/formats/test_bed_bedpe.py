@@ -5,12 +5,12 @@ import gzip
 import pandas as pd
 import pytest
 
-from gwaslab.io.formats.bed import (
+from gwaslab_agent.io.formats.bed import (
     bed_contains_position,
     bed_to_sumstats_coordinates,
     read_bed,
 )
-from gwaslab.io.formats.bedpe import bedpe_to_sumstats_coordinates, read_bedpe
+from gwaslab_agent.io.formats.bedpe import bedpe_to_sumstats_coordinates, read_bedpe
 
 
 def test_bed_name_with_space_keeps_columns(tmp_path):

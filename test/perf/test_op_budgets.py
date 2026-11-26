@@ -4,11 +4,11 @@ Each op of ``_support/op_cases.CASES`` runs once in a fresh interpreter on a see
 input (``_support/synthetic.py``, 1,000,000 rows) and must stay within
 ``budgets.json``: wall time of the op call, and the memory it adds, peak RSS of the process
 minus RSS after loading the input (copies and temporaries the op makes).
-Marked ``perf``: skipped unless ``GWASLAB_PERF=1``. ``GWASLAB_BUDGET_FACTOR`` scales the
+Marked ``perf``: skipped unless ``GWASLAB_AGENT_PERF=1``. ``GWASLAB_AGENT_BUDGET_FACTOR`` scales the
 time budgets on a slower machine.
 
-    GWASLAB_PERF=1 pytest test/perf                       # check
-    GWASLAB_PERF=1 python test/perf/test_op_budgets.py --write   # measure and rewrite budgets
+    GWASLAB_AGENT_PERF=1 pytest test/perf                       # check
+    GWASLAB_AGENT_PERF=1 python test/perf/test_op_budgets.py --write   # measure and rewrite budgets
 
 Budgets are the measured value × 3 for time (at least 1 s) and × 1.5 + 100 MB for added
 memory, recorded with the machine they were measured on.
@@ -33,7 +33,7 @@ from _support.op_cases import CASES, op_id  # noqa: E402
 BUDGETS = HERE / "budgets.json"
 N_ROWS = 1_000_000
 SEED = 7
-FACTOR = float(os.environ.get("GWASLAB_BUDGET_FACTOR", "1"))
+FACTOR = float(os.environ.get("GWASLAB_AGENT_BUDGET_FACTOR", "1"))
 # ID-based cases need IDs of the synthetic input; the rest keep their contract-test arguments
 PERF_ARGS = {
     "ops.filter_flanking": {"window_kb": 500},  # variant_ids filled from the input
@@ -45,7 +45,7 @@ pytestmark = pytest.mark.perf
 
 
 def _manifest() -> dict:
-    from gwaslab.common.registry import MANIFEST_PATH, load_manifest
+    from gwaslab_agent.common.registry import MANIFEST_PATH, load_manifest
 
     return {o["id"]: o for o in load_manifest(MANIFEST_PATH)["ops"]}
 
@@ -53,7 +53,7 @@ def _manifest() -> dict:
 def build_inputs(directory: Path) -> tuple[dict[str, Path], list[str]]:
     """``raw``: the synthetic frame as loaded; ``checked``: after basic_check. Plus 3 IDs."""
     from _support import synthetic
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     df = synthetic.sumstats(N_ROWS, SEED)
     raw = Sumstats(df, fmt="gwaslab", verbose=False)

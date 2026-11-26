@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.stats import chi2
 
-from gwaslab.algorithm.core.smr_statistics import _weighted_chi2_sf, heidi_candidates, heidi_p, heidi_prune, smr_wald
+from gwaslab_agent.algorithm.core.smr_statistics import _weighted_chi2_sf, heidi_candidates, heidi_p, heidi_prune, smr_wald
 
 
 def test_smr_wald_uses_both_standard_errors():

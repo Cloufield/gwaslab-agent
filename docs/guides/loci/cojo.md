@@ -14,7 +14,7 @@ linkage disequilibrium (LD) in a reference panel.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab loci run-cojo</code><code>ss.run_cojo()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent loci run-cojo</code><code>ss.run_cojo()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · EA, NEA, EAF, BETA, SE, N</span><span class="gl-pill gl-pill--req">pgenlib</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisrun_cojo){ .gl-opcard__link }
@@ -30,12 +30,12 @@ signals.
 ## Quick start
 
 ```bash
-gwaslab loci run-cojo --in study.ma --input-format cojo \
+gwaslab-agent loci run-cojo --in study.ma --input-format cojo \
   --bfile reference --cojo-slct --out stepwise.tsv
 ```
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 study = gl.load("study.ma", fmt="cojo")
 joint = study.run_cojo(bfile="reference", cojo_slct=True)
@@ -43,7 +43,7 @@ joint = study.run_cojo(bfile="reference", cojo_slct=True)
 
 ## Before you start
 
-Install `gwaslab[plink]`. Use an ancestry-matched BED or PGEN reference on the
+Install `gwaslab-agent[plink]`. Use an ancestry-matched BED or PGEN reference on the
 same genome build. COJO uses biallelic autosomal hardcalls. Match GWAS and
 reference SNP IDs and allele pairs before analysis.
 
@@ -85,7 +85,7 @@ SNPs. Every nonmissing P value was positive and is shown as −log₁₀(P).
 
 ![GWASLab versus GCTA 1.95.3 for conditional and joint effects, standard errors and negative log P in the synthetic benchmark.](../../images/guides/cojo/gcta-cojo-agreement.png)
 
-To regenerate the figure, install `gwaslab[plink,viz]` and run the COJO
+To regenerate the figure, install `gwaslab-agent[plink,viz]` and run the COJO
 benchmark with `--scale medium`. Pass its `medium` output subdirectory to
 `python scripts/plot_port_agreement.py cojo --results-dir /path/to/cojo-benchmark/medium`.
 [COJO benchmark](https://github.com/Cloufield/gwaslab-v5/tree/main/benchmarks/cojo)
@@ -159,7 +159,7 @@ memory recorded across the three repetitions. Fixed conditioning used
 Condition on two known SNPs.
 
 ```bash
-gwaslab loci run-cojo --in study.ma --input-format cojo \
+gwaslab-agent loci run-cojo --in study.ma --input-format cojo \
   --bfile reference --condition-on rs123 rs456 \
   --out conditional.tsv
 ```

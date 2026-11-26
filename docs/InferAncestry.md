@@ -49,7 +49,7 @@ The function returns a string indicating the closest ancestry (e.g., "EUR", "EAS
 
 The function uses 1000 Genomes HapMap3 allele-frequency panels. Resolution order:
 
-1. **Downloaded full panel** in `~/.gwaslab/` (if you ran `download_ref("1kg_hm3_hg19_eaf")` or `..._hg38_eaf`)
+1. **Downloaded full panel** in `~/.gwaslab_agent/` (if you ran `download_ref("1kg_hm3_hg19_eaf")` or `..._hg38_eaf`)
 2. **Builtin core panel** shipped with gwaslab (offline, no download)
 
 ### Builtin core panel (default when not downloaded)
@@ -65,7 +65,7 @@ The function uses 1000 Genomes HapMap3 allele-frequency panels. Resolution order
 - **`1kg_hm3_hg38_eaf`**: `PAN.hapmap3.hg38.EAF.tsv.gz` (~1.2M variants, hg38)
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 gl.download_ref("1kg_hm3_hg19_eaf")  # optional; overrides builtin when present
 ```
 

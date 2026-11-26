@@ -3,9 +3,9 @@
 import pandas as pd
 import pytest
 
-from gwaslab import io
-from gwaslab.io.formatbook import get_format_dict
-from gwaslab.schema import headers
+from gwaslab_agent import io
+from gwaslab_agent.io.formatbook import get_format_dict
+from gwaslab_agent.schema import headers
 
 
 def test_gwaslab_format_maps_every_current_reserved_column_to_itself():

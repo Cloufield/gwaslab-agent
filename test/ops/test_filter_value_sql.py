@@ -17,9 +17,9 @@ from hypothesis import strategies as st
 from _support import edge_cases
 from _support.compare import assert_stats_close, unchanged
 from _support.hypothesis_budget import examples
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.ops.filter import filter_value
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.filter import filter_value
 
 FLOAT_COLS = ("P", "BETA", "SE", "EAF", "MLOG10P")
 INT_COLS = ("CHR", "POS", "N")
@@ -139,7 +139,7 @@ def test_scientific_notation_and_quoted_strings():
 
 
 def test_status_field_filter_matches_decoded_status():
-    from gwaslab.schema.status import get_field, set_status
+    from gwaslab_agent.schema.status import get_field, set_status
 
     df = edge_cases.make("clean")
     df["STATUS"] = set_status(df["STATUS"], np.array([True, False] * 4), allele="snp")

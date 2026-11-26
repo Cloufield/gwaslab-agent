@@ -3,7 +3,7 @@ title: Allele frequency
 definition: Effect-allele and minor-allele frequencies and their comparison with a reference panel.
 interpretation: Orient frequencies to the same allele before comparing them across datasets.
 methods:
-  Minor-allele frequency from effect-allele frequency: gwaslab.algorithm.core.conversions.eaf_to_maf
+  Minor-allele frequency from effect-allele frequency: gwaslab_agent.algorithm.core.conversions.eaf_to_maf
 ops: [qc.fill_data, harmonize.check_af, harmonize.infer_af]
 ---
 

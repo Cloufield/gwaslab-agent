@@ -7,7 +7,7 @@ N_CASE, N_CONTROL = 36614, 155150   # BBJ T2D (Suzuki et al. 2019)
 
 def main():
     enter_work()
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # --8<-- [start:ldsc]
     s = gl.load("t2d_hm.gsf")

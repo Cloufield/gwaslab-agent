@@ -23,9 +23,9 @@ EXAMPLES_CLI = REPO_ROOT / "examples" / "10_cli"
 def gwaslab_bin(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Directory containing a `gwaslab` executable that runs the in-repo CLI."""
     bindir = tmp_path_factory.mktemp("gwaslab_bin")
-    wrapper = bindir / "gwaslab"
+    wrapper = bindir / "gwaslab-agent"
     wrapper.write_text(
-        f'#!/usr/bin/env bash\nexec "{sys.executable}" -m gwaslab_cli.main "$@"\n',
+        f'#!/usr/bin/env bash\nexec "{sys.executable}" -m gwaslab_agent_cli.main "$@"\n',
         encoding="utf-8",
     )
     wrapper.chmod(0o755)

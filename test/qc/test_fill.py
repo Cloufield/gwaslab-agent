@@ -11,8 +11,8 @@ if SRC not in sys.path:
 
 from scipy.stats import chi2, norm
 
-from gwaslab.qc.fill import fill_data
-from gwaslab.common.log import Log
+from gwaslab_agent.qc.fill import fill_data
+from gwaslab_agent.common.log import Log
 
 
 class TestFillData(unittest.TestCase):
@@ -342,7 +342,7 @@ class TestFillData(unittest.TestCase):
     
     def test_fill_with_invalid_column(self):
         """Unsupported column names raise UsageError and leave the input as it was."""
-        from gwaslab.common.errors import UsageError
+        from gwaslab_agent.common.errors import UsageError
 
         sumstats = self._create_base_sumstats()
         before = sumstats.copy()
@@ -361,7 +361,7 @@ class TestFillData(unittest.TestCase):
     
     def test_fill_only_sig_variants(self):
         """only_sig with overwrite: only rows with P < sig_level are recomputed from CHISQ."""
-        from gwaslab.schema import status
+        from gwaslab_agent.schema import status
 
         sumstats = pd.DataFrame({"CHISQ": [40.0, 1.0], "P": [1e-9, 0.5], "STATUS": status.new(2)})
         result = fill_data(sumstats, cols=["P"], overwrite=True, only_sig=True, sig_level=5e-8, log=self.log)
@@ -1417,7 +1417,7 @@ def test_fill_eaf_orientation_with_multiallelic_reference(tmp_path):
     """
     import pysam
 
-    from gwaslab.schema import status
+    from gwaslab_agent.schema import status
 
     vcf = tmp_path / "ref.vcf"
     vcf.write_text(
@@ -1445,7 +1445,7 @@ def test_fill_eaf_overwrite_keeps_existing_eaf_where_none_is_inferred(tmp_path):
     """
     import pysam
 
-    from gwaslab.schema import status
+    from gwaslab_agent.schema import status
 
     vcf = tmp_path / "ref.vcf"
     vcf.write_text(

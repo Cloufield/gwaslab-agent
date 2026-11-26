@@ -3,7 +3,7 @@ title: Winner’s curse
 definition: A correction for the bias introduced by selecting significant discovery effects.
 interpretation: The corrected estimate accounts for the discovery threshold and the reported standard error.
 methods:
-  Conditional mean correction: gwaslab.algorithm.finemapping.winners_curse.winners_curse_correct
+  Conditional mean correction: gwaslab_agent.algorithm.finemapping.winners_curse.winners_curse_correct
 ops: [ops.get_lead, viz.plot_compare_effect]
 ---
 

@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import UsageError
-from gwaslab_cli.v5 import main
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent_cli.v5 import main
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "docs/phenotype/prepare-gwas.yaml"
 

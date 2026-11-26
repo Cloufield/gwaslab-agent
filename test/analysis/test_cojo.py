@@ -11,8 +11,8 @@ import pandas as pd
 import pytest
 from scipy.special import erfc
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError, UsageError
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError, UsageError
 
 pytestmark = pytest.mark.extra("pgenlib")
 
@@ -128,7 +128,7 @@ def test_cojo_cli(cojo_case, tmp_path):
     out = tmp_path / "conditional.tsv"
     src = Path(__file__).resolve().parents[2] / "src"
     env = os.environ | {"PYTHONPATH": os.pathsep.join(filter(None, [str(src), os.getenv("PYTHONPATH")]))}
-    subprocess.run([sys.executable, "-m", "gwaslab", "loci", "run-cojo", "--in", str(summary),
+    subprocess.run([sys.executable, "-m", "gwaslab_agent", "loci", "run-cojo", "--in", str(summary),
                     "--input-format", "cojo", "--bfile", str(prefix), "--condition-on", "rs0", "rs3",
                     "--out", str(out)], env=env, check=True, capture_output=True)
     assert "BETA_COND" in pd.read_csv(out, sep="\t")

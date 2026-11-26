@@ -6,7 +6,7 @@ from _support import genomicsem_case as case
 
 @pytest.fixture(scope="module")
 def fit():
-    from gwaslab.algorithm.sem.ldsc_multi import ldsc_multi
+    from gwaslab_agent.algorithm.sem.ldsc_multi import ldsc_multi
 
     c = case.rounded(case.simulate())
     return ldsc_multi(c["z"], c["n"], c["l2"], case.R_LDSC_M,
@@ -31,7 +31,7 @@ def test_ldsc_multi_counts_and_filters(fit):
 
 
 def test_block_bounds_cover_every_snp_once():
-    from gwaslab.algorithm.sem.ldsc_multi import block_bounds
+    from gwaslab_agent.algorithm.sem.ldsc_multi import block_bounds
 
     with pytest.raises(ValueError, match="too few"):
         block_bounds(200, 200)
@@ -43,9 +43,9 @@ def test_block_bounds_cover_every_snp_once():
 
 
 def test_liability_factor_and_input_checks():
-    from gwaslab.algorithm.core.h2 import h2_obs_to_liab
-    from gwaslab.algorithm.sem.ldsc_multi import ldsc_multi, liability_factor
-    from gwaslab.extension.ldsc.ldsc_regressions import h2_obs_to_liab as ldsc_h2_obs_to_liab
+    from gwaslab_agent.algorithm.core.h2 import h2_obs_to_liab
+    from gwaslab_agent.algorithm.sem.ldsc_multi import ldsc_multi, liability_factor
+    from gwaslab_agent.extension.ldsc.ldsc_regressions import h2_obs_to_liab as ldsc_h2_obs_to_liab
 
     assert liability_factor(None, 0.1) == 1.0
     assert liability_factor(0.5, np.nan) == 1.0
@@ -61,7 +61,7 @@ def test_liability_factor_and_input_checks():
 
 
 def test_vech_order():
-    from gwaslab.algorithm.sem.ldsc_multi import vech
+    from gwaslab_agent.algorithm.sem.ldsc_multi import vech
 
     a = np.arange(9.0).reshape(3, 3)
     np.testing.assert_array_equal(vech(a), [0, 3, 6, 4, 7, 8])

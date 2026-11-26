@@ -7,7 +7,7 @@ from _support import genomicsem_case as case
 def _studies(c):
     import pandas as pd
 
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     out = []
     for t in range(case.K):
@@ -20,7 +20,7 @@ def _studies(c):
 
 
 def test_estimate_gcov_by_ldsc_matches_genomicsem(tmp_path):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     raw = case.simulate()
     case.write_genomicsem_inputs(tmp_path, raw)
@@ -56,8 +56,8 @@ def test_estimate_gcov_by_ldsc_matches_genomicsem(tmp_path):
 def test_fit_sem_needs_a_covariance_matrix():
     import pandas as pd
 
-    import gwaslab as gl
-    from gwaslab.common.errors import InputError
+    import gwaslab_agent as gl
+    from gwaslab_agent.common.errors import InputError
 
     df = pd.DataFrame({"SNPID": ["1:1:A:G"], "CHR": [1], "POS": [1], "EA": ["G"], "NEA": ["A"], "Z": [1.0]})
     multi = gl.SumstatsMulti([gl.Sumstats(df, fmt="gwaslab", verbose=False) for _ in range(2)],
@@ -69,7 +69,7 @@ def test_fit_sem_needs_a_covariance_matrix():
 def _gwas_studies(g):
     import pandas as pd
 
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     out = []
     for t in range(case.K):
@@ -85,8 +85,8 @@ def _gwas_studies(g):
 def test_run_sem_gwas_matches_genomicsem(tmp_path):
     from types import SimpleNamespace
 
-    import gwaslab as gl
-    from gwaslab.analysis.genomicsem import write_gcov
+    import gwaslab_agent as gl
+    from gwaslab_agent.analysis.genomicsem import write_gcov
 
     g = case.simulate_gwas()
     write_gcov(SimpleNamespace(S=case.R_LDSC_S, V=case.R_LDSC_V, I=case.R_LDSC_I, N=case.R_LDSC_N, m=case.R_LDSC_M,
@@ -123,8 +123,8 @@ def _gcov_multi(tmp_path, s, v, names):
 
     import pandas as pd
 
-    import gwaslab as gl
-    from gwaslab.analysis.genomicsem import write_gcov
+    import gwaslab_agent as gl
+    from gwaslab_agent.analysis.genomicsem import write_gcov
 
     k = len(names)
     write_gcov(SimpleNamespace(S=s, V=v, I=np.eye(k), N=np.ones(k * (k + 1) // 2), m=1e6, S_std=None, V_std=None),
@@ -135,7 +135,7 @@ def _gcov_multi(tmp_path, s, v, names):
 
 
 def test_estimate_qtrait_matches_genomicsem(tmp_path):
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.common.errors import InputError
 
     s, v = case.qtrait_case()
     multi = _gcov_multi(tmp_path, s, v, case.QTRAIT_NAMES)

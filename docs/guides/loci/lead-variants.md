@@ -14,7 +14,7 @@ variant of each locus, one row per locus.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab loci lead</code><code>ss.lead_variants()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent loci lead</code><code>ss.lead_variants()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS</span></div>
 
 [All parameters →](../../reference/ops.md#opsget_lead){ .gl-opcard__link }
@@ -35,7 +35,7 @@ variant of each locus, one row per locus.
 === "CLI"
 
     ```bash
-    gwaslab loci lead --in t2d.gsf --out leads.tsv
+    gwaslab-agent loci lead --in t2d.gsf --out leads.tsv
     ```
 
 === "Python"
@@ -57,7 +57,7 @@ All input columns are kept.
 ## Before you start
 
 <!-- gl:requirements ops.get_lead -->
-- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
+- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab-agent qc check`).
 - Columns `CHR`, `POS`.
 <!-- /gl -->
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);
@@ -150,14 +150,15 @@ others).
 ```
 
 ```bash
-gwaslab ops get-lead --in t2d.gsf --sig-level 1e-5 --window-kb 250 \
+gwaslab-agent ops get-lead --in t2d.gsf --sig-level 1e-5 \
+  --window-kb 250 \
   --anno --out leads.tsv.gz
 ```
 
 ### Leads and novel loci in one run
 
 ```bash
-gwaslab run lead-and-novel --in raw.tsv.gz \
+gwaslab-agent run lead-and-novel --in raw.tsv.gz \
   --set known_path=known.tsv --out-dir out/
 ```
 
@@ -180,9 +181,9 @@ gwaslab run lead-and-novel --in raw.tsv.gz \
 | Symptom | Cause | Fix |
 |---|---|---|
 | Empty table, log says `No lead snps at given significance threshold` | Nothing passes `sig_level` | Check the P column; loosen `sig_level` |
-| Exit 3 `get_lead needs MLOG10P or P` | Neither column was loaded | Fill it: `gwaslab qc fill-data --in s.gsf --cols P --out s.gsf` |
+| Exit 3 `get_lead needs MLOG10P or P` | Neither column was loaded | Fill it: `gwaslab-agent qc fill-data --in s.gsf --cols P --out s.gsf` |
 | One huge locus spanning megabases | Significant variants keep chaining within `window_kb` (e.g. the MHC) | Expected for distance grouping; use clumping for LD-independent signals |
-| Exit 3 `get_lead with wc_correction needs columns BETA and SE` | `wc_correction=True` on sumstats without effects | Fill them (`gwaslab qc fill-data --cols BETA,SE`) or drop `wc_correction` |
+| Exit 3 `get_lead with wc_correction needs columns BETA and SE` | `wc_correction=True` on sumstats without effects | Fill them (`gwaslab-agent qc fill-data --cols BETA,SE`) or drop `wc_correction` |
 | Log warns `Skipped N significant variants without a valid CHR or POS` | Rows with missing or unreadable coordinates | Run `basic_check` first; it fixes or removes them |
 
 ## See also

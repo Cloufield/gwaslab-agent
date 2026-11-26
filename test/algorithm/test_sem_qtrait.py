@@ -5,7 +5,7 @@ from _support import genomicsem_case as case
 
 from scipy.stats import chi2
 
-from gwaslab.algorithm.sem.qtrait import qtrait
+from gwaslab_agent.algorithm.sem.qtrait import qtrait
 
 KEYS = ["RG", "RG_SE", "Q", "Q_DF", "LSRMR"]
 

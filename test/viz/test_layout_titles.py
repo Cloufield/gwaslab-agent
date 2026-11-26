@@ -9,8 +9,8 @@ import inspect
 import numpy as np
 import pandas as pd
 
-from gwaslab.viz.layout.titles import label_figure, main_axes
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.viz.layout.titles import label_figure, main_axes
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _sumstats(n=2000, seed=0):
@@ -22,7 +22,7 @@ def _sumstats(n=2000, seed=0):
 
 
 def test_mqq_labels_main_panel_only():
-    from gwaslab.viz.plots.manhattan_qq import plot_mqq
+    from gwaslab_agent.viz.plots.manhattan_qq import plot_mqq
 
     fig = plot_mqq(_sumstats())
     man, qq = fig.axes
@@ -63,8 +63,8 @@ def test_untitled_panels_are_not_labelled():
 
 
 def test_every_figure_op_takes_titles():
-    from gwaslab.common.registry import OP_ATTR, iter_ops
-    from gwaslab_cli.dev import _owners
+    from gwaslab_agent.common.registry import OP_ATTR, iter_ops
+    from gwaslab_agent_cli.dev import _owners
 
     missing = []
     for name, fn in iter_ops(_owners()):

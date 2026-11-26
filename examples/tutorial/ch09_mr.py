@@ -14,7 +14,7 @@ def main():
 
     import numpy as np
     import pandas as pd
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     exposure = pd.DataFrame({
         "SNPID": [f"iv{i}" for i in range(1, 8)],
@@ -52,12 +52,12 @@ def main():
     # --8<-- [end:run]
 
     # --8<-- [start:scatter_funnel]
-    from gwaslab.viz.layers.errorbar import errorbar
-    from gwaslab.viz.layers.regression import regression
-    from gwaslab.viz.layers.scatter import scatter
-    from gwaslab.viz.layout.figure import make_figure
-    from gwaslab.viz.layout.save import save_figure
-    from gwaslab.viz.themes import resolve_style, style_context
+    from gwaslab_agent.viz.layers.errorbar import errorbar
+    from gwaslab_agent.viz.layers.regression import regression
+    from gwaslab_agent.viz.layers.scatter import scatter
+    from gwaslab_agent.viz.layout.figure import make_figure
+    from gwaslab_agent.viz.layout.save import save_figure
+    from gwaslab_agent.viz.themes import resolve_style, style_context
 
     singlesnp = pd.read_csv(results["singlesnp"])
     individual = singlesnp.loc[~singlesnp["SNP"].str.startswith("All - ")].copy()

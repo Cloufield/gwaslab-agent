@@ -11,8 +11,8 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.io.sumstats.load import _preformat
-from gwaslab.common.log import Log
+from gwaslab_agent.io.sumstats.load import _preformat
+from gwaslab_agent.common.log import Log
 
 
 class TestPreformatInput(unittest.TestCase):
@@ -182,7 +182,7 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
 
     def test_glob_pattern_no_match_raises(self):
         """Glob pattern with no matching files raises InputError."""
-        from gwaslab.common.errors import InputError
+        from gwaslab_agent.common.errors import InputError
 
         glob_path = os.path.join(self.temp_dir, "nonexistent_*.tsv")
         with self.assertRaisesRegex(InputError, "no input file matches"):

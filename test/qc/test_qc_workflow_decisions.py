@@ -4,16 +4,16 @@ import pandas as pd
 import pytest
 
 from _support.workflow_evidence import observe
-from gwaslab.common.log import Log
-from gwaslab.qc.fix_allele import fix_allele, normalize_allele
-from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
-from gwaslab.qc.fix_sumstats import fix_id, remove_dup
-from gwaslab.qc.sanity_check import check_sanity
-from gwaslab.qc.sort import sort_coordinate
-from gwaslab.schema import status
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.qc.fix_allele import fix_allele, normalize_allele
+from gwaslab_agent.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab_agent.qc.fix_sumstats import fix_id, remove_dup
+from gwaslab_agent.qc.sanity_check import check_sanity
+from gwaslab_agent.qc.sort import sort_coordinate
+from gwaslab_agent.schema import status
 
 
-@pytest.mark.docs_case("gwaslab.qc.fix_sumstats", "qc-id-chrpos", "qc-id-other", "qc-id-missing",
+@pytest.mark.docs_case("gwaslab_agent.qc.fix_sumstats", "qc-id-chrpos", "qc-id-other", "qc-id-missing",
                        "qc-rsid-original", "qc-rsid-invalid", "qc-rsid-missing", "qc-id-absent")
 def test_classify_variant_ids(docs_case):
     """The two ID columns are classified independently."""
@@ -35,7 +35,7 @@ def test_classify_variant_ids(docs_case):
                      | observe(fix_id(absent, log=log), fields=("snpid", "rsid")))
 
 
-@pytest.mark.docs_case("gwaslab.qc.fix_chr_pos", "qc-chr-valid", "qc-chr-bounds", "qc-chr-remove",
+@pytest.mark.docs_case("gwaslab_agent.qc.fix_chr_pos", "qc-chr-valid", "qc-chr-bounds", "qc-chr-remove",
                        "qc-chr-keep", "qc-pos-valid", "qc-pos-bounds", "qc-pos-remove",
                        "qc-pos-unparseable", "qc-pos-missing")
 def test_coordinate_boundaries_and_removal(docs_case):
@@ -75,7 +75,7 @@ def test_coordinate_boundaries_and_removal(docs_case):
     docs_case.verify(observed)
 
 
-@pytest.mark.docs_case("gwaslab.qc.sanity_check", "qc-stat-pass", "qc-stat-drop-row", "qc-stat-drop-column",
+@pytest.mark.docs_case("gwaslab_agent.qc.sanity_check", "qc-stat-pass", "qc-stat-drop-row", "qc-stat-drop-column",
                        "qc-stat-skip")
 def test_statistic_ranges_remove_rows_flag_or_drop_columns(docs_case):
     """A partially invalid column can filter rows. An entirely invalid column is dropped."""
@@ -111,7 +111,7 @@ def test_statistic_ranges_remove_rows_flag_or_drop_columns(docs_case):
     docs_case.verify(observed)
 
 
-@pytest.mark.docs_case("gwaslab.qc.fix_allele", "qc-allele-removed", "qc-allele-checked",
+@pytest.mark.docs_case("gwaslab_agent.qc.fix_allele", "qc-allele-removed", "qc-allele-checked",
                        "qc-allele-missing", "qc-allele-non-acgt", "qc-allele-same",
                        "qc-allele-multi", "qc-allele-snp", "qc-allele-indel", "qc-allele-empty")
 def test_classify_alleles_and_remove_invalid_rows(docs_case):
@@ -146,7 +146,7 @@ def test_classify_alleles_and_remove_invalid_rows(docs_case):
                       for label, values in classified.items()})
 
 
-@pytest.mark.docs_case("gwaslab.qc.fix_allele", "qc-normalize-trim", "qc-normalize-type",
+@pytest.mark.docs_case("gwaslab_agent.qc.fix_allele", "qc-normalize-trim", "qc-normalize-type",
                        "qc-normalize-ineligible", "qc-normalize-unchanged")
 def test_normalization_shifts_pos_and_clears_stale_status(docs_case):
     """Trim shared bases and clear status fields that refer to the old alleles."""
@@ -171,7 +171,7 @@ def test_normalization_shifts_pos_and_clears_stale_status(docs_case):
     docs_case.verify(observe(result, ("POS", "EA", "NEA"), ("allele", "align", "fixed")))
 
 
-@pytest.mark.docs_case("gwaslab.qc.fix_sumstats", "qc-dedup-removed", "qc-dedup-duplicate",
+@pytest.mark.docs_case("gwaslab_agent.qc.fix_sumstats", "qc-dedup-removed", "qc-dedup-duplicate",
                        "qc-dedup-multiallelic", "qc-dedup-unique", "qc-sort-genomic")
 def test_duplicate_selection_and_coordinate_sorting(docs_case):
     """Keep the lower P value, flag the surviving representative, and sort by position."""
@@ -199,12 +199,12 @@ def test_duplicate_selection_and_coordinate_sorting(docs_case):
     docs_case.verify(observed)
 
 
-@pytest.mark.docs_case("gwaslab.qc.pipeline", "qc-normalize-disabled", "qc-dedup-skip", "qc-dedup-no-key",
+@pytest.mark.docs_case("gwaslab_agent.qc.pipeline", "qc-normalize-disabled", "qc-dedup-skip", "qc-dedup-no-key",
                        "qc-stat-consistency")
 def test_qc_workflow_switches_and_consistency_log(docs_case):
     """Optional steps leave the source rows intact. Consistency checks report in the log."""
-    from gwaslab.qc.pipeline import _run_qc_core
-    from gwaslab.qc.sanity_check import check_data_consistency
+    from gwaslab_agent.qc.pipeline import _run_qc_core
+    from gwaslab_agent.qc.sanity_check import check_data_consistency
 
     variant = {"CHR": 1, "POS": 100, "EA": "ACT", "NEA": "AGT"}
     counts = {"SNPID": "v1", "N": 100, "N_CASE": 30, "N_CONTROL": 40}

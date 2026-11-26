@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import pytest
 from matplotlib.figure import Figure
 
-from gwaslab.viz.coords.category import CategoryCoord
+from gwaslab_agent.viz.coords.category import CategoryCoord
 
 
 def test_of_validates_lengths():

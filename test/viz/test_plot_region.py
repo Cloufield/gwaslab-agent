@@ -9,17 +9,17 @@ import pytest
 from matplotlib.colors import to_hex
 from matplotlib.markers import MarkerStyle
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.io.formats.regional import RegionGenotypes
-from gwaslab.viz.layers import get_layer, list_layers
-from gwaslab.viz.layers.genes import genes as genes_layer
-from gwaslab.viz.layers.ld import bin_labels, ld, ld_legend, lead_labels
-from gwaslab.viz.layers.recombination import recombination
-from gwaslab.viz.layout.figure import make_figure
-from gwaslab.viz.panels.regional import region_labels
-from gwaslab.viz.plots.region import plot_region, region_style_section
-from gwaslab.viz.prepare.region import stack_genes
-from gwaslab.viz.themes import resolve_style, style_context
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.io.formats.regional import RegionGenotypes
+from gwaslab_agent.viz.layers import get_layer, list_layers
+from gwaslab_agent.viz.layers.genes import genes as genes_layer
+from gwaslab_agent.viz.layers.ld import bin_labels, ld, ld_legend, lead_labels
+from gwaslab_agent.viz.layers.recombination import recombination
+from gwaslab_agent.viz.layout.figure import make_figure
+from gwaslab_agent.viz.panels.regional import region_labels
+from gwaslab_agent.viz.plots.region import plot_region, region_style_section
+from gwaslab_agent.viz.prepare.region import stack_genes
+from gwaslab_agent.viz.themes import resolve_style, style_context
 
 from test_prepare_region import write_vcf
 
@@ -86,7 +86,7 @@ def test_ld_legend_entries():
     with style_context(style):
         fig, (ax,) = make_figure(style)
         ld_legend(ax, None, region_style_section(style))
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     key = find_keys(fig)["r2"]
     texts = [t.get_text() for t in key.get_texts()]
@@ -197,7 +197,7 @@ def test_r2_key_found_and_hidden_in_every_mode(legend):
     legend.position none drop it (no inset bar, no legend, no r² texts)."""
     from matplotlib.legend import Legend
 
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     df = _sumstats()
     df["MLOG10P"] = -np.log10(df["P"])
@@ -337,7 +337,7 @@ def test_plot_region_default_theme():
 
 @pytest.fixture
 def sumstats():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     df = _sumstats()
     return gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
@@ -384,7 +384,7 @@ def test_op_errors(sumstats):
 
 @pytest.mark.reference("test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
 def test_read_vcf_region_reference_panel():
-    from gwaslab.io.formats.regional import read_vcf_region
+    from gwaslab_agent.io.formats.regional import read_vcf_region
 
     g = read_vcf_region(ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz",
                         (7, 127000000, 127010000))

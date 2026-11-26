@@ -1,6 +1,6 @@
 """Track region conversion from 1-based closed to 0-based half-open coordinates."""
 
-from gwaslab.io.formats.tracks import _flanked_0based
+from gwaslab_agent.io.formats.tracks import _flanked_0based
 
 
 def test_flanked_0based_is_half_open():

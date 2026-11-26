@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 from scipy.integrate import trapezoid
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 pytestmark = pytest.mark.extra("statsmodels", "matplotlib")
 
@@ -35,8 +35,8 @@ def test_distribution_observed_score_count():
 def test_quantile_artists_use_bounds_effects_gaps_and_percentages():
     from matplotlib.colors import to_rgba
     from matplotlib.ticker import PercentFormatter
-    from gwaslab.common.errors import InputError
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     df = pd.DataFrame(dict(TRAIT="Disease A", TYPE="binary", SCORE="Score", GROUP=[1, 2, 3], REF=2,
                            LOWER=[-2., -1., 1.], UPPER=[-1., 1., 2.], Q_LOW=[0., .1, .9],
@@ -94,7 +94,7 @@ def test_grouped_histograms_and_distinct_roc_baselines():
         assert score in line.get_label() and line.get_linestyle() == "--"
     assert colors.same_color(ax.lines[0].get_color(), ax.lines[1].get_color())
     np.testing.assert_allclose([trapezoid(l.get_ydata(), l.get_xdata()) for l in ax.lines], [.5, .75, .5, .75])
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.common.errors import InputError
     with pytest.raises(InputError, match="matching AUC"):
         gl.plot_prs_roc(one.assign(AUC=1))
 
@@ -122,7 +122,7 @@ def test_comparison_ranking_heatmap_and_confidence_intervals():
 
 
 def test_long_percentile_labels_and_external_legend_at_single_width():
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     n = 10
     q = pd.DataFrame(dict(GROUP=np.arange(1, n + 1), REF=4, Q_LOW=np.arange(n)/n,
@@ -136,7 +136,7 @@ def test_long_percentile_labels_and_external_legend_at_single_width():
 
 
 def test_cli_renders_all_prs_figures(tmp_path):
-    from gwaslab_cli.v5 import main
+    from gwaslab_agent_cli.v5 import main
 
     i = np.arange(1, 61)
     df = pd.DataFrame(dict(IID=i, x=i, case=(i*11 % 29 > 16).astype(int)))

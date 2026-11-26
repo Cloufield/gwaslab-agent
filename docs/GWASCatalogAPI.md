@@ -2,14 +2,14 @@
 
 Use the GWAS Catalog REST API v2 to look up curated associations by trait, rsID or study accession. To compare lead loci against the Catalog, fetch and validate the trait associations first, then pass a local reference table to GWASLab. Full genome-wide summary statistics are available separately for some studies. [GWAS Catalog programmatic access](https://www.ebi.ac.uk/gwas/docs/programmatic-access/rest-api/) · [Summary statistics](https://www.ebi.ac.uk/gwas/docs/methods/summary-statistics/)
 
-The Python examples use GWASLab v5 with the `ref` extra (`pip install 'gwaslab[ref]'`). Run the search, pagination and locus comparison blocks in the same Python session. They require internet access until the reference table has been saved.
+The Python examples use GWASLab v5 with the `ref` extra (`pip install 'gwaslab-agent[ref]'`). Run the search, pagination and locus comparison blocks in the same Python session. They require internet access until the reference table has been saved.
 
 ## Find the trait identifier
 
 Search the Catalog for the phenotype and check the returned names and IDs. A text search can match related traits such as age at onset. Use the exact ID for the association query and decide whether to include child traits.
 
 ```python
-from gwaslab.reference.gwascatalog.client import GWASCatalogClient
+from gwaslab_agent.reference.gwascatalog.client import GWASCatalogClient
 
 client = GWASCatalogClient(timeout=30)
 traits = client.search_traits("type 2 diabetes mellitus", size=20)
@@ -28,7 +28,7 @@ methods use the v2 `/efo-traits` endpoint.
 ## Preview associations, variants and studies
 
 ```python
-from gwaslab.reference.gwascatalog.client import GWASCatalogClient
+from gwaslab_agent.reference.gwascatalog.client import GWASCatalogClient
 
 client = GWASCatalogClient(timeout=30)
 by_trait = client.get_associations(
@@ -90,7 +90,7 @@ For a release-wide dataset, use a Catalog export and record the release date.
 
 For the significant mapped associations in a GWASLab object, use
 `gl.gwascatalog_trait("MONDO_0005148", show_child_traits=False)` or
-`gwaslab annotation gwascatalog-trait --efo MONDO_0005148 --no-show-child-traits --out known.gsf`.
+`gwaslab-agent annotation gwascatalog-trait --efo MONDO_0005148 --no-show-child-traits --out known.gsf`.
 The result uses GRCh38 coordinates. `MAPPED_GENES` contains the Catalog's gene mappings.
 Source-specific genomic context columns are empty because v2 association records do
 not carry that information.
@@ -106,7 +106,7 @@ the number retained and use the same genome build for both input files. [Catalog
 from pathlib import Path
 import re
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 sig_level = 5e-8
 if associations.empty:
@@ -162,7 +162,7 @@ association rows in `sumstats.associations`. When no associations are returned, 
 summary is empty and `sumstats.associations` can be `None`.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 leads = gl.Sumstats("lead-variants.tsv", fmt="auto", build="38")
 summary = leads.get_associations(fetch_metadata=False)
@@ -236,7 +236,7 @@ summary = leads.get_associations(alignment_evidence="catalog-evidence.tsv")
 ```
 
 ```bash
-gwaslab annotation get-associations --in leads.gsf \
+gwaslab-agent annotation get-associations --in leads.gsf \
   --alignment-evidence catalog-evidence.tsv --out associations.tsv
 ```
 

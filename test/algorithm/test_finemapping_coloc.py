@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from _support.susie_case import R_COLOC_ABF, R_COLOC_SUSIE, SNPS, Z2, R, Z
 
-from gwaslab.algorithm.finemapping.coloc import (
+from gwaslab_agent.algorithm.finemapping.coloc import (
     coloc_abf,
     coloc_bf_bf,
     coloc_susie,

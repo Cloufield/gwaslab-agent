@@ -1,12 +1,12 @@
 """Every module has a test file and every test file has a module (ARCHITECTURE.md §5.7 "Layout").
 
-``test/`` mirrors ``src/``: ``test/<dir>/test_<stem>.py`` covers ``src/gwaslab/<dir>/<module>.py``
+``test/`` mirrors ``src/``: ``test/<dir>/test_<stem>.py`` covers ``src/gwaslab_agent/<dir>/<module>.py``
 when ``stem`` is the module's path below ``<dir>`` with ``/`` written as ``_`` (``viz/prepare/
 region.py`` → ``test/viz/test_prepare_region.py``), alone or followed by ``_<topic>``
 (``test/qc/test_fill_eaf.py``). A subpackage counts as a target for test files too
 (``schema/status/`` ← ``test/schema/test_status_golden.py``), so such a file is not an
 orphan; its modules still need their own test files to leave the untested list.
-Vendored ``extension/`` packages are targets but not modules (interface only). ``test/cli/`` mirrors ``src/gwaslab_cli/``.
+Vendored ``extension/`` packages are targets but not modules (interface only). ``test/cli/`` mirrors ``src/gwaslab_agent_cli/``.
 
 Modules without a test file and test files without a module are listed in
 ``module_map_baseline.json``; the lists only shrink. A new module without a test, or a new test
@@ -27,8 +27,8 @@ BASELINE = Path(__file__).with_name("module_map_baseline.json")
 
 # Also support running this check directly as documented above.
 sys.path.insert(0, str(ROOT / "src"))
-from gwaslab_cli.test_catalog import CROSS_LAYER, CROSS_LAYER_FILES, covers, source_roots, source_targets
-from gwaslab_cli.test_catalog import test_paths as catalog_paths
+from gwaslab_agent_cli.test_catalog import CROSS_LAYER, CROSS_LAYER_FILES, covers, source_roots, source_targets
+from gwaslab_agent_cli.test_catalog import test_paths as catalog_paths
 
 SOURCES = source_roots(ROOT)
 

@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from gwaslab.common.download import NetworkError, get_json, http_get, stream_download, verify_md5
-from gwaslab.common.log import Log
+from gwaslab_agent.common.download import NetworkError, get_json, http_get, stream_download, verify_md5
+from gwaslab_agent.common.log import Log
 
 
 def test_stream_download_atomic_replace(tmp_path):
@@ -53,7 +53,7 @@ def test_stream_download_logs_progress(tmp_path, headers, amount):
     response.iter_content = lambda chunk_size: iter((block, block))
     url = "https://example.org/data"
     with (patch("requests.get", return_value=response),
-          patch("gwaslab.common.download.monotonic", side_effect=[0, 5, 6])):
+          patch("gwaslab_agent.common.download.monotonic", side_effect=[0, 5, 6])):
         stream_download(url, str(tmp_path / "staged"), progress_log=Log(sink=buf), label="variants.tsv.gz")
 
     assert [line.split(" -", 1)[1] for line in buf.getvalue().splitlines()] == [
@@ -137,7 +137,7 @@ def _tar(path, members, mode="w:gz"):
 
 @pytest.mark.parametrize("ext, mode", [(".tar.gz", "w:gz"), (".tgz", "w:gz"), (".tar.bz2", "w:bz2")])
 def test_unpack_archive_gives_folder_prefix(tmp_path, ext, mode):
-    from gwaslab.common.download import unpack
+    from gwaslab_agent.common.download import unpack
 
     archive = tmp_path / f"eur_w_ld_chr{ext}"
     _tar(archive, {"eur_w_ld_chr/1.l2.ldscore.gz": b"x", "eur_w_ld_chr/1.l2.M_5_50": b"1"}, mode)
@@ -150,7 +150,7 @@ def test_unpack_archive_gives_folder_prefix(tmp_path, ext, mode):
 def test_unpack_refuses_paths_outside_and_ignores_other_files(tmp_path):
     import tarfile
 
-    from gwaslab.common.download import unpack
+    from gwaslab_agent.common.download import unpack
 
     archive = tmp_path / "bad.tar.gz"
     _tar(archive, {"../escape.txt": b"x"})

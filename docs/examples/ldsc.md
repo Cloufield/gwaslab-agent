@@ -38,11 +38,11 @@ INPUT=test/ref/bbj_t2d_hm3_chr7_variants.txt.gz
 LD='test/ref/eas_ldscores/@'
 mkdir -p "$OUT"
 
-gwaslab io load --path "$INPUT" --fmt gwaslab --build 19 \
+gwaslab-agent io load --path "$INPUT" --fmt gwaslab --build 19 \
   --out "$OUT/t2d-raw.gsf"
-gwaslab qc basic-check --in "$OUT/t2d-raw.gsf" \
+gwaslab-agent qc basic-check --in "$OUT/t2d-raw.gsf" \
   --remove --remove-dup --out "$OUT/t2d.gsf"
-gwaslab analysis estimate-h2-by-ldsc --in "$OUT/t2d.gsf" \
+gwaslab-agent analysis estimate-h2-by-ldsc --in "$OUT/t2d.gsf" \
   --ref-ld-chr "$LD" --w-ld-chr "$LD" --munge --out "$OUT/h2.tsv"
 ```
 
@@ -62,17 +62,17 @@ Use per-variant `N` whenever it is available in your own data.
 
 ```bash
 BMI=examples/0_sample_data/bbj_bmi.txt.gz
-gwaslab io load --path "$BMI" --fmt ssf --build 19 \
+gwaslab-agent io load --path "$BMI" --fmt ssf --build 19 \
   --out "$OUT/bmi-raw.gsf"
-gwaslab io save --in "$OUT/bmi-raw.gsf" --fmt gwaslab \
+gwaslab-agent io save --in "$OUT/bmi-raw.gsf" --fmt gwaslab \
   --tab-fmt parquet --hapmap3 --sample-size 163835 --no-write-log \
   --out "$OUT/bmi"
-gwaslab io load --path "$OUT/bmi.hapmap3.gwaslab.parquet" \
+gwaslab-agent io load --path "$OUT/bmi.hapmap3.gwaslab.parquet" \
   --fmt gwaslab --tab-fmt parquet --build 19 \
   --out "$OUT/bmi-hm3.gsf"
-gwaslab qc basic-check --in "$OUT/bmi-hm3.gsf" \
+gwaslab-agent qc basic-check --in "$OUT/bmi-hm3.gsf" \
   --remove --remove-dup --out "$OUT/bmi.gsf"
-gwaslab analysis estimate-rg-by-ldsc --in "$OUT/t2d.gsf" \
+gwaslab-agent analysis estimate-rg-by-ldsc --in "$OUT/t2d.gsf" \
   --other-traits "$OUT/bmi.gsf" --trait-names T2D BMI \
   --ref-ld-chr "$LD" --w-ld-chr "$LD" --out "$OUT/rg.tsv"
 ```

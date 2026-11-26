@@ -14,9 +14,9 @@ import pytest
 
 from _support.cli import checkout_cli_env
 
-import gwaslab as gl
-from gwaslab_cli import v5
-from gwaslab_cli.build_parser import build_op_parser
+import gwaslab_agent as gl
+from gwaslab_agent_cli import v5
+from gwaslab_agent_cli.build_parser import build_op_parser
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "test" / "raw" / "realistic_sumstats.tsv"
@@ -72,7 +72,7 @@ def test_list_query_and_errors(capsys):
     assert _cli(capsys, "describe", "loci", "lead")["value"] == gl.catalog.describe("ops.get_lead")
     assert _cli(capsys, "describe", "unknown.op", code=2)["error"]["type"] == "UsageError"
     assert _cli(capsys, "search", "--topic", "unknown", code=2)["error"]["type"] == "UsageError"
-    from gwaslab.io.formatbook import get_formats_list
+    from gwaslab_agent.io.formatbook import get_formats_list
 
     assert _cli(capsys, "list", "formats")["value"] == sorted(get_formats_list())
     with pytest.raises(ValueError, match="unknown op"):
@@ -84,10 +84,10 @@ def test_list_query_and_errors(capsys):
 def test_query_cli_does_not_import_execution_package():
     script = """
 import sys
-from gwaslab_cli.v5 import main
+from gwaslab_agent_cli.v5 import main
 for argv in (['list', 'topics'], ['list', 'formats'], ['search', 'regional plot'], ['describe', 'viz.plot_region']):
     assert main(argv) == 0
-assert not any(name == 'gwaslab' or name.startswith('gwaslab.') for name in sys.modules)
+assert not any(name == 'gwaslab_agent' or name.startswith('gwaslab_agent.') for name in sys.modules)
 assert not {'pandas', 'numpy', 'polars', 'matplotlib'}.intersection(sys.modules)
 """
     output = subprocess.check_output([sys.executable, "-c", script], env=checkout_cli_env(), timeout=30)
@@ -108,10 +108,10 @@ def test_registered_calls_resolve_and_cli_examples_parse():
         build_op_parser(op).parse_args(shlex.split(op["cli"]["example"])[3:])
 
     assembly = gl.catalog.describe("phenotype.assemble")
-    assert assembly["python"]["name"] == "gwaslab.assemble_phenotype"
+    assert assembly["python"]["name"] == "gwaslab_agent.assemble_phenotype"
     assert {param["name"] for param in assembly["python"]["params"]} == {"config", "out"}
     gtf = gl.catalog.describe("io.read_gtf")
-    assert gtf["python"]["name"] == "gwaslab.io.read_annotation"
+    assert gtf["python"]["name"] == "gwaslab_agent.io.read_annotation"
     assert gtf["python"]["fixed"] == {"format": "gtf"}
     assert "chrom" in {param["name"] for param in gtf["python"]["params"]}
     assert "--chromosome" in {param["flag"] for param in gtf["params"]}
@@ -168,21 +168,21 @@ def test_typed_gtf_lookup_matches_cli(tmp_path, capsys):
 
 
 def test_io_readers_keep_the_io_group_and_python_parameter_names():
-    from gwaslab_cli.catalog_build import _aliases, _command
+    from gwaslab_agent_cli.catalog_build import _aliases, _command
 
     op = {"id": "io.read_ldsc", "group": "io", "name": "read_ldsc", "topic": "h2_rg"}
     op["command"] = _command(op)
-    assert op["command"] == "gwaslab io read-ldsc"
-    assert _aliases(op, "gwaslab io read-ldsc") == ["gwaslab heritability read-ldsc"]
+    assert op["command"] == "gwaslab-agent io read-ldsc"
+    assert _aliases(op, "gwaslab-agent io read-ldsc") == ["gwaslab-agent heritability read-ldsc"]
     # a task op keeps its task group; its <group> <name> spelling is the only alias
     task = {"id": "ops.get_lead", "group": "ops", "name": "get_lead", "topic": "select"}
     task["command"] = _command(task)
-    assert (task["command"], _aliases(task, "gwaslab ops get-lead")) == ("gwaslab loci lead",
-                                                                         ["gwaslab ops get-lead"])
+    assert (task["command"], _aliases(task, "gwaslab-agent ops get-lead")) == ("gwaslab-agent loci lead",
+                                                                         ["gwaslab-agent ops get-lead"])
     for oid, fmt in (("io.read_ldsc", "ldsc"), ("io.read_popcorn", "popcorn"), ("io.read_greml", "greml")):
         record = gl.catalog.describe(oid)
-        assert record["command"] == f"gwaslab io read-{fmt}"
-        assert f"gwaslab heritability read-{fmt}" in record["cli"]["aliases"]
+        assert record["command"] == f"gwaslab-agent io read-{fmt}"
+        assert f"gwaslab-agent heritability read-{fmt}" in record["cli"]["aliases"]
         assert record["params"][0]["name"] == record["python"]["params"][0]["name"] == "path"
         assert record["python"]["fixed"] == {"format": fmt}
 

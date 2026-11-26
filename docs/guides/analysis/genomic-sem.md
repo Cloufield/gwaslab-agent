@@ -20,28 +20,28 @@ GWAS in Python. Factor GWAS supports iterative and closed-form estimation.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab heritability estimate-gcov-by-ldsc</code><code>ms.estimate_gcov_by_ldsc()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent heritability estimate-gcov-by-ldsc</code><code>ms.estimate_gcov_by_ldsc()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisestimate_gcov_by_ldsc){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab heritability fit-sem</code><code>ms.fit_sem()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent heritability fit-sem</code><code>ms.fit_sem()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · table</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisfit_sem){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab heritability estimate-qtrait</code><code>ms.estimate_qtrait()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent heritability estimate-qtrait</code><code>ms.estimate_qtrait()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · table</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisestimate_qtrait){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab heritability run-sem-gwas</code><code>ms.run_sem_gwas()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent heritability run-sem-gwas</code><code>ms.run_sem_gwas()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · multi</span><span class="gl-pill gl-pill--out">out · sumstats</span><span class="gl-pill">needs · CHR, POS, EA, NEA</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisrun_sem_gwas){ .gl-opcard__link }
@@ -73,13 +73,13 @@ GWAS in Python. Factor GWAS supports iterative and closed-form estimation.
 === "CLI"
 
     ```bash
-    gwaslab heritability estimate-gcov-by-ldsc --in allergy.gsf \
+    gwaslab-agent heritability estimate-gcov-by-ldsc --in allergy.gsf \
       --ref-ld-chr eas_ldscores/ --no-get-hm3 \
       --sample-sizes 175948 168103 161563 \
       --sample-prevalences 0.074 0.0256 0.0489 \
       --population-prevalences 0.07 0.1 0.3 \
       --save-gcov allergy_gcov.json --out gcov.tsv
-    gwaslab heritability run-sem-gwas --in allergy.gsf \
+    gwaslab-agent heritability run-sem-gwas --in allergy.gsf \
       --gcov allergy_gcov.json \
       --trait-types binary binary binary --out factor.gsf
     ```
@@ -94,7 +94,7 @@ on the factor, Q_SNP and CONVERGED per variant, ready for `get_lead` and the plo
 ## Before you start
 
 <!-- gl:requirements analysis.run_sem_gwas -->
-- Two or more studies: `gwaslab io merge` (Python `gl.SumstatsMulti`).
+- Two or more studies: `gwaslab-agent io merge` (Python `gl.SumstatsMulti`).
 - Columns `CHR`, `POS`, `EA`, `NEA`.
 <!-- /gl -->
 
@@ -213,7 +213,7 @@ all SNPs. Both examples use the allergy studies and covariance structure from th
 === "CLI"
 
     ```bash
-    gwaslab heritability run-sem-gwas --in allergy.gsf \
+    gwaslab-agent heritability run-sem-gwas --in allergy.gsf \
       --gcov allergy_gcov.json --trait-types binary binary binary \
       --analytic --out factor_analytic.gsf
     ```

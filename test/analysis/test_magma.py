@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.analysis.magma import _run_magma
-from gwaslab.common.errors import OpError
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.magma import _run_magma
+from gwaslab_agent.common.errors import OpError
+from gwaslab_agent.common.log import Log
 
 
 def _fake(tmp_path, code):

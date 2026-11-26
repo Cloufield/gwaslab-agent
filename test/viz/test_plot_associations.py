@@ -7,7 +7,7 @@ import pandas as pd
 
 from matplotlib.figure import Figure
 
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def test_plot_associations_smoke(tmp_path):
@@ -27,7 +27,7 @@ def test_plot_associations_smoke(tmp_path):
 def test_plot_associations_range_and_decimals(tmp_path):
     import pytest
 
-    from gwaslab.common.errors import UsageError
+    from gwaslab_agent.common.errors import UsageError
 
     df = pd.DataFrame({
         "rsID": ["rs1", "rs1", "rs2"],

@@ -9,12 +9,12 @@ import pandas as pd
 import pytest
 from scipy.stats import chi2
 
-import gwaslab as gl
+import gwaslab_agent as gl
 from _support.mrmega_case import FLAGS, GOLDEN, aligned_data as _aligned_data
-from gwaslab.common.errors import UsageError
-from gwaslab.common.log import Log
-from gwaslab.extension.mrmega import mrmega
-from gwaslab.extension.mrmega.mrmega import (
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.extension.mrmega import mrmega
+from gwaslab_agent.extension.mrmega.mrmega import (
     _marker_rows,
     meta_regress_mrmega,
     meta_regress_mrmega_python,

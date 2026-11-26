@@ -6,11 +6,11 @@ matplotlib.use("Agg")
 
 import pytest
 
-from gwaslab.viz.coords.region import RegionCoord
-from gwaslab.viz.layout.compose import Stack, compose
-from gwaslab.viz.layout.keys import Key
-from gwaslab.viz.layout.panel import Panel
-from gwaslab.viz.themes import resolve_style, style_context
+from gwaslab_agent.viz.coords.region import RegionCoord
+from gwaslab_agent.viz.layout.compose import Stack, compose
+from gwaslab_agent.viz.layout.keys import Key
+from gwaslab_agent.viz.layout.panel import Panel
+from gwaslab_agent.viz.themes import resolve_style, style_context
 
 COORD = RegionCoord(7, 1_000_000, 2_000_000)
 
@@ -42,7 +42,7 @@ def test_regional_r2_bars_go_inside_under_another_panel():
     import numpy as np
     import pandas as pd
 
-    from gwaslab.viz.panels.regional import regional_panel
+    from gwaslab_agent.viz.panels.regional import regional_panel
 
     pos = np.arange(1, 21) * 40_000 + 1_000_000
     window = pd.DataFrame({"SNPID": [f"7:{p}_A_G" for p in pos], "CHR": 7, "POS": pos,
@@ -83,13 +83,13 @@ def test_bad_slot():
 def test_pip_legend_slot_follows_position():
     import pandas as pd
 
-    from gwaslab.viz.panels.regional import pip_panel
-    from gwaslab.viz.plots.credible_sets import LEGEND_TITLE
+    from gwaslab_agent.viz.panels.regional import pip_panel
+    from gwaslab_agent.viz.plots.credible_sets import LEGEND_TITLE
 
     pts = pd.DataFrame({"POS": [1_200_000, 1_500_000, 1_800_000], "PIP": [0.9, 0.05, 0.6], "CS": [1, 0, 2]})
     fig, axes = _compose([pip_panel(pts), pip_panel(pts)])
     fig.canvas.draw()
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     top, low = (next(a for a in ax.artists if a.get_gid() == "gl-key:credible_set") for ax in axes)
     assert set(find_keys(fig)) == {"credible_set"}

@@ -19,7 +19,7 @@ _CHR_MB = [249, 243, 198, 191, 181, 171, 159, 146, 141, 136, 135, 134, 115, 107,
 def sumstats(n: int = 1_000_000, seed: int = 1) -> pd.DataFrame:
     from scipy.special import ndtr
 
-    from gwaslab.schema.status import new_status
+    from gwaslab_agent.schema.status import new_status
 
     rng = np.random.default_rng(seed)
     share = np.array(_CHR_MB, dtype=float) / sum(_CHR_MB)

@@ -17,7 +17,7 @@ RAW = REPO / "test" / "raw" / "realistic_sumstats.tsv"
 
 def run(*args: str) -> tuple[int, dict]:
     proc = subprocess.run(
-        [sys.executable, "-m", "gwaslab_cli.main", *args],
+        [sys.executable, "-m", "gwaslab_agent_cli.main", *args],
         cwd=REPO, capture_output=True, text=True,
         env={"PYTHONPATH": str(REPO / "src"), "PATH": os.environ.get("PATH", "/usr/bin:/bin"), "MPLBACKEND": "Agg"},
     )
@@ -28,7 +28,7 @@ def run(*args: str) -> tuple[int, dict]:
 
 @pytest.fixture(scope="module")
 def gsfs(tmp_path_factory):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     d = tmp_path_factory.mktemp("multi_cli")
     df = pd.read_csv(RAW, sep="\t")
@@ -50,7 +50,7 @@ def test_merge_two_gsfs_to_multi_gsf(gsfs):
     code, result = run("multi", "merge", "--in", str(a), "--in", str(b), "--out", str(out), "--quiet")
     assert code == 0, result
     assert result["outputs"]["out"] == str(out)
-    from gwaslab.sumstats.multi import is_multi_gsf, load_multi_gsf
+    from gwaslab_agent.sumstats.multi import is_multi_gsf, load_multi_gsf
 
     assert is_multi_gsf(out)
     m = load_multi_gsf(out, verbose=False)
@@ -58,7 +58,7 @@ def test_merge_two_gsfs_to_multi_gsf(gsfs):
 
 
 def test_align_to_template_gsf_uses_the_same_orientation_as_merge(gsfs):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     d, (a, b, _c) = gsfs
     out = d / "template_aligned.gsf"
@@ -113,7 +113,7 @@ def test_meta_analysis_from_three_gsfs(gsfs):
     args = [x for p in paths for x in ("--in", str(p))]
     code, result = run("ops", "run-meta-analysis", *args, "--out", str(out), "--quiet")
     assert code == 0, result
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     meta = gl.load_gsf(str(out), verbose=False)
     assert len(meta.data) == 12
@@ -141,8 +141,8 @@ def test_meta_analysis_from_three_gsfs(gsfs):
 
 @pytest.mark.parametrize("random_effects", [False, True])
 def test_meta_analysis_cli_matches_python(gsfs, tmp_path, random_effects):
-    import gwaslab as gl
-    from gwaslab.pipeline.outputs import table_checksum
+    import gwaslab_agent as gl
+    from gwaslab_agent.pipeline.outputs import table_checksum
 
     _d, paths = gsfs
     out = tmp_path / "meta.gsf"
@@ -158,7 +158,7 @@ def test_meta_analysis_cli_matches_python(gsfs, tmp_path, random_effects):
 
 
 def test_pipeline_multi_steps(gsfs, tmp_path):
-    from gwaslab.pipeline.runner import run as run_pipeline
+    from gwaslab_agent.pipeline.runner import run as run_pipeline
 
     d, (a, b, _c) = gsfs
     spec = {
@@ -175,7 +175,7 @@ def test_pipeline_multi_steps(gsfs, tmp_path):
     pipe_file.write_text(yaml.safe_dump(spec))
     result = run_pipeline(pipe_file, inputs={"a": str(a), "b": str(b)}, out_dir=tmp_path / "run", verbose=False)
     assert result["status"] == "ok", result
-    from gwaslab.sumstats.multi import is_multi_gsf
+    from gwaslab_agent.sumstats.multi import is_multi_gsf
 
     assert is_multi_gsf(tmp_path / "ab.gsf")
     assert (tmp_path / "meta.gsf").exists()

@@ -3,10 +3,10 @@ title: "Genomic inflation (λGC)"
 definition: An observed chi-square quantile (the median by default) divided by the same null quantile.
 interpretation: Values above 1 at the default level indicate an elevated median test statistic.
 methods:
-  Z or chi-square input: gwaslab.algorithm.core.genomic_control.lambda_gc_from_z
-  P or minus-log10-P input: gwaslab.algorithm.core.genomic_control.lambda_gc_from_p
-  QQ plot label: gwaslab.viz.prepare.qq.lambda_gc
-  QQ reference quantiles: gwaslab.viz.prepare.qq._expected
+  Z or chi-square input: gwaslab_agent.algorithm.core.genomic_control.lambda_gc_from_z
+  P or minus-log10-P input: gwaslab_agent.algorithm.core.genomic_control.lambda_gc_from_p
+  QQ plot label: gwaslab_agent.viz.prepare.qq.lambda_gc
+  QQ reference quantiles: gwaslab_agent.viz.prepare.qq._expected
 ops: [ops.get_gc, viz.plot_qq, viz.plot_mqq]
 ---
 

@@ -6,7 +6,7 @@ import functools
 
 import pandas as pd
 
-import gwaslab as gl
+import gwaslab_agent as gl
 from _common import BMI, HEIGHT, REPO, require, to_fig_dir
 
 # --8<-- [start:mc4r_vcf]
@@ -19,7 +19,7 @@ def load():
     """BMI, height and both together, after QC (loaded once; complex.py uses them too)."""
     require(BMI, HEIGHT)
     # --8<-- [start:load]
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     bmi = gl.Sumstats(BMI, fmt="ssf", build="19", study="BMI")
     height = gl.Sumstats(HEIGHT, fmt="ssf", build="19", study="Height")

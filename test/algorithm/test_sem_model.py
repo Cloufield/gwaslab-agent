@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from _support import genomicsem_case as case
 
-from gwaslab.algorithm.sem.model import ModelSyntaxError, build, compile_defined
+from gwaslab_agent.algorithm.sem.model import ModelSyntaxError, build, compile_defined
 
 OBS = ["T1", "T2", "T3", "T4"]
 

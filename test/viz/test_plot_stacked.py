@@ -13,12 +13,12 @@ import pytest
 from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.viz.layout.compose import label_hspace
-from gwaslab.viz.plots.stacked import plot_stacked
-from gwaslab.viz.prepare.region import region_panel
-from gwaslab.viz.themes import resolve_style, style_context
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.viz.layout.compose import label_hspace
+from gwaslab_agent.viz.plots.stacked import plot_stacked
+from gwaslab_agent.viz.prepare.region import region_panel
+from gwaslab_agent.viz.themes import resolve_style, style_context
 
 from test_genome_wide_plots import _check_style, _sumstats as _genome_sumstats
 from test_plot_region import _genotypes, _sumstats as _region_sumstats
@@ -236,7 +236,7 @@ def test_op_genome_wide_render(multi, width, tmp_path):
 
 @pytest.fixture
 def local_recombination(monkeypatch):
-    from gwaslab.reference import common_data
+    from gwaslab_agent.reference import common_data
 
     def read_map(*, chrom, build):
         assert (chrom, build) == (1, "19")
@@ -358,7 +358,7 @@ def test_layout_kinds_genome_wide_and_errors():
 
 
 def test_panel_kind_registry():
-    from gwaslab.viz.panels import describe_panel, list_panels
+    from gwaslab_agent.viz.panels import describe_panel, list_panels
 
     assert {"association", "regional", "genes", "pip"} <= set(list_panels())
     assert "ld_vcf" in describe_panel("regional")

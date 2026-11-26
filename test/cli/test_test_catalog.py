@@ -8,18 +8,18 @@ import sys
 
 import pytest
 
-from gwaslab_cli.test_catalog import test_catalog_data as catalog_data
+from gwaslab_agent_cli.test_catalog import test_catalog_data as catalog_data
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_static_catalog_only_publishes_marked_cases(tmp_path):
     files = {
-        "src/gwaslab/qc/fix.py": "",
+        "src/gwaslab_agent/qc/fix.py": "",
         "test/qc/test_fix.py": """
 import pytest
 pytestmark = pytest.mark.extra("polars")
-@pytest.mark.docs_case("gwaslab.qc.fix")
+@pytest.mark.docs_case("gwaslab_agent.qc.fix")
 @pytest.mark.parametrize("value", [1, 2])
 def test_feature(value):
     "A featured example."
@@ -40,12 +40,12 @@ raise RuntimeError("The catalog must never import tests")
         path.write_text(content, encoding="utf-8")
 
     architecture = {"modules": [
-        {"name": "gwaslab.qc.fix", "package": "gwaslab.qc"},
-        {"name": "gwaslab.qc.sort", "package": "gwaslab.qc"},
+        {"name": "gwaslab_agent.qc.fix", "package": "gwaslab_agent.qc"},
+        {"name": "gwaslab_agent.qc.sort", "package": "gwaslab_agent.qc"},
     ]}
     catalog = catalog_data(tmp_path, architecture)
     assert catalog == catalog_data(tmp_path, architecture)
-    assert catalog["modules"] == {"gwaslab.qc.fix": "gwaslab.qc"}
+    assert catalog["modules"] == {"gwaslab_agent.qc.fix": "gwaslab_agent.qc"}
     case, = catalog["tests"]
     assert case["parametrized"]
     assert case["id"] == "test/qc/test_fix.py::test_feature"
@@ -56,7 +56,7 @@ def test_malformed_docs_case_names_file_and_line(tmp_path):
     test = tmp_path / "test" / "test_bad.py"
     test.parent.mkdir()
     test.write_text('import pytest\n\n@pytest.mark.docs_case(MODULE)\ndef test_bad(): pass\n')
-    architecture = {"modules": [{"name": "gwaslab.qc.fix", "package": "gwaslab.qc"}]}
+    architecture = {"modules": [{"name": "gwaslab_agent.qc.fix", "package": "gwaslab_agent.qc"}]}
     with pytest.raises(ValueError, match=r"^test/test_bad.py:3: docs_case requires a literal module name"):
         catalog_data(tmp_path, architecture)
 
@@ -64,8 +64,8 @@ def test_malformed_docs_case_names_file_and_line(tmp_path):
 def test_offline_featured_selection_rejects_network_cases(tmp_path):
     test = tmp_path / "test" / "test_network.py"
     test.parent.mkdir()
-    test.write_text('@pytest.mark.network\n@pytest.mark.docs_case("gwaslab.qc.fix")\ndef test_online(): pass\n')
-    architecture = {"modules": [{"name": "gwaslab.qc.fix", "package": "gwaslab.qc"}]}
+    test.write_text('@pytest.mark.network\n@pytest.mark.docs_case("gwaslab_agent.qc.fix")\ndef test_online(): pass\n')
+    architecture = {"modules": [{"name": "gwaslab_agent.qc.fix", "package": "gwaslab_agent.qc"}]}
     with pytest.raises(ValueError, match="must run offline"):
         catalog_data(tmp_path, architecture)
 
@@ -93,9 +93,9 @@ def test_checks_workflow_branch_links(tmp_path, kind, error):
     cases.mkdir()
     if kind != "orphan":
         (cases / "test_coordinate.py").write_text(
-            f'@pytest.mark.docs_case("gwaslab.qc.fix", "{target}")\ndef test_coordinate(): pass\n'
+            f'@pytest.mark.docs_case("gwaslab_agent.qc.fix", "{target}")\ndef test_coordinate(): pass\n'
         )
-    architecture = {"modules": [{"name": "gwaslab.qc.fix", "package": "gwaslab.qc"}]}
+    architecture = {"modules": [{"name": "gwaslab_agent.qc.fix", "package": "gwaslab_agent.qc"}]}
     with pytest.raises(ValueError, match=error):
         catalog_data(tmp_path, architecture)
 
@@ -106,13 +106,13 @@ def test_evidence_keeps_failed_assertion_and_skipped_case(tmp_path):
     test.write_text("""
 import pytest
 
-@pytest.mark.docs_case("gwaslab.qc.fix", "qc-range")
+@pytest.mark.docs_case("gwaslab_agent.qc.fix", "qc-range")
 @pytest.mark.parametrize("value", [1, 2], ids=["pass", "fail"])
 def test_sample(value, docs_case):
     docs_case.describe_workflow({}, [("output", ["qc-range"], value, 1)])
     docs_case.verify({"output": value})
 
-@pytest.mark.docs_case("gwaslab.qc.fix")
+@pytest.mark.docs_case("gwaslab_agent.qc.fix")
 @pytest.mark.skip(reason="fake missing dependency")
 def test_missing(docs_case):
     pass

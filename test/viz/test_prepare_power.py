@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy import optimize, stats
 
-from gwaslab.viz.prepare.power import power_curves, power_x_curves
+from gwaslab_agent.viz.prepare.power import power_curves, power_x_curves
 
 
 def test_power_x_quantitative_matches_ncx2():

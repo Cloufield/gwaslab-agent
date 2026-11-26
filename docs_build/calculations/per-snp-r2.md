@@ -3,10 +3,10 @@ title: "Per-SNP R² and F"
 definition: The fraction of a phenotype’s variance explained by one variant.
 interpretation: R² depends on the phenotype scale and the allele frequency used in the calculation.
 methods:
-  Quantitative trait with supplied phenotype variance: gwaslab.algorithm.core.h2.per_snp_r2_quantitative
-  Quantitative trait with variance estimated from SE: gwaslab.algorithm.core.h2.per_snp_r2_from_se
-  Binary trait on the logit liability scale: gwaslab.algorithm.core.h2.population_allele_frequency
-  Adjusted R² and F: gwaslab.ops.h2.get_per_snp_r2
+  Quantitative trait with supplied phenotype variance: gwaslab_agent.algorithm.core.h2.per_snp_r2_quantitative
+  Quantitative trait with variance estimated from SE: gwaslab_agent.algorithm.core.h2.per_snp_r2_from_se
+  Binary trait on the logit liability scale: gwaslab_agent.algorithm.core.h2.population_allele_frequency
+  Adjusted R² and F: gwaslab_agent.ops.h2.get_per_snp_r2
 ops: [ops.get_per_snp_r2]
 ---
 

@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from _support.smr_case import make_smr_case
-from gwaslab.common.errors import InputError
-from gwaslab.io.formats.besd import open_besd
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.io.formats.besd import open_besd
 
 
 @pytest.mark.parametrize("kind", [0, 3, 5, 0x40400000])

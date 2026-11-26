@@ -1,10 +1,10 @@
-"""gwaslab.viz.prepare.genome: cumulative genome x, offsets, ticks, spans (§8 step 8b.1)."""
+"""gwaslab_agent.viz.prepare.genome: cumulative genome x, offsets, ticks, spans (§8 step 8b.1)."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.viz.prepare.genome import (
+from gwaslab_agent.viz.prepare.genome import (
     chromosome_offsets,
     chromosome_spans,
     chromosome_ticks,

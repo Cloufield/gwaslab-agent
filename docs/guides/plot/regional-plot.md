@@ -14,7 +14,7 @@ on the right axis, and a gene track below.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab plot region</code><code>ss.plot_region()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent plot region</code><code>ss.plot_region()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill">needs · CHR, POS</span><span class="gl-pill gl-pill--req">network?</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
 
 [All parameters →](../../reference/viz.md#vizplot_region){ .gl-opcard__link }
@@ -33,7 +33,7 @@ on the right axis, and a gene track below.
 === "CLI"
 
     ```bash
-    gwaslab plot region --in t2d.gsf \
+    gwaslab-agent plot region --in t2d.gsf \
       --region 7:126753550-127753550 --out region.png
     ```
 
@@ -51,10 +51,10 @@ lead variant is highlighted.
 ## Before you start
 
 <!-- gl:requirements viz.plot_region -->
-- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
+- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab-agent qc check`).
 - Columns `CHR`, `POS`.
 - network access for some options or files not cached yet (see the parameters).
-- Python package `matplotlib` (`pip install "gwaslab[viz]"`).
+- Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`).
 <!-- /gl -->
 - A genome build in the meta (`build="19"` when loading), for the default gene annotation
   and recombination map.
@@ -94,7 +94,7 @@ the region. `figure.width: double` makes a two-column figure (183 mm).
 ### Use your own gene annotation
 
 ```bash
-gwaslab plot region --in t2d.gsf \
+gwaslab-agent plot region --in t2d.gsf \
   --region 7:126753550-127753550 --gtf genes.gtf.gz \
   --out region.png
 ```
@@ -139,9 +139,9 @@ parameters: see [Styles](../../Styles.md).
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| All variants grey | Variants not in the VCF: other build, other region, or other chromosome names | Check the build (`gwaslab ops infer-build`); use a VCF that covers the region |
+| All variants grey | Variants not in the VCF: other build, other region, or other chromosome names | Check the build (`gwaslab-agent ops infer-build`); use a VCF that covers the region |
 | No gene track or wrong genes | Build unknown or wrong | Pass `build=` or load with `build=`; or pass `gtf=` |
-| Exit 4 on a fresh install | `matplotlib` not installed | `pip install "gwaslab[viz]"` |
+| Exit 4 on a fresh install | `matplotlib` not installed | `pip install "gwaslab-agent[viz]"` |
 | Lead is not the variant you expected | Lead is the most significant variant in the window | Pass `lead=` |
 
 ## See also

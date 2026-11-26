@@ -8,10 +8,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.analysis import multisusie
-from gwaslab.common.errors import DependencyError, InputError
-from gwaslab.common.process import run_process
+import gwaslab_agent as gl
+from gwaslab_agent.analysis import multisusie
+from gwaslab_agent.common.errors import DependencyError, InputError
+from gwaslab_agent.common.process import run_process
 
 
 @pytest.fixture
@@ -142,7 +142,7 @@ def test_python_and_cli_agree_with_official_backend(locus):
         study.save(fmt="gsf", out=path, verbose=False)
     out = filelist.parent / "result.tsv"
     process = run_process(
-        [sys.executable, "-m", "gwaslab_cli.main", "analysis", "run-multisusie-rss", "--in", str(paths[0]),
+        [sys.executable, "-m", "gwaslab_agent_cli.main", "analysis", "run-multisusie-rss", "--in", str(paths[0]),
          "--in", str(paths[1]), "--filelist", str(filelist), "--L", "2",
          "--out", str(out), "--quiet"], merge_stderr=False, check=True,
     )

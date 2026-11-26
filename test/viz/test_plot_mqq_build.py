@@ -13,9 +13,9 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.common.log import Log
-from gwaslab.schema.build import _process_build
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.schema.build import _process_build
 
 _EMPTY_GTF = pd.DataFrame(
     columns=["seqname", "start", "end", "strand", "feature", "gene_biotype", "gene_id", "gene_name"]
@@ -69,7 +69,7 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
 
     def test_plot_region_build_37_reaches_get_gtf_as_19(self):
         self.ss.fill_data(cols=["MLOG10P"], verbose=False)
-        with patch("gwaslab.reference.gene_annotation.get_gtf", side_effect=_empty_gtf) as mock_gtf:
+        with patch("gwaslab_agent.reference.gene_annotation.get_gtf", side_effect=_empty_gtf) as mock_gtf:
             self.ss.plot_region(region="2:54513738-56513738", build="37", show_recombination=False,
                                 verbose=False)
         self._assert_gtf_build(mock_gtf, "19")
@@ -77,10 +77,10 @@ class TestPlotMqqHonorsBuild(unittest.TestCase):
 
 class TestRegionGenesUnknownBuild(unittest.TestCase):
     def test_unknown_build_warns_and_returns_none(self):
-        from gwaslab.sumstats.viz_data import region_genes
+        from gwaslab_agent.sumstats.viz_data import region_genes
 
         log = Log()
-        with patch("gwaslab.reference.gene_annotation.get_gtf") as mock_gtf:
+        with patch("gwaslab_agent.reference.gene_annotation.get_gtf") as mock_gtf:
             self.assertIsNone(region_genes(_REGION, None, "99", log=log, verbose=True))
         mock_gtf.assert_not_called()
         self.assertIn("build is unknown", log.log_text)
@@ -89,13 +89,13 @@ class TestRegionGenesUnknownBuild(unittest.TestCase):
 class TestGetLeadHonorsBuild(unittest.TestCase):
     def test_get_lead_passes_call_time_build(self):
         ss = _region_sumstats()
-        with patch("gwaslab.ops.signals.get_lead", return_value=ss.data) as mock_sig:
+        with patch("gwaslab_agent.ops.signals.get_lead", return_value=ss.data) as mock_sig:
             ss.get_lead(build="37")
         self.assertEqual(mock_sig.call_args.kwargs.get("build"), "37")
 
     def test_get_top_passes_call_time_build(self):
         ss = _region_sumstats()
-        with patch("gwaslab.ops.signals.get_top", return_value=ss.data) as mock_top:
+        with patch("gwaslab_agent.ops.signals.get_top", return_value=ss.data) as mock_top:
             ss.get_top(build="38")
         self.assertEqual(mock_top.call_args.kwargs.get("build"), "38")
 

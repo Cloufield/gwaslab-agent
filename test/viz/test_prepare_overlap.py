@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.viz.prepare.overlap import lead_overlap, merge_lead_loci
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.viz.prepare.overlap import lead_overlap, merge_lead_loci
 
 
 def _leads(*rows):

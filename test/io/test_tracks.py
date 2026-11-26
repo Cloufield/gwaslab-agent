@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from gwaslab import io
+from gwaslab_agent import io
 
 
 def test_sequence_roundtrip_and_bed_alias_query(tmp_path):

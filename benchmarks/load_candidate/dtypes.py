@@ -2,8 +2,8 @@ from typing import Optional, List, Any, Dict
 import gc
 import pandas as pd
 import numpy as np
-from gwaslab.common.log import Log
-from gwaslab.schema.headers import REGISTRY
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.schema.headers import REGISTRY
 
 # v4-shaped view for this parked copy; the live code reads schema/headers directly.
 dtype_dict = {name: [h.dtype] for name, h in REGISTRY.headers.items()}
@@ -135,7 +135,7 @@ sumstats : pandas.DataFrame
     Summary statistics table to check.
 verbose : bool, default True
     Whether to print log messages to stdout.
-log : gwaslab.g_Log.Log
+log : gwaslab_agent.g_Log.Log
     Logger used for structured messages and warnings.
     Behavior
     --------
@@ -232,7 +232,7 @@ Parameters
 ----------
 sumstats : pandas.DataFrame
     Summary statistics table to convert.
-log : gwaslab.g_Log.Log
+log : gwaslab_agent.g_Log.Log
     Logger used for messages.
 verbose : bool
     Whether to print log messages to stdout.
@@ -277,7 +277,7 @@ Parameters
 ----------
 sumstats : pandas.DataFrame
     Summary statistics table.
-log : gwaslab.g_Log.Log
+log : gwaslab_agent.g_Log.Log
     Logger used for messages.
 verbose : bool
     Whether to print log messages to stdout.
@@ -298,7 +298,7 @@ Parameters
 ----------
 sumstats : pandas.DataFrame
     Summary statistics table.
-log : gwaslab.g_Log.Log
+log : gwaslab_agent.g_Log.Log
     Logger used for messages.
 verbose : bool
     Whether to print log messages to stdout.

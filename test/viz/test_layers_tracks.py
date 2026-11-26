@@ -8,14 +8,14 @@ from matplotlib.colors import same_color, to_rgb, to_rgba
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch, PathPatch, Polygon, Rectangle
 
-from gwaslab.viz.layers import get_layer, list_layers
-from gwaslab.viz.layers.arcs import arcs, ld_bin_index, ld_links
-from gwaslab.viz.layers.chromatin import chromatin
-from gwaslab.viz.layers.ideogram import ideogram, phenogram_marks
-from gwaslab.viz.layers.ld_block import contact_map, ld_block, ld_block_positions, ld_colormap
-from gwaslab.viz.layers.signal_track import feature_track, signal_track, variant_lines
-from gwaslab.viz.prepare.ld_block import LDBlock
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.viz.layers import get_layer, list_layers
+from gwaslab_agent.viz.layers.arcs import arcs, ld_bin_index, ld_links
+from gwaslab_agent.viz.layers.chromatin import chromatin
+from gwaslab_agent.viz.layers.ideogram import ideogram, phenogram_marks
+from gwaslab_agent.viz.layers.ld_block import contact_map, ld_block, ld_block_positions, ld_colormap
+from gwaslab_agent.viz.layers.signal_track import feature_track, signal_track, variant_lines
+from gwaslab_agent.viz.prepare.ld_block import LDBlock
+from gwaslab_agent.viz.themes import resolve_style
 
 STYLE = resolve_style()
 
@@ -76,7 +76,7 @@ def test_feature_track_lines_boxes_labels_highlight():
 
 def test_feature_names_follow_colour_and_stay_inside():
     """genes and feature_track share draw_features: names in the feature colour, inside the axes."""
-    from gwaslab.viz.layers.genes import genes, row_height_pt
+    from gwaslab_agent.viz.layers.genes import genes, row_height_pt
 
     data = pd.DataFrame({
         "name": ["A", "B", "C"], "start": [100.0, 300.0, 500.0], "end": [200.0, 400.0, 600.0],

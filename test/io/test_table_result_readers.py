@@ -1,4 +1,4 @@
-"""Public result-file and interval readers of ``gwaslab.api.io``: ``read_ldsc``/``read_popcorn``/
+"""Public result-file and interval readers of ``gwaslab_agent.api.io``: ``read_ldsc``/``read_popcorn``/
 ``read_greml`` need ``path``; ``read_bed``/``read_bedpe`` honour ``verbose``."""
 
 import contextlib
@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab.api.io import read_bed, read_bedpe, read_greml, read_ldsc, read_popcorn
-from gwaslab.common.errors import UsageError
-from gwaslab.common.log import Log
+from gwaslab_agent.api.io import read_bed, read_bedpe, read_greml, read_ldsc, read_popcorn
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.common.log import Log
 
 LOGS = Path(__file__).resolve().parents[1] / "ref" / "ldsc_logs"
 

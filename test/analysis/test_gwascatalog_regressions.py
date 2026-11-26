@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.download import NetworkError
-from gwaslab.common.errors import InputError
-from gwaslab.reference.gwascatalog import client as catalog_module
+import gwaslab_agent as gl
+from gwaslab_agent.common.download import NetworkError
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.reference.gwascatalog import client as catalog_module
 
 
 def _response(items=(), *, page=0, pages=1, total=None, status=200):
@@ -283,7 +283,7 @@ def test_malformed_alignment_evidence_fails_before_catalog_request(monkeypatch, 
 
 
 def test_catalog_alignment_cli_matches_python(monkeypatch, tmp_path, capsys):
-    from gwaslab_cli.v5 import main
+    from gwaslab_agent_cli.v5 import main
 
     association = _association(7, "rs1", "G", "0.4 SD decrease", "Trait")
     association.update(ci_lower=-0.6, ci_upper=-0.2)

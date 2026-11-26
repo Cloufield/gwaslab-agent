@@ -3,10 +3,10 @@
 import pandas as pd
 import pytest
 
-from gwaslab import io
-from gwaslab.common.log import Log
-from gwaslab.io.sumstats.format_config import _load_format_config
-from gwaslab.io.sumstats.read_table import _process_inpath_and_load_header
+from gwaslab_agent import io
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.sumstats.format_config import _load_format_config
+from gwaslab_agent.io.sumstats.read_table import _process_inpath_and_load_header
 
 ROWS = {
     "1": pd.DataFrame({"SNPID": ["1:100:A:G", "1:200:C:T"], "CHR": [1, 1], "POS": [100, 200],

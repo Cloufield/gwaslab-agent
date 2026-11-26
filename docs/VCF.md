@@ -19,7 +19,7 @@ GWASLab supports:
 Check if a file is a VCF or BCF file by examining headers.
 
 ```python
-from gwaslab.io.formats.vcf import is_vcf_file
+from gwaslab_agent.io.formats.vcf import is_vcf_file
 
 if is_vcf_file("variants.vcf.gz"):
     print("This is a VCF/BCF file")
@@ -39,8 +39,8 @@ if is_vcf_file("variants.vcf.gz"):
 Automatically determine chromosome naming convention used in VCF/BCF files.
 
 ```python
-from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-from gwaslab.common.log import Log
+from gwaslab_agent.io.formats.vcf import auto_check_vcf_chr_dict
+from gwaslab_agent.common.log import Log
 
 log = Log()
 vcf_chr_dict = auto_check_vcf_chr_dict(
@@ -55,7 +55,7 @@ vcf_chr_dict = auto_check_vcf_chr_dict(
 |-----------|----------|-------------|---------|
 | `vcf_path` | `str` or `None` | Path to the VCF/BCF file to check. If None, returns vcf_chr_dict | Required |
 | `vcf_chr_dict` | `dict` or `None` | Optional pre-defined chromosome dictionary. If None, the function will attempt to determine the appropriate dictionary | `None` |
-| `log` | `gwaslab.common.log.Log` | Logging object for recording process information | Required |
+| `log` | `gwaslab_agent.common.log.Log` | Logging object for recording process information | Required |
 | `species` | `str` or `None` | Species whose chromosome names and numbers are used | `None` (human) |
 
 **Returns:**
@@ -79,8 +79,8 @@ vcf_chr_dict = auto_check_vcf_chr_dict(
 Check for chromosome prefix in VCF/BCF file headers.
 
 ```python
-from gwaslab.io.formats.vcf import check_vcf_chr_prefix
-from gwaslab.common.log import Log
+from gwaslab_agent.io.formats.vcf import check_vcf_chr_prefix
+from gwaslab_agent.common.log import Log
 
 log = Log()
 prefix = check_vcf_chr_prefix("variants.vcf.gz", log)
@@ -91,7 +91,7 @@ if prefix:
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
 | `vcf_bcf_path` | `str` | Path to VCF/BCF file | Required |
-| `log` | `gwaslab.common.log.Log` | Logging object | Required |
+| `log` | `gwaslab_agent.common.log.Log` | Logging object | Required |
 
 **Returns:**
 - `str` or `None` - Detected chromosome prefix (e.g., "chr", "Chr", "CHR") if found, otherwise None
@@ -103,8 +103,8 @@ if prefix:
 Check for RefSeq chromosome IDs in VCF/BCF file headers.
 
 ```python
-from gwaslab.io.formats.vcf import check_vcf_chr_NC
-from gwaslab.common.log import Log
+from gwaslab_agent.io.formats.vcf import check_vcf_chr_NC
+from gwaslab_agent.common.log import Log
 
 log = Log()
 chr_dict = check_vcf_chr_NC("variants.vcf.gz", log)
@@ -118,7 +118,7 @@ if chr_dict:
 | Parameter | DataType | Description | Default |
 |-----------|----------|-------------|---------|
 | `vcf_bcf_path` | `str` | Path to VCF/BCF file | Required |
-| `log` | `gwaslab.common.log.Log` | Logging object | Required |
+| `log` | `gwaslab_agent.common.log.Log` | Logging object | Required |
 
 **Returns:**
 - `dict` or `None` - Chromosome mapping dictionary for detected build (hg19/hg38) if found, otherwise None
@@ -133,7 +133,7 @@ Compute the r² matrix of the variants in a region from a tabix-indexed VCF/BCF 
 and return the matched variants with the matrix in the same order.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 mysumstats = gl.Sumstats("sumstats.tsv.gz", fmt="gwaslab", build="19")
 
@@ -159,7 +159,7 @@ matched, ld_matrix = mysumstats.get_ld_matrix_from_vcf(
 
 Variants are matched to the panel by position and alleles. Each pair's r² uses the samples
 with complete genotypes for both variants. The function behind the method is
-`gwaslab.ops.ld.get_ld_matrix_from_vcf(sumstats, *, vcf_path, region, mapper=None, tabix=None,
+`gwaslab_agent.ops.ld.get_ld_matrix_from_vcf(sumstats, *, vcf_path, region, mapper=None, tabix=None,
 export_path=None, species=None, log)`.
 
 ---
@@ -186,8 +186,8 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Check VCF file and detect chromosome format"
     ```python
-    from gwaslab.io.formats.vcf import is_vcf_file, auto_check_vcf_chr_dict
-    from gwaslab.common.log import Log
+    from gwaslab_agent.io.formats.vcf import is_vcf_file, auto_check_vcf_chr_dict
+    from gwaslab_agent.common.log import Log
     
     vcf_path = "reference.vcf.gz"
     
@@ -203,8 +203,8 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Calculate LD matrix from VCF"
     ```python
-    from gwaslab.ops.ld import get_ld_matrix_from_vcf
-    from gwaslab.common.log import Log
+    from gwaslab_agent.ops.ld import get_ld_matrix_from_vcf
+    from gwaslab_agent.common.log import Log
     import pandas as pd
     
     # Prepare sumstats
@@ -258,7 +258,7 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
 
 !!! example "Workflow: VCF to LD matrix for regional plot"
     ```python
-    import gwaslab as gl
+    import gwaslab_agent as gl
     
     mysumstats = gl.Sumstats("sumstats.tsv.gz", fmt="gwaslab", build="19")
     
@@ -281,7 +281,7 @@ mysumstats.save(out="./output", fmt="vcf", bgzip=True, tabix=True)
 
 3. **Auto-detect chromosome format**: Use `auto_check_vcf_chr_dict()` to automatically handle different chromosome naming conventions without manual configuration.
 
-4. **Export for reuse**: If you need to reuse LD matrices, use the `out` parameter (`export_path` for `gwaslab.ops.ld.get_ld_matrix_from_vcf`) to save results, avoiding recalculation.
+4. **Export for reuse**: If you need to reuse LD matrices, use the `out` parameter (`export_path` for `gwaslab_agent.ops.ld.get_ld_matrix_from_vcf`) to save results, avoiding recalculation.
 
 5. **Memory considerations**: LD matrix calculation can be memory-intensive for large numbers of variants. Consider processing in smaller regions if memory is limited.
 

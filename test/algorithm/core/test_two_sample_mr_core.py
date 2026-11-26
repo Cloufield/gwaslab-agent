@@ -6,7 +6,7 @@ from scipy.stats import norm
 
 from _support.two_sample_mr_case import mr_reference  # noqa: F401 — pytest fixture
 
-from gwaslab.algorithm.core.two_sample_mr import (
+from gwaslab_agent.algorithm.core.two_sample_mr import (
     _bootstrap_ratio_se,
     _delta_ratio_se,
     mr_r2_from_bsen,

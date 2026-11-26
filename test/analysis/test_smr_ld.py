@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from gwaslab.analysis.smr_ld import _HardcallLD
+from gwaslab_agent.analysis.smr_ld import _HardcallLD
 
 
 def test_mean_imputed_ld_counts_once_and_reads_in_batches():

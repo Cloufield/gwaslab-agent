@@ -7,14 +7,14 @@ matplotlib.use("Agg")
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.ops.signals import annotate_genes
-from gwaslab.reference.common_data import get_par
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.signals import annotate_genes
+from gwaslab_agent.reference.common_data import get_par
 
 
 def _sumstats():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     df = pd.DataFrame({"SNPID": [f"1:{p}" for p in (100, 200, 300)], "CHR": [1, 1, 2], "POS": [100, 200, 300],
                        "EA": ["A"] * 3, "NEA": ["G"] * 3, "P": [1e-10, 0.5, 0.2]})

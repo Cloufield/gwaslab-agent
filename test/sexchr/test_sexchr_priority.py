@@ -20,12 +20,12 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab import Sumstats
-from gwaslab.io.sumstats.export import _to_format
-from gwaslab.common.log import Log
-from gwaslab.common.log import Log
-from gwaslab.ops.filter import filter_region
-from gwaslab.reference.common_data import get_par
+from gwaslab_agent import Sumstats
+from gwaslab_agent.io.sumstats.export import _to_format
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.filter import filter_region
+from gwaslab_agent.reference.common_data import get_par
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _mod_name = "gwaslab_sexchr_nc_constants"

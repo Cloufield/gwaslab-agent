@@ -1,5 +1,5 @@
 """
-Tests for all read_* functions exposed in gwaslab.__init__.
+Tests for all read_* functions exposed in gwaslab_agent.__init__.
 
 Covers:
   - read_ldsc, read_popcorn, read_greml  (io_read_ldsc)
@@ -31,25 +31,25 @@ if SRC not in sys.path:
 # ---------------------------------------------------------------------------
 # Imports under test (public API via __init__)
 # ---------------------------------------------------------------------------
-from gwaslab import io
+from gwaslab_agent import io
 
 # Also import directly from submodules for lower-level tests
-from gwaslab.io.formats.ldsc_results import read_ldsc, read_popcorn, read_greml
-from gwaslab.io.formats.plink_tables import (
+from gwaslab_agent.io.formats.ldsc_results import read_ldsc, read_popcorn, read_greml
+from gwaslab_agent.io.formats.plink_tables import (
     read_bim,
     read_fam,
     read_psam,
     read_pvar,
     read_bgen_sample,
 )
-from gwaslab.io.formats.bed import read_bed
-from gwaslab.io.formats.bedpe import read_bedpe
-from gwaslab.io.formats.gtf import read_gtf, read_gtf_file
-from gwaslab.common.errors import InputError
+from gwaslab_agent.io.formats.bed import read_bed
+from gwaslab_agent.io.formats.bedpe import read_bedpe
+from gwaslab_agent.io.formats.gtf import read_gtf, read_gtf_file
+from gwaslab_agent.common.errors import InputError
 
 # Optional bigwig/bigbed (requires pyBigWig)
 try:
-    from gwaslab.io.formats.bigwig_bigbed import (
+    from gwaslab_agent.io.formats.bigwig_bigbed import (
         read_bigwig,
         read_bigwig_intervals,
         read_bigwig_stats,
@@ -84,7 +84,7 @@ class TestReadLDSC(unittest.TestCase):
     """Tests for read_ldsc (h2 and rg modes)."""
 
     def test_read_ldsc_available_in_init(self):
-        """read_ldsc should be importable from gwaslab top-level."""
+        """read_ldsc should be importable from gwaslab_agent top-level."""
         self.assertTrue(callable(io.read_table))
 
     def test_h2_single_file(self):
@@ -697,7 +697,7 @@ class TestInitExportsAllReadFunctions(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(
                     hasattr(io, name),
-                    f"gwaslab.io.{name} should be accessible but is missing",
+                    f"gwaslab_agent.io.{name} should be accessible but is missing",
                 )
 
     def test_all_are_callable(self):
@@ -705,7 +705,7 @@ class TestInitExportsAllReadFunctions(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(
                     callable(getattr(io, name)),
-                    f"gwaslab.io.{name} should be callable",
+                    f"gwaslab_agent.io.{name} should be callable",
                 )
 
 

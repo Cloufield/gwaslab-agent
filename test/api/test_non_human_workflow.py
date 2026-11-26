@@ -19,7 +19,7 @@ def _species_warnings(study):
 
 
 def test_load_warns_on_chicken_chromosomes_before_qc(capsys):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     source = DATA / "chicken-en2.tsv"
     study = gl.load(source, fmt="gwaslab", verbose=False)
@@ -36,7 +36,7 @@ def test_load_warns_on_chicken_chromosomes_before_qc(capsys):
 
 
 def test_load_leaves_numeric_chromosome_inputs_unclassified():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     for source, options in (
         (DATA / "arabidopsis-ft10.csv.gz", {"sep": ",", "snpid": "snp_id", "p": "p_value"}),
@@ -53,7 +53,7 @@ def test_load_leaves_numeric_chromosome_inputs_unclassified():
     (["NC_000001.11", "NC_012920.1", "chrW", "CHRZ", "99", "NC_006126", "NC_006126.99"], None),
 ])
 def test_sumstats_uses_only_specific_non_human_labels(labels, evidence):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     table = pd.DataFrame({"CHR": labels, "POS": range(1, len(labels) + 1), "P": 0.01})
     study = gl.Sumstats(table, fmt="gwaslab", verbose=False)
@@ -66,9 +66,9 @@ def test_sumstats_uses_only_specific_non_human_labels(labels, evidence):
 
 @pytest.mark.extra("matplotlib")
 def test_non_human_workflows_use_real_data_offline(tmp_path, monkeypatch):
-    import gwaslab as gl
-    from gwaslab.io.formats.regional import read_gene_table
-    from gwaslab.schema.region import parse_region
+    import gwaslab_agent as gl
+    from gwaslab_agent.io.formats.regional import read_gene_table
+    from gwaslab_agent.schema.region import parse_region
 
     connect = socket.socket.connect
 

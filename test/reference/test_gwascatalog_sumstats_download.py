@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from gwaslab.common.download import NetworkError
-from gwaslab.common.errors import DependencyError, InputError
-from gwaslab.common.settings import options
-from gwaslab.reference.gwascatalog import sumstats_download as download
+from gwaslab_agent.common.download import NetworkError
+from gwaslab_agent.common.errors import DependencyError, InputError
+from gwaslab_agent.common.settings import options
+from gwaslab_agent.reference.gwascatalog import sumstats_download as download
 
 
 ACCESSION = "GCST90018727"

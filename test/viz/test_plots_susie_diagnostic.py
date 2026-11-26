@@ -11,8 +11,8 @@ def _table():
 
 
 def test_plot_susie_diagnostic_points_and_flags():
-    from gwaslab.viz.plots.susie_diagnostic import plot_susie_diagnostic
-    from gwaslab.viz.themes import resolve_style
+    from gwaslab_agent.viz.plots.susie_diagnostic import plot_susie_diagnostic
+    from gwaslab_agent.viz.themes import resolve_style
 
     fig = plot_susie_diagnostic(_table(), lam=0.01)
     ax = fig.axes[0]
@@ -27,8 +27,8 @@ def test_plot_susie_diagnostic_points_and_flags():
 
 
 def test_plot_susie_diagnostic_needs_columns():
-    from gwaslab.common.errors import InputError
-    from gwaslab.viz.plots.susie_diagnostic import plot_susie_diagnostic
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.viz.plots.susie_diagnostic import plot_susie_diagnostic
 
     with pytest.raises(InputError, match="condmean"):
         plot_susie_diagnostic(pd.DataFrame({"z": [1.0], "logLR": [0.0]}))

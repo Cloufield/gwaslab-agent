@@ -3,7 +3,7 @@ title: Effective sample size
 definition: The equivalent balanced sample size implied by case and control counts.
 interpretation: Strong case-control imbalance can reduce effective N well below total N.
 methods:
-  Case-control effective sample size: gwaslab.algorithm.core.ess.metal_effective_sample_size
+  Case-control effective sample size: gwaslab_agent.algorithm.core.ess.metal_effective_sample_size
 ops: [ops.get_ess]
 ---
 

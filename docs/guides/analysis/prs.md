@@ -23,63 +23,63 @@ and without each score on the same individuals.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs run-prscs</code><code>ss.run_prscs()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs run-prscs</code><code>ss.run_prscs()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · files</span><span class="gl-pill">needs · CHR, POS, EA, NEA, BETA, SE</span><span class="gl-pill gl-pill--req">prscs</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisrun_prscs){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs calculate-prs</code><code>ss.calculate_prs()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs calculate-prs</code><code>ss.calculate_prs()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill gl-pill--req">plink2</span></div>
 
 [All parameters →](../../reference/analysis.md#analysiscalculate_prs){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs score-pgs</code><code>gl.score_pgs()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs score-pgs</code><code>gl.score_pgs()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill gl-pill--req">plink2</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisscore_pgs){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab io read-prs</code><code>gl.read_prs()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent io read-prs</code><code>gl.read_prs()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · table</span></div>
 
 [All parameters →](../../reference/io.md#ioread_prs){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs evaluate-prs</code><code>gl.evaluate_prs()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs evaluate-prs</code><code>gl.evaluate_prs()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · files</span><span class="gl-pill gl-pill--req">statsmodels</span></div>
 
 [All parameters →](../../reference/analysis.md#analysisevaluate_prs){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs plot-prs-distribution</code><code>gl.plot_prs_distribution()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs plot-prs-distribution</code><code>gl.plot_prs_distribution()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
 
 [All parameters →](../../reference/viz.md#vizplot_prs_distribution){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs plot-prs-roc</code><code>gl.plot_prs_roc()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs plot-prs-roc</code><code>gl.plot_prs_roc()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
 
 [All parameters →](../../reference/viz.md#vizplot_prs_roc){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs plot-prs-quantiles</code><code>gl.plot_prs_quantiles()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs plot-prs-quantiles</code><code>gl.plot_prs_quantiles()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
 
 [All parameters →](../../reference/viz.md#vizplot_prs_quantiles){ .gl-opcard__link }
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs plot-prs-comparison</code><code>gl.plot_prs_comparison()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent prs plot-prs-comparison</code><code>gl.plot_prs_comparison()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
 
 [All parameters →](../../reference/viz.md#vizplot_prs_comparison){ .gl-opcard__link }
@@ -105,7 +105,7 @@ and without each score on the same individuals.
 === "CLI"
 
     ```bash
-    gwaslab analysis run-prscs --in bmi.gsf \
+    gwaslab-agent analysis run-prscs --in bmi.gsf \
       --prscs /path/to/PRScs/PRScs.py \
       --python /path/to/prscs-env/bin/python \
       --ref-dir ldblk_1kg_eas --bim-prefix target \
@@ -118,7 +118,7 @@ posterior per-allele effect of A1. The file has no header.
 ## Before you start
 
 <!-- gl:requirements analysis.run_prscs -->
-- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
+- Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab-agent qc check`).
 - Columns `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`.
 - `prscs` on `PATH`.
 <!-- /gl -->
@@ -160,7 +160,7 @@ scores = study.calculate_prs(
 
 `weights` also accepts a CSV, TSV or Parquet path containing GWASLab columns. For
 CLI use, export the desired lead table and pass it with `--weights` to
-`gwaslab prs calculate-prs`. Omitting `weights` uses the whole input study.
+`gwaslab-agent prs calculate-prs`. Omitting `weights` uses the whole input study.
 
 A whole target is scored in one PLINK run. Use an `@` in the prefix for disjoint
 chromosome files with the same samples. For the uncertainty of the weighted sum,
@@ -235,13 +235,13 @@ The full clumping call used four PLINK threads.
 
 ### Evaluate individual scores
 
-Install `gwaslab[prs]` for regression and `gwaslab[viz]` for figures. Start with an
+Install `gwaslab-agent[prs]` for regression and `gwaslab-agent[viz]` for figures. Start with an
 individual score DataFrame from `study.calculate_prs(...)` or `gl.score_pgs(...)`.
 For [saved scores](../../concepts/intermediate-files.md#prs-scores), read TSV, CSV, Parquet, PLINK 1 `.profile`, or PLINK 2 `.sscore`.
 Additional chromosome files must contain the same samples and score columns.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 scores = gl.read_prs("chr1.sscore", chromosomes=["chr2.sscore"])
 result = gl.evaluate_prs(
@@ -261,14 +261,15 @@ gl.plot_prs_comparison(
 ```
 
 ```bash
-gwaslab analysis evaluate-prs --data cohort.sscore \
+gwaslab-agent analysis evaluate-prs --data cohort.sscore \
   --scores SCORE1_SUM \
   --traits '{"height":"quantitative","t2d":"binary"}' \
   --phenotypes traits.tsv \
   --covariates adjust.tsv --covars age PC1 \
   --cases '{"t2d":"case"}' \
   --prevalence '{"t2d":0.08}' --groups 5 --out evaluation
-gwaslab viz plot-prs-roc --data evaluation/roc.tsv --out roc.svg
+gwaslab-agent viz plot-prs-roc --data evaluation/roc.tsv \
+  --out roc.svg
 ```
 
 Use `IID` and, when available on both sides, `FID`. IDs in text files retain leading zeros.

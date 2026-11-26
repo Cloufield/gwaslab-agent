@@ -26,7 +26,7 @@ matplotlib.use("Agg")
 
 REPO = Path(__file__).resolve().parents[2]
 # tests render into a temporary folder instead of the docs
-FIG_DIR = Path(os.environ.get("GWASLAB_DOCS_FIG_DIR", REPO / "docs" / "images" / "viz"))
+FIG_DIR = Path(os.environ.get("GWASLAB_AGENT_DOCS_FIG_DIR", REPO / "docs" / "images" / "viz"))
 SAMPLE = REPO / "examples" / "0_sample_data"
 
 T2D = str(REPO / "test" / "ref" / "bbj_t2d_hm3_chr7_variants.txt.gz")
@@ -47,7 +47,7 @@ def to_fig_dir() -> None:
 def t2d():
     """BBJ T2D sumstats after basic_check, with MLOG10P."""
     # --8<-- [start:load]
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     s = gl.Sumstats(T2D, fmt="gwaslab", build="19")
     s.basic_check()

@@ -5,7 +5,7 @@ import pickle
 
 import pandas as pd
 
-from gwaslab.common.log import Log, log_to
+from gwaslab_agent.common.log import Log, log_to
 
 
 def test_records_render_log_text():
@@ -147,10 +147,10 @@ def test_shows_info_and_muted_if():
 
 def test_op_verbose_false_mutes_the_body():
     import pandas as pd
-    from gwaslab.sumstats.sumstats import sumstats_from_frame
+    from gwaslab_agent.sumstats.sumstats import sumstats_from_frame
 
     out = io.StringIO()
-    from gwaslab.schema.status import new_status
+    from gwaslab_agent.schema.status import new_status
 
     ss = sumstats_from_frame(pd.DataFrame({"CHR": ["chr1", "2"], "STATUS": new_status(2).array}),
                              log=Log(sink=out))

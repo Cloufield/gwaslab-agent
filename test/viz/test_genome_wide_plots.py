@@ -18,22 +18,22 @@ from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 from PIL import Image
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.viz.layers import get_layer, list_layers
-from gwaslab.viz.layers.highlight import highlight
-from gwaslab.viz.layers.labels import labels, side_labels
-from gwaslab.viz.prepare.label_positions import spread_positions
-from gwaslab.viz.layers.scatter import scatter
-from gwaslab.viz.layers.thresholds import diagonal, thresholds
-from gwaslab.viz.coords import GenomeCoord
-from gwaslab.viz.layout.save import save_figure
-from gwaslab.viz.prepare.density import snp_density
-from gwaslab.viz.prepare.genome import chromosome_spans
-from gwaslab.viz.prepare.manhattan import highlight_mask, lead_rows, mlog10p
-from gwaslab.viz.prepare.variants import plottable
-from gwaslab.viz.prepare.qq import lambda_gc, qq_points
-from gwaslab.viz.themes import resolve_style, style_context
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.viz.layers import get_layer, list_layers
+from gwaslab_agent.viz.layers.highlight import highlight
+from gwaslab_agent.viz.layers.labels import labels, side_labels
+from gwaslab_agent.viz.prepare.label_positions import spread_positions
+from gwaslab_agent.viz.layers.scatter import scatter
+from gwaslab_agent.viz.layers.thresholds import diagonal, thresholds
+from gwaslab_agent.viz.coords import GenomeCoord
+from gwaslab_agent.viz.layout.save import save_figure
+from gwaslab_agent.viz.prepare.density import snp_density
+from gwaslab_agent.viz.prepare.genome import chromosome_spans
+from gwaslab_agent.viz.prepare.manhattan import highlight_mask, lead_rows, mlog10p
+from gwaslab_agent.viz.prepare.variants import plottable
+from gwaslab_agent.viz.prepare.qq import lambda_gc, qq_points
+from gwaslab_agent.viz.themes import resolve_style, style_context
 
 DEFAULT = resolve_style("gwaslab")
 

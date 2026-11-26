@@ -75,8 +75,8 @@ def reference_rows(folder):
 
 
 def native_rows(folder):
-    from gwaslab.analysis.ldsc import _estimate_h2_by_ldsc, _estimate_rg_by_ldsc
-    from gwaslab.common.log import Log
+    from gwaslab_agent.analysis.ldsc import _estimate_h2_by_ldsc, _estimate_rg_by_ldsc
+    from gwaslab_agent.common.log import Log
 
     inputs = {trait: pd.read_csv(folder / f"{trait}.sumstats", sep="\t") for trait in TRAITS}
     prefix = str(folder / "ld") + "/"

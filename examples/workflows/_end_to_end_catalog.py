@@ -6,8 +6,8 @@ from zlib import error as ZlibError
 
 import pandas as pd
 
-import gwaslab as gl
-from gwaslab.common.errors import GwaslabError, InputError
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import GwaslabError, InputError
 
 TUTORIAL_GWAS = "GCST90013445"
 TUTORIAL_PGS = "PGS000001"
@@ -33,8 +33,8 @@ def download_catalog_batch(accessions, directory, **options):
 
 
 def check_catalog_sumstats(item, out):
-    from gwaslab.io.sumstats.detect import detect_sumstats_format
-    from gwaslab.pipeline.outputs import table_checksum
+    from gwaslab_agent.io.sumstats.detect import detect_sumstats_format
+    from gwaslab_agent.pipeline.outputs import table_checksum
 
     path = Path(item["registered_path"])
     started = perf_counter()

@@ -124,7 +124,7 @@ def run_gwaslab_harmonize(sumstats_file: str, vcf_file: str, fasta_file: str, ou
     print(f"\nRunning GWASLab harmonization...")
     
     try:
-        import gwaslab as gl
+        import gwaslab_agent as gl
         
         # Load sumstats
         mysumstats = gl.Sumstats(sumstats_file, 

@@ -64,7 +64,7 @@ implementations returned the same two singleton credible sets in each fit.
 
 ![Paired SuSiE-RSS PIPs for 40 SNPs with and without the sample size. Values track the identity line and both credible sets match.](../images/calculations/susier-agreement.png)
 
-From a source checkout with `gwaslab[viz]` installed, run
+From a source checkout with `gwaslab-agent[viz]` installed, run
 `python scripts/plot_port_agreement.py susie`.
 [Synthetic locus and R reference PIPs](https://github.com/Cloufield/gwaslab-v5/blob/main/test/_support/susie_case.py)
 

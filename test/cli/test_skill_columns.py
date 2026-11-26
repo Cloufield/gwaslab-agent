@@ -1,9 +1,9 @@
-"""The skill's generated reserved-columns reference (``gwaslab dev skill-ref``)."""
+"""The skill's generated reserved-columns reference (``gwaslab-agent dev skill-ref``)."""
 
 from __future__ import annotations
 
-from gwaslab.schema import headers as H
-from gwaslab_cli.skill_columns import _load_params, render_skill_columns
+from gwaslab_agent.schema import headers as H
+from gwaslab_agent_cli.skill_columns import _load_params, render_skill_columns
 
 
 def test_every_header_is_listed_once():

@@ -1,6 +1,6 @@
 # CLI tests
 
-All CLI tests live under `test/cli/`. The implementation is `src/gwaslab_cli/` (v5 grammar,
+All CLI tests live under `test/cli/`. The implementation is `src/gwaslab_agent_cli/` (v5 grammar,
 ARCHITECTURE.md §4.3); the v4 flag CLI was removed.
 
 - **v5 CLI** (`test_cli_v5.py`): `list` / `describe` / `version` without importing `gwaslab`,

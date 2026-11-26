@@ -15,9 +15,9 @@ import pytest
 from _support.cli import checkout_cli_env
 from _support.two_sample_mr_case import mr_reference, multi  # noqa: F401 — pytest fixture
 
-from gwaslab.analysis.two_sample_mr import MR_TABLE_COLUMNS, MRTrait, _steiger_r2
-from gwaslab.common.errors import DependencyError, InputError, UsageError
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.two_sample_mr import MR_TABLE_COLUMNS, MRTrait, _steiger_r2
+from gwaslab_agent.common.errors import DependencyError, InputError, UsageError
+from gwaslab_agent.common.log import Log
 
 STOCHASTIC_METHODS = ["Simple mode", "Weighted median", "Weighted mode"]
 
@@ -101,7 +101,7 @@ def test_steiger_uses_quantitative_pn_fallback_only(mr_reference):
 
 @pytest.mark.parametrize("at_fisher_limit", [False, True])
 def test_backends_share_steiger_boundary_output(multi, tmp_path, monkeypatch, at_fisher_limit):
-    from gwaslab.analysis.r import twosample_mr
+    from gwaslab_agent.analysis.r import twosample_mr
 
     def execute(_runner, script, *, expected_outputs, **kwargs):
         assert len(expected_outputs) == 5
@@ -166,7 +166,7 @@ def test_instrument_file_and_small_samples(multi, kept, tmp_path):
 
 @pytest.mark.parametrize("format", ["frame", "tsv.gz", "parquet"])
 def test_instrument_ids_survive_handoff(multi, tmp_path, format):
-    from gwaslab import io
+    from gwaslab_agent import io
 
     multi.data.loc[3:5, "SNPID"] = ["001", "1", "NA"]
     table = pd.DataFrame({"SNPID": ["001", "NA", "001", None], "BETA_1": 0.0})
@@ -200,7 +200,7 @@ def test_backend_method_and_input_validation(multi, tmp_path):
 
 @pytest.mark.parametrize("suffix", [".heterogeneity", ".strobe_mr_instruments.tsv"])
 def test_failed_write_publishes_no_results(multi, tmp_path, monkeypatch, suffix):
-    from gwaslab.analysis import two_sample_mr
+    from gwaslab_agent.analysis import two_sample_mr
 
     write = two_sample_mr.write_delimited
 
@@ -221,7 +221,7 @@ def test_cli_matches_python_without_r(multi, tmp_path, strobe_mr):
     multi.studies[0].meta["samples"].update(sample_size=50000, sample_ancestry="European")
     source = tmp_path / "pair.gsf"
     multi.to_gsf(source, verbose=False)
-    command = [sys.executable, "-m", "gwaslab_cli.main", "analysis", "run-two-sample-mr",
+    command = [sys.executable, "-m", "gwaslab_agent_cli.main", "analysis", "run-two-sample-mr",
                "--in", str(source), "--out", str(tmp_path / "results"), "--r", "/missing/Rscript",
                "--methods", "mr_ivw", "--quiet"]
     if strobe_mr:

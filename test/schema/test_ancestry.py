@@ -3,13 +3,13 @@
 import pandas as pd
 import pytest
 
-import gwaslab.reference.ancestry as ref_ancestry
-from gwaslab.common.errors import InputError
-from gwaslab.schema.ancestry import superpopulation
+import gwaslab_agent.reference.ancestry as ref_ancestry
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.schema.ancestry import superpopulation
 
 
 def _sumstats(**kwargs):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     df = pd.DataFrame({"SNPID": ["1:100"], "CHR": [1], "POS": [100], "EA": ["A"], "NEA": ["G"], "P": [0.5]})
     return gl.Sumstats(df, fmt="gwaslab", verbose=False, **kwargs)
@@ -48,7 +48,7 @@ def test_auto_panel_needs_ancestry_and_build():
 
 
 def test_multi_auto_panels(monkeypatch):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     monkeypatch.setattr(ref_ancestry, "get_path", lambda name, log=None: f"/ref/{name}.vcf.gz")
     eas, eur = _sumstats(ancestry="EAS", build="19"), _sumstats(ancestry="EUR", build="19")

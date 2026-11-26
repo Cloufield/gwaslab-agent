@@ -27,22 +27,22 @@ OUT="${OUT:-examples/workflows/output/harmonization-liftover}"
 INPUT=test/ref/bbj_t2d_hm3_chr7_variants.txt.gz
 mkdir -p "$OUT"
 
-gwaslab io load --path "$INPUT" --fmt gwaslab --build 19 \
+gwaslab-agent io load --path "$INPUT" --fmt gwaslab --build 19 \
   --chrom-pat '^7$' --out "$OUT/raw.gsf"
-gwaslab qc basic-check --in "$OUT/raw.gsf" --remove --remove-dup \
+gwaslab-agent qc basic-check --in "$OUT/raw.gsf" --remove --remove-dup \
   --out "$OUT/qc.gsf"
-gwaslab ops filter-region --in "$OUT/qc.gsf" \
+gwaslab-agent ops filter-region --in "$OUT/qc.gsf" \
   --region 7:126753550-127753550 --out "$OUT/region.gsf"
-gwaslab harmonize harmonize --in "$OUT/region.gsf" \
+gwaslab-agent harmonize harmonize --in "$OUT/region.gsf" \
   --no-basic-check --ref-seq test/ref/chr7.fasta.gz \
   --out "$OUT/harmonized-hg19.gsf"
-gwaslab qc lookup-status --in "$OUT/harmonized-hg19.gsf" \
+gwaslab-agent qc lookup-status --in "$OUT/harmonized-hg19.gsf" \
   --out "$OUT/harmonized-status.tsv"
-gwaslab viz view-sumstats --in "$OUT/harmonized-hg19.gsf" \
+gwaslab-agent viz view-sumstats --in "$OUT/harmonized-hg19.gsf" \
   --expr 'POS == 126753700' --out "$OUT/hg19-variant.tsv"
-gwaslab harmonize liftover --in "$OUT/harmonized-hg19.gsf" \
+gwaslab-agent harmonize liftover --in "$OUT/harmonized-hg19.gsf" \
   --to-build 38 --out "$OUT/lifted-hg38.gsf"
-gwaslab viz view-sumstats --in "$OUT/lifted-hg38.gsf" \
+gwaslab-agent viz view-sumstats --in "$OUT/lifted-hg38.gsf" \
   --expr 'POS == 127113646' --out "$OUT/hg38-variant.tsv"
 ```
 

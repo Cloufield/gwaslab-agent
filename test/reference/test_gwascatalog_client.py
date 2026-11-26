@@ -1,4 +1,4 @@
-"""Offline tests for ``gwaslab.reference.gwascatalog.client``.
+"""Offline tests for ``gwaslab_agent.reference.gwascatalog.client``.
 
 The client sends every request through ``client.http_get``; the tests replace it with a
 fake that answers with canned GWAS Catalog REST API v2 payloads (HAL ``_embedded`` /
@@ -12,11 +12,11 @@ import os
 import pandas as pd
 import pytest
 
-import gwaslab.reference.gwascatalog.client as cm
-from gwaslab.common.download import NetworkError
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.reference.gwascatalog.client import (
+import gwaslab_agent.reference.gwascatalog.client as cm
+from gwaslab_agent.common.download import NetworkError
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.reference.gwascatalog.client import (
     GWASCatalogClient,
     _find_v1_cache,
     _merge_catalog_query_params,

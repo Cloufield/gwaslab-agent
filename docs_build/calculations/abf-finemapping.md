@@ -3,8 +3,8 @@ title: ABF fine-mapping
 definition: Approximate Bayes factors and posterior probabilities for candidate variants in one locus.
 interpretation: PIP depends on the supplied candidate set and the prior effect scale.
 methods:
-  Approximate Bayes factor: gwaslab.algorithm.finemapping.abf.log_abf_from_summary
-  Posterior inclusion probability: gwaslab.algorithm.finemapping.abf.pip_from_log_abf
+  Approximate Bayes factor: gwaslab_agent.algorithm.finemapping.abf.log_abf_from_summary
+  Posterior inclusion probability: gwaslab_agent.algorithm.finemapping.abf.pip_from_log_abf
 ops: [ops.run_abf_finemapping]
 ---
 

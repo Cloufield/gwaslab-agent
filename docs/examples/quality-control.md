@@ -26,12 +26,12 @@ python examples/workflows/quality_control.py
 OUT="${OUT:-examples/workflows/output/quality-control}"
 mkdir -p "$OUT"
 
-gwaslab io load --path test/raw/dirty_sumstats.tsv \
+gwaslab-agent io load --path test/raw/dirty_sumstats.tsv \
   --fmt auto --build 19 --out "$OUT/raw.gsf"
-gwaslab qc basic-check --in "$OUT/raw.gsf" --remove --remove-dup \
+gwaslab-agent qc basic-check --in "$OUT/raw.gsf" --remove --remove-dup \
   --out "$OUT/qc.gsf"
-gwaslab qc lookup-status --in "$OUT/qc.gsf" --out "$OUT/status.tsv"
-gwaslab io save --in "$OUT/qc.gsf" --fmt gwaslab \
+gwaslab-agent qc lookup-status --in "$OUT/qc.gsf" --out "$OUT/status.tsv"
+gwaslab-agent io save --in "$OUT/qc.gsf" --fmt gwaslab \
   --out "$OUT/qc" --no-write-log
 ```
 

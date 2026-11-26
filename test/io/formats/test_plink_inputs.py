@@ -20,10 +20,10 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.common.errors import UsageError
-from gwaslab.io.formats.plink import _process_plink_input_files
-from gwaslab.common.log import Log
-from gwaslab.common.errors import InputError
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.io.formats.plink import _process_plink_input_files
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common.errors import InputError
 
 
 

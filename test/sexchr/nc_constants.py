@@ -1,7 +1,7 @@
 """
 Hard-coded NCBI RefSeq accessions for sex chromosomes (human).
 
-Values are copied from ``src/gwaslab/data/chromosomes/chromosomes_nc.json``
+Values are copied from ``src/gwaslab_agent/data/chromosomes/chromosomes_nc.json``
 under ``homo sapiens`` → ``"19"`` / ``"38"`` → ``"X"`` / ``"Y"``.
 Update this file if the JSON is revised.
 """

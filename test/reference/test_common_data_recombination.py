@@ -5,8 +5,8 @@ import gzip
 
 import pytest
 
-from gwaslab.common.settings import options
-from gwaslab.reference import common_data
+from gwaslab_agent.common.settings import options
+from gwaslab_agent.reference import common_data
 
 
 @pytest.fixture

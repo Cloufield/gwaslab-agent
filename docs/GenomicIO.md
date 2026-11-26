@@ -19,7 +19,7 @@ explicit selection.
 ## Read a genotype region
 
 ```python
-from gwaslab import io
+from gwaslab_agent import io
 
 dataset = io.open_genotypes(
     "reference.vcf.gz",
@@ -39,7 +39,7 @@ VCF/BCF reads use the index when available and scan otherwise. Select samples wi
 
 For PLINK, pass the fileset prefix or the `.bed`/`.pgen` filename. Use `format="bed"` or `format="pgen"` when both filesets share a prefix. Select samples by increasing zero-based `sample_indices=`. BED counts A1 and PGEN counts ALT1 on the diploid scale. Use `dosage=True` for stored PLINK dosages, with hard calls used where the fileset has no stored dosages.
 
-VCF/BCF needs `gwaslab[ref]`. Dense BED reads, PGEN reads and Zstandard-compressed PVAR files need `gwaslab[plink]`. Filtering or converting a PLINK fileset through `PlinkDataset.write()` also needs the `plink2` executable.
+VCF/BCF needs `gwaslab-agent[ref]`. Dense BED reads, PGEN reads and Zstandard-compressed PVAR files need `gwaslab-agent[plink]`. Filtering or converting a PLINK fileset through `PlinkDataset.write()` also needs the `plink2` executable.
 
 For BED, PGEN, VCF and BCF, `dataset.variant_table` pairs ordered variant metadata with `dataset.metadata`. Use `iter_blocks()` for batches in file order. Modes `counts` and `dosage` yield `GenotypeBlock` objects, and `calls` yields `VariantCallBlock` objects. Regional and sample selections work the same way as in `read()`. An empty region yields one block with zero variants, and an empty sample selection keeps variant rows with zero samples.
 
@@ -81,7 +81,7 @@ Unavailable fields have value `None`. An explicit missing VCF genotype retains
 its GT string, such as `./.`. Missing entries inside VCF probability and
 dosage vectors are represented by `None`.
 
-Open a `.bgen` file with `gwaslab[bgen]` on Python 3.10 or later. The reader
+Open a `.bgen` file with `gwaslab-agent[bgen]` on Python 3.10 or later. The reader
 uses the matching `.sample` file when present, then embedded sample IDs, then
 generated IDs such as `sample_0`. BGEN alleles are reported in file order and
 the reference orientation is unknown. The backend can create a metadata
@@ -101,7 +101,7 @@ members and the variant order stored with a matrix.
 For precomputed text, NPY or SciPy sparse NPZ, pass a variant table whose rows are already in matrix order. Use `statistic="r2"` for squared correlation. For signed correlation, use `statistic="r"` and declare the counted-allele convention with `allele_coding=`.
 
 ```python
-from gwaslab import io
+from gwaslab_agent import io
 
 variants = io.read_table("panel.variants.tsv")
 ld = io.read_ld("panel.r2.npz", variants=variants, statistic="r2")
@@ -125,14 +125,14 @@ ld = io.read_ld(
 )
 ```
 
-Use `layout="square"`, `"square0"` or `"triangle"` to match the PLINK output. Plain text, Zstandard text and binary matrices are supported. For binary files, use `precision=4` for PLINK `bin4` and `precision=8` for `bin`. The extension identifies signed `r` (`.vcor1`) or squared `r²` (`.vcor2`). Signed PLINK 2 input requires the generating convention, either `allele_coding="ref"` for `ref-based` output or `"major"` for the major-allele convention. Zstandard input requires the `zstandard` package from `gwaslab[plink]`.
+Use `layout="square"`, `"square0"` or `"triangle"` to match the PLINK output. Plain text, Zstandard text and binary matrices are supported. For binary files, use `precision=4` for PLINK `bin4` and `precision=8` for `bin`. The extension identifies signed `r` (`.vcor1`) or squared `r²` (`.vcor2`). Signed PLINK 2 input requires the generating convention, either `allele_coding="ref"` for `ref-based` output or `"major"` for the major-allele convention. Zstandard input requires the `zstandard` package from `gwaslab-agent[plink]`.
 
 These helpers read and write existing LD values. See [Linkage disequilibrium](calculations/linkage-disequilibrium.md) for computation and analysis workflows.
 
 ## Read study data and analysis results
 
 ```python
-from gwaslab import io
+from gwaslab_agent import io
 
 study = io.read_sumstats("study.tsv.gz", format="gwaslab", build="GRCh38")
 io.write_sumstats("study.gsf", study)
@@ -155,8 +155,8 @@ file and get its local path. Pass that path to `io.read_score()` or `gl.score_pg
 [Download and register PGS Catalog files](Download.md#download-gwas-studies-and-pgs-scoring-files)
 
 ```python
-import gwaslab as gl
-from gwaslab import io
+import gwaslab_agent as gl
+from gwaslab_agent import io
 
 path = "PGS000001_hmPOS_GRCh38.txt.gz"
 score = io.read_score(path)
@@ -178,12 +178,12 @@ columns, optional scoring fields and header declarations remain available.
 Catalog header or accepts `format="pgscatalog"` explicitly.
 
 ```bash
-gwaslab analysis score-pgs --path PGS000001_hmPOS_GRCh38.txt.gz \
+gwaslab-agent analysis score-pgs --path PGS000001_hmPOS_GRCh38.txt.gz \
   --pfile target --target-build GRCh38 --out sample-scores.tsv
 ```
 
 Pass one local BED or PGEN fileset, or a VCF. The scoring command requires
-PLINK 2, and the VCF input also uses the `gwaslab[ref]` extra. It validates
+PLINK 2, and the VCF input also uses the `gwaslab-agent[ref]` extra. It validates
 the assembly and matches each row by position and allele. Supply
 `score_build=` when the scoring file omits its effective assembly. By default,
 every model row must match a unique target. Use `allow_partial=True` to score
@@ -278,9 +278,9 @@ column. The table must include `CHR`, `POS`, `EA` and `NEA` for this
 convention. Use `io.write_ld()` to save the result as a bundle.
 
 ```bash
-gwaslab analysis calculate-ld-matrix-multi --in eur.gsf --in eas.gsf \
+gwaslab-agent analysis calculate-ld-matrix-multi --in eur.gsf --in eas.gsf \
   --ld-bundle eur.ld.zip eas.ld.zip --loci rs123 --out locus-inputs
-gwaslab analysis run-multisusie-rss --in eur.gsf --in eas.gsf \
+gwaslab-agent analysis run-multisusie-rss --in eur.gsf --in eas.gsf \
   --filelist PATH_TO_FILELIST --out credible-sets.tsv
 ```
 
@@ -292,8 +292,8 @@ LD preparation can run on its own. To fit the model, install the
 
 ## Where I/O lives
 
-`gwaslab.io` owns the format registry, codecs, typed handles and file publication.
-`gwaslab.schema` owns genome metadata and coordinates. `gwaslab.reference` looks up
+`gwaslab_agent.io` owns the format registry, codecs, typed handles and file publication.
+`gwaslab_agent.schema` owns genome metadata and coordinates. `gwaslab_agent.reference` looks up
 and downloads resources, then hands paths to the same readers. Analysis and
 external-tool runners use these codecs for their results and exchange files.
 

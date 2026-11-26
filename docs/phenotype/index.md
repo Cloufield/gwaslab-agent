@@ -22,7 +22,7 @@ DataFrame yourself, read the ID columns as strings.
 
 ```python
 import pandas as pd
-import gwaslab as gl
+import gwaslab_agent as gl
 
 cohort = pd.DataFrame({
     "IID": ["001", "002", "003", "004", "005", "006"],
@@ -57,7 +57,7 @@ table for missingness, minimum and maximum. A study-defined range check returns
 flagged measurements for review. Here the transformation uses all observed values.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 study = gl.PhenotypeStudy.from_config("study.yaml")
 baseline = study.to_phenotype(rule="baseline", baseline="V0", fields=["SBP"])
@@ -84,7 +84,7 @@ their right volume is missing.
 
 ```python
 import pandas as pd
-import gwaslab as gl
+import gwaslab_agent as gl
 
 mri = pd.DataFrame({
     "IID": ["001", "002", "003", "004", "005", "006"],
@@ -149,7 +149,7 @@ and Blom's offset of 3/8. Both methods return a new object and append a record t
 ## Visualize covariates and genetic ancestry PCs
 
 ```python
-from gwaslab.viz.layout.save import save_figure
+from gwaslab_agent.viz.layout.save import save_figure
 
 fig = ph.plot_ancestry_pcs(x="PC1", y="PC2", group="site", analysis=bmi_z)
 save_figure(fig, "bmi_ancestry_pcs.png")

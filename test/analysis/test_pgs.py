@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
-from gwaslab.common.process import run_process
-from gwaslab.io import read_table
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.process import run_process
+from gwaslab_agent.io import read_table
 
 
 def _catalog(path, rows, *, build="GRCh38", extra=""):
@@ -61,7 +61,7 @@ def test_catalog_scores_match_hand_calculation(tmp_path, target_vcf, kind):
 
 @pytest.mark.tool("plink2")
 def test_score_pgs_cli(tmp_path, target_vcf, capsys):
-    from gwaslab_cli.v5 import main
+    from gwaslab_agent_cli.v5 import main
 
     score = _catalog(tmp_path / "model.tsv", "1\t101\tG\tA\t0.5\n2\t101\tT\tC\t-0.125\n")
     prefix = _target(target_vcf, tmp_path, "bfile")
@@ -73,7 +73,7 @@ def test_score_pgs_cli(tmp_path, target_vcf, capsys):
 
 
 def test_score_build_and_non_additive_fail_before_plink(tmp_path, target_vcf, monkeypatch):
-    import gwaslab.analysis.pgs as pgs
+    import gwaslab_agent.analysis.pgs as pgs
 
     def unexpected(*args, **kwargs):
         pytest.fail("PLINK was called before validating the model")
@@ -115,8 +115,8 @@ def test_score_pgs_uses_observed_dosages(tmp_path, target_vcf):
 def test_duplicate_target_id_is_ambiguous_even_outside_the_score(tmp_path):
     import pandas as pd
 
-    from gwaslab.analysis.pgs import _match_score_rows
-    from gwaslab.common.log import Log
+    from gwaslab_agent.analysis.pgs import _match_score_rows
+    from gwaslab_agent.common.log import Log
 
     path = _catalog(tmp_path / "model.tsv", "1\t101\tG\tA\t0.5\n2\t101\tT\tC\t-0.125\n")
     score = gl.io.read_score(path)

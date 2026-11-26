@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.stats import norm
 
-from gwaslab.algorithm.conditional.cojo import (
+from gwaslab_agent.algorithm.conditional.cojo import (
     CojoStatistics,
     conditional_cojo,
     fit_cojo,

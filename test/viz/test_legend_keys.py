@@ -6,10 +6,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
 
-from gwaslab.viz.layout.figure import make_figure  # noqa: E402
-from gwaslab.viz.layers.legend import draw_key, find_keys  # noqa: E402
-from gwaslab.viz.plots.power import plot_power  # noqa: E402
-from gwaslab.viz.themes import resolve_style, style_context  # noqa: E402
+from gwaslab_agent.viz.layout.figure import make_figure  # noqa: E402
+from gwaslab_agent.viz.layers.legend import draw_key, find_keys  # noqa: E402
+from gwaslab_agent.viz.plots.power import plot_power  # noqa: E402
+from gwaslab_agent.viz.themes import resolve_style, style_context  # noqa: E402
 
 
 def _axes(overrides=None, n=1):
@@ -123,13 +123,13 @@ def _warnings(sink):
 def test_hide_unknown_key_name_warns_once_per_figure():
     from io import StringIO
 
-    from gwaslab.common.log import log_to
+    from gwaslab_agent.common.log import log_to
 
     with log_to(StringIO()) as sink:
         style, fig, (ax,) = _axes({"legend.hide": ["maf", "nosuchkey"]})
         _key(ax, style, "maf")
         _key(ax, style, "hue")
-        from gwaslab.viz.layers.legend import arrange_all
+        from gwaslab_agent.viz.layers.legend import arrange_all
 
         arrange_all(fig, style)
         plt.close(fig)
@@ -142,8 +142,8 @@ def test_hide_valid_key_absent_from_figure_does_not_warn():
     """r2 is a key name of regional plots; hiding it on a figure without LD is silent."""
     from io import StringIO
 
-    from gwaslab.common.log import log_to
-    from gwaslab.viz.layers.legend import arrange_all
+    from gwaslab_agent.common.log import log_to
+    from gwaslab_agent.viz.layers.legend import arrange_all
 
     with log_to(StringIO()) as sink:
         style, fig, (ax,) = _axes({"legend.hide": ["r2", "credible_set"]})
@@ -158,10 +158,10 @@ def test_key_names_cover_every_drawn_key():
     import re
     from pathlib import Path
 
-    import gwaslab
-    from gwaslab.viz.layers.legend import KEY_NAMES
+    import gwaslab_agent
+    from gwaslab_agent.viz.layers.legend import KEY_NAMES
 
-    root = Path(gwaslab.__file__).parent / "viz"
+    root = Path(gwaslab_agent.__file__).parent / "viz"
     patterns = [r'draw_key\([^)]*?name="(\w+)"', r'register_key\(\w+, "(\w+)"', r'key_hidden\("(\w+)"',
                 r'_key\(ax, "(\w+)"']
     found = {name for path in root.rglob("*.py") for pattern in patterns

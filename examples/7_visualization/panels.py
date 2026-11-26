@@ -3,10 +3,10 @@
 import os
 from pathlib import Path
 
-import gwaslab as gl
+import gwaslab_agent as gl
 from _common import PAX4_GTF, VCF, t2d, to_fig_dir
 
-GTF = os.path.expanduser("~/.gwaslab/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz")
+GTF = os.path.expanduser("~/.gwaslab_agent/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz")
 LAYOUT = Path(__file__).with_name("panels_layout.yaml")
 
 

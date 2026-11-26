@@ -5,10 +5,10 @@ import os
 
 import pytest
 
-import gwaslab.analysis.scdrs as scdrs
-from gwaslab.common.errors import OpError
-from gwaslab.common.log import Log
-from gwaslab.common.process import ProcessResult
+import gwaslab_agent.analysis.scdrs as scdrs
+from gwaslab_agent.common.errors import OpError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common.process import ProcessResult
 
 
 def _capture(monkeypatch, code=0):

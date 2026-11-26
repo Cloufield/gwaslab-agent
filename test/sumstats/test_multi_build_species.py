@@ -1,12 +1,12 @@
 """SumstatsMulti: build/species agreement, meta refresh on merge, meta-analysis species,
-multi GSF round trip of per-study meta and ops on rebuilt studies (src/gwaslab/sumstats/multi.py)."""
+multi GSF round trip of per-study meta and ops on rebuilt studies (src/gwaslab_agent/sumstats/multi.py)."""
 
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
-from gwaslab.sumstats.sumstats import Sumstats
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def _study(study="A", build="19", species=None, n=6, trait=None, tissue=None):

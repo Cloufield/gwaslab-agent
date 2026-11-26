@@ -21,13 +21,13 @@ report = study.clumps["clumps_raw"]
 ```
 
 ```sh
-gwaslab loci clump --in study.gsf --bfile reference/EUR --backend native \
+gwaslab-agent loci clump --in study.gsf --bfile reference/EUR --backend native \
   --clump-p1 5e-8 --clump-p2 1e-5 --clump-r2 0.1 --threads 4 --out leads.tsv
 ```
 
 Provide one of `bfile`, `pfile` or `vcf`. A path containing `@` resolves a separate file for each chromosome. `vcf="auto"` selects the panel using the study's ancestry and build.
 
-The built-in backend reads biallelic autosomal variants directly. Packed BED reads are included with GWASLab. PGEN uses `gwaslab[plink]` and decodes dosage only when the file may contain dosage tracks. Unphased PGEN with only hardcalls uses the same compact layout as BED. VCF uses `gwaslab[ref]` and retains GT phase, matching PLINK 2's default VCF-to-PGEN import. Both backends use the reference founders for LD. The default `backend="plink2"` uses the PLINK 2 executable and supports a wider range of inputs, including sex chromosomes. [PLINK 2 VCF import](https://www.cog-genomics.org/plink/2.0/input)
+The built-in backend reads biallelic autosomal variants directly. Packed BED reads are included with GWASLab. PGEN uses `gwaslab-agent[plink]` and decodes dosage only when the file may contain dosage tracks. Unphased PGEN with only hardcalls uses the same compact layout as BED. VCF uses `gwaslab-agent[ref]` and retains GT phase, matching PLINK 2's default VCF-to-PGEN import. Both backends use the reference founders for LD. The default `backend="plink2"` uses the PLINK 2 executable and supports a wider range of inputs, including sex chromosomes. [PLINK 2 VCF import](https://www.cog-genomics.org/plink/2.0/input)
 
 `clump_p1` controls eligibility to be an index variant. `clump_p2` controls which members appear in `SP2`. `TOTAL` and the P-value bins also count assigned members above `clump_p2`. Use `scaled=True` to read `MLOG10P` directly. The clump table uses GWASLab SNP IDs for index variants and reference IDs in `SP2`. [PLINK 2 clumping rules](https://www.cog-genomics.org/plink/2.0/postproc)
 
@@ -55,7 +55,7 @@ lead. [Height tutorial inputs and QC](guides/analysis/prs.md#compare-clumping-an
 
 ![Paired PLINK 2 and GWASLab member counts for 193,758 clumps. Total and all five P-value bins agree exactly.](images/guides/clumping/plink2-agreement.png)
 
-From a source checkout with `gwaslab[viz]`, the compiled clumping extension
+From a source checkout with `gwaslab-agent[viz]`, the compiled clumping extension
 and PLINK 2 available, pass the QC'd base table and target BED prefix.
 
 ```bash

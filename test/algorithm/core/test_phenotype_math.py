@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from scipy.stats import norm
-from gwaslab.algorithm.core.phenotype import inverse_normal_ranks, standardized_svd
+from gwaslab_agent.algorithm.core.phenotype import inverse_normal_ranks, standardized_svd
 
 
 def test_blom_ties_and_svd():

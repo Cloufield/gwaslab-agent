@@ -105,8 +105,8 @@ class Evidence:
             exitstatus = session.exitstatus = pytest.ExitCode.TESTS_FAILED
         data = {
             "schema": 1,
-            "commit": os.environ.get("GWASLAB_TEST_DOCS_COMMIT"),
-            "working_tree": os.environ.get("GWASLAB_TEST_DOCS_WORKTREE") == "1",
+            "commit": os.environ.get("GWASLAB_AGENT_TEST_DOCS_COMMIT"),
+            "working_tree": os.environ.get("GWASLAB_AGENT_TEST_DOCS_WORKTREE") == "1",
             "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "exit_code": int(exitstatus),
             "cases": {nodeid: {**entry, "seconds": round(entry["seconds"], 3)}

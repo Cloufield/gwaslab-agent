@@ -4,12 +4,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.analysis import ld_load
-from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
-from gwaslab.common.errors import UsageError
-from gwaslab.common.log import Log
-from gwaslab.io.formats.matrix import read_matrix
+import gwaslab_agent as gl
+from gwaslab_agent.analysis import ld_load
+from gwaslab_agent.analysis.ld_validation import read_ld_filelist, read_locus_ld
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.formats.matrix import read_matrix
 
 
 def test_precomputed_ld_declares_statistic_and_mirrors_without_doubling_diagonal(tmp_path):

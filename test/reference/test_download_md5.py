@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from gwaslab.reference.download import download_ref
+from gwaslab_agent.reference.download import download_ref
 
 
 def test_download_ref_checks_md5sum_key():
@@ -16,11 +16,11 @@ def test_download_ref_checks_md5sum_key():
     }
     log = MagicMock()
 
-    with patch("gwaslab.reference.download.check_available_ref", return_value=catalog):
-        with patch("gwaslab.reference.download.download_file"):
-            with patch("gwaslab.reference.download.search_local", return_value=False):
-                with patch("gwaslab.reference.download.check_file_integrity", return_value=0) as verify:
-                    with patch("gwaslab.reference.download.update_record") as update:
+    with patch("gwaslab_agent.reference.download.check_available_ref", return_value=catalog):
+        with patch("gwaslab_agent.reference.download.download_file"):
+            with patch("gwaslab_agent.reference.download.search_local", return_value=False):
+                with patch("gwaslab_agent.reference.download.check_file_integrity", return_value=0) as verify:
+                    with patch("gwaslab_agent.reference.download.update_record") as update:
                         result = download_ref("demo_ref", directory="/tmp/", log=log)
                         verify.assert_called_once()
                         assert verify.call_args.kwargs["md5sum"] == "abc123"

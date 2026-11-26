@@ -434,7 +434,7 @@ Conditions used by several ops are named once:
 
 ```python
 import pandas as pd
-from gwaslab.schema import status
+from gwaslab_agent.schema import status
 
 s = status.new(3)                                        # three fresh codes
 s = status.set(s, chr="valid", pos="valid", allele="snp")
@@ -474,7 +474,7 @@ The `STATUS` column holds field codes: pass it to `status.is_`, `get` and `decod
 `lookup_status`, `summary` and `filter_status` read it.
 
 ```python
-from gwaslab.schema import status
+from gwaslab_agent.schema import status
 
 mysumstats.lookup_status()   # one row per code: the fields set on any row, Count, Percentage(%)
 #                    build      snpid    chr  ...    fixed  Count  Percentage(%)
@@ -488,7 +488,7 @@ status.is_(mysumstats.data["STATUS"], preset="coords_ok")         # a mask, no f
 ```
 
 ```bash
-gwaslab ops filter-status --in s.gsf --preset coords_ok,alleles_ok --out s.gsf
+gwaslab-agent ops filter-status --in s.gsf --preset coords_ok,alleles_ok --out s.gsf
 ```
 
 `summary()` lists the same codes under `variant_status` with the fields that are set.

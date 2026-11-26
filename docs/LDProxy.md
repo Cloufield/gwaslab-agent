@@ -19,7 +19,7 @@ sumstats; download one with `gl.download_ref("1kg_eas_hg19")` (see
 ## Proxies in one study
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 s = gl.Sumstats("bbj_t2d_hm3_chr7_variants.txt.gz", fmt="gwaslab", build="19")
 s.basic_check()
@@ -57,8 +57,8 @@ table = multi.extract_with_ld_proxy(variant_ids=list(leads["SNPID"]), vcf=vcf,
 ## Command line
 
 ```bash
-gwaslab analysis get-proxy --in t2d.gsf --snplist 7:127253550_C_T --ref-path EAS.hg19.vcf.gz --out proxies.tsv
-gwaslab analysis extract-with-ld-proxy --in discovery.gsf --in replication.gsf \
+gwaslab-agent analysis get-proxy --in t2d.gsf --snplist 7:127253550_C_T --ref-path EAS.hg19.vcf.gz --out proxies.tsv
+gwaslab-agent analysis extract-with-ld-proxy --in discovery.gsf --in replication.gsf \
     --variant-ids 7:127253550_C_T --vcf EAS.hg19.vcf.gz --out lookup.tsv
 ```
 

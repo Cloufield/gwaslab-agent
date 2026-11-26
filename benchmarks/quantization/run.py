@@ -61,7 +61,7 @@ def round_trip(frame, name, group, scratch, log):
     from codecs_pilot import BASELINE, decode, encode
     from inputs import valid_statistics
 
-    from gwaslab.io import read_sumstats, write_sumstats
+    from gwaslab_agent.io import read_sumstats, write_sumstats
 
     encoded = encode(frame, group)
     metadata = {
@@ -497,7 +497,7 @@ def main():
             "Pass --gwaspress-root with a sumstats_compression checkout"
         )
     sys.path[:0] = [str(ROOT / "src"), str(gwaspress_src)]
-    from gwaslab.common.log import Log
+    from gwaslab_agent.common.log import Log
 
     args.out.mkdir(parents=True, exist_ok=True)
     with (args.out / "run.log").open("w", encoding="utf-8") as stream:

@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-import gwaslab as gl
+import gwaslab_agent as gl
 from _common import RG_TABLE, t2d, to_fig_dir
 
 

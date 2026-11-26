@@ -25,14 +25,14 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.common.paths import (
+from gwaslab_agent.common.paths import (
     _path,
     _sanitize_path_component,
     _generate_unique_id,
     _handle_path_collision,
     _validate_path_length
 )
-from gwaslab.common.log import Log
+from gwaslab_agent.common.log import Log
 
 
 class TestPathSanitization(unittest.TestCase):

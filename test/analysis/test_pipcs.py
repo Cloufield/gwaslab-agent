@@ -2,8 +2,8 @@
 
 import pandas as pd
 
-from gwaslab.analysis.pipcs import _read_pipcs
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.pipcs import _read_pipcs
+from gwaslab_agent.common.log import Log
 
 
 def test_read_pipcs_merges_study_coordinates(tmp_path):
@@ -19,7 +19,7 @@ def test_read_pipcs_merges_study_coordinates(tmp_path):
 def test_read_pipcs_group_without_pip_raises(tmp_path):
     import pytest
 
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.common.errors import InputError
 
     path = tmp_path / "locus.csv"
     path.write_text("SNPID,CHR,POS,cs,S1,S2\na,1,23,1,0.9,0.1\n")

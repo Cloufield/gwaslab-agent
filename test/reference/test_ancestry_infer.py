@@ -5,12 +5,12 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from gwaslab.reference.ancestry import builtin_eaf_path, resolve_ancestry_af
-from gwaslab.analysis.infer_ancestry import _infer_ancestry, calculate_fst
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
+from gwaslab_agent.reference.ancestry import builtin_eaf_path, resolve_ancestry_af
+from gwaslab_agent.analysis.infer_ancestry import _infer_ancestry, calculate_fst
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
 
-DATA = Path(__file__).resolve().parents[2] / "src" / "gwaslab" / "data" / "hapmap3_EAF"
+DATA = Path(__file__).resolve().parents[2] / "src" / "gwaslab_agent" / "data" / "hapmap3_EAF"
 HG19_CORE = DATA / "PAN.hapmap3.hg19.EAF.core.tsv.gz"
 HG38_CORE = DATA / "PAN.hapmap3.hg38.EAF.core.tsv.gz"
 
@@ -61,7 +61,7 @@ def test_builtin_eaf_path():
 
 def test_resolve_builtin_when_not_downloaded(monkeypatch):
     monkeypatch.setattr(
-        "gwaslab.reference.ancestry.get_path",
+        "gwaslab_agent.reference.ancestry.get_path",
         lambda *a, **k: False,
     )
     p = resolve_ancestry_af(None, "19")

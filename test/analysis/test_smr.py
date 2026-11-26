@@ -10,12 +10,12 @@ import pandas as pd
 import pytest
 from scipy.sparse import csr_matrix
 
-import gwaslab as gl
+import gwaslab_agent as gl
 from _support.smr_case import compare_smr_results, make_smr_case
-from gwaslab.analysis.smr import SmrOptions, _heidi_instruments
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.io.formats.ld import VariantCorrelation
-from gwaslab.io.ld import write_ld
+from gwaslab_agent.analysis.smr import SmrOptions, _heidi_instruments
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.io.formats.ld import VariantCorrelation
+from gwaslab_agent.io.ld import write_ld
 
 
 @pytest.fixture
@@ -159,7 +159,7 @@ def test_cli_analysis_run_smr(case, tmp_path):
     out = tmp_path / "result.tsv"
     src = Path(__file__).resolve().parents[2] / "src"
     env = os.environ | {"PYTHONPATH": os.pathsep.join(filter(None, [str(src), os.getenv("PYTHONPATH")]))}
-    subprocess.run([sys.executable, "-m", "gwaslab", "analysis", "run-smr", "--in", str(case.gwas),
+    subprocess.run([sys.executable, "-m", "gwaslab_agent", "analysis", "run-smr", "--in", str(case.gwas),
                     "--input-format", "gwaslab", "--input-build", "19", "--qtl-build", "19",
                     "--besd", str(case.besd), "--no-heidi", "--out", str(out), "--quiet"],
                    env=env, check=True, capture_output=True)

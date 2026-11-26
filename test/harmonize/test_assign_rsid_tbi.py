@@ -19,18 +19,18 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from gwaslab.harmonize.lookup_table import (
+from gwaslab_agent.harmonize.lookup_table import (
     _bcf_chr_region,
     _chr_lookup_coverage_issue,
     _first_lookup_pos,
     _handle_chr_lookup_worker_result,
     _worker_bcf_lookup,
 )
-from gwaslab.harmonize.assign_rsid import (
+from gwaslab_agent.harmonize.assign_rsid import (
     _chr_assignment_rate_outliers,
     _warn_chr_assignment_outliers,
 )
-from gwaslab.common.log import Log
+from gwaslab_agent.common.log import Log
 
 
 def _redirect_path_from_cmd(cmd):
@@ -67,7 +67,7 @@ class TestBcfChrRegion(unittest.TestCase):
 
         df = pd.DataFrame({"CHR": ["14", "14"], "POS": [100, 500]})
         args = (14, df, "/tmp/fake.vcf.gz", _WORKER_FMT, True, DummyMapper(), 1)
-        with patch("gwaslab.harmonize.lookup_table.run_process", fake_check_call):
+        with patch("gwaslab_agent.harmonize.lookup_table.run_process", fake_check_call):
             _worker_bcf_lookup(args)
         self.assertIn("cmd", captured)
         self.assertIn("-r 14:100-500", captured["cmd"])
@@ -76,7 +76,7 @@ class TestBcfChrRegion(unittest.TestCase):
     def test_worker_empty_lookup_tuple(self):
         df = pd.DataFrame({"CHR": ["14", "14"], "POS": [100, 500]})
         args = (14, df, "/tmp/fake.vcf.gz", _WORKER_FMT, True, DummyMapper(), 1)
-        with patch("gwaslab.harmonize.lookup_table.run_process"):
+        with patch("gwaslab_agent.harmonize.lookup_table.run_process"):
             result = _worker_bcf_lookup(args)
         lookup_path, orig_chr, n_targets, min_target_pos, min_lookup_pos, n_before = result
         self.assertIsNone(lookup_path)
@@ -99,7 +99,7 @@ class TestBcfChrRegion(unittest.TestCase):
         lookup_path = None
         try:
             with patch(
-                "gwaslab.harmonize.lookup_table.run_process", fake_check_call
+                "gwaslab_agent.harmonize.lookup_table.run_process", fake_check_call
             ):
                 result = _worker_bcf_lookup(args)
             lookup_path, orig_chr, n_targets, min_target_pos, min_lookup_pos, n_before = (

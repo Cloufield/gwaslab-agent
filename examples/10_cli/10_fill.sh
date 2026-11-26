@@ -2,7 +2,7 @@
 # =============================================================================
 # 10_fill.sh — Derive missing statistics (qc fill-data)
 # =============================================================================
-#   gwaslab qc fill-data --in s.gsf --cols P [MAF ...] --out s.gsf
+#   gwaslab-agent qc fill-data --in s.gsf --cols P [MAF ...] --out s.gsf
 #
 # See docs/Conversion.md for the conversion formulas and their priority.
 #
@@ -10,7 +10,7 @@
 #   bash 10_fill.sh
 #
 # Requires:
-#   pip install gwaslab
+#   pip install gwaslab-agent
 # =============================================================================
 
 set -euo pipefail
@@ -27,31 +27,31 @@ rs2	1	200	G	A	10.0
 rs3	2	300	C	T	5.5
 EOF
 
-gwaslab io load --path "$ML10P_ONLY" --fmt gwaslab --out "$OUT/ml.gsf" --quiet
+gwaslab-agent io load --path "$ML10P_ONLY" --fmt gwaslab --out "$OUT/ml.gsf" --quiet
 
 echo "=== [1] MLOG10P -> P, export gwaslab format ==="
-gwaslab qc fill-data --in "$OUT/ml.gsf" --cols P --out "$OUT/with_p.gsf"
-gwaslab io save --in "$OUT/with_p.gsf" --fmt gwaslab --no-gzip --out "$OUT/with_p"
+gwaslab-agent qc fill-data --in "$OUT/ml.gsf" --cols P --out "$OUT/with_p.gsf"
+gwaslab-agent io save --in "$OUT/with_p.gsf" --fmt gwaslab --no-gzip --out "$OUT/with_p"
 
 echo ""
 echo "=== [2] MLOG10P -> P, export LDSC format ==="
-gwaslab io save --in "$OUT/with_p.gsf" --fmt ldsc --no-gzip --out "$OUT/with_p"
+gwaslab-agent io save --in "$OUT/with_p.gsf" --fmt ldsc --no-gzip --out "$OUT/with_p"
 
 echo ""
 echo "=== [3] EAF -> MAF, then a MAF filter ==="
-gwaslab io load --path "../../test/raw/realistic_sumstats.tsv" --fmt auto --out "$OUT/r.gsf" --quiet
-gwaslab qc fill-data --in "$OUT/r.gsf" --cols MAF --out "$OUT/r.gsf"
-gwaslab ops filter-value --in "$OUT/r.gsf" --expr "MAF >= 0.01" --out "$OUT/maf_filtered.gsf"
-gwaslab io save --in "$OUT/maf_filtered.gsf" --fmt gwaslab --no-gzip --out "$OUT/maf_filtered"
+gwaslab-agent io load --path "../../test/raw/realistic_sumstats.tsv" --fmt auto --out "$OUT/r.gsf" --quiet
+gwaslab-agent qc fill-data --in "$OUT/r.gsf" --cols MAF --out "$OUT/r.gsf"
+gwaslab-agent ops filter-value --in "$OUT/r.gsf" --expr "MAF >= 0.01" --out "$OUT/maf_filtered.gsf"
+gwaslab-agent io save --in "$OUT/maf_filtered.gsf" --fmt gwaslab --no-gzip --out "$OUT/maf_filtered"
 
 echo ""
 echo "=== [4] MLOG10P -> P_MANTISSA / P_EXPONENT (safe for extreme P) ==="
-gwaslab qc fill-data --in "$OUT/ml.gsf" --cols P_MANTISSA P_EXPONENT --out "$OUT/p_decomp.gsf"
-gwaslab io save --in "$OUT/p_decomp.gsf" --fmt gwaslab --no-gzip --out "$OUT/p_decomp"
+gwaslab-agent qc fill-data --in "$OUT/ml.gsf" --cols P_MANTISSA P_EXPONENT --out "$OUT/p_decomp.gsf"
+gwaslab-agent io save --in "$OUT/p_decomp.gsf" --fmt gwaslab --no-gzip --out "$OUT/p_decomp"
 
 echo ""
 echo "=== [5] Overwrite existing values (recompute P from MLOG10P) ==="
-gwaslab qc fill-data --in "$OUT/with_p.gsf" --cols P --overwrite --out "$OUT/with_p_overwritten.gsf"
+gwaslab-agent qc fill-data --in "$OUT/with_p.gsf" --cols P --overwrite --out "$OUT/with_p_overwritten.gsf"
 
 echo ""
 echo "Done. Output files written under $OUT/"

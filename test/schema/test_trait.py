@@ -2,8 +2,8 @@
 
 import pandas as pd
 
-import gwaslab as gl
-from gwaslab.sumstats.multi import study_labels
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.multi import study_labels
 
 
 def _sumstats(**kwargs):

@@ -1,5 +1,5 @@
 ---
-# Copy to docs/guides/<stage>/<slug>.md, then run `gwaslab dev docs`: it fills every
+# Copy to docs/guides/<stage>/<slug>.md, then run `gwaslab-agent dev docs`: it fills every
 # <!-- gl:... --> directive (up to <!-- /gl -->) from the ops manifest. `--check` enforces
 # this layout and fails when a filled block is stale.
 title: Short task name            # nav and <title>
@@ -7,7 +7,7 @@ summary: One sentence, what the task produces.   # op card, skill index
 ops:              # ops this page explains; must exist in the manifest
   - group.op_name
 stage: plot                       # load-save | qc | harmonize | loci | analysis | plot | reference-data
-skill: true                       # export to plugins/gwaslab/skills/gwaslab/references/tasks/
+skill: true                       # export to plugins/gwaslab-agent/skills/gwaslab/references/tasks/
 ---
 
 # Short task name
@@ -26,7 +26,7 @@ One or two sentences: what the op does and what comes out.
 === "CLI"
 
     ```bash
-    gwaslab group op-name --in s.gsf --out result.tsv
+    gwaslab-agent group op-name --in s.gsf --out result.tsv
     ```
 
 === "Python"

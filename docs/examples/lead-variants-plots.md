@@ -28,13 +28,13 @@ OUT="${OUT:-examples/workflows/output/lead-variants-plots}"
 INPUT=test/ref/bbj_t2d_hm3_chr7_variants.txt.gz
 mkdir -p "$OUT"
 
-gwaslab io load --path "$INPUT" --fmt gwaslab --build 19 \
+gwaslab-agent io load --path "$INPUT" --fmt gwaslab --build 19 \
   --out "$OUT/raw.gsf"
-gwaslab qc basic-check --in "$OUT/raw.gsf" --remove --remove-dup \
+gwaslab-agent qc basic-check --in "$OUT/raw.gsf" --remove --remove-dup \
   --out "$OUT/qc.gsf"
-gwaslab ops get-lead --in "$OUT/qc.gsf" --out "$OUT/leads.tsv"
-gwaslab viz plot-mqq --in "$OUT/qc.gsf" --out "$OUT/mqq.png"
-gwaslab viz plot-region --in "$OUT/qc.gsf" \
+gwaslab-agent ops get-lead --in "$OUT/qc.gsf" --out "$OUT/leads.tsv"
+gwaslab-agent viz plot-mqq --in "$OUT/qc.gsf" --out "$OUT/mqq.png"
+gwaslab-agent viz plot-region --in "$OUT/qc.gsf" \
   --region 7:126753550-127753550 --lead 7:127253550_C_T \
   --no-show-genes --no-show-recombination --out "$OUT/regional.png"
 ```

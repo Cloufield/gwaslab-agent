@@ -8,12 +8,12 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from gwaslab.analysis import validate_ssf as export_validation
-from gwaslab.common.log import Log
-from gwaslab.common.process import ProcessResult
-from gwaslab.extension.gwas_sumstats_tools.validate_ssf import validate_ssf_file
+from gwaslab_agent.analysis import validate_ssf as export_validation
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common.process import ProcessResult
+from gwaslab_agent.extension.gwas_sumstats_tools.validate_ssf import validate_ssf_file
 
-@pytest.mark.docs_case("gwaslab.extension.gwas_sumstats_tools.validate_ssf", "qc-stat-ssf")
+@pytest.mark.docs_case("gwaslab_agent.extension.gwas_sumstats_tools.validate_ssf", "qc-stat-ssf")
 def test_ssf_rejects_out_of_range_p_values_and_frequencies(tmp_path, docs_case):
     """The built-in GWAS-SSF file validator rejects out-of-range P and EAF."""
     columns = ["p_value", "effect_allele_frequency"]

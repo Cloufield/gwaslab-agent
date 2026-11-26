@@ -25,7 +25,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 class TestGetLeadCornerCases(unittest.TestCase):
@@ -393,8 +393,8 @@ if __name__ == "__main__":
 
 
 def test_get_top_clusters_per_trait():
-    from gwaslab.common.log import Log
-    from gwaslab.ops.signals import get_top
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.ops.signals import get_top
 
     # one variant tested for two genes: each gene keeps its own top variant
     df = pd.DataFrame({"SNPID": ["a", "a", "b"], "CHR": [1, 1, 1], "POS": [100, 100, 200],
@@ -410,8 +410,8 @@ def _lead_table(rows):
 
 def test_get_lead_window_boundary_is_inclusive():
     """Two significant variants exactly window_kb apart stay one locus; one bp more splits them."""
-    from gwaslab.common.log import Log
-    from gwaslab.ops.signals import get_lead
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.ops.signals import get_lead
 
     log = Log(verbose=False)
     for gap, expected in ((500_000, ["a"]), (500_001, ["a", "b"])):
@@ -421,8 +421,8 @@ def test_get_lead_window_boundary_is_inclusive():
 
 def test_get_lead_float32_mlog10p_matches_p_path():
     """Float32 MLOG10P rounds P=5.0000001e-8 onto the threshold; the leads still match the P path."""
-    from gwaslab.common.log import Log
-    from gwaslab.ops.signals import get_lead
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.ops.signals import get_lead
 
     log = Log(verbose=False)
     df = _lead_table([["a", 1, 100, 5e-8], ["b", 2, 100, 5.0000001e-8]])
@@ -438,8 +438,8 @@ def test_get_lead_float32_mlog10p_matches_p_path():
 
 
 def test_get_lead_empty_result_keeps_schema():
-    from gwaslab.common.log import Log
-    from gwaslab.ops.signals import get_lead
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.ops.signals import get_lead
 
     log = Log(verbose=False)
     df = _lead_table([["a", "chr1", 100, 1e-3]]).assign(BETA=0.1, SE=0.01)
@@ -453,10 +453,10 @@ def test_get_lead_empty_result_keeps_schema():
 
 def test_get_lead_winners_curse_per_lead_guard():
     """A lead with NaN SE or SE=0 gets NaN BETA_WC and a warning; the others are corrected."""
-    from gwaslab.algorithm.finemapping.winners_curse import winners_curse_correct
-    from gwaslab.common.errors import InputError
-    from gwaslab.common.log import Log
-    from gwaslab.ops.signals import get_lead
+    from gwaslab_agent.algorithm.finemapping.winners_curse import winners_curse_correct
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.ops.signals import get_lead
 
     log = Log(verbose=False)
     df = _lead_table([["a", 1, 100, 1e-10], ["b", 2, 100, 1e-10], ["c", 3, 100, 1e-10]]).assign(

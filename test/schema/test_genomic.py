@@ -2,11 +2,11 @@
 
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.schema.build import resolve_build
-from gwaslab.schema.chromosomes import resolve_contig
-from gwaslab.schema.genomic import GenomicMetadata, MetadataSource
-from gwaslab.schema.region import GenomicInterval
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.schema.build import resolve_build
+from gwaslab_agent.schema.chromosomes import resolve_contig
+from gwaslab_agent.schema.genomic import GenomicMetadata, MetadataSource
+from gwaslab_agent.schema.region import GenomicInterval
 
 
 def test_species_scoped_metadata_and_coordinates():

@@ -109,7 +109,7 @@ def neglog10(p):
 def susie():
     from _support.susie_case import R_PIP, R_PIP_NO_N, R, Z, expected
 
-    from gwaslab.algorithm.finemapping.susie import susie_rss
+    from gwaslab_agent.algorithm.finemapping.susie import susie_rss
 
     fig, axes = figure("SuSiE-RSS posterior inclusion probabilities", 1, 2)
     configurations = [(10000, R_PIP, "PIP with n = 10,000"), (None, R_PIP_NO_N, "PIP with n omitted")]
@@ -126,7 +126,7 @@ def susie():
 def coloc():
     from _support.susie_case import R_COLOC_ABF, R_COLOC_SUSIE, SNPS, Z2, R, Z
 
-    from gwaslab.algorithm.finemapping.coloc import coloc_abf, coloc_susie, runsusie
+    from gwaslab_agent.algorithm.finemapping.coloc import coloc_abf, coloc_susie, runsusie
 
     hypotheses = [f"H{i}" for i in range(5)]
     posterior_cols = [f"PP.{h}.abf" for h in hypotheses]
@@ -225,7 +225,7 @@ def cojo(folder):
 
 
 def clumping(base, bfile, plink2):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     version = subprocess.check_output([plink2, "--version"], text=True).strip()
     print(version)

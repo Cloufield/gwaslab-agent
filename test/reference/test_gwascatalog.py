@@ -24,7 +24,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import pandas as pd
-from gwaslab.reference.gwascatalog.client import GWASCatalogClient
+from gwaslab_agent.reference.gwascatalog.client import GWASCatalogClient
 
 
 class TestGWASCatalogAPI(unittest.TestCase):

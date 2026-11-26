@@ -15,8 +15,8 @@ from hypothesis import strategies as st
 
 from _support.hypothesis_budget import examples
 
-from gwaslab.algorithm.allele.complement import _maketrans, reverse_complement
-from gwaslab.algorithm.allele.palindrome import is_indel_pair, is_palindromic_alleles, is_palindromic_pair
+from gwaslab_agent.algorithm.allele.complement import _maketrans, reverse_complement
+from gwaslab_agent.algorithm.allele.palindrome import is_indel_pair, is_palindromic_alleles, is_palindromic_pair
 
 PAIRING = {"A": "T", "T": "A", "C": "G", "G": "C"}
 BASES = "ACGT"

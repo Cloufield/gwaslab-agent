@@ -12,9 +12,9 @@ import pytest
 
 from _support import edge_cases
 from _support.op_cases import CASES, op_id
-from gwaslab.common.errors import DependencyError, GwaslabError
-from gwaslab.common.history import steps_of
-from gwaslab.common.registry import MANIFEST_PATH, load_manifest
+from gwaslab_agent.common.errors import DependencyError, GwaslabError
+from gwaslab_agent.common.history import steps_of
+from gwaslab_agent.common.registry import MANIFEST_PATH, load_manifest
 
 MANIFEST = {o["id"]: o for o in load_manifest(MANIFEST_PATH)["ops"]}
 CASE_ARGS = {op_id(c): kw for c, (_, kw) in CASES.items()}
@@ -27,7 +27,7 @@ NO_VERBOSE = {"qc.lookup_status"}
 
 
 def _sumstats(df):
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     return Sumstats(df, fmt="gwaslab", verbose=False)
 
@@ -117,8 +117,8 @@ USAGE = [
 
 @pytest.mark.parametrize("oid, kwargs", USAGE, ids=[f"{o}-{i}" for i, (o, _) in enumerate(USAGE)])
 def test_invalid_arguments_are_usage_errors(oid, kwargs, monkeypatch):
-    from gwaslab.common.errors import UsageError
-    import gwaslab.harmonize.liftover as liftover
+    from gwaslab_agent.common.errors import UsageError
+    import gwaslab_agent.harmonize.liftover as liftover
 
     def no_download(**_):
         raise AssertionError("an unknown target build must not fetch a chain file")
@@ -133,8 +133,8 @@ def test_invalid_arguments_are_usage_errors(oid, kwargs, monkeypatch):
 
 
 def test_io_errors_have_gwaslab_classes(tmp_path):
-    import gwaslab as gl
-    from gwaslab.common.errors import InputError, UsageError
+    import gwaslab_agent as gl
+    from gwaslab_agent.common.errors import InputError, UsageError
 
     with pytest.raises(InputError, match="input file not found"):
         gl.load(str(tmp_path / "missing.tsv"), verbose=False)
@@ -154,7 +154,7 @@ def test_io_errors_have_gwaslab_classes(tmp_path):
 def test_cli_missing_input_is_input_error_with_or_without_dry_run(argv, tmp_path, capsys):
     import json
 
-    from gwaslab_cli import v5
+    from gwaslab_agent_cli import v5
 
     args = [a.format(missing=tmp_path / "missing.tsv", tmp=tmp_path) for a in argv]
     capsys.readouterr()
@@ -166,7 +166,7 @@ def test_cli_missing_input_is_input_error_with_or_without_dry_run(argv, tmp_path
 
 
 def test_reading_history_is_not_replayed(tmp_path):
-    from gwaslab.common.history import as_pipeline
+    from gwaslab_agent.common.history import as_pipeline
 
     s = _sumstats(edge_cases.make("clean"))
     s.fix_chr(verbose=False)

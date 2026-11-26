@@ -49,7 +49,7 @@ plink2 has run.
 - [x] `common/package_data.py` (`DATA_DIR`); replace `parents[n]` data paths.
 - [x] `sumstats/pickle.py` with `Unpickler.find_class` + `data/legacy_module_map.json`;
       test: `test/compat/test_pickle_legacy.py`.
-- [x] Polars twins → `gwaslab/_retired/`.
+- [x] Polars twins → `gwaslab_agent/_retired/`.
 - [x] Update `pyproject.toml` package data. Baseline unchanged.
 
 ## Step 2 — import-linter in report mode
@@ -77,7 +77,7 @@ Done by three parallel agents (one per layer group), merged into `version5`.
 - [x] Violations 130 → 82; all 82 are `Sumstats`/meta imports handled in step 5.
 
 Carried into later steps:
-- `analysis/gwascatalog.gwascatalog_trait` builds a `Sumstats` (the one `import gwaslab`
+- `analysis/gwascatalog.gwascatalog_trait` builds a `Sumstats` (the one `import gwaslab_agent`
   left below L5); cycle `sumstats → analysis.novel → analysis.gwascatalog → sumstats`.
   Step 5: return a DataFrame; the `Sumstats`-building wrapper becomes an `api/` function.
 - `qc/decorators.with_logging` shares its name with `common/decorators.with_logging`;
@@ -93,13 +93,13 @@ R2 viz/analysis/io, R3 Pair/Multi + `api/` functions), merged into `version5`.
 
 - [x] `common/errors.py` (exit codes 2–5), `common/registry.py` (`@op` with `needs`,
       `produces`, `requires`, `params_from`), manifest `data/ops_manifest.json`,
-      `gwaslab_cli/` generated from it (`gwaslab <group> <op>`, `list`, `describe`, `dev`).
+      `gwaslab_agent_cli/` generated from it (`gwaslab <group> <op>`, `list`, `describe`, `dev`).
       Step records move to step 9 with provenance.
 - [x] 152 ops registered as they are (Sumstats 101, Pair 13, Multi 5, `api/` 33);
       registry checks in report mode (2201 issues, mostly undocumented params, `**kwargs`,
       unsupported types, v4 parameter names).
 - [x] v4 manifest committed as `docs/v5/v4_ops_manifest.json` for the changelog diff.
-- [x] `gwaslab dev skill-ref` writes `plugins/gwaslab/skills/gwaslab/references/ops.md`.
+- [x] `gwaslab-agent dev skill-ref` writes `plugins/gwaslab-agent/skills/gwaslab/references/ops.md`.
 - [x] The v4 flag CLI keeps `version`, `config` and flag commands until step 9.
 
 Decisions carried into step 5 (from the registration reports):
@@ -220,7 +220,7 @@ Decisions carried into step 5 (from the registration reports):
         `studies`; MR takes an `instruments` table instead of `clump=True`; CC-GWAS takes
         explicit case/control counts (prevalences and LDSC values default from the studies).
       - Done at merge: `pipeline/runner.py` builds `SumstatsMulti` from `on:` (or takes one
-        multi GSF input) — test `test_pipeline_multi_steps`; `gwaslab_cli/cli.py` went with
+        multi GSF input) — test `test_pipeline_multi_steps`; `gwaslab_agent_cli/cli.py` went with
         step 9. Left: `plot_stacked_mqq` treats keys ending in a digit as per-panel keys (the op drops the
         `ytick3` default; 8b); docs/*.md still show Pair/Set calls (step 9).
       - Tests: Pair/Set tests ported to `test/sumstats/test_multi_pairwise.py` (N = 2, N = 3,
@@ -324,7 +324,7 @@ code builds categories from a Python set). Machine: Apple silicon, 10 cores, 32 
 ### 8a parameter cleanup
 
 Scope of this pass: `analysis`, `harmonize`, `ops`, `extension`, `common` (without
-`registry.py`), `sumstats` (without the two viz mixins), `pipeline`, `api`, `gwaslab_cli`
+`registry.py`), `sumstats` (without the two viz mixins), `pipeline`, `api`, `gwaslab_agent_cli`
 (`qc`, `io`, `schema`, `viz` are done in their own passes). One commit per package.
 ruff `B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`, before → after:
 
@@ -332,7 +332,7 @@ ruff `B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`, before → after:
 |---|---|---|---|
 | `ops` | 5 | 0 | unused imports; `merge._key_frame` annotated `pl.DataFrame` with polars out of scope |
 | `pipeline` | 1 | 0 | step validation catches `DependencyError` |
-| `gwaslab_cli` | 1 | 0 | top-level guard kept (`noqa`, every failure is one JSON result) |
+| `gwaslab_agent_cli` | 1 | 0 | top-level guard kept (`noqa`, every failure is one JSON result) |
 | `sumstats` | 12 | 0 | `_update_meta` requires `log`; `summarize` lost its column-name parameters; specific excepts |
 | `harmonize` | 24 | 0 | column-name parameters removed from 15 internal functions; HDF5 rsID→CHR:POS merge no longer swallows every error |
 | `common` | 28 | 0 | tool helpers require `log`; `_path(log=None)`; stray/debug prints removed; `Log` prints `noqa` |
@@ -371,7 +371,7 @@ ruff `B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`, before → after:
       simulation test 15 → 5 seeds (each seed re-reads the VCF).
 - Result on an idle machine: full run 2564 passed in 174 s (was 625 s under load, ~10 min
   typical); quick run `-m "not slow"` 2467 passed in 40 s.
-- Left: CLI integration tests pay ~1.5 s interpreter + `import gwaslab` per command
+- Left: CLI integration tests pay ~1.5 s interpreter + `import gwaslab_agent` per command
   (lazy imports in `gwaslab/__init__` and the viz mixins after the 8b.2 merges, step 11).
 
 ### 8d design goal 12 audit (2026-11-17)
@@ -541,7 +541,7 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `style_schema.yaml` (dotted keys, types); `themes.resolve_style(style, overrides)
       -> Style` (UsageError on unknown theme/key/type with closest keys);
       `themes.style_context()` = `plt.rc_context` (test: rcParams unchanged after).
-      `gwaslab list styles` lists themes (read without importing gwaslab).
+      `gwaslab-agent list styles` lists themes (read without importing gwaslab).
       `viz/themes/*.yaml` is package data.
 - [x] `layout/figure.py` (`figure_size`, `make_figure` → `Figure` + gridspec, mm, no
       pyplot state; `add_panel_labels`), `layout/save.py` (`save_figure(fig, out, style)`),
@@ -727,7 +727,7 @@ layers + coords; layout → panels; plots → all.
 
 - [x] `@op` writes §4.9 step records (outermost call only; input fingerprint, bound params,
       version, times, rows) to `meta["gwaslab"]["steps"]`.
-- [x] `gwaslab.pipeline` (`spec`, `runner`, `outputs`): YAML params/inputs/steps with
+- [x] `gwaslab_agent.pipeline` (`spec`, `runner`, `outputs`): YAML params/inputs/steps with
       `${var}`, validation against the manifest, `run.json` after each step, GSF checkpoints,
       `--resume` with a fingerprint check, content checksum. Built-ins in
       `data/pipelines/`: qc-standard, harmonize-standard, liftover, format-convert,
@@ -737,7 +737,7 @@ layers + coords; layout → panels; plots → all.
 - [x] v4 flag CLI deleted (`cli.py`, `handlers.py`, `pair.py`, `cli_banner.py`);
       `main.py` routes everything to v5; old flags exit 2 with a `list pipelines` hint;
       `version` prints JSON without importing gwaslab; missing external tools exit 4.
-- [x] `gwaslab dev docs [--check]` writes `docs/reference/*.md` from the manifest and the
+- [x] `gwaslab-agent dev docs [--check]` writes `docs/reference/*.md` from the manifest and the
       built-in pipelines; examples `10_cli/*` and `11_report` ported and run by tests.
 - Fixed on the way: `load_gsf` did not set `mapper`/`chromosomes`/`verbose`;
   `set_option(persist=True)` wrote settings into the data directory.
@@ -766,7 +766,7 @@ extras + lazy imports, then budgets, then mechanical splits; quick runs only.
       missing), requests, sumstats-liftover; `analysis` = numba, tqdm (MultiSuSiE); `all`.
       scipy stays core (qc/fill, algorithm conversions, meta) but is imported lazily.
 - [x] `@op` turns `ModuleNotFoundError` for an optional package into `DependencyError` (exit 4,
-      "pip install 'gwaslab[<extra>]'"); `check_requires` names the extra. Declared
+      "pip install 'gwaslab-agent[<extra>]'"); `check_requires` names the extra. Declared
       requirements: every `output="figure"` op gets `extra:matplotlib` (registry, 26 ops);
       `harmonize.liftover` `extra:sumstats_liftover`; `analysis.get_proxy`,
       `multi extract_with_ld_proxy` `extra:allel`; `analysis.run_prscs` `extra:h5py`.
@@ -776,12 +776,12 @@ extras + lazy imports, then budgets, then mechanical splits; quick runs only.
 - [x] Lazy imports: scipy, scikit-allel, pysam, h5py, requests and polars are imported inside
       functions in every non-viz, non-vendored module (26 files; `Z_CRITICAL_95` is now a
       literal); `analysis/runners/result_manager` imports matplotlib inside `show_image`.
-      `import gwaslab.sumstats.sumstats` now loads none of them except through `viz/`.
-- [x] Budget tests `test/contract/test_budgets.py` (quick run; `GWASLAB_BUDGET_FACTOR` scales budgets).
+      `import gwaslab_agent.sumstats.sumstats` now loads none of them except through `viz/`.
+- [x] Budget tests `test/contract/test_budgets.py` (quick run; `GWASLAB_AGENT_BUDGET_FACTOR` scales budgets).
       Medians of 5 fresh processes on this machine (Apple silicon, 10 cores), wall time
       including interpreter start: `version` 0.039 s, `list ops` 0.019 s, `describe
       qc.fix_chr` 0.019 s, none imports a `gwaslab` module (pass, also under the -n 8 quick
-      run). `import gwaslab` 1.20 s with matplotlib, seaborn, scipy, h5py, allel loaded, all
+      run). `import gwaslab_agent` 1.20 s with matplotlib, seaborn, scipy, h5py, allel loaded, all
       through `viz/` and `sumstats/doc_helpers` on this branch (xfail, "step 11b").
 - [x] Fast tier: quick run `-m "not slow"` 2579 passed, 127 skipped, 1 xfailed in 37 s
       (budget 90 s). One accidental full run after the last split: 2674 passed, 128 skipped,
@@ -804,8 +804,8 @@ extras + lazy imports, then budgets, then mechanical splits; quick runs only.
   names follow `check_ref.py`.
 - Left: vendored `extension/gwascatalog/gwascatalog.py` (1311), `multisusie/susiepy_ss.py`
   (1279), `mrmega/mrmega.py` (1256) stay whole (kept close to upstream, §2); viz modules and
-  `sumstats/mixins/viz.py` belong to the viz rebuild; `gwaslab/__init__.py` lazy imports
-  (step 11b) unblock the `import gwaslab` budget.
+  `sumstats/mixins/viz.py` belong to the viz rebuild; `gwaslab_agent/__init__.py` lazy imports
+  (step 11b) unblock the `import gwaslab_agent` budget.
 
 ## Step T — layered test framework (ARCHITECTURE §5.7, planned 2026-11-19)
 
@@ -839,7 +839,7 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
         `test/raw` file has HapMap3 SNPs. Left for T6: `harmonize-standard`, `liftover`
         (references); `plot-standard`, `report` belong to snapshots.
       - `test/contract/test_api_cli_parity.py`: 29 sumstats → sumstats op cases give the same
-        table checksum through `load_gsf` + method and in-process `gwaslab_cli.v5.main`; every
+        table checksum through `load_gsf` + method and in-process `gwaslab_agent_cli.v5.main`; every
         such op is listed or excluded with a reason (10 harmonize ops need references).
       - `test/pipeline/test_runner_replay.py`: three exploratory chains (QC, filters, seeded sample)
         replay to the same checksum twice; records hold exactly the passed parameters; seed
@@ -902,7 +902,7 @@ with a tolerance; golden data only for v4 STATUS; polars ↔ pandas parity only 
       workflow (committed, not pushed until v5 is finished).
       - `.github/workflows/tests.yml`: `fast` on push/PR (fast tier with coverage floors,
         `-m "not network"`); `nightly` on schedule (full tier with network in random order
-        via pytest-randomly, `test/perf` with `GWASLAB_PERF=1`, mutmut report). bcftools
+        via pytest-randomly, `test/perf` with `GWASLAB_AGENT_PERF=1`, mutmut report). bcftools
         and tabix from apt; plink2 and R are not installed, so those tests skip.
       - `test/perf/test_op_budgets.py` (`perf` marker): every `op_cases` case on 1M seeded
         synthetic rows (`_support/synthetic.py`; `ops.simulate_*` need a genotype VCF), each
@@ -968,7 +968,7 @@ quick-tier tests in `test/contract/test_checks.py`, each one subprocess under a 
   algorithm self-contained, common without GWAS knowledge, matplotlib only in viz). The stale
   `_retired` ignores were dropped. `ResultManager.show_image` no longer plots with matplotlib: it
   shows the tool's image through IPython when available and otherwise logs the path.
-- `ruff check src/gwaslab src/gwaslab_cli --select B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`:
+- `ruff check src/gwaslab_agent src/gwaslab_agent_cli --select B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`:
   197 → 0. `log=Log()` defaults became `Optional[Log] = None`; excepts were narrowed to the exceptions
   raised (two blind guards remain with `noqa` reasons); prints go through `Log`; package re-exports are
   listed in `__all__`. Bugs surfaced by narrowing: GTF contig detection always returned nothing (polars

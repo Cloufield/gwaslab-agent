@@ -4,9 +4,9 @@ filter_variants, search and random_variants, as L2 functions and Sumstats method
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.ops.filter import (
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.filter import (
     _get_region_start_and_end,
     filter_flanking,
     filter_region,
@@ -15,8 +15,8 @@ from gwaslab.ops.filter import (
     sample_variants,
     search_variants,
 )
-from gwaslab.schema.region import format_region, parse_region
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.schema.region import format_region, parse_region
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def make_df():
@@ -223,7 +223,7 @@ def test_random_variants_method(gl):
 def test_filter_expression_accepts_scientific_notation():
     import pandas as pd
 
-    from gwaslab.ops.filter import _normalize_numbers, _sql_mask
+    from gwaslab_agent.ops.filter import _normalize_numbers, _sql_mask
 
     df = pd.DataFrame({"P": [1e-9, 1e-3, 0.5], "SNPID": ["a", "5e-8", "c"]})
     assert _sql_mask(df, "P < 5e-8").tolist() == [True, False, False]

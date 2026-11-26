@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gwaslab"
+name = "gwaslab-agent"
 version = "5.0.0"
 description = "Python toolkit for handling GWAS summary statistics"
 readme = "README.md"
@@ -21,7 +21,7 @@ dependencies = [
   "filelock",
 ]
 
-# ARCHITECTURE.md §7.2. Import names and extras are mapped in gwaslab/common/extras.py; an op
+# ARCHITECTURE.md §7.2. Import names and extras are mapped in gwaslab_agent/common/extras.py; an op
 # that hits a missing package raises DependencyError (exit 4) naming the extra.
 [project.optional-dependencies]
 viz = [
@@ -64,20 +64,20 @@ Homepage = "https://cloufield.github.io/gwaslab/"
 Repository = "https://github.com/Cloufield/gwaslab"
 
 [project.scripts]
-gwaslab = "gwaslab_cli.main:main"
+gwaslab-agent = "gwaslab_agent_cli.main:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
 ext-modules = [
-  {name = "gwaslab.algorithm.population._clump_kernel", sources = ["src/gwaslab/algorithm/population/_clump_kernel.cpp"], language = "c++"},
-  {name = "gwaslab.io.formats._packed_bed", sources = ["src/gwaslab/io/formats/_packed_bed.cpp"], language = "c++"},
+  {name = "gwaslab_agent.algorithm.population._clump_kernel", sources = ["src/gwaslab_agent/algorithm/population/_clump_kernel.cpp"], language = "c++"},
+  {name = "gwaslab_agent.io.formats._packed_bed", sources = ["src/gwaslab_agent/io/formats/_packed_bed.cpp"], language = "c++"},
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-gwaslab = [
+gwaslab_agent = [
   "data/*",
   "data/**",
   "viz/themes/*.yaml",
@@ -109,7 +109,7 @@ markers = [
   "reference(*paths): needs downloaded reference files; skipped when any is missing",
   "slow: listed in test/slow_tests.txt (> 2 s); skip with -m \"not slow\" for a quick run",
   "snapshot: image snapshot comparison",
-  "perf: start-up timing and per-op time and memory budgets; skipped unless GWASLAB_PERF=1 (nightly)",
+  "perf: start-up timing and per-op time and memory budgets; skipped unless GWASLAB_AGENT_PERF=1 (nightly)",
 ]
 addopts = "--strict-markers --dist worksteal -m 'not slow and not manual_io'"
 testpaths = ["test"]
@@ -133,48 +133,48 @@ exclude_lines = [
 # Mutation testing of L0 before releases and nightly (ARCHITECTURE.md §5.7 "Test strength"):
 #   pip install mutmut && mutmut run && mutmut results
 # Surviving mutants are missing assertions. Work happens in mutants/ (gitignored).
-paths_to_mutate = ["src/gwaslab/algorithm/", "src/gwaslab/schema/"]
+paths_to_mutate = ["src/gwaslab_agent/algorithm/", "src/gwaslab_agent/schema/"]
 tests_dir = ["test/algorithm/", "test/schema/"]
 # directories first: mutmut copies single files only into directories that exist
-also_copy = ["src/gwaslab/", "src/gwaslab_cli/", "test/_support/", "test/golden/", "test/conftest.py",
+also_copy = ["src/gwaslab_agent/", "src/gwaslab_agent_cli/", "test/_support/", "test/golden/", "test/conftest.py",
              "test/timing_log.py", "test/slow_tests.txt"]
 # the docs-sync check reads docs/, which is not copied; it checks a page, not values
 pytest_add_cli_args = ["-p", "no:cacheprovider", "-q", "-x",
                        "--deselect", "test/schema/test_status.py::test_docs_page_tables_match_registry"]
 
 [tool.importlinter]
-root_packages = ["gwaslab", "gwaslab_cli"]
+root_packages = ["gwaslab_agent", "gwaslab_agent_cli"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layers L0-L5 (ARCHITECTURE.md §2)"
 type = "layers"
 layers = [
-  "gwaslab_cli",
-  "(gwaslab.pipeline)",
-  "(gwaslab.api)",
-  "gwaslab.sumstats | gwaslab.phenotype",
-  "gwaslab.analysis | gwaslab.viz",
-  "gwaslab.extension",
-  "gwaslab.ops",
-  "gwaslab.harmonize",
-  "gwaslab.qc",
-  "gwaslab.reference",
-  "gwaslab.io",
-  "gwaslab.schema",
-  "gwaslab.common | gwaslab.algorithm",
+  "gwaslab_agent_cli",
+  "(gwaslab_agent.pipeline)",
+  "(gwaslab_agent.api)",
+  "gwaslab_agent.sumstats | gwaslab_agent.phenotype",
+  "gwaslab_agent.analysis | gwaslab_agent.viz",
+  "gwaslab_agent.extension",
+  "gwaslab_agent.ops",
+  "gwaslab_agent.harmonize",
+  "gwaslab_agent.qc",
+  "gwaslab_agent.reference",
+  "gwaslab_agent.io",
+  "gwaslab_agent.schema",
+  "gwaslab_agent.common | gwaslab_agent.algorithm",
 ]
 
 [[tool.importlinter.contracts]]
 name = "viz inner order: plots/report > layout > layers > prepare/themes (ARCHITECTURE.md §3 Ownership)"
 type = "layers"
-containers = ["gwaslab.viz"]
+containers = ["gwaslab_agent.viz"]
 layers = ["plots | report", "layout", "layers", "prepare | themes"]
 
 [[tool.importlinter.contracts]]
 name = "io/formats inner order: composite > adapters > chromosome handling > codecs"
 type = "layers"
-containers = ["gwaslab.io.formats"]
+containers = ["gwaslab_agent.io.formats"]
 layers = [
   "tracks | regional",
   "genotypes",
@@ -189,58 +189,58 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "extension imports only L0"
 type = "forbidden"
-source_modules = ["gwaslab.extension"]
+source_modules = ["gwaslab_agent.extension"]
 forbidden_modules = [
-  "gwaslab.reference", "gwaslab.io", "gwaslab.qc", "gwaslab.harmonize", "gwaslab.ops",
-  "gwaslab.analysis", "gwaslab.viz", "gwaslab.sumstats",
+  "gwaslab_agent.reference", "gwaslab_agent.io", "gwaslab_agent.qc", "gwaslab_agent.harmonize", "gwaslab_agent.ops",
+  "gwaslab_agent.analysis", "gwaslab_agent.viz", "gwaslab_agent.sumstats",
 ]
 
 [[tool.importlinter.contracts]]
 name = "viz does not import extension"
 type = "forbidden"
-source_modules = ["gwaslab.viz"]
-forbidden_modules = ["gwaslab.extension"]
+source_modules = ["gwaslab_agent.viz"]
+forbidden_modules = ["gwaslab_agent.extension"]
 
 [[tool.importlinter.contracts]]
 name = "algorithm is self-contained"
 type = "forbidden"
-source_modules = ["gwaslab.algorithm"]
-forbidden_modules = ["gwaslab.common", "gwaslab.schema"]
+source_modules = ["gwaslab_agent.algorithm"]
+forbidden_modules = ["gwaslab_agent.common", "gwaslab_agent.schema"]
 
 [[tool.importlinter.contracts]]
 name = "common has no GWAS knowledge"
 type = "forbidden"
-source_modules = ["gwaslab.common"]
-forbidden_modules = ["gwaslab.algorithm", "gwaslab.schema"]
+source_modules = ["gwaslab_agent.common"]
+forbidden_modules = ["gwaslab_agent.algorithm", "gwaslab_agent.schema"]
 
 [[tool.importlinter.contracts]]
 name = "matplotlib only in viz"
 type = "forbidden"
 source_modules = [
-  "gwaslab.algorithm", "gwaslab.common", "gwaslab.schema", "gwaslab.io", "gwaslab.reference",
-  "gwaslab.qc", "gwaslab.harmonize", "gwaslab.ops", "gwaslab.analysis", "gwaslab.extension",
+  "gwaslab_agent.algorithm", "gwaslab_agent.common", "gwaslab_agent.schema", "gwaslab_agent.io", "gwaslab_agent.reference",
+  "gwaslab_agent.qc", "gwaslab_agent.harmonize", "gwaslab_agent.ops", "gwaslab_agent.analysis", "gwaslab_agent.extension",
 ]
 forbidden_modules = ["matplotlib", "seaborn"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # One door each to the outside world (ARCHITECTURE.md §3 Ownership, rule 3).
-"subprocess".msg = "run external programs through gwaslab.common.process (ARCHITECTURE.md §3 Ownership)"
-"requests".msg = "download through gwaslab.common.download (ARCHITECTURE.md §3 Ownership)"
-"urllib.request".msg = "download through gwaslab.common.download (ARCHITECTURE.md §3 Ownership)"
-"matplotlib.pyplot".msg = "create and save figures in gwaslab.viz.layout (ARCHITECTURE.md §3 Ownership)"
+"subprocess".msg = "run external programs through gwaslab_agent.common.process (ARCHITECTURE.md §3 Ownership)"
+"requests".msg = "download through gwaslab_agent.common.download (ARCHITECTURE.md §3 Ownership)"
+"urllib.request".msg = "download through gwaslab_agent.common.download (ARCHITECTURE.md §3 Ownership)"
+"matplotlib.pyplot".msg = "create and save figures in gwaslab_agent.viz.layout (ARCHITECTURE.md §3 Ownership)"
 
 [tool.ruff.lint.per-file-ignores]
 # Owners of the banned APIs above.
-"src/gwaslab/common/process.py" = ["TID251"]
-"src/gwaslab/common/download.py" = ["TID251"]
-"src/gwaslab/viz/layout/*.py" = ["TID251"]
-"src/gwaslab/extension/**/*.py" = ["TID251"]
-"src/gwaslab_cli/result.py" = ["TID251"]  # maps subprocess errors to exit codes, runs nothing
+"src/gwaslab_agent/common/process.py" = ["TID251"]
+"src/gwaslab_agent/common/download.py" = ["TID251"]
+"src/gwaslab_agent/viz/layout/*.py" = ["TID251"]
+"src/gwaslab_agent/extension/**/*.py" = ["TID251"]
+"src/gwaslab_agent_cli/result.py" = ["TID251"]  # maps subprocess errors to exit codes, runs nothing
 # DEBT (§3 Ownership): modules still calling a banned API directly. Remove a line when the
 # module goes through the owner; never add one.
-"src/gwaslab/pipeline/outputs.py" = ["TID251"]
-"src/gwaslab/viz/plots/track.py" = ["TID251"]
-"src/gwaslab/viz/themes/__init__.py" = ["TID251"]
+"src/gwaslab_agent/pipeline/outputs.py" = ["TID251"]
+"src/gwaslab_agent/viz/plots/track.py" = ["TID251"]
+"src/gwaslab_agent/viz/themes/__init__.py" = ["TID251"]
 # Vendored third-party code (LDSC): only real bugs are fixed there, so the
 # §6 rules it predates (prints, blind/bare excepts, unused imports) are ignored per file.
-"src/gwaslab/extension/ldsc/*.py" = ["BLE001", "T201", "F401"]
+"src/gwaslab_agent/extension/ldsc/*.py" = ["BLE001", "T201", "F401"]

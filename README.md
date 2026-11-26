@@ -2,14 +2,14 @@
 
 <img width="600" alt="image" src="https://github.com/user-attachments/assets/109262c6-c870-4078-94b5-66cf8c6b13c4" />
 
-![badge](https://img.shields.io/pypi/v/gwaslab)
-[![Downloads](https://static.pepy.tech/badge/gwaslab)](https://pepy.tech/project/gwaslab)
-![badge_pip](https://img.shields.io/pypi/dm/gwaslab)
+![badge](https://img.shields.io/pypi/v/gwaslab-agent)
+[![Downloads](https://static.pepy.tech/badge/gwaslab-agent)](https://pepy.tech/project/gwaslab-agent)
+![badge_pip](https://img.shields.io/pypi/dm/gwaslab-agent)
 ![badge_commit_m](https://img.shields.io/github/commit-activity/m/Cloufield/gwaslab-v5)
 
 * A handy Python-based toolkit for handling GWAS summary statistics (sumstats).
 * Each process is modularized and can be customized to your needs.
-* Sumstats-specific manipulations are designed as methods of a Python object, `gwaslab.Sumstats`.
+* Sumstats-specific manipulations are designed as methods of a Python object, `gwaslab_agent.Sumstats`.
 
 ## Install GWASLab v5
 
@@ -24,7 +24,7 @@ python -m pip install -e ".[viz]"
 ## Quick start
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 sumstats = gl.load("sumstats.txt.gz", fmt="auto")
 sumstats.basic_check()
@@ -34,10 +34,10 @@ sumstats.save(fmt="gsf", out="checked.gsf")
 
 ### PLINK genotype files
 
-`gwaslab.io.open_genotypes()` opens a BED/BIM/FAM or PGEN/PVAR/PSAM fileset by genotype filename and returns a `PlinkDataset` (it also opens VCF/BCF and BGEN). Use `.variants` and `.samples` to inspect metadata in file order.
+`gwaslab_agent.io.open_genotypes()` opens a BED/BIM/FAM or PGEN/PVAR/PSAM fileset by genotype filename and returns a `PlinkDataset` (it also opens VCF/BCF and BGEN). Use `.variants` and `.samples` to inspect metadata in file order.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 panel = gl.io.open_genotypes("cohort.pgen")
 calls = panel.read_genotypes(variant_indices=[0, 10], sample_indices=[0, 2])
@@ -45,7 +45,7 @@ filtered = panel.write("cohort_qc", format="pgen", keep="samples.keep",
                        chrom=7, maf=0.01, geno=0.05, mind=0.05)
 ```
 
-Install `gwaslab[plink]` to read genotype matrices and compressed `.pvar.zst` metadata. Matrix rows are variants and columns are samples. Values count BED A1 or PGEN ALT1, with `-9` for missing calls. Pass `dosage=True` to read dosages.
+Install `gwaslab-agent[plink]` to read genotype matrices and compressed `.pvar.zst` metadata. Matrix rows are variants and columns are samples. Values count BED A1 or PGEN ALT1, with `-9` for missing calls. Pass `dosage=True` to read dosages.
 
 Writing uses [PLINK 2](https://www.cog-genomics.org/plink/2.0/) from `PATH` or the `plink2=` argument. Pass `format="bed"` to write PLINK 1 BED/BIM/FAM. BED stores biallelic hardcalls, so use `biallelic=True` to drop multiallelic sites before BED export. Filter thresholds follow [PLINK 2 semantics](https://www.cog-genomics.org/plink/2.0/filter).
 

@@ -3,7 +3,7 @@ title: FST and ancestry
 definition: A heterozygosity-based comparison of study and reference allele frequencies.
 interpretation: The ancestry tool selects the reference population with the lowest mean FST over matched variants.
 methods:
-  Pairwise heterozygosity ratio: gwaslab.algorithm.population.fst.fst_from_allele_frequencies
+  Pairwise heterozygosity ratio: gwaslab_agent.algorithm.population.fst.fst_from_allele_frequencies
 ops: [analysis.infer_ancestry]
 ---
 

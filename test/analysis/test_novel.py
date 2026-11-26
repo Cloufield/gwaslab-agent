@@ -19,10 +19,10 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.analysis.novel import _get_novel
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.analysis.novel import _get_novel
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def _get_novel_l3(ss, **kwargs):
@@ -56,7 +56,7 @@ def _make_known_at(chr, pos):
     return pd.DataFrame({"CHR": [chr], "POS": [pos]})
 
 
-@pytest.mark.docs_case("gwaslab.analysis.novel")
+@pytest.mark.docs_case("gwaslab_agent.analysis.novel")
 def test_classify_novel_loci_at_the_distance_boundary(docs_case):
     """A variant at the distance limit is known. One base farther away or on another chromosome is novel."""
     variants = pd.DataFrame({"CHR": [1, 1, 2], "POS": [899_999, 900_000, 1_000_000]})

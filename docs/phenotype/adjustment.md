@@ -27,7 +27,7 @@ An unexpected third code raises an error.
 ```python
 import numpy as np
 import pandas as pd
-import gwaslab as gl
+import gwaslab_agent as gl
 
 rng = np.random.default_rng(42)
 cohort = pd.DataFrame({

@@ -6,10 +6,10 @@ import gzip
 import pandas as pd
 import pytest
 
-from gwaslab import io
-from gwaslab.common.errors import DependencyError
-from gwaslab.io.formats.contigs import BED_SUFFIXES, contig_format, read_contigs
-from gwaslab.io.formats.tracks import detect_track_format
+from gwaslab_agent import io
+from gwaslab_agent.common.errors import DependencyError
+from gwaslab_agent.io.formats.contigs import BED_SUFFIXES, contig_format, read_contigs
+from gwaslab_agent.io.formats.tracks import detect_track_format
 
 BED_TEXT = "track name=demo\nchr1\t10\t20\tpeak1\nchr2\t30\t45\tpeak2\n"
 EXPECTED = pd.DataFrame({

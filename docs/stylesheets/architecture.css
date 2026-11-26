@@ -182,7 +182,7 @@
   .md-typeset .arx-brick { flex-basis: 40%; }
 }
 
-/* header registry diagrams (HEADERS in src/gwaslab_cli/architecture.py) */
+/* header registry diagrams (HEADERS in src/gwaslab_agent_cli/architecture.py) */
 .arx-hd { margin: 1rem 0; }
 .arx-hd svg { display: block; width: 100%; min-width: 32rem; max-width: 680px; height: auto; margin-bottom: 1.2rem; }
 .arx-hd text { text-anchor: middle; dominant-baseline: central; fill: var(--gl-diagram-ink); }

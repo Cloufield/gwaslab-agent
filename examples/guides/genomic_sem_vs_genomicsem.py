@@ -49,7 +49,7 @@ def write_r_inputs(m, factor, user, n_random=3000, n_failed=300, seed=7):
 
 def gwaslab_times(m, pick):
     """GWASLab on the SNPs given to R (same inputs, one core)."""
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     keep = m.data["rsID"].isin(pick)
     studies = []
@@ -108,12 +108,12 @@ def compare(m, factor, user, py_time):
 
 
 def plot(f, cg, u, ug, *, style=None, out="vs_genomicsem.png"):
-    from gwaslab.viz.layers.legend import draw_key
-    from gwaslab.viz.layers.regression import reference_lines
-    from gwaslab.viz.layers.scatter import scatter
-    from gwaslab.viz.layout.figure import make_figure
-    from gwaslab.viz.layout.save import save_figure
-    from gwaslab.viz.themes import resolve_style, style_context
+    from gwaslab_agent.viz.layers.legend import draw_key
+    from gwaslab_agent.viz.layers.regression import reference_lines
+    from gwaslab_agent.viz.layers.scatter import scatter
+    from gwaslab_agent.viz.layout.figure import make_figure
+    from gwaslab_agent.viz.layout.save import save_figure
+    from gwaslab_agent.viz.themes import resolve_style, style_context
 
     st = resolve_style("gwaslab", {"figure.width": "double"}) if style is None else resolve_style(style)
     with style_context(st):
@@ -138,7 +138,7 @@ def plot(f, cg, u, ug, *, style=None, out="vs_genomicsem.png"):
 
 
 def main():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     m = gl.load_multi(["allergy.gsf"], verbose=False)
     factor = gl.load("allergy_factor.gsf", verbose=False)

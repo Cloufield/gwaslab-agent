@@ -3,11 +3,11 @@
 import pandas as pd
 import pytest
 
-from gwaslab import io
-from gwaslab.common.errors import InputError
-from gwaslab.io.files import require_input_file
-from gwaslab.io.formats import bed, bedpe, bigwig_bigbed, chain, fasta, gtf, plink_tables, vcf
-from gwaslab.io.sumstats import gsf
+from gwaslab_agent import io
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.io.files import require_input_file
+from gwaslab_agent.io.formats import bed, bedpe, bigwig_bigbed, chain, fasta, gtf, plink_tables, vcf
+from gwaslab_agent.io.sumstats import gsf
 
 
 READERS = {

@@ -9,8 +9,8 @@ _I = np.arange(P)
 
 
 def test_run_susie_rss_python_backend(tmp_path):
-    import gwaslab as gl
-    from gwaslab.common.errors import InputError
+    import gwaslab_agent as gl
+    from gwaslab_agent.common.errors import InputError
 
     snpid = [f"1:{1000 + j}:A:G" for j in range(P)]
     se = np.full(P, 0.01)
@@ -55,8 +55,8 @@ def _susie_locus(**columns):
 
 @pytest.mark.parametrize("columns", [{}, {"N": np.nan}], ids=["no-N", "all-NaN-N"])
 def test_run_susie_rss_without_sample_size(tmp_path, columns):
-    import gwaslab as gl
-    from gwaslab.common.errors import InputError
+    import gwaslab_agent as gl
+    from gwaslab_agent.common.errors import InputError
 
     locus = _susie_locus(**columns)
     s = gl.Sumstats(locus, fmt="gwaslab", verbose=False)
@@ -65,7 +65,7 @@ def test_run_susie_rss_without_sample_size(tmp_path, columns):
 
 
 def test_run_susie_rss_mean_of_non_missing_n(tmp_path):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # Mean of the non-missing N is 10000, as in the reference case.
     locus = _susie_locus(N=np.where(_I % 2 == 0, 9000.0, 11000.0))
@@ -77,8 +77,8 @@ def test_run_susie_rss_mean_of_non_missing_n(tmp_path):
 
 
 def test_run_susie_rss_rejects_non_finite_beta(tmp_path):
-    import gwaslab as gl
-    from gwaslab.common.errors import InputError
+    import gwaslab_agent as gl
+    from gwaslab_agent.common.errors import InputError
 
     locus = _susie_locus(N=10000)
     locus.loc[3, "BETA"] = np.nan
@@ -88,7 +88,7 @@ def test_run_susie_rss_rejects_non_finite_beta(tmp_path):
 
 
 def test_get_cs_lead_tie_keeps_table_order(tmp_path):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # Enough rows for pandas' default quicksort to reorder ties; the stable sort keeps
     # the first row of each tie.

@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
-from gwaslab import Phenotype
-from gwaslab.common.errors import InputError
+from gwaslab_agent import Phenotype
+from gwaslab_agent.common.errors import InputError
 
 
 def test_binary_string_codes():

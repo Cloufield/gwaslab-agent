@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.ops.abf_finemapping import make_credible_set, run_abf_finemapping
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.abf_finemapping import make_credible_set, run_abf_finemapping
 
 
 def _log_abf(beta, se, w):

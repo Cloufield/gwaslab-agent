@@ -1,6 +1,6 @@
 """Project synthetic workflow outputs onto the public evidence fields."""
 
-from gwaslab.schema import status
+from gwaslab_agent.schema import status
 
 
 def observe(frame, columns=(), fields=()):

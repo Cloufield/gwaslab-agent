@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 def main():

@@ -2,7 +2,7 @@
 
 审查方法：用同一份数据、尽量相同的参数，分别用 main 分支（v4.2.3）和 version5 渲染每类图，逐对比较画面；再读两边代码，确认 v4 有而 v5 缺失、默认关闭或写死的功能。
 
-- 路径约定：`v4:` 前缀指 main 分支的 `src/gwaslab/viz/`，`v5:` 前缀指本分支的 `src/gwaslab/viz/`。
+- 路径约定：`v4:` 前缀指 main 分支的 `src/gwaslab_agent/viz/`，`v5:` 前缀指本分支的 `src/gwaslab_agent/viz/`。
 - 分类：**缺失** 指功能整块没有；**简陋** 指 v5 有，但默认更粗糙或不能调；纯风格差异不列入。
 - 严重度：高 / 中 / 低。
 - 状态标记：每条开头的方括号写明是否已修复、在哪个阶段修复（2026-11-18 按各阶段进展统一更新）。
@@ -117,7 +117,7 @@
 - **[缺失·中] `gl.plot_lead_overlap`**（v4 里用 Venn / UpSet 画多研究 lead 重叠）：v5 没有替代图。`get_lead_multi()` 只给表；`common/extras.py:19` 仍登记着 matplotlib-venn。
 - **[缺失·中] `gl.scatter`**（任意两列散点，带误差棒、回归线、"y=a+bx, p, r" 文本、45° 线）：v5 的 `layers/regression.py` 只在 compare_effect 和 compare_af 内部使用，没有公开入口。
 - **[部分修复·阶段 6：整包展开、三行标签、ALT − REF、变异竖线；sashimi 线宽未做] AlphaGenome。** v4 的 `plot_ag_tracks` 一次画出整个 bundle；REF/ALT 用交错的半高轴，带等位基因标签和变异竖线；y 标签三行（组织 / CURIE / assay）；sashimi 线宽按 junction 编码。v5 每个 entry 只画一条轨道，REF/ALT 叠在同一轴，标签只有 name。（`kind: alphagenome` 一个 bundle 每条轨道一个面板；REF/ALT 同轴叠画，下面加 ALT − REF 面板，没有沿用 v4 的交错半高轴。）
-- **[已修复·阶段 5 前整理，改指 `gwaslab.viz.prepare.bundles`]** `data/legacy_module_map.json:126` 把 alphagenome 映射到 `gwaslab.viz.plots.alphagenome`，这个模块不存在。同一文件里还有 5 条非绘图模块的映射目标不存在（`gwaslab.common.decorators`、`gwaslab.analysis.runners.command`、`gwaslab.analysis.runners.python`、`gwaslab.analysis.r.susie2`、`gwaslab.analysis.plink_filter`），不在本清单范围，未改。
+- **[已修复·阶段 5 前整理，改指 `gwaslab_agent.viz.prepare.bundles`]** `data/legacy_module_map.json:126` 把 alphagenome 映射到 `gwaslab_agent.viz.plots.alphagenome`，这个模块不存在。同一文件里还有 5 条非绘图模块的映射目标不存在（`gwaslab_agent.common.decorators`、`gwaslab_agent.analysis.runners.command`、`gwaslab_agent.analysis.runners.python`、`gwaslab_agent.analysis.r.susie2`、`gwaslab_agent.analysis.plink_filter`），不在本清单范围，未改。
 
 **rg 热图**
 - **[已修复·阶段 4] 半矩阵模式。** v4 下三角画显著性方块，上三角写 rg 数值（色条同色、粗体），还有 full 和 nb 两种模式（v4:viz_plot_rg_heatmap.py:292-320）。v5 的 `show_rg=True` 用黑字替换所有格子里的星号，方块照常缩放（v5:plots/rg_heatmap.py:64-67），数字压在小方块上或落在空白处，星号也没了。（阶段 4 已完成。）
@@ -327,7 +327,7 @@ LD 图例：
   - 标签避让：侧边标签现在也避开面板内的 inset 坐标轴（色条、网格）和按坐标轴定位的文字。
   - 顺带修复：
     - `SumstatsMulti.plot_stacked` 原来没有把 `lead` 传给绘图函数，regional 模式下给的 lead 一直被忽略。
-    - `gwaslab dev structure --check` 从阶段 1 起就不通过，之前提交时只跑了 ruff、manifest、skill 三项检查，没发现。已修复：
+    - `gwaslab-agent dev structure --check` 从阶段 1 起就不通过，之前提交时只跑了 ruff、manifest、skill 三项检查，没发现。已修复：
       - 合并 `prepare/trumpet.py` 和 `prepare/manhattan.py` 里重复的 `highlight_groups`；
       - `plot_stacked` op 的 regional 输入移到 `_stacked_region_inputs`；
       - `region_genes`、`region_recombination` 移到 `sumstats/viz_data.py`，让 `mixins/viz.py` 回到基线行数以内。

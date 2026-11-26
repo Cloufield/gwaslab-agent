@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from gwaslab.common.log import Log
+from gwaslab_agent.common.log import Log
 
 ROOT = Path(__file__).resolve().parents[2]
 REF = ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
@@ -25,7 +25,7 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
         )
 
     def test_extract_writes_lookup_without_concat(self):
-        from gwaslab.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
+        from gwaslab_agent.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
 
         with tempfile.NamedTemporaryFile(suffix=".lookup.tsv", delete=False) as tmp:
             out_path = tmp.name
@@ -53,7 +53,7 @@ class TestBcfLookupExtractStreaming(unittest.TestCase):
                 os.remove(out_path)
 
     def test_extract_writes_parquet_lookup(self):
-        from gwaslab.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
+        from gwaslab_agent.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
 
         with tempfile.NamedTemporaryFile(suffix=".lookup.parquet", delete=False) as tmp:
             out_path = tmp.name

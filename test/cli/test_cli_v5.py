@@ -19,7 +19,7 @@ def run(*args: str, cwd: Path = REPO, env: dict | None = None) -> tuple[int, dic
     base = {"PYTHONPATH": str(REPO / "src"), "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "MPLBACKEND": "Agg", "HOME": os.environ.get("HOME", "/tmp")}
     proc = subprocess.run(
-        [sys.executable, "-m", "gwaslab_cli.main", *args],
+        [sys.executable, "-m", "gwaslab_agent_cli.main", *args],
         cwd=cwd, capture_output=True, text=True, timeout=60, env={**base, **(env or {})},
     )
     lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
@@ -59,9 +59,9 @@ def rows(result: dict) -> int:
 
 def test_list_and_describe_do_not_import_gwaslab():
     code = (
-        "import sys; from gwaslab_cli import v5; "
+        "import sys; from gwaslab_agent_cli import v5; "
         "v5.main(['list','ops']); v5.main(['describe','qc.fix_chr']); v5.main(['version']); "
-        "print(sorted(m for m in sys.modules if m == 'gwaslab' or m.startswith('gwaslab.')), file=sys.stderr)"
+        "print(sorted(m for m in sys.modules if m == 'gwaslab_agent' or m.startswith('gwaslab_agent.')), file=sys.stderr)"
     )
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                           env={"PYTHONPATH": str(REPO / "src"), "PATH": "/usr/bin:/bin"})
@@ -71,7 +71,7 @@ def test_list_and_describe_do_not_import_gwaslab():
 
 def test_describe_schema():
     entry = ok("describe", "qc.fix_chr")["value"]
-    assert entry["command"] == "gwaslab qc fix-chr"
+    assert entry["command"] == "gwaslab-agent qc fix-chr"
     assert entry["input"] == "sumstats" and entry["output"] == "sumstats"
     assert "remove" in {p["name"] for p in entry["params"]}
 
@@ -79,10 +79,10 @@ def test_describe_schema():
 def test_version_agrees_across_sources():
     import tomllib
 
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    manifest = json.loads((REPO / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((REPO / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
     result = ok("version")
     assert result["op"] == "version"
     assert result["value"] == gl.__version__ == manifest["gwaslab_version"] == pyproject
@@ -91,14 +91,14 @@ def test_version_agrees_across_sources():
 def test_version_without_distribution_metadata_reads_the_manifest(monkeypatch, capsys):
     import importlib.metadata
 
-    from gwaslab_cli import v5
+    from gwaslab_agent_cli import v5
 
     def missing(name):
         raise importlib.metadata.PackageNotFoundError(name)
 
     monkeypatch.setattr(importlib.metadata, "version", missing)
     assert v5.main(["version"]) == 0
-    manifest = json.loads((REPO / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((REPO / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
     assert strict_json(capsys.readouterr().out)["value"] == manifest["gwaslab_version"]
 
 
@@ -113,14 +113,14 @@ def test_list_pipelines_and_formats():
     names = {p["pipeline"] for p in ok("list", "pipelines")["value"]}
     assert {"qc-standard", "harmonize-standard", "liftover", "format-convert", "ldsc-munge",
             "plot-standard", "lead-and-novel", "report"} <= names
-    book = json.loads((REPO / "src/gwaslab/data/formatbook.json").read_text(encoding="utf-8"))
+    book = json.loads((REPO / "src/gwaslab_agent/data/formatbook.json").read_text(encoding="utf-8"))
     assert ok("list", "formats")["value"] == sorted(book)
     assert "ldsc" in book
     assert ok("describe", "liftover")["value"]["pipeline"] == "liftover"
 
 
 def test_list_styles_matches_themes():
-    from gwaslab.viz.themes import list_themes
+    from gwaslab_agent.viz.themes import list_themes
 
     styles = ok("list", "styles")["value"]
     assert [s["style"] for s in styles] == ["gwaslab"]
@@ -147,7 +147,7 @@ def test_validate_ssf_has_a_standalone_cli(tmp_path):
 
 @pytest.mark.parametrize("argv", [[], ["--help"], ["-h"], ["qc", "basic-check", "--help"]])
 def test_help_goes_to_stderr(argv):
-    proc = subprocess.run([sys.executable, "-m", "gwaslab_cli.main", *argv], capture_output=True, text=True,
+    proc = subprocess.run([sys.executable, "-m", "gwaslab_agent_cli.main", *argv], capture_output=True, text=True,
                           env={"PYTHONPATH": str(REPO / "src"), "PATH": "/usr/bin:/bin"})
     assert proc.returncode == 0 and proc.stdout == ""
     assert "usage" in proc.stderr
@@ -162,9 +162,9 @@ def test_v4_flags_exit_2_with_hint(argv):
     code, result, _ = run(*argv)
     assert code == 2
     assert result["error"]["type"] == "UsageError"
-    assert "gwaslab list pipelines" in result["error"]["message"]
-    assert "gwaslab list ops" in result["error"]["message"]
-    assert result["error"]["hint"]["command"] == "gwaslab list pipelines"
+    assert "gwaslab-agent list pipelines" in result["error"]["message"]
+    assert "gwaslab-agent list ops" in result["error"]["message"]
+    assert result["error"]["hint"]["command"] == "gwaslab-agent list pipelines"
 
 
 @pytest.mark.parametrize("argv", [
@@ -184,7 +184,7 @@ def test_bad_flag_is_usage_error():
 
 
 def test_group_help_marks_aliases():
-    proc = subprocess.run([sys.executable, "-m", "gwaslab_cli.main", "qc", "--help"], capture_output=True,
+    proc = subprocess.run([sys.executable, "-m", "gwaslab_agent_cli.main", "qc", "--help"], capture_output=True,
                           text=True, check=False, env={"PYTHONPATH": str(REPO / "src"), "PATH": "/usr/bin:/bin"})
     assert proc.returncode == 0 and proc.stdout == ""
     lines = proc.stderr.splitlines()
@@ -192,8 +192,8 @@ def test_group_help_marks_aliases():
 
 
 def test_threads_metavar_is_n():
-    from gwaslab_cli.build_parser import build_op_parser
-    from gwaslab_cli.manifest import read_manifest
+    from gwaslab_agent_cli.build_parser import build_op_parser
+    from gwaslab_agent_cli.manifest import read_manifest
 
     entry = next(o for o in read_manifest()["ops"] if o["id"] == "qc.fix_chr")
     assert "--threads N" in build_op_parser(entry).format_help()
@@ -218,7 +218,7 @@ def test_dev_refuses_to_write_outside_a_repository(argv, tmp_path):
 
 
 def test_usage_text_lists_dev_flags():
-    proc = subprocess.run([sys.executable, "-m", "gwaslab_cli.main"], capture_output=True, text=True,
+    proc = subprocess.run([sys.executable, "-m", "gwaslab_agent_cli.main"], capture_output=True, text=True,
                           check=False, env={"PYTHONPATH": str(REPO / "src"), "PATH": "/usr/bin:/bin"})
     for text in ("--check", "--write-baseline", "--root", "dev check", "audit OP_ID", "structure"):
         assert text in proc.stderr
@@ -265,14 +265,14 @@ def test_infinite_se_converts_to_null():
 
 
 def _patch_op(monkeypatch, fn):
-    import gwaslab.api.ops as api_ops
+    import gwaslab_agent.api.ops as api_ops
 
     monkeypatch.setattr(api_ops, "h2_se_to_p", fn)
     return ["heritability", "h2-se-to-p", "--h2", "1", "--h2-se", "1", "--quiet"]
 
 
 def _main(argv, capsys) -> tuple[int, dict]:
-    from gwaslab_cli import v5
+    from gwaslab_agent_cli import v5
 
     capsys.readouterr()
     code = v5.main(argv)
@@ -311,7 +311,7 @@ def test_exit_zero_inside_an_op_is_success(monkeypatch, capsys):
 
 
 def test_op_error_exits_5(monkeypatch, capsys):
-    from gwaslab.common.errors import OpError
+    from gwaslab_agent.common.errors import OpError
 
     def fail(**_):
         raise OpError("the op failed on valid input")
@@ -549,7 +549,7 @@ def test_history_reports_the_pipeline_file(gsf, tmp_path):
 def test_history_with_nothing_to_replay_writes_nothing(tmp_path):
     import pandas as pd
 
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     s = Sumstats(pd.DataFrame({"SNPID": ["1:1_A_G"], "CHR": [1], "POS": [1], "EA": ["A"], "NEA": ["G"]}),
                  fmt="gwaslab", verbose=False)
@@ -612,7 +612,7 @@ def test_run_unknown_pipeline_is_usage_error(tmp_path):
 def test_missing_external_tool_is_dependency_error():
     import subprocess
 
-    from gwaslab_cli.result import error_result
+    from gwaslab_agent_cli.result import error_result
 
     try:
         subprocess.run(["gwaslab-no-such-tool-xyz"], check=True)

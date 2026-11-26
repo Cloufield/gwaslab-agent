@@ -5,10 +5,10 @@ import subprocess
 import pandas as pd
 import pytest
 
-from gwaslab import Sumstats
-from gwaslab.analysis import clumping
-from gwaslab.common.errors import OpError
-from gwaslab.common.process import ProcessResult
+from gwaslab_agent import Sumstats
+from gwaslab_agent.analysis import clumping
+from gwaslab_agent.common.errors import OpError
+from gwaslab_agent.common.process import ProcessResult
 
 # Two exactly uncorrelated dosage patterns (0,0,2,2 / 0,2,0,2): r2 = 0 between blocks,
 # r2 = 1 within a block.

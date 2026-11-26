@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from gwaslab.pipeline.runner import run
-from gwaslab.sumstats.sumstats import load_gsf
+from gwaslab_agent.pipeline.runner import run
+from gwaslab_agent.sumstats.sumstats import load_gsf
 
 HM3_SMALL = Path(__file__).resolve().parents[1] / "fixtures" / "hm3_small.tsv"
 
@@ -60,8 +60,8 @@ def test_meta_analysis_runs_on_the_filtered_multi_object(tmp_path):
 
 
 def test_new_object_from_a_multi_op_gets_the_step_and_log_lines():
-    from gwaslab.api.io import load
-    from gwaslab.sumstats.multi import SumstatsMulti
+    from gwaslab_agent.api.io import load
+    from gwaslab_agent.sumstats.multi import SumstatsMulti
 
     a, b = (load(str(HM3_SMALL), fmt="gwaslab", build="19", verbose=False) for _ in range(2))
     result = SumstatsMulti([a, b], verbose=False).run_meta_analysis(verbose=False)

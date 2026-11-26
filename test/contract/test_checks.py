@@ -40,7 +40,7 @@ def test_import_contracts_kept():
 
 
 def test_ruff_rule_set_clean():
-    proc = _run([_tool("ruff"), "check", "src/gwaslab", "src/gwaslab_cli", "--select", RUFF_RULES,
+    proc = _run([_tool("ruff"), "check", "src/gwaslab_agent", "src/gwaslab_agent_cli", "--select", RUFF_RULES,
                  "--output-format", "concise"])
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
 
@@ -49,9 +49,9 @@ def test_ruff_rule_set_clean():
 def test_generated_files_in_sync(target):
     """``ops_manifest.json``, ``docs/reference/*.md`` and the skill references match the source.
 
-    ``docs`` also checks the task guides against the template (``gwaslab_cli.guides``).
+    ``docs`` also checks the task guides against the template (``gwaslab_agent_cli.guides``).
     """
-    proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", target, "--check"])
+    proc = _run([sys.executable, "-m", "gwaslab_agent_cli.main", "dev", target, "--check"])
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
     lines = proc.stdout.strip().splitlines()
     assert len(lines) == 1, proc.stdout[-4000:] + proc.stderr[-2000:]
@@ -63,12 +63,12 @@ def test_generated_files_in_sync(target):
 
 def test_structure_rules_kept():
     """ARCHITECTURE.md §3 Ownership: no new duplicate, dead module or over-long code; the baseline only shrinks."""
-    proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", "structure", "--check"])
+    proc = _run([sys.executable, "-m", "gwaslab_agent_cli.main", "dev", "structure", "--check"])
     assert proc.returncode == 0, proc.stdout[-4000:] + proc.stderr[-2000:]
 
 
 def test_structure_compare():
-    from gwaslab_cli.structure import compare
+    from gwaslab_agent_cli.structure import compare
 
     base = {"duplicates": {"f": ["a", "b"]}, "dead": ["m"], "long_functions": {"x:g": 200}, "long_modules": {}}
     same = {"duplicates": {"f": ["a", "b"]}, "dead": ["m"], "long_functions": {"x:g": 150}, "long_modules": {}}
@@ -85,7 +85,7 @@ def test_structure_compare():
 
 def test_logging_rules_kept():
     """§5.4: the log reaches its sink through ``Log``; nobody redirects stdout to move it."""
-    offenders = [str(p.relative_to(REPO)) for top in ("src/gwaslab", "src/gwaslab_cli")
+    offenders = [str(p.relative_to(REPO)) for top in ("src/gwaslab_agent", "src/gwaslab_agent_cli")
                  for p in (REPO / top).rglob("*.py") if "redirect_stdout" in p.read_text(encoding="utf-8")]
     assert offenders == []
 
@@ -94,20 +94,20 @@ def test_logging_rules_kept():
 def test_contract_checks_only_in_op():
     """§5.4: columns and arguments are checked once, by ``@op``; no in-function skip helpers remain."""
     gone = re.compile(r"\b(_has_columns|check_col|check_arg|start_cols|must_kwargs)\b")
-    offenders = [str(p.relative_to(REPO)) for top in ("src/gwaslab", "src/gwaslab_cli")
+    offenders = [str(p.relative_to(REPO)) for top in ("src/gwaslab_agent", "src/gwaslab_agent_cli")
                  for p in (REPO / top).rglob("*.py") if gone.search(p.read_text(encoding="utf-8"))]
     assert offenders == []
 
 #: The only callers of the STATUS invariant: the load/IO boundaries, the Sumstats setters,
 #: casting (its merge builds a new table), and the multi-study GSF loader.
-_INVARIANT_CALLERS = {"gwaslab/schema/status/boundary.py", "gwaslab/io/sumstats/load.py", "gwaslab/sumstats/sumstats.py",
-                      "gwaslab/sumstats/pickle.py", "gwaslab/harmonize/casting.py",
-                      "gwaslab/sumstats/multi.py"}
+_INVARIANT_CALLERS = {"gwaslab_agent/schema/status/boundary.py", "gwaslab_agent/io/sumstats/load.py", "gwaslab_agent/sumstats/sumstats.py",
+                      "gwaslab_agent/sumstats/pickle.py", "gwaslab_agent/harmonize/casting.py",
+                      "gwaslab_agent/sumstats/multi.py"}
 
 
 def test_schema_invariants_only_at_boundaries():
     """§5.4: ``ensure_status_int`` runs at load/IO and on ``Sumstats.data`` assignment, not inside steps."""
-    offenders = [str(p.relative_to(REPO / "src")) for p in (REPO / "src/gwaslab").rglob("*.py")
+    offenders = [str(p.relative_to(REPO / "src")) for p in (REPO / "src/gwaslab_agent").rglob("*.py")
                  if "ensure_status_int(" in p.read_text(encoding="utf-8")
                  and str(p.relative_to(REPO / "src")) not in _INVARIANT_CALLERS]
     assert offenders == []
@@ -116,8 +116,8 @@ def test_schema_invariants_only_at_boundaries():
 
 #: Below L4, only these may take ``verbose``: the Log itself, the op wrapper, the vendored
 #: MultiSuSiE port (its own console output), and the pipeline runner (a top-level entry).
-_VERBOSE_ALLOWED = ("gwaslab/common/log.py", "gwaslab/common/registry.py", "gwaslab/extension/multisusie/",
-                    "gwaslab/pipeline/")
+_VERBOSE_ALLOWED = ("gwaslab_agent/common/log.py", "gwaslab_agent/common/registry.py", "gwaslab_agent/extension/multisusie/",
+                    "gwaslab_agent/pipeline/")
 
 
 def test_no_verbose_below_l4():
@@ -125,7 +125,7 @@ def test_no_verbose_below_l4():
     import ast
 
     offenders = []
-    for p in (REPO / "src/gwaslab").rglob("*.py"):
+    for p in (REPO / "src/gwaslab_agent").rglob("*.py"):
         rel = str(p.relative_to(REPO / "src"))
         if rel.split("/")[1] in ("sumstats", "api") or rel.startswith(_VERBOSE_ALLOWED):
             continue
@@ -138,13 +138,13 @@ def test_no_verbose_below_l4():
 _LOG_RULES = [
     # (what, pattern, files allowed to match)
     ("start/finish lines are written only by Log.section",
-     re.compile(r"[\"'](Start to |Finished )"), {"gwaslab/common/log.py"}),
+     re.compile(r"[\"'](Start to |Finished )"), {"gwaslab_agent/common/log.py"}),
     ("step records are written only by registry.record_step",
      re.compile(r"\[[\"']steps[\"']\]\s*(=|\.append|\.extend|\.insert)|setdefault\([\"']steps"),
-     {"gwaslab/common/registry.py"}),
+     {"gwaslab_agent/common/registry.py"}),
     ("log_text is read only by renderers (nothing parses the log)",
      re.compile(r"\blog_text\b"),
-     {"gwaslab/common/log.py", "gwaslab/sumstats/report.py", "gwaslab/viz/report/report.py"}),
+     {"gwaslab_agent/common/log.py", "gwaslab_agent/sumstats/report.py", "gwaslab_agent/viz/report/report.py"}),
 ]
 
 
@@ -152,7 +152,7 @@ _LOG_RULES = [
 def test_log_writers_kept(what, pattern, allowed):
     """§5.4: one writer each for start/finish lines and step records; the rendered log is not parsed."""
     offenders = []
-    for top in ("src/gwaslab", "src/gwaslab_cli"):
+    for top in ("src/gwaslab_agent", "src/gwaslab_agent_cli"):
         for p in (REPO / top).rglob("*.py"):
             rel = str(p.relative_to(REPO / "src"))
             if rel not in allowed and pattern.search(p.read_text(encoding="utf-8")):
@@ -160,7 +160,7 @@ def test_log_writers_kept(what, pattern, allowed):
     assert offenders == [], what
 
 
-# --------------------------------------------------------------------------- `gwaslab dev` on a copy
+# --------------------------------------------------------------------------- `gwaslab-agent dev` on a copy
 
 _COPIED = {".md", ".py", ".json", ".yaml", ".yml", ".toml", ".txt", ".css", ".js", ".html"}
 
@@ -178,15 +178,15 @@ def _copy_checkout(dest: Path, *dirs: str) -> Path:
 
 
 def _dev(*args: str) -> tuple[int, str]:
-    proc = _run([sys.executable, "-m", "gwaslab_cli.main", "dev", *args])
+    proc = _run([sys.executable, "-m", "gwaslab_agent_cli.main", "dev", *args])
     lines = proc.stdout.strip().splitlines()
     return proc.returncode, json.loads(lines[-1])["error"]["message"] if proc.returncode else ""
 
 
 @pytest.mark.parametrize(("target", "rel"), [
-    ("manifest", "src/gwaslab/data/ops_manifest.json"),
+    ("manifest", "src/gwaslab_agent/data/ops_manifest.json"),
     ("docs", "docs/reference/qc.md"),
-    ("skill-ref", "plugins/gwaslab/skills/gwaslab/references/ops.md"),
+    ("skill-ref", "plugins/gwaslab-agent/skills/gwaslab/references/ops.md"),
 ])
 def test_generator_check_reads_root_and_exits_2_on_drift(tmp_path, target, rel):
     """``--check --root DIR`` compares the files under DIR; a hand edit there is drift (exit 2)."""
@@ -199,24 +199,24 @@ def test_generator_check_reads_root_and_exits_2_on_drift(tmp_path, target, rel):
 
 def test_structure_baseline_only_shrinks(tmp_path):
     """``--root`` measures DIR/src; ``--write-baseline`` refuses a new violation and keeps the baseline."""
-    root = _copy_checkout(tmp_path, "src/gwaslab_cli", "src/gwaslab/__init__.py", "test/structure_baseline.json")
+    root = _copy_checkout(tmp_path, "src/gwaslab_agent_cli", "src/gwaslab_agent/__init__.py", "test/structure_baseline.json")
     (root / "docs").mkdir()
-    (root / "src/gwaslab/data").mkdir(parents=True)
+    (root / "src/gwaslab_agent/data").mkdir(parents=True)
     baseline = (root / "test/structure_baseline.json").read_text(encoding="utf-8")
     body = "".join(f"    x{i} = {i}\n" for i in range(130))
-    (root / "src/gwaslab_cli/main.py").write_text(
-        (root / "src/gwaslab_cli/main.py").read_text(encoding="utf-8") + f"\n\ndef grown():\n{body}    return x0\n",
+    (root / "src/gwaslab_agent_cli/main.py").write_text(
+        (root / "src/gwaslab_agent_cli/main.py").read_text(encoding="utf-8") + f"\n\ndef grown():\n{body}    return x0\n",
         encoding="utf-8")
     code, message = _dev("structure", "--write-baseline", "--root", str(root))
-    assert code == 2 and "only shrinks" in message and "new long function: gwaslab_cli.main:grown" in message
+    assert code == 2 and "only shrinks" in message and "new long function: gwaslab_agent_cli.main:grown" in message
     assert (root / "test/structure_baseline.json").read_text(encoding="utf-8") == baseline
 
 
 def test_manifest_rule_violations_fail_the_check(monkeypatch):
     """A §4.1/§5.8 violation fails ``dev manifest --check`` (and so ``dev check``), not only warns."""
-    from gwaslab.common import registry
-    from gwaslab_cli import dev
-    from gwaslab_cli.build_parser import CliUsageError
+    from gwaslab_agent.common import registry
+    from gwaslab_agent_cli import dev
+    from gwaslab_agent_cli.build_parser import CliUsageError
 
     monkeypatch.setattr(registry, "check_manifest", lambda manifest, **kw: ["qc.x: parameter p is undocumented"])
     with pytest.raises(CliUsageError, match=r"1 op rule violation\(s\):\n  qc.x: parameter p is undocumented"):
@@ -224,8 +224,8 @@ def test_manifest_rule_violations_fail_the_check(monkeypatch):
 
 
 def test_dev_check_reports_test_catalog_errors_at_docs(monkeypatch):
-    from gwaslab_cli import dev
-    from gwaslab_cli.build_parser import CliUsageError
+    from gwaslab_agent_cli import dev
+    from gwaslab_agent_cli.build_parser import CliUsageError
 
     def bad_catalog(root):
         raise ValueError("test/cli/test_x.py:7: docs_case must name one existing module")
@@ -240,10 +240,10 @@ def test_every_signature_parameter_is_an_op_parameter():
     """Only the object and its parts (self, log, the table, a meta mapping) stay out of the manifest."""
     import inspect
 
-    from gwaslab.common.registry import IMPLEMENTATION_ONLY, OP_ATTR, implementation_only, iter_ops
-    from gwaslab_cli.dev import _owners
+    from gwaslab_agent.common.registry import IMPLEMENTATION_ONLY, OP_ATTR, implementation_only, iter_ops
+    from gwaslab_agent_cli.dev import _owners
 
-    manifest = json.loads((REPO / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((REPO / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
     params = {o["qualname"]: {p["name"] for p in o["params"]} for o in manifest["ops"]}
     left_out = set()
     for qualname, fn in iter_ops(_owners()):
@@ -261,38 +261,38 @@ def test_every_signature_parameter_is_an_op_parameter():
 def test_needs_hint_uses_the_task_command():
     import pandas as pd
 
-    from gwaslab.common.errors import InputError
-    from gwaslab.common.registry import check_needs
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.registry import check_needs
 
     class Table:
         data = pd.DataFrame({"CHR": [1]})
 
     with pytest.raises(InputError) as e:
         check_needs(Table(), ["N_EFF"], op_name="x.y")
-    assert (e.value.hint_op, e.value.hint_command) == ("ops.get_ess", "gwaslab stats get-ess --in IN.gsf --out IN.gsf")
+    assert (e.value.hint_op, e.value.hint_command) == ("ops.get_ess", "gwaslab-agent stats get-ess --in IN.gsf --out IN.gsf")
 
 
 def test_conditional_network_use_is_declared():
-    manifest = json.loads((REPO / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((REPO / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
     declared = {o["id"] for o in manifest["ops"] if "network:optional" in o["requires"]}
     assert declared == {"analysis.get_novel", "harmonize.liftover", "viz.plot_region"}
-    pipelines = (REPO / "plugins/gwaslab/skills/gwaslab/references/pipelines.md").read_text(encoding="utf-8")
+    pipelines = (REPO / "plugins/gwaslab-agent/skills/gwaslab/references/pipelines.md").read_text(encoding="utf-8")
     assert "Step requirements: `analysis.get_novel`: network access for some options" in pipelines
 
 
 def test_skill_check_subcommands_and_task_links(tmp_path):
-    from gwaslab_cli import guides
+    from gwaslab_agent_cli import guides
 
-    manifest = json.loads((REPO / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((REPO / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
     skill = tmp_path / guides.SKILLS / "x" / "SKILL.md"
     (skill.parent / "references" / "tasks").mkdir(parents=True)
     for name in ("a.md", "b.md"):
         (skill.parent / "references" / "tasks" / name).write_text("# T\n", encoding="utf-8")
-    skill.write_text("Run `gwaslab list topix`, `gwaslab list topics` and `gwaslab dev skill-reff`.\n\n"
+    skill.write_text("Run `gwaslab-agent list topix`, `gwaslab-agent list topics` and `gwaslab-agent dev skill-reff`.\n\n"
                      "[A](references/tasks/a.md)\n", encoding="utf-8")
     problems = guides.check_skills(tmp_path, manifest)
     assert sorted(p.split(": ", 1)[1].split(" (")[0] for p in problems) == [
-        "`gwaslab dev skill-reff`: unknown subcommand skill-reff",
-        "`gwaslab list topix`: unknown subcommand topix",
+        "`gwaslab-agent dev skill-reff`: unknown subcommand skill-reff",
+        "`gwaslab-agent list topix`: unknown subcommand topix",
         "task guide references/tasks/b.md is not linked from SKILL.md",
     ]

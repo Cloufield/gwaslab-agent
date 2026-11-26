@@ -4,10 +4,10 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from gwaslab.analysis.ldsc import ARGS
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.ldsc import ARGS
+from gwaslab_agent.common.log import Log
 from scipy import stats
-from gwaslab.extension.ldsc.ldsc_sumstats import _get_rg_table, estimate_rg
+from gwaslab_agent.extension.ldsc.ldsc_sumstats import _get_rg_table, estimate_rg
 
 
 def test_rg_argument_lengths_are_checked():

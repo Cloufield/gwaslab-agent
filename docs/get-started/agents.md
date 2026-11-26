@@ -12,7 +12,7 @@ Use my GWASLab v5 checkout if available,
 or use https://github.com/Cloufield/gwaslab-v5.
 Install GWASLab where you run commands.
 Enable the gwaslab skill for this platform.
-Run gwaslab list ops to verify the v5 CLI.
+Run gwaslab-agent list ops to verify the v5 CLI.
 Tell me if any step needs my confirmation.
 ```
 

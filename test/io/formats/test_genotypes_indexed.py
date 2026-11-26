@@ -2,9 +2,9 @@
 
 import pytest
 
-from gwaslab.io.formats.genotypes import read_vcf_block
-from gwaslab.schema.genomic import MetadataSource
-from gwaslab.schema.region import GenomicInterval
+from gwaslab_agent.io.formats.genotypes import read_vcf_block
+from gwaslab_agent.schema.genomic import MetadataSource
+from gwaslab_agent.schema.region import GenomicInterval
 
 
 @pytest.mark.extra("pysam")
@@ -35,8 +35,8 @@ def test_indexed_and_streaming_queries_agree(tmp_path):
 @pytest.mark.tool("bcftools")
 @pytest.mark.extra("pysam")
 def test_public_handle_fetches_indexed_bcf_by_signature(tmp_path):
-    from gwaslab import io
-    from gwaslab.common.process import run_process
+    from gwaslab_agent import io
+    from gwaslab_agent.common.process import run_process
 
     source = tmp_path / "input.vcf"
     source.write_text(

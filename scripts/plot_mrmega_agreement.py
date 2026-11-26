@@ -12,8 +12,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
-from gwaslab.common.log import Log
-from gwaslab.extension.mrmega.mrmega import meta_regress_mrmega_python
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.extension.mrmega.mrmega import meta_regress_mrmega_python
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "test"))

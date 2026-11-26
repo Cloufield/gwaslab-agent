@@ -14,13 +14,13 @@ import pytest
 
 from _support.genomicsem_case import simulate, write_genomicsem_inputs
 
-from gwaslab.analysis.ldsc import (
+from gwaslab_agent.analysis.ldsc import (
     _estimate_h2_by_ldsc,
     _estimate_partitioned_h2_by_ldsc,
     _estimate_rg_by_ldsc,
 )
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
 
 ROOT = Path(__file__).resolve().parents[2]
 

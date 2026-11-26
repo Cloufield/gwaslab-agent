@@ -9,10 +9,10 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import to_hex
 
-from gwaslab.viz.layers.legend import find_keys
-from gwaslab.viz.plots.credible_sets import LEGEND_TITLE, draw_pipcs, pip_legend, plot_pipcs
-from gwaslab.viz.prepare.credible_sets import pip_points
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.viz.layers.legend import find_keys
+from gwaslab_agent.viz.plots.credible_sets import LEGEND_TITLE, draw_pipcs, pip_legend, plot_pipcs
+from gwaslab_agent.viz.prepare.credible_sets import pip_points
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _pipcs():
@@ -78,7 +78,7 @@ def test_legend_row_above_standalone_and_beside_in_panels():
 
 
 def test_sets_pair_with_nearest_lead():
-    from gwaslab.viz.prepare.credible_sets import pair_sets_with_leads
+    from gwaslab_agent.viz.prepare.credible_sets import pair_sets_with_leads
 
     pts = pd.DataFrame({"POS": [100, 110, 5_000, 5_010, 900_000], "PIP": [0.9, 0.1, 0.2, 0.7, 0.9],
                         "CS": [1, 1, 2, 2, 3]})
@@ -90,10 +90,10 @@ def test_sets_pair_with_nearest_lead():
 
 
 def test_pip_sets_take_lead_colours():
-    from gwaslab.viz.layout.compose import Stack, compose
-    from gwaslab.viz.coords.region import RegionCoord
-    from gwaslab.viz.panels.regional import pip_panel
-    from gwaslab.viz.themes import style_context
+    from gwaslab_agent.viz.layout.compose import Stack, compose
+    from gwaslab_agent.viz.coords.region import RegionCoord
+    from gwaslab_agent.viz.panels.regional import pip_panel
+    from gwaslab_agent.viz.themes import style_context
 
     pts = pd.DataFrame({"POS": [1_200_000, 1_210_000, 1_800_000], "PIP": [0.9, 0.05, 0.6], "CS": [1, 0, 2]})
     st = resolve_style()

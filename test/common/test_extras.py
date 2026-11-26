@@ -1,9 +1,9 @@
 """Packaging extras (ARCHITECTURE.md §7.2): a missing optional package is a DependencyError naming the extra."""
 import pytest
 
-from gwaslab.common.errors import DependencyError
-from gwaslab.common.extras import EXTRAS, extra_of
-from gwaslab.common.registry import MANIFEST_PATH, check_requires, load_manifest, op
+from gwaslab_agent.common.errors import DependencyError
+from gwaslab_agent.common.extras import EXTRAS, extra_of
+from gwaslab_agent.common.registry import MANIFEST_PATH, check_requires, load_manifest, op
 
 
 def test_extra_of_maps_import_names():
@@ -20,7 +20,7 @@ def test_op_translates_missing_optional_package():
         """Read a VCF."""
         raise ModuleNotFoundError("No module named 'pysam'", name="pysam")
 
-    with pytest.raises(DependencyError, match=r"gwaslab\[ref\]") as info:
+    with pytest.raises(DependencyError, match=r"gwaslab-agent\[ref\]") as info:
         needs_pysam()
     assert info.value.exit_code == 4
 
@@ -39,7 +39,7 @@ def test_check_requires_names_extra(monkeypatch):
     import importlib.util
 
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
-    with pytest.raises(DependencyError, match=r"pip install 'gwaslab\[viz\]'"):
+    with pytest.raises(DependencyError, match=r"pip install 'gwaslab-agent\[viz\]'"):
         check_requires(["extra:matplotlib"])
 
 

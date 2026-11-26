@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.ops.signals import get_lead
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.signals import get_lead
 
 
 def _log() -> Log:
@@ -31,7 +31,7 @@ def test_no_significant_variant_is_reported_as_none(cols):
     assert "No lead snps at given significance threshold" in log.log_text
 
 
-@pytest.mark.docs_case("gwaslab.ops.signals")
+@pytest.mark.docs_case("gwaslab_agent.ops.signals")
 def test_extract_lead_variants_from_chained_loci(docs_case):
     """Split loci at gaps between significant variants and select the lowest P value per locus."""
     pos = [100_000, 500_000, 900_000, 1_300_000, 3_000_000]
@@ -86,7 +86,7 @@ def test_bad_input_is_an_input_error(kwargs, message):
 
 def test_winners_curse_recovers_the_true_effect():
     """Zhong & Prentice (2008): correcting the mean of selected estimates gives back the true effect."""
-    from gwaslab.algorithm.finemapping.winners_curse import _selection_threshold, winners_curse_correct
+    from gwaslab_agent.algorithm.finemapping.winners_curse import _selection_threshold, winners_curse_correct
 
     rng = np.random.default_rng(1)
     beta, se = 0.03, 0.006

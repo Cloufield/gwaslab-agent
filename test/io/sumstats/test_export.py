@@ -12,11 +12,11 @@ if SRC not in sys.path:
 
 import pandas as pd
 
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.io.sumstats.export import _write_tabular
-from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
-from gwaslab.common.log import Log
-from gwaslab.algorithm.core.conversions import mlog10p_to_p_format_str
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.io.sumstats.export import _write_tabular
+from gwaslab_agent.io.formats.compress import PANDAS_GZIP_COMPRESSION
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.algorithm.core.conversions import mlog10p_to_p_format_str
 
 
 def make_sumstats_indels():
@@ -441,7 +441,7 @@ if __name__ == "__main__":
 def test_public_mapped_export_publishes_complete_fileset(tmp_path):
     import pytest
 
-    from gwaslab import io
+    from gwaslab_agent import io
 
     target = tmp_path / "study.tsv.gz"
     data = make_sumstats_indels()
@@ -456,7 +456,7 @@ def test_public_mapped_export_publishes_complete_fileset(tmp_path):
 
 
 def test_public_gwas_vcf_exports_declared_assembly(tmp_path):
-    from gwaslab import io
+    from gwaslab_agent import io
 
     path = tmp_path / "study.vcf"
     metadata = {"gwaslab": {"genome_build": "GRCh38", "study_name": "test"}}
@@ -532,7 +532,7 @@ def test_tabix_export_sorts_a_copy_after_liftover(tmp_path):
     """bgzip + tabix sorts by CHR/POS before indexing; the caller's row order is kept."""
     import pytest
 
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     pysam = pytest.importorskip("pysam")
 
@@ -562,7 +562,7 @@ def test_tabix_export_sorts_a_copy_after_liftover(tmp_path):
 def test_unknown_output_format_is_usage_error(tmp_path):
     import pytest
 
-    from gwaslab.common.errors import UsageError
+    from gwaslab_agent.common.errors import UsageError
 
     s = Sumstats(make_sumstats_indels(), fmt="gwaslab", verbose=False)
     with pytest.raises(UsageError, match="unknown output format 'nonsense'"):

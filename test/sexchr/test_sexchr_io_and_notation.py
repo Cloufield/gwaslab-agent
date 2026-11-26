@@ -1,7 +1,7 @@
 """
 Sex-chromosome tests for reference-style file loading (chain, BED, BEDPE, GTF) and
 ChromosomeMapper notation (23/24, X/Y, chrX/chrY, NC_*). NC strings are hard-coded from
-``src/gwaslab/data/chromosomes/chromosomes_nc.json`` via :mod:`nc_constants`.
+``src/gwaslab_agent/data/chromosomes/chromosomes_nc.json`` via :mod:`nc_constants`.
 """
 from __future__ import annotations
 
@@ -39,11 +39,11 @@ NC_HUMAN_19_Y = _nc.NC_HUMAN_19_Y
 NC_HUMAN_38_X = _nc.NC_HUMAN_38_X
 NC_HUMAN_38_Y = _nc.NC_HUMAN_38_Y
 
-from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab.common.log import Log
-from gwaslab.io.formats.gtf import read_gtf
-from gwaslab.io.formats.bedpe import read_bedpe, bedpe_to_sumstats_coordinates
-from gwaslab.io.formats.bed import read_bed, bed_to_sumstats_coordinates
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.formats.gtf import read_gtf
+from gwaslab_agent.io.formats.bedpe import read_bedpe, bedpe_to_sumstats_coordinates
+from gwaslab_agent.io.formats.bed import read_bed, bed_to_sumstats_coordinates
 
 
 class TestSexChrIoFormats(unittest.TestCase):

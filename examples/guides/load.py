@@ -15,7 +15,7 @@ PLAIN = str(REPO / "test" / "raw" / "to_harmonize.tsv")
 
 
 def main():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     path = T2D
     # --8<-- [start:quick]

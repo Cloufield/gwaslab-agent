@@ -15,19 +15,19 @@ from _v4_status import vchange_status, status_match
 from _v4_status import (CHRPOS_DIGIT_BEFORE, CHR_INVALID_AFTER, CHR_VALID_AFTER,
                                     POS_INVALID_AFTER, POS_VALID_AFTER,
                                     RSID_INVALID, RSID_VALID, SNPID_INVALID, SNPID_VALID)
-from gwaslab.common.log import Log
+from gwaslab_agent.common.log import Log
 
-from gwaslab.schema.chromosomes import get_chr_list
-from gwaslab.schema.chromosomes import Chromosomes
-from gwaslab.reference.common_data import NA_STRINGS
+from gwaslab_agent.schema.chromosomes import get_chr_list
+from gwaslab_agent.schema.chromosomes import Chromosomes
+from gwaslab_agent.reference.common_data import NA_STRINGS
 
-from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.dtypes import is_valid_dtype
-from gwaslab.schema.dtypes import categorical_str_len
-from gwaslab.schema.dtypes import categorical_str_upper
-from gwaslab.schema.dtypes import categorical_str_contains
-from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
-from gwaslab.schema.headers import order as header_order
+from gwaslab_agent.schema.dtypes import categorical_safe_str
+from gwaslab_agent.schema.dtypes import is_valid_dtype
+from gwaslab_agent.schema.dtypes import categorical_str_len
+from gwaslab_agent.schema.dtypes import categorical_str_upper
+from gwaslab_agent.schema.dtypes import categorical_str_contains
+from gwaslab_agent.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
+from gwaslab_agent.schema.headers import order as header_order
 
 
 def fill_extreme_mlog10p(sumstats, df, log, filled_count=0):
@@ -35,7 +35,7 @@ def fill_extreme_mlog10p(sumstats, df, log, filled_count=0):
 
     It writes MLOG10P (and Z, P_MANTISSA, P_EXPONENT); the current ``remove_dup`` writes no column.
     """
-    from gwaslab.qc.fill import _convert_betase_to_z, _convert_p_to_mlog10p, _convert_z_to_mlog10p, _assign_mantissa_exponent
+    from gwaslab_agent.qc.fill import _convert_betase_to_z, _convert_p_to_mlog10p, _convert_z_to_mlog10p, _assign_mantissa_exponent
     if "Z" not in sumstats.columns and {"BETA", "SE"} <= set(sumstats.columns):
         sumstats["Z"] = _convert_betase_to_z(sumstats["BETA"], sumstats["SE"])
     if "Z" in sumstats.columns:
@@ -1401,7 +1401,7 @@ def normalizae_chunk(sumstats: pd.DataFrame, pos: str = "POS", nea: str = "NEA",
 ###############################################################################################################
 # 20220426
 def get_reverse_complementary_allele(a: str) -> str:
-    from gwaslab.algorithm.allele.complement import reverse_complement
+    from gwaslab_agent.algorithm.allele.complement import reverse_complement
     return reverse_complement(a)
 
 def flip_direction(series: pd.Series) -> pd.Series:

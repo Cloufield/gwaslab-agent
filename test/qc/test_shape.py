@@ -5,12 +5,12 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.log import Log
-from gwaslab.qc.fill import fill_data
-from gwaslab.qc.fix_chr_pos import fix_chr
-from gwaslab.qc.sort import sort_coordinate
-from gwaslab.qc.fix_sumstats import strip_snpid
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.qc.fill import fill_data
+from gwaslab_agent.qc.fix_chr_pos import fix_chr
+from gwaslab_agent.qc.sort import sort_coordinate
+from gwaslab_agent.qc.fix_sumstats import strip_snpid
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 REF_VCF = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ref", "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz")
 
@@ -58,7 +58,7 @@ class TestFillEaf(unittest.TestCase):
 
     def test_fill_eaf_without_ref_raises(self):
         """EAF needs a reference: no ref_path is a UsageError, no MAF an InputError (was a silent no-op)."""
-        from gwaslab.common.errors import InputError, UsageError
+        from gwaslab_agent.common.errors import InputError, UsageError
 
         df = pd.DataFrame({"CHR": [7], "POS": [126254693], "EA": ["G"], "NEA": ["A"], "MAF": [0.37]})
         with self.assertRaises(UsageError):

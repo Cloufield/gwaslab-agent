@@ -1,6 +1,6 @@
 """PLINK sidecars are decoded through the same public table router."""
 
-from gwaslab import io
+from gwaslab_agent import io
 
 
 def test_fam_preserves_sample_identifiers(tmp_path):

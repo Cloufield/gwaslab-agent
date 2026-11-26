@@ -17,7 +17,7 @@ variant gets a [STATUS code](../../StatusCode.md) that records what was found.
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab qc check</code><code>ss.qc()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent qc check</code><code>ss.qc()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · sumstats</span></div>
 
 [All parameters →](../../reference/qc.md#qcbasic_check){ .gl-opcard__link }
@@ -37,8 +37,10 @@ variant gets a [STATUS code](../../StatusCode.md) that records what was found.
 === "CLI"
 
     ```bash
-    gwaslab io load --path raw.tsv.gz --fmt auto --build 19 --out s.gsf
-    gwaslab qc basic-check --in s.gsf --remove --remove-dup --out s.gsf
+    gwaslab-agent io load --path raw.tsv.gz --fmt auto \
+      --build 19 --out s.gsf
+    gwaslab-agent qc basic-check --in s.gsf --remove \
+      --remove-dup --out s.gsf
     ```
 
 === "Python"
@@ -56,7 +58,7 @@ Finished qc.basic_check in 5.191s: 63 → 19 rows, 18 → 18 columns
 ## Before you start
 
 <!-- gl:requirements qc.basic_check -->
-- Sumstats loaded (`gl.load(...)`; CLI `gwaslab io load ... --out s.gsf`).
+- Sumstats loaded (`gl.load(...)`; CLI `gwaslab-agent io load ... --out s.gsf`).
 <!-- /gl -->
 - `CHR`, `POS`, `EA`, `NEA` or an ID from which they can be read (`CHR:POS:NEA:EA`);
   statistics columns are checked when present.
@@ -103,7 +105,7 @@ Use this to change a single step, such as the POS upper limit or a P range.
 ### As a pipeline
 
 ```bash
-gwaslab run qc-standard --in raw.tsv.gz --out-dir qc/
+gwaslab-agent run qc-standard --in raw.tsv.gz --out-dir qc/
 ```
 
 ## Key options

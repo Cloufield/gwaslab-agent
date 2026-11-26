@@ -8,12 +8,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import UsageError
-from gwaslab.common.log import Log
-from gwaslab.qc.fix_allele import normalize_allele
-from gwaslab.qc.fix_chr_pos import fix_chr, fix_pos
-from gwaslab.qc.sanity_check import check_data_consistency, check_sanity
-from gwaslab.schema import status
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.qc.fix_allele import normalize_allele
+from gwaslab_agent.qc.fix_chr_pos import fix_chr, fix_pos
+from gwaslab_agent.qc.sanity_check import check_data_consistency, check_sanity
+from gwaslab_agent.schema import status
 
 
 def _log_lines(log: Log, needle: str) -> list[str]:

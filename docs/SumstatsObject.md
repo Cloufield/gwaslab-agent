@@ -4,7 +4,7 @@ A `Sumstats` object holds one GWAS study. Use `gl.load()` to read a file and
 `gl.load_multi()` to work with several studies.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 s = gl.load("sumstats.tsv.gz", fmt="auto", build="19")
 print(s.data.head())

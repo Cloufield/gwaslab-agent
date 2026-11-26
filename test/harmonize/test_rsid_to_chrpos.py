@@ -20,10 +20,10 @@ try:
 except ImportError:
     PYTABLES_AVAILABLE = False
 
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.analysis.process_h5 import process_vcf_to_hfd5
-from gwaslab.common.log import Log
-from gwaslab.schema.chromosomes import get_NC_to_number
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.analysis.process_h5 import process_vcf_to_hfd5
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.schema.chromosomes import get_NC_to_number
 
 
 def _vcf_rsid_lookup(vcf_path, chr_dict):
@@ -748,9 +748,9 @@ def test_rsid_to_chrpos_keeps_rows_without_chr_or_reference_file(tmp_path):
     file, and rows whose rsID is not found, are kept with their CHR/POS; no row is dropped."""
     import subprocess
 
-    from gwaslab.harmonize.rsid_to_chrpos import _parallelize_rsid_to_chrpos
-    from gwaslab.schema.status import get as status_get
-    from gwaslab.schema.status import new as status_new
+    from gwaslab_agent.harmonize.rsid_to_chrpos import _parallelize_rsid_to_chrpos
+    from gwaslab_agent.schema.status import get as status_get
+    from gwaslab_agent.schema.status import new as status_new
 
     vcf = tmp_path / "db.vcf"
     lines = ["##fileformat=VCFv4.2", "##contig=<ID=1,length=5000>", "##contig=<ID=2,length=5000>",

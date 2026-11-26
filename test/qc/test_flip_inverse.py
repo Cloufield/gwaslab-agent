@@ -10,8 +10,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.common.log import Log
-from gwaslab.qc.flip import flip_stats
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.qc.flip import flip_stats
 
 
 class TestFlipRatioBounds(unittest.TestCase):

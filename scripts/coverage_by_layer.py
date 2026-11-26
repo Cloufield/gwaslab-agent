@@ -30,24 +30,24 @@ MARGIN = 1.0
 
 # Longest prefix wins; paths are relative to src/.
 PACKAGES: list[tuple[str, str]] = [
-    ("gwaslab/algorithm/", "L0"),
-    ("gwaslab/common/", "L0"),
-    ("gwaslab/schema/", "L0"),
-    ("gwaslab/io/", "L1"),
-    ("gwaslab/reference/", "L1"),
-    ("gwaslab/qc/", "L2"),
-    ("gwaslab/harmonize/", "L2"),
-    ("gwaslab/ops/", "L2"),
-    ("gwaslab/io/sumstats/", "L1"),  # ARCHITECTURE.md §3 "L1 io/sumstats/"
-    ("gwaslab/extension/", "L3"),
-    ("gwaslab/analysis/", "L3"),
-    ("gwaslab/viz/", "L3"),
-    ("gwaslab/sumstats/", "L4"),
-    ("gwaslab/phenotype/", "L4"),
-    ("gwaslab/api/", "L4"),
-    ("gwaslab/pipeline/", "L4"),
-    ("gwaslab/__init__.py", "L5"),
-    ("gwaslab_cli/", "L5"),
+    ("gwaslab_agent/algorithm/", "L0"),
+    ("gwaslab_agent/common/", "L0"),
+    ("gwaslab_agent/schema/", "L0"),
+    ("gwaslab_agent/io/", "L1"),
+    ("gwaslab_agent/reference/", "L1"),
+    ("gwaslab_agent/qc/", "L2"),
+    ("gwaslab_agent/harmonize/", "L2"),
+    ("gwaslab_agent/ops/", "L2"),
+    ("gwaslab_agent/io/sumstats/", "L1"),  # ARCHITECTURE.md §3 "L1 io/sumstats/"
+    ("gwaslab_agent/extension/", "L3"),
+    ("gwaslab_agent/analysis/", "L3"),
+    ("gwaslab_agent/viz/", "L3"),
+    ("gwaslab_agent/sumstats/", "L4"),
+    ("gwaslab_agent/phenotype/", "L4"),
+    ("gwaslab_agent/api/", "L4"),
+    ("gwaslab_agent/pipeline/", "L4"),
+    ("gwaslab_agent/__init__.py", "L5"),
+    ("gwaslab_agent_cli/", "L5"),
 ]
 
 
@@ -61,7 +61,7 @@ def classify(rel: str) -> tuple[str, str]:
 
 def run_pytest(extra: list[str], out: Path) -> int:
     cmd = [sys.executable, "-m", "pytest", "test", "-n", "8", "-q", "-p", "no:cacheprovider",
-           "--cov=gwaslab", "--cov=gwaslab_cli", f"--cov-report=json:{out}", "--cov-report=",
+           "--cov=gwaslab", "--cov=gwaslab_agent_cli", f"--cov-report=json:{out}", "--cov-report=",
            *extra]
     print(" ".join(cmd), file=sys.stderr)
     return subprocess.run(cmd, cwd=ROOT).returncode
@@ -76,7 +76,7 @@ def report(cov_json: Path) -> dict[str, float]:
             rel = p.resolve().relative_to(ROOT / "src").as_posix()
         except ValueError:
             parts = p.as_posix().split("/")
-            idx = max((i for i, s in enumerate(parts) if s in ("gwaslab", "gwaslab_cli")), default=None)
+            idx = max((i for i, s in enumerate(parts) if s in ("gwaslab", "gwaslab_agent_cli")), default=None)
             if idx is None:
                 continue
             rel = "/".join(parts[idx:])

@@ -11,9 +11,9 @@ on:
       - 'docs_build/**'
       - 'examples/**'
       - 'mkdocs.yml'
-      - 'plugins/gwaslab/skills/gwaslab/SKILL.md'
-      - 'src/gwaslab/**'
-      - 'src/gwaslab_cli/**'
+      - 'plugins/gwaslab-agent/skills/gwaslab/SKILL.md'
+      - 'src/gwaslab_agent/**'
+      - 'src/gwaslab_agent_cli/**'
       - 'test/**'
       - 'scripts/run_docs_tests.py'
       - 'pyproject.toml'
@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[all,docs,dev]"
       - run: pip install zensical
-      - run: gwaslab dev docs
+      - run: gwaslab-agent dev docs
       - name: Record documentation test evidence
         continue-on-error: true
         run: python scripts/run_docs_tests.py

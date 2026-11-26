@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from scipy.stats import norm
 
-from gwaslab.algorithm.core.h2 import (
+from gwaslab_agent.algorithm.core.h2 import (
     h2_obs_to_liab,
     h2_se_to_p,
     per_snp_r2_from_se,

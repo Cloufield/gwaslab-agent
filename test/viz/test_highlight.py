@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 class TestHighlight(unittest.TestCase):

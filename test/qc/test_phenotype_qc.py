@@ -1,5 +1,5 @@
 import pandas as pd
-from gwaslab import Phenotype
+from gwaslab_agent import Phenotype
 
 
 def test_qc_positions_and_rates():

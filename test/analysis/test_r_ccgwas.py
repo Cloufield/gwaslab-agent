@@ -4,9 +4,9 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from gwaslab.analysis.r.ccgwas import _run_ccgwas
-from gwaslab.common.errors import OpError, UsageError
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.r.ccgwas import _run_ccgwas
+from gwaslab_agent.common.errors import OpError, UsageError
+from gwaslab_agent.common.log import Log
 
 
 def _pair():

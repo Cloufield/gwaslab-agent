@@ -90,7 +90,7 @@ GWASLab differs from upstream as follows:
 
 ![GWASLab versus LDSC 1.0.1 for observed-scale heritability, LDSC intercepts, genetic correlations and their standard errors.](../images/calculations/ldsc-v101-agreement.png)
 
-From a source checkout with `gwaslab[viz]` installed, run
+From a source checkout with `gwaslab-agent[viz]` installed, run
 `python scripts/plot_port_agreement.py ldsc` to use the saved official results.
 [Official reference values](https://github.com/Cloufield/gwaslab-v5/blob/main/test/golden/ldsc_v101.tsv)
 

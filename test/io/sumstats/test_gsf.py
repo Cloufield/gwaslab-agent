@@ -19,11 +19,11 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-import gwaslab as gl
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.io.sumstats.gsf import read_gsf
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.io.sumstats.gsf import read_gsf
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
 
 
 def make_test_sumstats(n_variants=100):
@@ -425,7 +425,7 @@ if __name__ == "__main__":
 
 
 def test_typed_sumstats_roundtrip_and_renamed_gsf(tmp_path):
-    from gwaslab import io
+    from gwaslab_agent import io
 
     text = tmp_path / "study.tsv"
     text.write_text("SNPID\tCHR\tPOS\tEA\tNEA\tP\nrs1\t1\t100\tA\tC\t0.01\n")
@@ -442,8 +442,8 @@ def test_typed_sumstats_roundtrip_and_renamed_gsf(tmp_path):
 def test_public_read_rejects_conflicting_gsf_build(tmp_path):
     import pytest
 
-    from gwaslab import io
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent import io
+    from gwaslab_agent.common.errors import InputError
 
     target = io.write_sumstats(
         tmp_path / "study.gsf", pd.DataFrame({"CHR": [1], "POS": [2]}),
@@ -457,8 +457,8 @@ def test_public_read_rejects_conflicting_gsf_build(tmp_path):
 def test_gsf_filters_must_be_a_string(tmp_path):
     import pytest
 
-    from gwaslab import io
-    from gwaslab.common.errors import UsageError
+    from gwaslab_agent import io
+    from gwaslab_agent.common.errors import UsageError
 
     path = tmp_path / "s.gsf"
     io.write_sumstats(path, pd.DataFrame({"SNPID": ["a"], "CHR": [1], "POS": [1], "EA": ["A"], "NEA": ["G"],
@@ -495,7 +495,7 @@ def test_filter_combines_or_and(tmp_path, filters, expected_pos):
 
 def test_filter_failing_after_cast_raises(tmp_path):
     """A string column compared to a number is filtered after casting; a failing filter raises."""
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.common.errors import InputError
 
     path = tmp_path / "s.gsf"
     pd.DataFrame({"CHR": ["1", "2", "3"], "P": [0.1, 0.2, 0.3]}).to_parquet(path)
@@ -527,7 +527,7 @@ def test_newer_format_version_warns(tmp_path):
 
 
 def test_gl_load_gsf_applies_or_rejects_options(tmp_path):
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.common.errors import InputError
 
     path = _filter_fixture(tmp_path)  # stored build 19, study Study_1
     loaded = gl.load(str(path), build="19", study="NEW", nrows=1, trait="height", verbose=False)

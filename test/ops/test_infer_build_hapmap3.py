@@ -4,15 +4,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.common.frames import to_pandas
-from gwaslab.common.log import Log
-from gwaslab.ops.filter import filter_variants
-from gwaslab.ops.hapmap3 import get_hapmap3, hapmap3_mask
-from gwaslab.ops.infer_build import infer_build, match_build_from_hapmap3
-from gwaslab.schema.status import is_status, new_status
-from gwaslab.reference.hapmap3 import _get_hapmap_df_polars, _get_hapmap_full_polars
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.frames import to_pandas
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.filter import filter_variants
+from gwaslab_agent.ops.hapmap3 import get_hapmap3, hapmap3_mask
+from gwaslab_agent.ops.infer_build import infer_build, match_build_from_hapmap3
+from gwaslab_agent.schema.status import is_status, new_status
+from gwaslab_agent.reference.hapmap3 import _get_hapmap_df_polars, _get_hapmap_full_polars
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 LOG = Log()
 

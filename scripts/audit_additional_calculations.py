@@ -15,17 +15,17 @@ import numpy as np
 import pandas as pd
 import pysam
 
-import gwaslab as gl
-from gwaslab.algorithm.core.power import or_to_rr
-from gwaslab.algorithm.finemapping.winners_curse import winners_curse_correct
-from gwaslab.algorithm.population.fst import fst_from_allele_frequencies
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log, log_to
-from gwaslab.common.process import ProcessResult
-from gwaslab.ops.abf_finemapping import make_credible_set
-from gwaslab.ops.simulate_ld import _simulate_z_from_panel
-from gwaslab.ops.simulate_variants import _convert_z_to_sumstats
-from gwaslab.schema.ancestry import SUB_POPS, SUPER_POPS
+import gwaslab_agent as gl
+from gwaslab_agent.algorithm.core.power import or_to_rr
+from gwaslab_agent.algorithm.finemapping.winners_curse import winners_curse_correct
+from gwaslab_agent.algorithm.population.fst import fst_from_allele_frequencies
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log, log_to
+from gwaslab_agent.common.process import ProcessResult
+from gwaslab_agent.ops.abf_finemapping import make_credible_set
+from gwaslab_agent.ops.simulate_ld import _simulate_z_from_panel
+from gwaslab_agent.ops.simulate_variants import _convert_z_to_sumstats
+from gwaslab_agent.schema.ancestry import SUB_POPS, SUPER_POPS
 
 
 def assert_close(actual, expected, *, atol=1e-12, rtol=1e-11):
@@ -290,7 +290,7 @@ def external_handoffs(path):
     b = study(**common, EA=["A"], NEA=["G"], EAF=[.6], BETA=[-.3], Z=[-6.], OR=[exp(-.3)])
     pair = gl.SumstatsMulti([a, b], names=["TraitA", "TraitB"], verbose=False)
     success = ProcessResult("intercepted", 0, "", 0.)
-    with chdir(path), patch("gwaslab.analysis.mtag.run_process", return_value=success) as run:
+    with chdir(path), patch("gwaslab_agent.analysis.mtag.run_process", return_value=success) as run:
         mtag = pair.run_mtag(mtag="mtag.py", n_min=100, no_overlap=True, out="mtag", verbose=False)
         command = Path(run.call_args.args[0]).read_text()
         assert "--n_min 100" in command and "--no_overlap" in command
@@ -299,9 +299,9 @@ def external_handoffs(path):
         assert second[["snpid", "chr", "bpos", "a1", "a2", "n"]].tolist() == ["rs1000", 1, 1000, "G", "A", 1000]
         assert_close(second[["freq", "z", "pval"]].astype(float), [.4, 6., .01])
 
-    with (chdir(path), patch("gwaslab.common.registry.check_requires"),
-          patch("gwaslab.analysis.r.ccgwas.require_tool"),
-          patch("gwaslab.analysis.r.ccgwas.run_process", return_value=success) as run):
+    with (chdir(path), patch("gwaslab_agent.common.registry.check_requires"),
+          patch("gwaslab_agent.analysis.r.ccgwas.require_tool"),
+          patch("gwaslab_agent.analysis.r.ccgwas.run_process", return_value=success) as run):
         ccgwas = pair.run_ccgwas(n_cases=[400, 400], n_controls=[600, 600],
                                 prevalences=[.05, .10], h2_liab=[.2, .3],
                                 rg=.4, gcov_int=.02, n_overlap_controls=50,
@@ -314,7 +314,7 @@ def external_handoffs(path):
         ]
         assert_close(second[["FRQ", "OR", "SE", "P"]].astype(float), [.4, exp(.3), .05, .01])
 
-    with patch("gwaslab.analysis.magma.run_process", return_value=success) as run:
+    with patch("gwaslab_agent.analysis.magma.run_process", return_value=success) as run:
         magma = a.run_magma(ref_path=path / "ref", gene_loc=path / "genes", set_annot=path / "sets",
                             magma="magma", delete=False, out=path, verbose=False)
         command = run.call_args.args[0]
@@ -327,7 +327,7 @@ def external_handoffs(path):
         assert pval[["SNP", "N"]].tolist() == ["rs1000", 1000]
         assert_close(pval["P"], .01)
 
-    with patch("gwaslab.analysis.scdrs.run_process", return_value=success) as run:
+    with patch("gwaslab_agent.analysis.scdrs.run_process", return_value=success) as run:
         scored = a.run_scdrs(h5ad_file=path / "counts.h5ad", zscore_file=magma["genes_out"],
                              scdrs="scdrs", out=path, group_analysis="cell_type", verbose=False)
         command = run.call_args.args[0]

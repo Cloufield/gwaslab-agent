@@ -3,9 +3,9 @@
 import pandas as pd
 import pytest
 
-from gwaslab.analysis.ld_sources import match_ld_reference, open_panel
-from gwaslab.common.errors import InputError
-from gwaslab.schema.region import GenomicInterval
+from gwaslab_agent.analysis.ld_sources import match_ld_reference, open_panel
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.schema.region import GenomicInterval
 
 _BIM = [("1", "rs1", 101, "G", "A"), ("1", "rs2", 150, "C", "T"),
         ("{x}", "rsX1", 101, "G", "A"), ("{x}", "rsX2", 150, "C", "T"), ("{x}", "rsX3", 900, "C", "T")]

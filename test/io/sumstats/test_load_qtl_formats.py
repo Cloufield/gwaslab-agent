@@ -4,7 +4,7 @@ import gzip
 
 import pandas as pd
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 ALL = ("variant\tr2\tpvalue\tmolecular_trait_object_id\tmolecular_trait_id\tmaf\tgene_id\tmedian_tpm\tbeta\tse\t"
        "an\tac\tma_samples\tchromosome\tposition\tref\talt\ttype\trsid\n"
@@ -32,7 +32,7 @@ def test_study_type_from_format_or_argument():
 
 
 def test_tensorqtl_formats_are_qtl():
-    from gwaslab.sumstats.meta import format_study_type
+    from gwaslab_agent.sumstats.meta import format_study_type
 
     assert format_study_type("tensorqtl_cis_nominal") == "QTL"
     assert format_study_type("eqtl_catalogue_susie") == "QTL"
@@ -41,7 +41,7 @@ def test_tensorqtl_formats_are_qtl():
 
 
 def test_multi_labels_use_tissue_when_traits_repeat():
-    from gwaslab.sumstats.multi import study_labels
+    from gwaslab_agent.sumstats.multi import study_labels
 
     df = pd.DataFrame({"CHR": [1], "POS": [100], "EA": ["A"], "NEA": ["G"], "P": [0.5]})
     a = gl.Sumstats(df, fmt="gwaslab", trait="ENSG1", tissue="liver", verbose=False)

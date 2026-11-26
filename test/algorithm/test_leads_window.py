@@ -12,9 +12,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.algorithm.leads.window import cluster_ids_from_positions
-from gwaslab.sumstats.sumstats import Sumstats
-from gwaslab.ops.signals import _collect_leads_generic
+from gwaslab_agent.algorithm.leads.window import cluster_ids_from_positions
+from gwaslab_agent.sumstats.sumstats import Sumstats
+from gwaslab_agent.ops.signals import _collect_leads_generic
 
 
 class TestClusterIdsFromPositions(unittest.TestCase):

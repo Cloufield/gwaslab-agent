@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab import Sumstats, io
+from gwaslab_agent import Sumstats, io
 
 
 @pytest.mark.tool("plink2")
 @pytest.mark.parametrize("split", [False, True], ids=["whole-panel", "chromosome-panel"])
 def test_clump_with_local_plink_fileset(tmp_path, split, monkeypatch):
-    from gwaslab.analysis import clumping
+    from gwaslab_agent.analysis import clumping
 
     source = Path(__file__).resolve().parents[1] / "ref" / "1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
     panel = tmp_path / "panel7"

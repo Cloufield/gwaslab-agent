@@ -10,12 +10,12 @@ import pytest
 from matplotlib.text import Text
 from scipy import stats
 
-from gwaslab.common.log import Log
-from gwaslab.ops.gc import get_gc
-from gwaslab.viz.panels.qq import prepare_qq
-from gwaslab.viz.plots.qqplot import plot_qq
-from gwaslab.viz.prepare.qq import MAF_BINS, lambda_gc, qq_points
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.gc import get_gc
+from gwaslab_agent.viz.panels.qq import prepare_qq
+from gwaslab_agent.viz.plots.qqplot import plot_qq
+from gwaslab_agent.viz.prepare.qq import MAF_BINS, lambda_gc, qq_points
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _scipy_lambda(p):

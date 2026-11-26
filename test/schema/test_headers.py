@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.package_data import DATA_DIR
-from gwaslab.schema import headers as H
+from gwaslab_agent.common.package_data import DATA_DIR
+from gwaslab_agent.schema import headers as H
 
 
 def test_accept_classes_widen_v4_lists():
@@ -69,7 +69,7 @@ def test_flip_plan_bounds_and_suffixes():
 def test_load_keywords_match_load_parameters():
     import inspect
 
-    from gwaslab.io.sumstats.load import _preformat
+    from gwaslab_agent.io.sumstats.load import _preformat
 
     params = set(inspect.signature(_preformat).parameters)
     keywords = H.load_keywords()
@@ -131,7 +131,7 @@ def test_heterogeneity_q_is_not_the_fdr_q():
 
 
 def test_columns_page_lists_every_header():
-    from gwaslab_cli.columns_page import render_columns_page
+    from gwaslab_agent_cli.columns_page import render_columns_page
 
     page = render_columns_page()
     rows = {cells[1].strip(" `"): cells for line in page.splitlines() if line.startswith("| `")

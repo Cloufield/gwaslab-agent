@@ -10,8 +10,8 @@ import pytest
 from matplotlib.colors import same_color
 from matplotlib.figure import Figure
 
-import gwaslab as gl
-from gwaslab.viz.themes import resolve_style
+import gwaslab_agent as gl
+from gwaslab_agent.viz.themes import resolve_style
 
 DEFAULT = resolve_style()
 

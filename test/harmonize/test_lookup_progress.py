@@ -6,9 +6,9 @@ import subprocess
 import pandas as pd
 import pytest
 
-from gwaslab import Sumstats
-from gwaslab.schema import status
-from gwaslab_cli.v5 import main
+from gwaslab_agent import Sumstats
+from gwaslab_agent.schema import status
+from gwaslab_agent_cli.v5 import main
 
 
 def _study(positions=(10,)):
@@ -36,7 +36,7 @@ def lookup(tmp_path):
 
 @pytest.mark.tool("bcftools", "bgzip", "tabix")
 def test_vcf_extraction_and_cache(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr("gwaslab.reference.download.get_default_directory", lambda: str(tmp_path))
+    monkeypatch.setattr("gwaslab_agent.reference.download.get_default_directory", lambda: str(tmp_path))
     vcf = tmp_path / "reference.vcf.gz"
     source = (
         "##fileformat=VCFv4.2\n##contig=<ID=1,length=100>\n"
@@ -109,7 +109,7 @@ def test_failed_write(lookup, tmp_path, monkeypatch, capsys):
         raise OSError("simulated failure")
 
     study = _study().assign_rsid(lookup_path=lookup, verbose=False)
-    monkeypatch.setattr("gwaslab.io.sumstats.gsf.write_parquet", fail)
+    monkeypatch.setattr("gwaslab_agent.io.sumstats.gsf.write_parquet", fail)
     out = tmp_path / "result.gsf"
     with pytest.raises(OSError, match="simulated failure"):
         study.save(fmt="gsf", out=out)

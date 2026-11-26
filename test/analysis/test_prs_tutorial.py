@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 THRESHOLDS = (0.001, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5)

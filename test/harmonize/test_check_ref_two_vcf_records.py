@@ -20,7 +20,7 @@ if SRC not in sys.path:
 import pandas as pd
 import pytest
 
-from gwaslab.sumstats.sumstats import Sumstats
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 CHROM = "1"
 POS = 10
@@ -127,7 +127,7 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
             verbose=False,
         )
         gl.basic_check(verbose=False)
-        with patch("gwaslab.reference.download.get_default_directory", return_value=self.dir):
+        with patch("gwaslab_agent.reference.download.get_default_directory", return_value=self.dir):
             gl.harmonize(
                 basic_check=False,
                 ref_seq=self.fasta_gz,
@@ -152,7 +152,7 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
                    "STATUS.align": "match", "STATUS.panel": "concordant", "Correction": outcome})],
             )
 
-    @pytest.mark.docs_case("gwaslab.harmonize.infer_af", "harm-indel-two-records", "harm-indel-keep")
+    @pytest.mark.docs_case("gwaslab_agent.harmonize.infer_af", "harm-indel-two-records", "harm-indel-keep")
     def test_harmonize_keep_deletion(self):
         """End to end with a bgzip/tabix VCF. The direct record has the smaller DAF."""
         label = "Deletion already coded in the supported order"
@@ -160,7 +160,7 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
         row = self._harmonize("T", "TG", KEEP_EAF, KEEP_BETA)
         self._verify_indel(label, row, "Kept")
 
-    @pytest.mark.docs_case("gwaslab.harmonize.infer_af", "harm-indel-two-records", "harm-indel-swap")
+    @pytest.mark.docs_case("gwaslab_agent.harmonize.infer_af", "harm-indel-two-records", "harm-indel-swap")
     def test_harmonize_assign_to_deletion_from_insertion_coding(self):
         """End to end with a bgzip/tabix VCF. Swapping the alleles recovers the supported deletion coding."""
         label = "Insertion coding needs to be swapped"
@@ -169,7 +169,7 @@ class TestIssue230TwoVcfRecords(unittest.TestCase):
         self._verify_indel(label, row, "Swapped")
 
     def _verify_indel(self, label, row, correction):
-        from gwaslab.schema import status
+        from gwaslab_agent.schema import status
 
         decoded = status.decode([int(row["STATUS"])], ["fixed", "align", "panel"]).iloc[0]
         actual = {

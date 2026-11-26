@@ -12,15 +12,15 @@ import pytest
 
 import _fix_sumstats_pandas_ref as ref
 from _equality import RAW, assert_equivalent, make_sumstats
-from gwaslab.common.log import Log
-from gwaslab.io.sumstats.load import _preformat
-from gwaslab.qc.fix_allele import fix_allele
-from gwaslab.qc.fix_chr_pos import fix_chr
-from gwaslab.qc.fix_sumstats import fix_id, remove_dup
-from gwaslab.qc.sort import sort_coordinate
-from gwaslab.schema.chromosomes import Chromosomes
-from gwaslab.schema import status
-from gwaslab.schema.status import from_legacy, get_field, to_legacy
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.sumstats.load import _preformat
+from gwaslab_agent.qc.fix_allele import fix_allele
+from gwaslab_agent.qc.fix_chr_pos import fix_chr
+from gwaslab_agent.qc.fix_sumstats import fix_id, remove_dup
+from gwaslab_agent.qc.sort import sort_coordinate
+from gwaslab_agent.schema.chromosomes import Chromosomes
+from gwaslab_agent.schema import status
+from gwaslab_agent.schema.status import from_legacy, get_field, to_legacy
 
 FIXTURES = {
     "dirty": dict(sumstats=str(RAW / "dirty_sumstats.tsv"), fmt="gwaslab", other=["NOTE"]),

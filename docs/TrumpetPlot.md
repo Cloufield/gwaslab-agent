@@ -97,9 +97,9 @@ guides mark 50% and 80% power.
 ## Command line
 
 ```bash
-gwaslab viz plot-trumpet --in t2d.gsf --trait binary --n-case 36614 --n-control 155150 \
+gwaslab-agent viz plot-trumpet --in t2d.gsf --trait binary --n-case 36614 --n-control 155150 \
     --prevalence 0.1 --out trumpet.png
-gwaslab viz plot-power --trait quantitative --n-samples 100000 200000 --out power.png
+gwaslab-agent viz plot-power --trait quantitative --n-samples 100000 200000 --out power.png
 ```
 
 Parameters: [plot_trumpet](reference/viz.md#vizplot_trumpet),

@@ -8,15 +8,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.analysis.coloc import _run_coloc_susie_python
-from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
-from gwaslab.analysis.r import coloc as r_coloc
-from gwaslab.analysis.r import mesusie as r_mesusie
-from gwaslab.analysis.r import susie as r_susie
-from gwaslab.analysis.susie import _run_susie_rss_python
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.io.formats.matrix import read_matrix
+from gwaslab_agent.analysis.coloc import _run_coloc_susie_python
+from gwaslab_agent.analysis.ld_validation import read_ld_filelist, read_locus_ld
+from gwaslab_agent.analysis.r import coloc as r_coloc
+from gwaslab_agent.analysis.r import mesusie as r_mesusie
+from gwaslab_agent.analysis.r import susie as r_susie
+from gwaslab_agent.analysis.susie import _run_susie_rss_python
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.formats.matrix import read_matrix
 
 
 @pytest.fixture

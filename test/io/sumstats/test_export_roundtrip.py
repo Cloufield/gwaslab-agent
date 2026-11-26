@@ -8,8 +8,8 @@ import math
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.sumstats.sumstats import Sumstats
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 _DATA = pd.DataFrame({
     "SNPID": ["1:100:G:A", "1:200:C:T", "2:300:GCC:G"], "rsID": ["rs1", "rs2", "rs3"],

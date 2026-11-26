@@ -2,8 +2,8 @@
 
 import pandas as pd
 
-import gwaslab.analysis.clumping as clumping
-from gwaslab.common.log import Log
+import gwaslab_agent.analysis.clumping as clumping
+from gwaslab_agent.common.log import Log
 
 
 def test_clump_once_per_trait(monkeypatch):

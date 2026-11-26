@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from gwaslab.algorithm.finemapping.abf import log_abf_from_summary, pip_from_log_abf
+from gwaslab_agent.algorithm.finemapping.abf import log_abf_from_summary, pip_from_log_abf
 
 
 def test_page_example():

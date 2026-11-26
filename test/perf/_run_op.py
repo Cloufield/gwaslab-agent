@@ -16,7 +16,7 @@ def _rss_mb() -> float:
 
 def main() -> None:
     gsf, method, kwargs = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     s = load_gsf(gsf, verbose=False)
     loaded = _rss_mb()

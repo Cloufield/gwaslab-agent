@@ -19,7 +19,7 @@ directory containing `study.yaml`, and run these commands with GWASLab v5
 and the `viz` extra installed.
 
 ```bash
-gwaslab phenotype assemble --config study.yaml --out assembled
+gwaslab-agent phenotype assemble --config study.yaml --out assembled
 python analyze.py --config study.yaml --out results
 ```
 
@@ -93,7 +93,7 @@ visit count and first and last dates **per trait**. A count of zero gives a
 missing mean. `definitions.tsv` records each rule and its completeness fields.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 study = gl.PhenotypeStudy.from_config("study.yaml")
 mean = study.to_phenotype(rule="mean", fields=["SBP_adj", "DBP_adj"])
@@ -178,7 +178,7 @@ values for those fields. The result supports the same methods as a single-table
 `Phenotype`. The enrollment and PC tables from this example can also be assembled on their own.
 
 ```python
-import gwaslab as gl
+import gwaslab_agent as gl
 
 cross_sectional = gl.PhenotypeStudy.from_tables(
     roster={"source": "roster.tsv"},

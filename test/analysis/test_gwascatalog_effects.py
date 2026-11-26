@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from gwaslab.analysis.gwascatalog_effects import parse_catalog_effects
+from gwaslab_agent.analysis.gwascatalog_effects import parse_catalog_effects
 
 
 def test_effect_parser_requires_a_point_estimate_on_the_same_scale_as_its_interval():

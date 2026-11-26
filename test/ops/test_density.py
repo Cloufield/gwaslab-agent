@@ -21,8 +21,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.ops.density import get_density
-from gwaslab.common.log import Log
+from gwaslab_agent.ops.density import get_density
+from gwaslab_agent.common.log import Log
 
 
 class TestGetSignalDensity2(unittest.TestCase):

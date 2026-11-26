@@ -85,7 +85,7 @@ from the bundle's metadata.
 ![AlphaGenome-style tracks: REF/ALT, difference, DNase, contact map](images/viz/complex_alphagenome.png)
 
 The bundles here are built with `TrackBundle`, `OverlayBundle` and `ContactBundle`
-(`gwaslab.viz.prepare.bundles`) from made-up values; gwaslab-alphagenome returns the same
+(`gwaslab_agent.viz.prepare.bundles`) from made-up values; gwaslab-alphagenome returns the same
 types from the API.
 
 ## A figure for a slide

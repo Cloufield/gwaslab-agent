@@ -3,8 +3,8 @@ import numpy as np
 import pandas as pd
 from _support.susie_case import R_COLOC_ABF, R_COLOC_SUSIE, SNPS, Z2, P, R, Z
 
-from gwaslab.analysis.coloc import _run_coloc_susie_python
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.coloc import _run_coloc_susie_python
+from gwaslab_agent.common.log import Log
 
 PP = ["PP.H0.abf", "PP.H1.abf", "PP.H2.abf", "PP.H3.abf", "PP.H4.abf"]
 
@@ -34,7 +34,7 @@ def test_coloc_susie_python_table_matches_r(tmp_path):
 
 
 def test_run_coloc_abf_op():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     def study(z, se):
         return gl.Sumstats(pd.DataFrame({
@@ -65,7 +65,7 @@ def _abf_reference(b1, v1, b2, v2, maf, n1, n2, p1=1e-4, p2=1e-4, p12=1e-5):
 
 
 def test_run_coloc_abf_drops_missing_eaf():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     rng = np.random.default_rng(1)
     m = 30
@@ -95,8 +95,8 @@ def test_run_coloc_abf_drops_missing_eaf():
 def test_coloc_abf_without_any_eaf_raises():
     import pytest
 
-    from gwaslab.analysis.coloc import _run_coloc_abf_python
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.analysis.coloc import _run_coloc_abf_python
+    from gwaslab_agent.common.errors import InputError
 
     table = pd.DataFrame({"SNPID": ["a", "b"], "CHR": 1, "POS": [1000, 1100], "BETA_1": 0.1, "SE_1": 0.02,
                           "BETA_2": 0.1, "SE_2": 0.02, "EAF_1": np.nan})

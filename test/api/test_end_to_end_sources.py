@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 SCRIPT = Path(__file__).resolve().parents[2] / "examples" / "workflows" / "end_to_end.py"
 GIANT = "GIANT_HEIGHT_Wood_et_al_2014_publicrelease_HapMapCeuFreq.txt.gz"
@@ -25,7 +25,7 @@ def run(tmp_path):
         "socket.socket.connect = offline\n",
         encoding="utf-8",
     )
-    env = {**os.environ, "GWASLAB_DATA_DIR": str(tmp_path / "gwaslab"),
+    env = {**os.environ, "GWASLAB_AGENT_DATA_DIR": str(tmp_path / "gwaslab"),
            "PYTHONPATH": os.pathsep.join([str(tmp_path), str(SCRIPT.parents[2] / "src"),
                                          os.environ.get("PYTHONPATH", "")])}
 

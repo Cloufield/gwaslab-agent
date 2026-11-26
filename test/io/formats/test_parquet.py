@@ -3,7 +3,7 @@
 import pyarrow as pa
 import pyarrow.dataset as ds
 
-from gwaslab.io.formats.parquet import open_parquet, write_parquet
+from gwaslab_agent.io.formats.parquet import open_parquet, write_parquet
 
 
 def test_partitioned_parquet_preserves_metadata_and_filtering(tmp_path):

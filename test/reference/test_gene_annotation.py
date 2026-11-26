@@ -5,8 +5,8 @@ import gzip
 
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.reference import gene_annotation
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.reference import gene_annotation
 
 GTF = "\n".join([
     '1\tensembl\tgene\t100\t200\t.\t+\t.\tgene_id "G1"; gene_name "AAA"; gene_biotype "protein_coding";',

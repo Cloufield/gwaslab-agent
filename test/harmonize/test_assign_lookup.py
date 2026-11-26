@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from gwaslab.common.log import Log
+from gwaslab_agent.common.log import Log
 
 ROOT = Path(__file__).resolve().parents[2]
 REF = ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
@@ -36,8 +36,8 @@ class TestLookupParquetAssignParity(unittest.TestCase):
         )
 
     def test_tsv_and_parquet_assign_same_rsid(self):
-        from gwaslab.harmonize.assign_lookup import _assign_from_lookup
-        from gwaslab.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
+        from gwaslab_agent.harmonize.assign_lookup import _assign_from_lookup
+        from gwaslab_agent.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
 
         tsv_path = tempfile.NamedTemporaryFile(
             suffix=".lookup.tsv", delete=False

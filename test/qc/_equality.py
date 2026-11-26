@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from gwaslab.common.log import Log
+from gwaslab_agent.common.log import Log
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "test" / "raw"
@@ -52,7 +52,7 @@ def run_both(new_fn, ref_fn, df: pd.DataFrame, **kwargs):
     implementation gets ``from_legacy`` codes, the reference their ``to_legacy`` form, and the
     new output's v5 STATUS is compared through ``to_legacy``.
     """
-    from gwaslab.schema.status import from_legacy, to_legacy
+    from gwaslab_agent.schema.status import from_legacy, to_legacy
 
     def legacy(frame):
         if "STATUS" not in frame.columns:

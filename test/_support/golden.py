@@ -9,7 +9,7 @@ STATUS was stored per row is compared on its STATUS counts only, until it is reg
     assert_matches_golden(out, "pipeline/qc_basic", source={"tool": "gwaslab"})
     assert_matches_golden(out, "algorithm/gc_lambda", source=R_SOURCE, overrides={"P": (1e-4, 0)})
 
-Plain test runs only read goldens. ``scripts/update_golden.py`` sets ``GWASLAB_UPDATE_GOLDEN=1``
+Plain test runs only read goldens. ``scripts/update_golden.py`` sets ``GWASLAB_AGENT_UPDATE_GOLDEN=1``
 for the tests it is given; only then does this module write, and the diff is reviewed in the
 same commit.
 """
@@ -28,7 +28,7 @@ import pytest
 from _support.compare import Tol, assert_stats_close
 
 GOLDEN_DIR = Path(__file__).resolve().parents[1] / "golden"
-UPDATE_ENV = "GWASLAB_UPDATE_GOLDEN"
+UPDATE_ENV = "GWASLAB_AGENT_UPDATE_GOLDEN"
 DEFAULT_KEY = ("CHR", "POS", "NEA", "EA", "SNPID", "rsID")
 _NA = "<NA>"  # "NA" is a legal allele/ID string in dirty inputs
 
@@ -40,7 +40,7 @@ def updating() -> bool:
 def _status_counts(df: pd.DataFrame) -> dict[str, dict[str, int]]:
     if "STATUS" not in df.columns:
         return {}
-    from gwaslab.schema.status import decode_status
+    from gwaslab_agent.schema.status import decode_status
 
     decoded = decode_status(df["STATUS"])
     out = {}
@@ -87,9 +87,9 @@ def _write(path: Path, table: pd.DataFrame, meta: dict, source: Mapping[str, Any
     table.to_csv(path / "table.tsv", sep="\t", index=False, na_rep=_NA, float_format="%.17g")
     src = dict(source)
     if src.get("tool") == "gwaslab":
-        import gwaslab
+        import gwaslab_agent
 
-        src.setdefault("version", gwaslab.__version__)
+        src.setdefault("version", gwaslab_agent.__version__)
         src.setdefault("commit", _git_rev())
     meta = {"source": src, **meta}
     (path / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=False) + "\n", encoding="utf-8")

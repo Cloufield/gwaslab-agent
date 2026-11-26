@@ -11,11 +11,11 @@ import pytest
 from matplotlib.colors import same_color
 from matplotlib.colors import to_rgba
 
-from gwaslab.viz.layers import get_layer
-from gwaslab.viz.layers.errorbar import errorbar
-from gwaslab.viz.layers.heatmap import diverging_cmap, heatmap
-from gwaslab.viz.layers.regression import reference_lines, regression
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.viz.layers import get_layer
+from gwaslab_agent.viz.layers.errorbar import errorbar
+from gwaslab_agent.viz.layers.heatmap import diverging_cmap, heatmap
+from gwaslab_agent.viz.layers.regression import reference_lines, regression
+from gwaslab_agent.viz.themes import resolve_style
 
 
 @pytest.fixture
@@ -102,7 +102,7 @@ def test_heatmap_cells_sizes_and_missing(ax, st):
 
 
 def test_heatmap_text_only_cells_value_colour(ax, st):
-    from gwaslab.viz.plots.rg_heatmap import heatmap_section
+    from gwaslab_agent.viz.plots.rg_heatmap import heatmap_section
 
     sec = heatmap_section(st)
     cells = pd.DataFrame({"x": [0, 1], "y": [0, 0], "v": [1.0, 0.0], "t": ["1.00", "0.00"], "sq": [False, False]})
@@ -115,8 +115,8 @@ def test_heatmap_text_only_cells_value_colour(ax, st):
 
 
 def test_plot_rg_upper_triangle_and_grid(st):
-    from gwaslab.common.errors import UsageError
-    from gwaslab.viz.plots.rg_heatmap import plot_rg
+    from gwaslab_agent.common.errors import UsageError
+    from gwaslab_agent.viz.plots.rg_heatmap import plot_rg
 
     t = pd.DataFrame({"p1": ["A", "A", "B"], "p2": ["B", "C", "C"], "rg": [0.5, -0.3, 0.2], "p": [1e-6, 0.03, 0.5]})
     fig = plot_rg(t, order=["A", "B", "C"], show_rg="upper")

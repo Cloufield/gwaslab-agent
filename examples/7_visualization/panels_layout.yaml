@@ -5,6 +5,6 @@ variants: [127253550]          # dashed line on every track panel
 panels:
   - title: Genes
     layers:
-      - {layer: feature_track, file: ~/.gwaslab/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz}
+      - {layer: feature_track, file: ~/.gwaslab_agent/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz}
   - layers:
       - {layer: ld_block, vcf: ../../test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz, data: sumstats}

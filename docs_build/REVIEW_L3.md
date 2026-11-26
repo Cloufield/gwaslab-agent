@@ -68,7 +68,7 @@
 - 已修：`distribution.box_fraction` 文档里有、代码从不读。现在 `boxplot` 不给 `width` 时使用（所有调用方都给 width，默认图不变）。
 - 已修（错误类）：非映射的 `style_overrides`（AttributeError）、`style=None`（TypeError，现在按 `gwaslab` 处理）、空 palette（ZeroDivisionError）、未排序的 `ld.bins`、反向或相等的 `axes.ylim`、非正的高度比例 → UsageError。schema 新增 `min_length`、`increasing`。面板 kind `association`、`regional` 缺 `data:`，`pip` 缺 `pipcs:` → UsageError（`api/panels.py` 也加了 pip 的检查）。layout 里错误的 `figure.width` 现在报 "in layout figure"。`region: "chr1:abc"` 原来报 "'snpid:flanking' requires sumstats"，现在列出合法格式（`qc/normalize_args.py`）。
 - 已修：`save.format` 与 `out` 扩展名不一致时（如 pdf 写进 b.png）记警告，Styles.md 写明 `save.format` 优先。
-- 已修（文档）：Styles.md 说 r² 色条在面板内，默认在上方；regional-plot.md 说 "去掉了多参考变量"，与同页内容矛盾，CLI 写法统一为 `gwaslab plot region`；`docs/CLI.md` v4 对照表的 `plot-manhattan` 等改为 `plot manhattan`；PanelSystem.md 补 `aspect`，`height_ratios` 是 layout 字段不是 style 键；V5_VIZ_GAPS.md:544 补注单 lead 默认已改回 `colorbar`。
+- 已修（文档）：Styles.md 说 r² 色条在面板内，默认在上方；regional-plot.md 说 "去掉了多参考变量"，与同页内容矛盾，CLI 写法统一为 `gwaslab-agent plot region`；`docs/CLI.md` v4 对照表的 `plot-manhattan` 等改为 `plot manhattan`；PanelSystem.md 补 `aspect`，`height_ratios` 是 layout 字段不是 style 键；V5_VIZ_GAPS.md:544 补注单 lead 默认已改回 `colorbar`。
 - 核对：V5_VIZ_GAPS.md 标"已修复"的 26 条抽查都确实修了。
 - 已补测试：反向检查每个 style 键都被 viz 代码读取（白名单 2 个，经 f-string 读取）；power 图曲线数和颜色；rg 热图星号、数值、NaN 格；PNG/PDF/SVG 文件头和 PNG dpi。
 - 待办：`prs.py` 的线型、compare_effect 的分类 marker、forest 的 marker 和粗体仍是字面量（低优先级）；`legend.hide` 给未知名字时不提示；`sankey.separator_*`、`scatter.dense_alpha` 还没有属性测试。
@@ -88,8 +88,8 @@
 - L3 慢测试（`-m 'slow and not network'`，analysis、viz、extension）：51 passed。
 - `test/contract`、`test/schema`：通过（中途 `test_generated_files_in_sync[docs]` 因生成文件过期失败一次，重新生成后通过）。
 - `pytest -m manual_io test/analysis/test_ldsc.py`（真实 EAS LD scores）：5 passed（修复代理运行）。
-- `gwaslab dev manifest`、`dev docs`、`dev skill-ref`、`dev check`：ok。
-- `gwaslab dev structure --check`：ok；基线只缩小（`_clump_one` 332→246、`process_vcf_to_hfd5` 190→184、`_run_ccgwas` 197→188、`_run_scdrs` 148→145）。
+- `gwaslab-agent dev manifest`、`dev docs`、`dev skill-ref`、`dev check`：ok。
+- `gwaslab-agent dev structure --check`：ok；基线只缩小（`_clump_one` 332→246、`process_vcf_to_hfd5` 190→184、`_run_ccgwas` 197→188、`_run_scdrs` 148→145）。
 - `lint-imports`：8 kept，0 broken。
 - `test/contract/module_map_baseline.json`：去掉 7 个已有测试的模块（magma、mtag、process_h5、r/ccgwas、scdrs、viz/prepare/power、viz/prepare/qq）。
 - 未跑：zensical build、网络测试。AUDIT.md 的 L3 行未逐项填写。

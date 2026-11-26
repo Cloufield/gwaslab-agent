@@ -7,8 +7,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.schema import status
-from gwaslab.schema.status import FIELDS, LEGACY_MERGES
+from gwaslab_agent.schema import status
+from gwaslab_agent.schema.status import FIELDS, LEGACY_MERGES
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "golden"))
 import status_cases  # noqa: E402
@@ -219,9 +219,9 @@ def test_hm_code_of_converted_v4_codes():
 
 def test_docs_page_tables_match_registry():
     """docs/StatusCode.md holds the tables generated from FIELDS, RESETS, PRESETS, LEGACY_MERGES."""
-    from gwaslab.schema.status.doc import sync_status_page
+    from gwaslab_agent.schema.status.doc import sync_status_page
 
     page = Path(__file__).resolve().parents[2] / "docs" / "StatusCode.md"
     assert not sync_status_page(page, check=True), (
-        "docs/StatusCode.md is out of date; run: python -c \"from gwaslab.schema.status.doc import "
+        "docs/StatusCode.md is out of date; run: python -c \"from gwaslab_agent.schema.status.doc import "
         "sync_status_page; sync_status_page('docs/StatusCode.md')\"")

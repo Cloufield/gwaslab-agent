@@ -3,10 +3,10 @@ title: "Z, P and χ²"
 definition: A signed Wald statistic and its two-sided probability under a standard normal null.
 interpretation: Z follows the effect allele. P measures evidence against a zero effect.
 methods:
-  Signed Wald Z and two-sided P: gwaslab.algorithm.core.conversions.betase_to_z
-  Chi-square tail and inverse: gwaslab.algorithm.core.conversions.chisq_to_p
-  Standard error from an effect and P: gwaslab.algorithm.core.conversions.betap_to_se
-  Odds ratio and Wald limits: gwaslab.algorithm.core.conversions.betase_to_or_95l
+  Signed Wald Z and two-sided P: gwaslab_agent.algorithm.core.conversions.betase_to_z
+  Chi-square tail and inverse: gwaslab_agent.algorithm.core.conversions.chisq_to_p
+  Standard error from an effect and P: gwaslab_agent.algorithm.core.conversions.betap_to_se
+  Odds ratio and Wald limits: gwaslab_agent.algorithm.core.conversions.betase_to_or_95l
 ops: [qc.fill_data, qc.check_data_consistency, qc.flip_allele_stats]
 ---
 

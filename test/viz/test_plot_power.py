@@ -7,9 +7,9 @@ import numpy as np
 from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 
-import gwaslab as gl
-from gwaslab.viz.layers.legend import find_keys
-from gwaslab.viz.themes import ordered_colors, resolve_style
+import gwaslab_agent as gl
+from gwaslab_agent.viz.layers.legend import find_keys
+from gwaslab_agent.viz.themes import ordered_colors, resolve_style
 
 
 def _curves(fig):

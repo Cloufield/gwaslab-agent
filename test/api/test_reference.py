@@ -1,8 +1,8 @@
-"""``gwaslab.api.reference``: ``verbose=False`` keeps the reference helpers quiet."""
+"""``gwaslab_agent.api.reference``: ``verbose=False`` keeps the reference helpers quiet."""
 
 from __future__ import annotations
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 def test_get_path_honours_verbose(capfd):

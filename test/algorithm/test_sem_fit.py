@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from _support import genomicsem_case as case
 
-from gwaslab.algorithm.sem.fit import (
+from gwaslab_agent.algorithm.sem.fit import (
     Ram,
     commonfactor_model,
     fit_dwls,
@@ -11,7 +11,7 @@ from gwaslab.algorithm.sem.fit import (
     std_all,
     usermodel,
 )
-from gwaslab.algorithm.sem.model import build
+from gwaslab_agent.algorithm.sem.model import build
 
 S = case.R_LDSC_S
 V = case.R_LDSC_V

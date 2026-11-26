@@ -5,8 +5,8 @@ import pandas as pd
 
 
 def test_public_ld_bundle_preserves_source_labels(tmp_path):
-    from gwaslab.io import read_ld, write_ld
-    from gwaslab.schema.genomic import GenomicMetadata, MetadataSource
+    from gwaslab_agent.io import read_ld, write_ld
+    from gwaslab_agent.schema.genomic import GenomicMetadata, MetadataSource
 
     matrix = tmp_path / "source.npy"
     np.save(matrix, [[1.0]])
@@ -25,8 +25,8 @@ def test_public_ld_bundle_preserves_source_labels(tmp_path):
 def test_corrupt_native_ld_bundle_reports_file(tmp_path):
     import pytest
 
-    from gwaslab import io
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent import io
+    from gwaslab_agent.common.errors import InputError
 
     bundle = tmp_path / "corrupt.ld.zip"
     bundle.write_bytes(b"PK incomplete")

@@ -1,12 +1,12 @@
-"""gwaslab.viz.prepare.tracks / ld_block / phenogram: plot-ready tables on values (§8 step 8b.2)."""
+"""gwaslab_agent.viz.prepare.tracks / ld_block / phenogram: plot-ready tables on values (§8 step 8b.2)."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.io.formats.tracks import TrackData
-from gwaslab.viz.prepare.bundles import JunctionBundle, OverlayBundle, TrackBundle
-from gwaslab.viz.prepare.ld_block import (
+from gwaslab_agent.io.formats.tracks import TrackData
+from gwaslab_agent.viz.prepare.bundles import JunctionBundle, OverlayBundle, TrackBundle
+from gwaslab_agent.viz.prepare.ld_block import (
     LDBlock,
     ld_block_data,
     ld_block_frame,
@@ -14,7 +14,7 @@ from gwaslab.viz.prepare.ld_block import (
     triangle_mesh,
     upper_triangle,
 )
-from gwaslab.viz.prepare.phenogram import (
+from gwaslab_agent.viz.prepare.phenogram import (
     block_table,
     choose_ncols,
     chrom_name,
@@ -27,8 +27,8 @@ from gwaslab.viz.prepare.phenogram import (
     stack_overflow,
     wrap_label,
 )
-from gwaslab.viz.prepare.label_positions import spread_intervals, spread_positions
-from gwaslab.viz.prepare.tracks import (
+from gwaslab_agent.viz.prepare.label_positions import spread_intervals, spread_positions
+from gwaslab_agent.viz.prepare.tracks import (
     arcs_table,
     bundle_signal,
     chromatin_rows,

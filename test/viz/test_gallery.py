@@ -34,8 +34,8 @@ def figures(manifest):
 
 
 def test_every_figure_op_is_shown(figures):
-    from gwaslab.common.registry import OP_ATTR, iter_ops
-    from gwaslab_cli.dev import _owners
+    from gwaslab_agent.common.registry import OP_ATTR, iter_ops
+    from gwaslab_agent_cli.dev import _owners
 
     ops = {fn.__name__ for _, fn in iter_ops(_owners()) if getattr(getattr(fn, OP_ATTR), "output", None) == "figure"}
     shown = {f["op"] for f in figures if "op" in f}
@@ -55,10 +55,10 @@ def test_every_figure_op_is_shown(figures):
 def test_every_panel_kind_and_layer_is_shown(figures):
     from importlib import import_module
 
-    from gwaslab.viz.layers import list_layers
-    from gwaslab.viz.panels import list_panels
+    from gwaslab_agent.viz.layers import list_layers
+    from gwaslab_agent.viz.panels import list_panels
 
-    for module in ("gwaslab.viz.panels.kinds", "gwaslab.viz.panels.alphagenome"):  # register their kinds
+    for module in ("gwaslab_agent.viz.panels.kinds", "gwaslab_agent.viz.panels.alphagenome"):  # register their kinds
         import_module(module)
     kinds = {k for f in figures for k in f.get("kinds", [])}
     layers = {name for f in figures for name in f.get("layers", [])}

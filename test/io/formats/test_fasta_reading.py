@@ -1,4 +1,4 @@
-"""L1 tests for gwaslab.io.formats.fasta: readers, writer, record lookup and
+"""L1 tests for gwaslab_agent.io.formats.fasta: readers, writer, record lookup and
 numpy record building, on both the pysam path and the pure-Python fallback.
 
 Every expected value is written out by hand. Integer codes used by the numpy
@@ -15,10 +15,10 @@ import warnings
 import numpy as np
 import pytest
 
-import gwaslab.io.formats.fasta as F
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.io.formats.fasta import (
+import gwaslab_agent.io.formats.fasta as F
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.formats.fasta import (
     FastaRecord,
     _open_fasta_handle,
     build_fasta_records,

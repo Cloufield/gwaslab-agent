@@ -1,7 +1,7 @@
 """Chapter 7 (docs/tutorial/07-finemap.md): fine-mapping the PAX4 locus with ABF and SuSiE.
 
 SuSiE (built in) needs plink 1.9 and plink2 on PATH to compute the LD matrix; without
-them the ABF part runs and the SuSiE part is skipped (set GWASLAB_TUTORIAL_SKIP_SUSIE=1 to
+them the ABF part runs and the SuSiE part is skipped (set GWASLAB_AGENT_TUTORIAL_SKIP_SUSIE=1 to
 skip it on purpose). The comparison with susieR also needs Rscript and susieR on PATH and
 is skipped without them.
 """
@@ -18,7 +18,7 @@ LEAD = "7:127253550_C_T"   # rs2233580, PAX4
 
 
 def susie_available():
-    if os.environ.get("GWASLAB_TUTORIAL_SKIP_SUSIE"):
+    if os.environ.get("GWASLAB_AGENT_TUTORIAL_SKIP_SUSIE"):
         return False
     return all(shutil.which(t) for t in ("plink", "plink2"))
 
@@ -32,7 +32,7 @@ def susier_available():
 
 def main():
     enter_work()
-    import gwaslab as gl
+    import gwaslab_agent as gl
     import pandas as pd
 
     # --8<-- [start:abf]

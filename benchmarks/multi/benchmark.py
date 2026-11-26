@@ -36,7 +36,7 @@ def phase(results, name):
 
 def load_baseline(directory):
     for op in ("merge", "meta"):
-        name = f"gwaslab.ops.{op}"
+        name = f"gwaslab_agent.ops.{op}"
         spec = importlib.util.spec_from_file_location(name, directory / f"{op}.py")
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
@@ -48,7 +48,7 @@ def studies(rows, cohorts):
     import pandas as pd
     import pyarrow.compute as pc
 
-    from gwaslab.schema.status import new_status
+    from gwaslab_agent.schema.status import new_status
 
     rng = np.random.default_rng(20261125)
     index = np.arange(rows, dtype=np.int64)
@@ -71,18 +71,18 @@ def studies(rows, cohorts):
 
 
 def run(args):
-    from gwaslab.common.log import Log
+    from gwaslab_agent.common.log import Log
 
     if args.baseline_dir:
         load_baseline(args.baseline_dir)
-    from gwaslab.ops.merge import merge_studies
-    from gwaslab.ops.meta import meta_analyze_multi
+    from gwaslab_agent.ops.merge import merge_studies
+    from gwaslab_agent.ops.meta import meta_analyze_multi
 
     stats = ("BETA", "SE", "N", "EAF")
     result = {"workflow": args.workflow, "baseline": bool(args.baseline_dir)}
     log = Log(verbose=False)
     if args.workflow == "tsv":
-        import gwaslab as gl
+        import gwaslab_agent as gl
 
         with phase(result, "total"):
             with phase(result, "load"):
@@ -95,7 +95,7 @@ def run(args):
                 columns = ["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P", "N", "EAF",
                            "DIRECTION", "Q_HET", "I2_HET", "P_HET", "DOF"]
                 if args.random_effects:
-                    from gwaslab.ops.meta import RANDOM_EFFECTS_COLUMNS
+                    from gwaslab_agent.ops.meta import RANDOM_EFFECTS_COLUMNS
 
                     columns.extend(RANDOM_EFFECTS_COLUMNS)
                 output[columns].to_csv(Path(directory) / "meta.tsv", sep="\t", index=False, float_format="%.17g")

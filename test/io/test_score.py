@@ -4,8 +4,8 @@ import gzip
 
 import pytest
 
-from gwaslab import io
-from gwaslab.common.errors import InputError
+from gwaslab_agent import io
+from gwaslab_agent.common.errors import InputError
 
 
 def test_original_score_keeps_weights_and_metadata(tmp_path):

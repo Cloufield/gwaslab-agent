@@ -12,7 +12,7 @@ import tracemalloc
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.frames import to_pandas, to_polars
+from gwaslab_agent.common.frames import to_pandas, to_polars
 
 
 def make(n: int, arrow: bool) -> pd.DataFrame:

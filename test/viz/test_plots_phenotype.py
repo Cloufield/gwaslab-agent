@@ -3,10 +3,10 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_hex
 
-from gwaslab import Phenotype
-from gwaslab.common.errors import InputError
-from gwaslab.viz.layers.legend import find_keys
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent import Phenotype
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.viz.layers.legend import find_keys
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def test_categorical_missing_count():

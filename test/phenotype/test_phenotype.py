@@ -3,8 +3,8 @@
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
 
 
 def test_gwas_sample_transform_export_and_pc_plot(tmp_path):

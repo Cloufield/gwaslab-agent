@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
 
 VCF_HEAD = "##fileformat=VCFv4.2\n"
 VCF_COLS = "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"

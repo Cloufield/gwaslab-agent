@@ -1,5 +1,5 @@
 """Sumstats object plumbing: copy independence, offload/reload, pickle and GSF round trips,
-manual-edit tracking after a GSF load, and the get_ess wrapper (src/gwaslab/sumstats/sumstats.py)."""
+manual-edit tracking after a GSF load, and the get_ess wrapper (src/gwaslab_agent/sumstats/sumstats.py)."""
 
 import os
 
@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.sumstats.pickle import load_pickle
-from gwaslab.sumstats.sumstats import Sumstats
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.pickle import load_pickle
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 def _frame(n: int = 6) -> pd.DataFrame:

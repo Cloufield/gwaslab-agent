@@ -57,14 +57,14 @@ variants, and colours follow the source node at each stage.
 ## Command line
 
 ```bash
-gwaslab viz plot-sankey --in t2d.gsf --columns MAF BETA P --out sankey.png
+gwaslab-agent viz plot-sankey --in t2d.gsf --columns MAF BETA P --out sankey.png
 ```
 
 Parameters: [plot_sankey](reference/viz.md#vizplot_sankey).
 
 !!! note "Changes from v4"
     `plot_sankey` returns the `Figure` only (v4 returned `fig, ax, tables`); the node and
-    link tables come from `gwaslab.viz.prepare.sankey.prepare_sankey_data(df, columns)`.
+    link tables come from `gwaslab_agent.viz.prepare.sankey.prepare_sankey_data(df, columns)`.
     `colors`, `stage_labels` and `beta_bins` are kept. `link_alpha` and `palette` are
     style keys (`sankey.link_alpha`, `sankey.*_colors`, `palette`); `node_color_mode`
     is `color_by`. `fig_kwargs`, `fontsize`, `title`, `column_map` (rename columns

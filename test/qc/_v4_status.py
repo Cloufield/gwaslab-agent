@@ -5,7 +5,7 @@ with; the new fixers write v5 codes, compared through ``schema.status.to_legacy`
 from typing import Union, Tuple, Optional, List
 import pandas as pd
 import re
-from gwaslab.schema.dtypes import categorical_safe_str
+from gwaslab_agent.schema.dtypes import categorical_safe_str
 
 # Constants
 STATUS_CODE_LENGTH = 7

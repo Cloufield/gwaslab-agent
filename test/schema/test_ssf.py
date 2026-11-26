@@ -3,9 +3,9 @@
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
-from gwaslab.schema.ssf import ssf_field_order
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.schema.ssf import ssf_field_order
 
 
 @pytest.mark.parametrize(("extra", "effect", "significance"), [
@@ -44,7 +44,7 @@ def test_ssf_export_layout(tmp_path, extra, effect, significance):
 
 
 def test_ssf_save_runs_the_builtin_validator_by_default(monkeypatch, tmp_path):
-    from gwaslab.analysis import validate_ssf as export_validation
+    from gwaslab_agent.analysis import validate_ssf as export_validation
 
     validate = export_validation.validate_ssf_file
 

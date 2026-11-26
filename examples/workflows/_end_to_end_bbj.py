@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
-from gwaslab.reference.ancestry import builtin_eaf_path
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.reference.ancestry import builtin_eaf_path
 
 REPO = Path(__file__).resolve().parents[2]
 REF = REPO / "test" / "ref"
@@ -89,7 +89,7 @@ def check_novelty(lead_study, inputs, results):
 
 
 def check_catalog_novelty(lead_study, inputs, results):
-    from gwaslab.reference.gwascatalog.client import GWASCatalogClient
+    from gwaslab_agent.reference.gwascatalog.client import GWASCatalogClient
 
     # --8<-- [start:bbj_catalog_novelty]
     trait = "MONDO_0005148"
@@ -236,7 +236,7 @@ def fine_map(locus, genes, results, figures):
 def select_signals(study, results):
     """Select independent signals with stepwise COJO across the regional panel."""
     if shutil.which("plink2") is None or find_spec("pgenlib") is None:
-        return {"status": "skipped", "reason": "COJO needs plink2 on PATH and pgenlib (gwaslab[plink])"}
+        return {"status": "skipped", "reason": "COJO needs plink2 on PATH and pgenlib (gwaslab-agent[plink])"}
     # --8<-- [start:real_cojo]
     # COJO reads a PLINK reference and matches variants by ID and allele pair.
     reference = results / "cojo-reference"

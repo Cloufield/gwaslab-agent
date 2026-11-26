@@ -26,13 +26,13 @@ No fact is written in two of these places.
 - Ops of pages not written yet are listed under `planned` in `docs_build/op_owners.yaml`;
   ops that get no page under `reference_only`, with the reason. When a page starts to
   explain an op, the op moves from the YAML to its front matter.
-- `gwaslab dev docs --check` fails when an op has no page, two pages, or a listed op is not
+- `gwaslab-agent dev docs --check` fails when an op has no page, two pages, or a listed op is not
   in the manifest (`guides.check_owners`). The Ops column of `REWRITE.md` was dropped: the
   YAML is the one list.
 
 ### 2.2 Formula and references come from `algorithm/`
 
-- `@op(..., method=("gwaslab.algorithm.core.genomic_control.lambda_gc_from_p", ...))` names the
+- `@op(..., method=("gwaslab_agent.algorithm.core.genomic_control.lambda_gc_from_p", ...))` names the
   algorithm functions an op uses; the manifest records it.
 - `<!-- gl:method OP -->` renders those functions' `Notes` (formula) and `References`.
 - `--check`: an op with `method=` whose functions lack `References`, when STYLE.md requires
@@ -47,9 +47,9 @@ No fact is written in two of these places.
 - A code change that adds, drops or reorders steps then fails the test until the page is
   updated. A step that prints nothing is a finding: add a log line (or say why not).
 
-### 2.4 Audit card is a draft, not a record — done (`gwaslab dev audit OP`)
+### 2.4 Audit card is a draft, not a record — done (`gwaslab-agent dev audit OP`)
 
-- `gwaslab dev audit OP` writes `docs_build/audit/<op>.md` from `templates/audit.md`:
+- `gwaslab-agent dev audit OP` writes `docs_build/audit/<op>.md` from `templates/audit.md`:
   call chain, manifest contract vs observed (columns read/written, rows removed, STATUS
   digits changed on sample data), parameter list with test hits, log lines of one run.
 - The auditor fills logic, maths, edge cases. Results go to: docstring (`Notes`,
@@ -64,7 +64,7 @@ No fact is written in two of these places.
 | `docs_build/LOG.md` | every error found and every revision | status per op |
 | `AGENT_FEEDBACK.md` | traps an agent falls into, pointing to the LOG id | a second copy of the LOG entry |
 
-`AUDIT.md` is kept by `gwaslab dev docs` (`gwaslab_cli/audit.py`): one row per op under its owner
+`AUDIT.md` is kept by `gwaslab-agent dev docs` (`gwaslab_agent_cli/audit.py`): one row per op under its owner
 page, a summary, and hand-edited cells (tier, six checks, LOG ids) that survive regeneration.
 `--check` fails when rows do not match the manifest and owners, or a cell holds an unknown value.
 
@@ -81,11 +81,11 @@ page, a summary, and hand-edited cells (tier, six checks, LOG ids) that survive 
 
 - Every `gwaslab …` command in a bash fence of `SKILL.md` and of the skill tasks is parsed by
   the CLI parser (nothing runs): group, op and flags must exist.
-- The exit-code table is compared with the exit codes in `gwaslab_cli`.
+- The exit-code table is compared with the exit codes in `gwaslab_agent_cli`.
 
-### 2.8 One entry point — done (`gwaslab dev check`)
+### 2.8 One entry point — done (`gwaslab-agent dev check`)
 
-`gwaslab dev check` runs, in order: manifest `--check`, docs `--check` (incl. 2.1, 2.2, 2.5),
+`gwaslab-agent dev check` runs, in order: manifest `--check`, docs `--check` (incl. 2.1, 2.2, 2.5),
 skill-ref `--check`, 2.7. Fails on the first stale step and names the command that fixes it.
 Figures (`gallery.py`) stay outside for now: rendering is slow; later, store the hash of
 each figure's script and flag figures whose script changed.
@@ -106,9 +106,9 @@ the log-anchored step test (2.3), code width check (68 characters), pilot `ops.g
 
 | Step | Why now |
 |---|---|
-| ✅ 2.8 `gwaslab dev check` (manifest → docs → skill-ref → SKILL commands, in order) | every page ends with it; avoids passing on a stale manifest |
+| ✅ 2.8 `gwaslab-agent dev check` (manifest → docs → skill-ref → SKILL commands, in order) | every page ends with it; avoids passing on a stale manifest |
 | ✅ 2.7 `SKILL.md` commands parsed by the CLI | cheap; agents copy these commands |
-| ✅ 2.4 `gwaslab dev audit OP` draft: call chain, needs vs columns read/written, rows and STATUS changed on the sample data, parameters with test hits, log of one run | the first 30 minutes of every audit, automated |
+| ✅ 2.4 `gwaslab-agent dev audit OP` draft: call chain, needs vs columns read/written, rows and STATUS changed on the sample data, parameters with test hits, log of one run | the first 30 minutes of every audit, automated |
 
 ### 3.3 Pages, in data-flow order
 
@@ -138,13 +138,13 @@ Agent/human blocks (2.6) are added on the first page that needs an agent decisio
 
 ### 3.4 Per page: definition of done
 
-1. `gwaslab dev audit OP` draft for each op; read the code path to `algorithm/`.
+1. `gwaslab-agent dev audit OP` draft for each op; read the code path to `algorithm/`.
 2. Contract, steps, maths (independent check), edge cases, parameters (`AUDIT.md` columns).
 3. Fix bugs with a regression test each; anything not fixed goes to `LOG.md` as open.
 4. Page: How it works (steps with `log:` anchors, `gl:flow`), Troubleshooting from the edge
    cases, recipes run by `examples/guides/<slug>.py`, `steps_log()`.
 5. Ops move from `op_owners.yaml` to the page front matter; `AUDIT.md` cells and LOG ids.
-6. `gwaslab dev check` and the page's tests pass; site checked in the browser; commit.
+6. `gwaslab-agent dev check` and the page's tests pass; site checked in the browser; commit.
 
 ## Release packaging
 
@@ -154,13 +154,13 @@ Agent/human blocks (2.6) are added on the first page that needs an agent decisio
 
 ## Agent integrations
 
-- [x] Use `gwaslab list ops` in the shared skill and setup docs to check CLI compatibility.
+- [x] Use `gwaslab-agent list ops` in the shared skill and setup docs to check CLI compatibility.
   In a fresh Python 3.12 environment, `pip install -e '.[viz]'` from this checkout
   reports package version `4.2.3` and exposes the v5 ops. The example using
   `test/raw/dirty_sumstats.tsv` with the explicit `gwaslab` format produced a checked GSF
   file (63 rows in, 17 out) and a combined Manhattan and QQ plot.
 - [x] Package the shared skill as the native `gwaslab-dsh` bundle under
-  `plugins/gwaslab/`. In isolated DeepSeek Harness `0.2.2-rc.3` profiles, verify
+  `plugins/gwaslab-agent/`. In isolated DeepSeek Harness `0.2.2-rc.3` profiles, verify
   installation from a local archive via **Plugins → Add plugin**, and verify skill
   discovery, bundled guide loading, and CLI invocation through the installed profile.
 - [x] Build the `gwaslab-dsh-0.1.0.tgz` archive from the manifest, patch, skill and

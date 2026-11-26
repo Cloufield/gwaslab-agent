@@ -9,9 +9,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.viz.layers.scatter import _even_round, area_sizes, size_handles
-from gwaslab.viz.plots.phe_heatmap import _thin, plot_gwheatmap
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.viz.layers.scatter import _even_round, area_sizes, size_handles
+from gwaslab_agent.viz.plots.phe_heatmap import _thin, plot_gwheatmap
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _data(n=300, seed=2):
@@ -71,7 +71,7 @@ def test_thin_blanks_touching_labels():
 
 
 def test_gwheatmap_manhattan_panel_shares_x():
-    from gwaslab.viz.layers.legend import find_keys
+    from gwaslab_agent.viz.layers.legend import find_keys
 
     st = resolve_style(overrides={"gwheatmap.top_ratio": 0.25})
     fig = plot_gwheatmap(_data(), manhattan=True, style=st)

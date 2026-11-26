@@ -27,7 +27,7 @@ HEIDI saddlepoint calculation.
 
 ## Reproduce
 
-Install `gwaslab[plink]` from this checkout. Download the official SMR 1.4.3 Linux x86-64
+Install `gwaslab-agent[plink]` from this checkout. Download the official SMR 1.4.3 Linux x86-64
 archive and extract the AppImage once with `--appimage-extract` before timing. The archive
 used here has SHA-256 `ee3f1c565d4efcc4f4563e979ca5e3c4bac526c64ede9fdb1fe959911aa8e1b1`.
 [Yang Lab downloads](https://yanglab.westlake.edu.cn/software/smr/)

@@ -7,7 +7,7 @@ LEAD = "7:127253550_C_T"   # rs2233580, PAX4
 
 def main():
     enter_work()
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # --8<-- [start:region]
     s = gl.load("t2d_hm.gsf")

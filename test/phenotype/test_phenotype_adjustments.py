@@ -5,8 +5,8 @@ import pandas as pd
 import pytest
 from scipy.special import ndtri
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
 
 
 def test_medication_adjustments_and_sensitivity():

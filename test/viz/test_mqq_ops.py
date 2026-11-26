@@ -17,8 +17,8 @@ if SRC not in sys.path:
 import numpy as np
 import pandas as pd
 
-import gwaslab
-from gwaslab.common.errors import InputError, UsageError
+import gwaslab_agent
+from gwaslab_agent.common.errors import InputError, UsageError
 
 
 def make_sumstats(n=500, with_eaf=True, with_density=False):
@@ -42,7 +42,7 @@ def make_sumstats(n=500, with_eaf=True, with_density=False):
 class TestGenomeWidePlotOps(unittest.TestCase):
     def setUp(self):
         self.df = make_sumstats(n=300, with_eaf=True, with_density=True)
-        self.sumstats = gwaslab.Sumstats(sumstats=self.df, snpid="SNPID", chrom="CHR", pos="POS", p="P",
+        self.sumstats = gwaslab_agent.Sumstats(sumstats=self.df, snpid="SNPID", chrom="CHR", pos="POS", p="P",
                                          eaf="EAF", build="19", verbose=False)
 
     def test_manhattan_basic(self):
@@ -80,7 +80,7 @@ class TestGenomeWidePlotOps(unittest.TestCase):
         df = self.df.copy()
         df["MLOG10P"] = -np.log10(df["P"].clip(lower=1e-300))
         df.loc[0, "MLOG10P"] = 40.0
-        ss = gwaslab.Sumstats(sumstats=df, snpid="SNPID", chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
+        ss = gwaslab_agent.Sumstats(sumstats=df, snpid="SNPID", chrom="CHR", pos="POS", p="P", mlog10p="MLOG10P",
                               build="19", verbose=False)
         fig = ss.plot_manhattan(verbose=False)
         self.assertGreater(fig.axes[0].get_ylim()[1], 40)
@@ -88,7 +88,7 @@ class TestGenomeWidePlotOps(unittest.TestCase):
     def test_anno_column_labels_leads(self):
         df = self.df.copy()
         df["Annotation"] = [f"ANN{i}" for i in range(len(df))]
-        ss = gwaslab.Sumstats(sumstats=df, snpid="SNPID", chrom="CHR", pos="POS", p="P", build="19", verbose=False)
+        ss = gwaslab_agent.Sumstats(sumstats=df, snpid="SNPID", chrom="CHR", pos="POS", p="P", build="19", verbose=False)
         ss.data["Annotation"] = df["Annotation"].to_numpy()
         fig = ss.plot_manhattan(anno="Annotation", verbose=False)
         texts = [t.get_text() for t in fig.axes[0].texts]

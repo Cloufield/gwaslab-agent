@@ -8,8 +8,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -41,7 +41,7 @@ def test_pheweb_uses_tab_separator_without_treating_alt_count_as_sample_size(tmp
 
 
 def test_no_auto_format_maps_rsid_to_snpid():
-    book = json.loads((ROOT / "src/gwaslab/data/formatbook.json").read_text(encoding="utf-8"))
+    book = json.loads((ROOT / "src/gwaslab_agent/data/formatbook.json").read_text(encoding="utf-8"))
     wrong = [name for name, entry in book.items() if entry.get("format_dict", {}).get("rsID") == "SNPID"]
     assert wrong == []
 
@@ -81,7 +81,7 @@ def test_auto_keeps_an_explicit_separator(tmp_path):
 
 
 def test_public_csv_sumstats_round_trip(tmp_path):
-    from gwaslab import io
+    from gwaslab_agent import io
 
     source = pd.DataFrame({"SNPID": ["1:100:G:A", "1:200:C:T"], "CHR": [1, 1], "POS": [100, 200],
                            "EA": ["A", "T"], "NEA": ["G", "C"], "BETA": [0.2, -0.05],

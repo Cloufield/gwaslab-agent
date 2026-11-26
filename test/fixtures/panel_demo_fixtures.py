@@ -7,7 +7,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from gwaslab.viz.prepare.bundles import ContactBundle
+from gwaslab_agent.viz.prepare.bundles import ContactBundle
 
 _FIXTURES_DIR = os.path.dirname(os.path.abspath(__file__))
 _DATA_DIR = os.path.join(_FIXTURES_DIR, "data")

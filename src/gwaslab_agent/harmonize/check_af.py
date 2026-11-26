@@ -1,0 +1,447 @@
+"""L2 harmonize: allele-frequency check and inference against a reference VCF (sweep lookup)."""
+import pandas as pd
+import numpy as np
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.harmonize.assign_rsid import _annotate_sumstats
+from gwaslab_agent.harmonize.harmonize import FREQ_COMPARISON_EPSILON
+from gwaslab_agent.harmonize.steps import resolve_mapper
+from gwaslab_agent.schema.status import is_status, write_status
+from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+
+def _check_af_with_annotation(
+    sumstats: pd.DataFrame,
+    *,
+    path: str | None = None,
+    vcf_path: str | None = None,
+    tsv_path: str | None = None,
+    assign_cols: tuple = ("AF",),
+    mapper: ChromosomeMapper | None = None,
+    threads: int = 6,
+    reuse_lookup: bool = True,
+    convert_to_bcf: bool = False,
+    strip_info: bool = True,
+    ref_alt_freq: str = "AF",
+    column_name: str = "DAF",
+    suffix: str = "",
+    force: bool = False,
+    daf_tolerance: float = 0.2,
+    log: "Log",
+) -> pd.DataFrame:
+    """Check the difference between effect allele frequency (EAF) in summary statistics and
+    alternative allele frequency in reference VCF using sweep mode.
+
+    This function performs a two-step process:
+    1. **Annotation**: Annotates summary statistics with reference allele frequency (AF) from a
+       reference VCF/BCF or TSV file using `_annotate_sumstats`. The AF is stored in a column
+       (default: same as `ref_alt_freq`) for use in DAF calculation.
+    2. **DAF Calculation**: Calculates the difference between EAF (sumstats) and ALT_AF (reference)
+       with proper allele matching. The difference (DAF) is stored in a new column.
+
+    **DAF Calculation:**
+    - DAF = EAF (sumstats) - ALT_AF (reference VCF)
+    - Positive DAF: EAF in sumstats is higher than reference
+    - Negative DAF: EAF in sumstats is lower than reference
+    - Large |DAF| values (> 0.2) may indicate issues requiring investigation
+
+    **When to use:**
+    - After `infer_af()` to validate inferred EAF values
+    - Before harmonization to identify potential allele mismatches
+    - For quality control to flag variants with unusual frequency differences
+
+Parameters
+----------
+sumstats : pd.DataFrame
+    Summary statistics DataFrame. Must contain columns: CHR, POS, EA, NEA, EAF.
+path : str or None, optional
+    Path to reference file (VCF/BCF or TSV). If provided, overrides `tsv_path`.
+    The function will automatically detect the file format.
+vcf_path : str or None, optional
+    Path to VCF/BCF file. If provided, overrides both `path` and `tsv_path`.
+tsv_path : str or None, optional
+    Path to precomputed lookup TSV file. If not provided and `vcf_path` is given,
+    a lookup table will be generated from the VCF/BCF file.
+assign_cols : tuple or str, default ("AF",)
+    Column names to extract from reference file during annotation. The first column
+    will be used as the reference AF for DAF calculation.
+mapper : ChromosomeMapper, optional
+    ChromosomeMapper instance to use for chromosome name conversion.
+    If not provided, creates a default mapper.
+threads : int, default 6
+    Number of threads for parallel processing during annotation and lookup table generation.
+reuse_lookup : bool, default True
+    If True, reuse existing lookup table TSV file if found. If False, regenerate from VCF/BCF.
+convert_to_bcf : bool, default False
+    If True, convert VCF to BCF format for faster processing. Note: `strip_info` will be
+    set to False if converting to BCF (INFO fields are needed for AF extraction).
+strip_info : bool, default True
+    If True, strip INFO fields from VCF during lookup table generation to reduce file size.
+    Set to False if INFO fields are needed for other purposes.
+ref_alt_freq : str, default "AF"
+    Field name for alternative allele frequency in VCF INFO section (e.g., "AF", "AF_popmax",
+    "gnomAD_AF"). This should match the field name in the reference VCF.
+column_name : str, default "DAF"
+    Name of the column to store the difference values. The final column name will be
+    `column_name + suffix`.
+suffix : str, default ""
+    Suffix to append to the column name (e.g., "_pop1", "_gnomad"). Useful when comparing
+    multiple reference populations.
+force : bool, default False
+    If True, check all variants regardless of STATUS codes. If False, only processes variants
+    with valid CHR and POS (STATUS ``coords_ok``).
+daf_tolerance : float, default 0.2
+    STATUS ``panel`` of the checked variants: ``concordant`` when |DAF| <= this, else
+    ``discordant``; ``af_missing`` when EAF is missing, ``not_found`` without a panel AF.
+log : Log
+    Logging object for recording process information.
+Returns
+-------
+pd.DataFrame
+    New DataFrame with DAF column.
+
+Notes
+-----
+    - This function uses optimized bulk lookup methods for faster processing compared to
+      per-variant VCF queries.
+    - The function automatically handles chromosome name mapping using ChromosomeMapper.
+    - Lookup tables are cached as TSV files for faster subsequent runs when `reuse_lookup=True`.
+    - The difference in allele frequency (DAF) is calculated as: DAF = EAF (sumstats) - ALT_AF (reference VCF)
+    - **Important**: This DAF is NOT the derived allele frequency. It is simply the difference in
+      allele frequencies between two datasets.
+    - Large |DAF| values (> 0.2) may indicate:
+      - Population differences (expected for population-specific variants)
+      - Allele mismatches (check EA/NEA alignment)
+      - Strand flips (use `infer_strand()` to resolve)
+      - Data quality issues (verify EAF calculation in sumstats)
+
+    See Also
+    --------
+    _infer_af_with_annotation : Function that infers EAF from reference VCF before checking differences.
+    _infer_strand_with_annotation : Function that infers strand orientation which may affect DAF values.
+"""
+    eaf, status = "EAF", "STATUS"
+    sumstats = sumstats.copy(deep=False)  # columns are added below
+
+    assign_cols = (assign_cols,) if isinstance(assign_cols, str) else tuple(assign_cols)
+
+    # Ensure assign_cols contains ref_alt_freq
+    if ref_alt_freq not in assign_cols:
+        assign_cols = tuple(list(assign_cols) + [ref_alt_freq])
+
+    # Optimize: If converting to BCF, don't strip info (needed for AF extraction)
+    if convert_to_bcf:
+        strip_info = False
+
+    mapper = resolve_mapper(sumstats, mapper, log=log)
+    path = None if path is None else str(path)
+    vcf_path = None if vcf_path is None else str(vcf_path)
+    tsv_path = None if tsv_path is None else str(tsv_path)
+
+    # Auto-detect reference format from VCF file
+    if vcf_path is not None:
+        mapper.detect_reference_format(vcf_path)
+    elif path is not None:
+        from gwaslab_agent.io.formats.vcf import is_vcf_file
+        if is_vcf_file(path):
+            mapper.detect_reference_format(path)
+
+    # First annotate with AF from reference
+    annotated_sumstats = _annotate_sumstats(
+        sumstats=sumstats,
+        path=path,
+        vcf_path=vcf_path,
+        tsv_path=tsv_path,
+        assign_cols=assign_cols,
+        mapper=mapper,
+        threads=threads,
+        reuse_lookup=reuse_lookup,
+        convert_to_bcf=convert_to_bcf,
+        strip_info=strip_info,
+        log=log,
+    )
+
+    # Calculate DAF = EAF - ALT_AF (reference)
+    # The annotated AF column should contain ALT_AF from reference
+    column_name = column_name + suffix
+
+    # Initialize DAF column
+    if column_name not in annotated_sumstats.columns:
+        annotated_sumstats[column_name] = np.nan
+
+    # Filter variants to process based on STATUS if not force
+    if not force:
+        good_chrpos = is_status(annotated_sumstats[status], preset="coords_ok")
+        log.write(" -Checking variants:", good_chrpos.sum())
+    else:
+        good_chrpos = pd.Series(True, index=annotated_sumstats.index)
+        log.write(" -Checking all variants (force=True):", good_chrpos.sum())
+
+    # Only process variants with EAF available
+    has_eaf = annotated_sumstats[eaf].notna()
+    has_ref_af = annotated_sumstats[ref_alt_freq].notna()
+    to_process = good_chrpos & has_eaf & has_ref_af
+
+    if to_process.sum() > 0:
+        # Calculate DAF = EAF - ALT_AF (reference)
+        # The ref_alt_freq column contains ALT_AF from reference VCF
+        # We need to match alleles: if EA matches ALT, use ALT_AF directly
+        # If EA matches REF (ALLELE_FLIPPED=True), use 1 - ALT_AF
+        # Check for ALLELE_FLIPPED flag to determine allele orientation
+        flipped_col = "ALLELE_FLIPPED"
+        if flipped_col in annotated_sumstats.columns:
+            # If alleles were flipped, EA in sumstats matches REF in VCF
+            # So we need to use 1 - ALT_AF to get the frequency of EA
+            ref_af_matched = annotated_sumstats.loc[to_process, ref_alt_freq].copy()
+            flipped_mask = annotated_sumstats.loc[to_process, flipped_col].fillna(False)
+            ref_af_matched[flipped_mask] = 1 - ref_af_matched[flipped_mask]
+        else:
+            # No flip flag, assume EA matches ALT (use AF directly)
+            ref_af_matched = annotated_sumstats.loc[to_process, ref_alt_freq]
+
+        # DAF = EAF (sumstats) - ALT_AF (reference, matched to EA)
+        eaf_values = annotated_sumstats.loc[to_process, eaf].values
+        ref_af_values = ref_af_matched.values if hasattr(ref_af_matched, 'values') else ref_af_matched
+        daf_values = eaf_values - ref_af_values
+        annotated_sumstats.loc[to_process, column_name] = daf_values.astype(float)
+
+        log.write(" -Difference in allele frequency (DAF) = EAF (sumstats) - ALT_AF (reference VCF)")
+        log.write(" -Note: this DAF is not the derived allele frequency.")
+        log.write(" - {} max:".format(column_name), np.nanmax(annotated_sumstats[column_name]))
+        log.write(" - {} min:".format(column_name), np.nanmin(annotated_sumstats[column_name]))
+        log.write(" - {} mean:".format(column_name), np.nanmean(annotated_sumstats[column_name]))
+        log.write(" - {} sd:".format(column_name), np.nanstd(annotated_sumstats[column_name]))
+        log.write(" - abs({}) min:".format(column_name), np.nanmin(np.abs(annotated_sumstats[column_name])))
+        log.write(" - abs({}) max:".format(column_name), np.nanmax(np.abs(annotated_sumstats[column_name])))
+        log.write(" - abs({}) sd:".format(column_name), np.nanstd(np.abs(annotated_sumstats[column_name])))
+
+    _write_panel(annotated_sumstats, good_chrpos, has_eaf, has_ref_af, column_name, daf_tolerance, log)
+    # Drop ALLELE_FLIPPED as it's an internal temporary column
+    if "ALLELE_FLIPPED" in annotated_sumstats.columns:
+        annotated_sumstats = annotated_sumstats.drop(columns=["ALLELE_FLIPPED"])
+
+    return annotated_sumstats
+
+
+def _write_panel(sumstats, checked, has_eaf, has_ref_af, daf_col, daf_tolerance, log) -> None:
+    """STATUS ``panel`` of the checked rows (the lookup cannot tell a missing variant from a
+    missing panel AF: both are ``not_found``)."""
+    close = sumstats[daf_col].abs().le(daf_tolerance + FREQ_COMPARISON_EPSILON).fillna(False)
+    found = checked & has_ref_af
+    outcome = {"concordant": found & has_eaf & close, "discordant": found & has_eaf & ~close,
+               "af_missing": found & ~has_eaf, "not_found": checked & ~has_ref_af}
+    for value, mask in outcome.items():
+        write_status(sumstats, mask, panel=value)
+    log.write(" -STATUS panel: " + ", ".join(f"{v} {int(m.sum()):,}" for v, m in outcome.items()))
+
+def _infer_af_with_annotation(
+    sumstats: pd.DataFrame,
+    *,
+    path: str | None = None,
+    vcf_path: str | None = None,
+    tsv_path: str | None = None,
+    assign_cols: tuple = ("AF",),
+    mapper: ChromosomeMapper | None = None,
+    threads: int = 6,
+    reuse_lookup: bool = True,
+    convert_to_bcf: bool = False,
+    strip_info: bool = True,
+    ref_alt_freq: str = "AF",
+    force: bool = False,
+    log: "Log",
+) -> pd.DataFrame:
+    """Infer effect allele frequency (EAF) in summary statistics using reference VCF ALT frequency
+    in sweep mode.
+
+    This function performs a two-step process:
+    1. **Annotation**: Annotates summary statistics with reference allele frequency (AF) from a
+       reference VCF/BCF or TSV file using `_annotate_sumstats`. The AF is stored in a column
+       (default: same as `ref_alt_freq`) for use in EAF inference.
+    2. **EAF Inference**: Infers EAF values by matching variants and handling allele orientation.
+       If EA matches ALT in VCF, uses ALT_AF directly. If EA matches REF in VCF, uses 1 - ALT_AF.
+
+    **Workflow:**
+    1. Matches variants in sumstats with reference VCF by CHR:POS:EA:NEA.
+    2. Extracts ALT frequency from VCF INFO field (specified by `ref_alt_freq`).
+    3. Handles allele matching: If EA matches ALT in VCF, uses ALT_AF directly. If EA matches REF
+       in VCF, uses 1 - ALT_AF.
+    4. Updates EAF column in sumstats with inferred values.
+
+    **When to use:**
+    - When sumstats are missing EAF values but have valid CHR, POS, EA, NEA.
+    - When you want to fill in EAF from a reference population (e.g., 1000 Genomes, gnomAD).
+    - As a preprocessing step before strand inference or allele frequency comparison.
+
+Parameters
+----------
+sumstats : pd.DataFrame
+    Summary statistics DataFrame. Must contain columns: CHR, POS, EA, NEA.
+path : str or None, optional
+    Path to reference file (VCF/BCF or TSV). If provided, overrides `tsv_path`.
+    The function will automatically detect the file format.
+vcf_path : str or None, optional
+    Path to VCF/BCF file. If provided, overrides both `path` and `tsv_path`.
+tsv_path : str or None, optional
+    Path to precomputed lookup TSV file. If not provided and `vcf_path` is given,
+    a lookup table will be generated from the VCF/BCF file.
+assign_cols : tuple or str, default ("AF",)
+    Column names to extract from reference file during annotation. The first column
+    will be used as the reference AF for EAF inference.
+mapper : ChromosomeMapper, optional
+    ChromosomeMapper instance to use for chromosome name conversion.
+    If not provided, creates a default mapper.
+threads : int, default 6
+    Number of threads for parallel processing during annotation and lookup table generation.
+reuse_lookup : bool, default True
+    If True, reuse existing lookup table TSV file if found. If False, regenerate from VCF/BCF.
+convert_to_bcf : bool, default False
+    If True, convert VCF to BCF format for faster processing. Note: `strip_info` will be
+    set to False if converting to BCF (INFO fields are needed for AF extraction).
+strip_info : bool, default True
+    If True, strip INFO fields from VCF during lookup table generation to reduce file size.
+    Set to False if INFO fields are needed for other purposes.
+ref_alt_freq : str, default "AF"
+    Field name for alternative allele frequency in VCF INFO section (e.g., "AF", "AF_popmax",
+    "gnomAD_AF"). This should match the field name in the reference VCF.
+force : bool, default False
+    If True, infer EAF for all variants regardless of STATUS codes. If False, only processes
+    variants with valid CHR and POS (STATUS ``coords_ok``).
+log : Log
+    Logging object for recording process information.
+Returns
+-------
+pd.DataFrame
+    New DataFrame with inferred EAF values.
+
+Notes
+-----
+    - This function uses optimized bulk lookup methods for faster processing compared to
+      per-variant VCF queries.
+    - The function automatically handles chromosome name mapping using ChromosomeMapper.
+    - Lookup tables are cached as TSV files for faster subsequent runs when `reuse_lookup=True`.
+    - By default, only processes variants with valid CHR and POS (STATUS ``coords_ok``).
+    - After inference, the function reports statistics about:
+      - Number of variants with EAF successfully inferred
+      - Number of variants still missing EAF (not found in reference or missing ref_alt_freq field)
+    - The inferred EAF values are stored in the specified EAF column, overwriting existing values
+      where inference is successful.
+
+    See Also
+    --------
+    _check_af_with_annotation : Calculate difference between EAF (sumstats) and ALT_AF (reference) after inference.
+    _infer_strand_with_annotation : Function that infers strand orientation which may affect EAF values.
+"""
+    eaf, status = "EAF", "STATUS"
+    sumstats = sumstats.copy(deep=False)  # columns are added below
+
+    # Normalize assign_cols to tuple/list
+    if isinstance(assign_cols, str):
+        assign_cols = tuple([assign_cols])
+    elif isinstance(assign_cols, list):
+        assign_cols = tuple(assign_cols)
+    else:
+        assign_cols = tuple(assign_cols)
+
+    # Ensure assign_cols contains ref_alt_freq
+    if ref_alt_freq not in assign_cols:
+        assign_cols = tuple(list(assign_cols) + [ref_alt_freq])
+
+    # Optimize: If converting to BCF, don't strip info (needed for AF extraction)
+    if convert_to_bcf:
+        strip_info = False
+
+    mapper = resolve_mapper(sumstats, mapper, log=log)
+    path = None if path is None else str(path)
+    vcf_path = None if vcf_path is None else str(vcf_path)
+    tsv_path = None if tsv_path is None else str(tsv_path)
+
+    # Auto-detect reference format from VCF file
+    if vcf_path is not None:
+        mapper.detect_reference_format(vcf_path)
+    elif path is not None:
+        from gwaslab_agent.io.formats.vcf import is_vcf_file
+        if is_vcf_file(path):
+            mapper.detect_reference_format(path)
+
+    # Initialize EAF column if it doesn't exist
+    if eaf not in sumstats.columns:
+        sumstats[eaf] = np.nan
+
+    prenumber = sumstats[eaf].isna().sum()
+
+    # Filter variants to process based on STATUS if not force
+    if not force:
+        good_chrpos = is_status(sumstats[status], preset="coords_ok")
+        log.write(" -Checking variants:", good_chrpos.sum())
+    else:
+        good_chrpos = pd.Series(True, index=sumstats.index)
+        log.write(" -Checking all variants (force=True):", good_chrpos.sum())
+
+    # Only process variants that need EAF inference
+    needs_eaf = sumstats[eaf].isna()
+    to_process = good_chrpos & needs_eaf
+
+    log.write(f" -Variants needing EAF inference: {to_process.sum()} / {len(sumstats)}")
+
+    if to_process.sum() > 0:
+        # Annotate with AF from reference for variants that need EAF
+        # We'll annotate all variants first, then update only those that need EAF
+        annotated_sumstats = _annotate_sumstats(
+            sumstats=sumstats,
+            path=path,
+            vcf_path=vcf_path,
+            tsv_path=tsv_path,
+            assign_cols=assign_cols,
+            mapper=mapper,
+            threads=threads,
+            reuse_lookup=reuse_lookup,
+            convert_to_bcf=convert_to_bcf,
+            strip_info=strip_info,
+            log=log,
+        )
+
+        # Debug: Check if ALLELE_FLIPPED exists after annotation
+        if "ALLELE_FLIPPED" not in annotated_sumstats.columns:
+            log.write(" -WARNING: ALLELE_FLIPPED column not found after _annotate_sumstats!")
+        else:
+            flipped_count = annotated_sumstats["ALLELE_FLIPPED"].fillna(False).sum()
+            log.write(f" -ALLELE_FLIPPED column found, {flipped_count} variants marked as flipped")
+
+        # The annotated AF column contains ALT_AF from reference VCF
+        # _annotate_sumstats handles allele matching, so the annotated AF should be
+        # the frequency of the allele that matches EA in sumstats
+        # For inference: if EA matches ALT, use ALT_AF directly; if EA matches REF, use 1 - ALT_AF
+        # Since _annotate_sumstats already handles matching, we can use the annotated AF directly
+        # as the inferred EAF for variants where EAF was missing
+
+        # Update EAF for variants that were missing EAF and now have annotated AF
+        has_ref_af = annotated_sumstats[ref_alt_freq].notna()
+        to_update = to_process & has_ref_af
+
+        if to_update.sum() > 0:
+            # Use the annotated AF as inferred EAF, but adjust for allele orientation
+            # If EA matches ALT, use ALT_AF directly
+            # If EA matches REF (ALLELE_FLIPPED=True), use 1 - ALT_AF
+            flipped_col = "ALLELE_FLIPPED"
+            if flipped_col in annotated_sumstats.columns:
+                # If alleles were flipped, EA in sumstats matches REF in VCF
+                # So we need to use 1 - ALT_AF to get the frequency of EA
+                inferred_eaf = annotated_sumstats.loc[to_update, ref_alt_freq].copy()
+                flipped_mask = annotated_sumstats.loc[to_update, flipped_col].fillna(False)
+                inferred_eaf[flipped_mask] = 1 - inferred_eaf[flipped_mask]
+                annotated_sumstats.loc[to_update, eaf] = inferred_eaf
+            else:
+                # No flip flag, assume EA matches ALT (use AF directly)
+                annotated_sumstats.loc[to_update, eaf] = annotated_sumstats.loc[to_update, ref_alt_freq]
+
+        afternumber = annotated_sumstats[eaf].isna().sum()
+        log.write(" -Inferred EAF for {} variants.".format(prenumber - afternumber))
+        log.write(" -EAF is still missing for {} variants.".format(afternumber))
+
+        sumstats = annotated_sumstats
+    else:
+        log.write(" -No variants need EAF inference (all have EAF or don't meet criteria).")
+
+    # Drop ALLELE_FLIPPED as it's an internal temporary column
+    if "ALLELE_FLIPPED" in sumstats.columns:
+        sumstats = sumstats.drop(columns=["ALLELE_FLIPPED"])
+
+    return sumstats

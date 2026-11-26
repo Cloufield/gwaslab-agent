@@ -1,6 +1,6 @@
 # Escape-sequence fix samples
 
-Minimal before/after examples copied from gwaslab patterns. Used to validate
+Minimal before/after examples copied from gwaslab_agent patterns. Used to validate
 fix approaches **before** editing production modules.
 
 Run:

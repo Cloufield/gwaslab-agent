@@ -6,7 +6,7 @@ counts). A second run must give the same table checksum. Regenerate after an int
 change with ``python scripts/update_golden.py test/pipeline/test_runner_builtin_golden.py`` and
 review the diff.
 
-``liftover`` uses the UCSC hg19ToHg38 chain shipped in ``gwaslab/data/chains``; its positions
+``liftover`` uses the UCSC hg19ToHg38 chain shipped in ``gwaslab_agent/data/chains``; its positions
 are also checked against a direct walk of that chain file. Not here: ``harmonize-standard``
 needs a reference sequence (V5_PLAN T6); ``plot-standard`` and ``report`` produce figures
 (snapshot tests).
@@ -21,7 +21,7 @@ import pandas as pd
 import pytest
 
 from _support.golden import assert_matches_golden
-from gwaslab.pipeline.runner import run
+from gwaslab_agent.pipeline.runner import run
 
 RAW = Path(__file__).resolve().parents[1] / "raw"
 DIRTY = str(RAW / "dirty_sumstats.tsv")
@@ -45,7 +45,7 @@ def _read_table(path: Path) -> pd.DataFrame:
 
 def test_qc_standard(tmp_path):
     """Check both removal policies and the deterministic default result."""
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     first = _run("qc-standard", tmp_path / "a", remove=True)
     removed = load_gsf(tmp_path / "a" / "qc.gsf", verbose=False)
@@ -117,8 +117,8 @@ def _chain_lift(chain: Path, positions: list[tuple[str, int]]) -> dict[tuple[str
 
 
 def test_liftover(tmp_path):
-    from gwaslab.common.package_data import DATA_DIR
-    from gwaslab.sumstats.sumstats import load_gsf
+    from gwaslab_agent.common.package_data import DATA_DIR
+    from gwaslab_agent.sumstats.sumstats import load_gsf
 
     _run("liftover", tmp_path, sumstats=HM3_SMALL, to_build="38", from_build="19")
     lifted = load_gsf(tmp_path / "lifted.gsf", verbose=False)

@@ -52,10 +52,10 @@ def test_cli_example_scripts_present() -> None:
 
 @pytest.mark.parametrize("path", [p for d in EXAMPLE_DIRS for p in sorted(d.glob("*.sh"))], ids=lambda p: p.name)
 def test_examples_use_v5_grammar(path: Path) -> None:
-    """No v4 flag invocations (`gwaslab --input ...`) or removed modules (ARCHITECTURE.md §4.7)."""
+    """No v4 flag invocations (`gwaslab-agent --input ...`) or removed modules (ARCHITECTURE.md §4.7)."""
     text = path.read_text(encoding="utf-8")
-    assert not re.search(r"^[ \t]*gwaslab[ \t]+(\\\n\s*)?-", text, re.MULTILINE), path
-    assert "gwaslab_cli.cli" not in text
+    assert not re.search(r"^[ \t]*gwaslab-agent[ \t]+(\\\n\s*)?-", text, re.MULTILINE), path
+    assert "gwaslab_agent_cli.cli" not in text
     syntax = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True, timeout=30)
     assert syntax.returncode == 0, syntax.stderr
 
@@ -81,7 +81,7 @@ def test_bash_example_network(script: str, example_cli_workdir: Path, gwaslab_en
 
 
 def test_gwaslab_module_invocation(gwaslab_env: dict[str, str]) -> None:
-    """`gwaslab version` through the PATH wrapper prints one JSON object."""
-    proc = subprocess.run(["gwaslab", "version"], capture_output=True, text=True, timeout=60, env=gwaslab_env)
+    """`gwaslab-agent version` through the PATH wrapper prints one JSON object."""
+    proc = subprocess.run(["gwaslab-agent", "version"], capture_output=True, text=True, timeout=60, env=gwaslab_env)
     assert proc.returncode == 0, proc.stderr
     assert '"op": "version"' in proc.stdout

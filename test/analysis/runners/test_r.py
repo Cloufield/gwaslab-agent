@@ -22,15 +22,15 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import pandas as pd
-from gwaslab.analysis.runners.r import (
+from gwaslab_agent.analysis.runners.r import (
     RScriptRunner,
     RExecutionResult,
     create_temp_r_script,
     validate_r_script_paths,
     read_r_output_files
 )
-from gwaslab.analysis.runners.result_manager import ResultManager
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.runners.result_manager import ResultManager
+from gwaslab_agent.common.log import Log
 
 
 class TestRScriptRunner(unittest.TestCase):

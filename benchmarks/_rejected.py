@@ -15,12 +15,12 @@ from typing import Literal, Optional
 
 import pandas as pd
 
-from gwaslab.common.decorators import with_logging
-from gwaslab.common.log import Log
-from gwaslab.common.version import _get_version
-from gwaslab.qc.fill import fill_extreme_mlog10p
-from gwaslab.qc.sort import _polars_safe_keys, _row_order, sort_coordinate
-from gwaslab.schema.dtypes import check_dataframe_shape
+from gwaslab_agent.common.decorators import with_logging
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.common.version import _get_version
+from gwaslab_agent.qc.fill import fill_extreme_mlog10p
+from gwaslab_agent.qc.sort import _polars_safe_keys, _row_order, sort_coordinate
+from gwaslab_agent.schema.dtypes import check_dataframe_shape
 
 
 def _pl_not_duplicated(expr, keep):
@@ -114,7 +114,7 @@ pd.DataFrame
     # The duplicate masks are computed with polars on the key columns; pandas applies them so
     # that the intermediate tables (logged by check_dataframe_shape) are the same as before.
     import polars as pl
-    from gwaslab.common.frames import to_polars
+    from gwaslab_agent.common.frames import to_polars
 
     key_cols = [c for c in dict.fromkeys([snpid, rsid, chrom, pos, ea, nea]) if c in sumstats.columns]
     keys = to_polars(_polars_safe_keys(sumstats[key_cols])) if key_cols else None
@@ -236,8 +236,8 @@ def _pl_normalize_subset(subset, pos, nea, ea, status):
     import numpy as np
     import polars as pl
 
-    from gwaslab.common.frames import to_pandas
-    from gwaslab.qc.fix_helpers import _pl_status_steps
+    from gwaslab_agent.common.frames import to_pandas
+    from gwaslab_agent.qc.fix_helpers import _pl_status_steps
 
     def ints(s):
         return pl.Series(s.to_numpy(dtype="float64", na_value=np.nan)).fill_nan(None).cast(pl.Int64)
@@ -293,7 +293,7 @@ def normalize_allele_polars(sumstats, *, chunk=3000000, threads=1, log, verbose=
     import numpy as np
     import polars as pl
 
-    from gwaslab.qc.fix_helpers import _has_columns, _pl_status_match
+    from gwaslab_agent.qc.fix_helpers import _has_columns, _pl_status_match
 
     if not _has_columns(sumstats, ["POS", "EA", "NEA", "STATUS"], function=".normalize_allele()", log=log,
                         verbose=verbose):
@@ -444,7 +444,7 @@ def _pd_column(series, dtype, arrow_text=False):
             except pl.exceptions.InvalidOperationError:
                 continue
         if arrow_text:
-            from gwaslab.common.frames import to_pandas
+            from gwaslab_agent.common.frames import to_pandas
             return to_pandas(series.to_frame(), arrow_strings=True).iloc[:, 0].array
         return _pd_object_strings(series)
     if series.dtype == pl.Int64:
@@ -525,7 +525,7 @@ def preformat_polars(path, **kwargs):
     """
     from unittest import mock
 
-    from gwaslab.io.sumstats import load
+    from gwaslab_agent.io.sumstats import load
 
     def read_table(inpath, usecols=None, dtype=None, **readargs):
         if usecols is None:  # header probes and other reads stay pandas

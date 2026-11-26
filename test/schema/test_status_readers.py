@@ -9,9 +9,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.errors import UsageError
-from gwaslab.schema import status
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.schema import status
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "golden"))
 import status_cases  # noqa: E402
@@ -23,7 +23,7 @@ def _digit(codes: pd.Series, d: int) -> pd.Series:
 
 @pytest.mark.parametrize("case", list(status_cases.CASES))
 def test_presets_select_what_the_digit_checks_selected(case):
-    from gwaslab.harmonize.harmonize import _rsid_assignment_eligible
+    from gwaslab_agent.harmonize.harmonize import _rsid_assignment_eligible
 
     for step, codes in status_cases.read_snapshot(case).items():
         codes = codes.astype("Int64")
@@ -71,9 +71,9 @@ def test_summary_status_section_uses_v5_codes():
 
 
 def test_filter_value_reads_status_fields():
-    from gwaslab.common.log import Log
-    from gwaslab.ops.filter import filter_value
-    from gwaslab.schema import status as st
+    from gwaslab_agent.common.log import Log
+    from gwaslab_agent.ops.filter import filter_value
+    from gwaslab_agent.schema import status as st
 
     s = st.set(st.new(4), [True, True, False, False], align="match")
     s = st.set(s, [False, True, False, False], fixed="swapped")
@@ -85,7 +85,7 @@ def test_filter_value_reads_status_fields():
 
 
 def test_build_summary_ignores_unchecked_and_unmapped():
-    from gwaslab.schema import status
+    from gwaslab_agent.schema import status
 
     s = status.new(4)
     hg38 = status.set(s, [True, True, False, False], build="hg38")
@@ -99,9 +99,9 @@ def test_build_summary_ignores_unchecked_and_unmapped():
 def test_load_takes_the_build_the_status_rows_name():
     import pandas as pd
 
-    import gwaslab as gl
-    from gwaslab.schema import status
-    from gwaslab.sumstats.sumstats import sumstats_from_frame
+    import gwaslab_agent as gl
+    from gwaslab_agent.schema import status
+    from gwaslab_agent.sumstats.sumstats import sumstats_from_frame
 
     code = status.set(status.new(2), [True, True], build="hg38")
     df = pd.DataFrame({"CHR": [1, 2], "POS": [10, 20], "EA": ["A", "C"], "NEA": ["G", "T"],

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from gwaslab_cli import guides
+from gwaslab_agent_cli import guides
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = json.loads((ROOT / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads((ROOT / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
 OPS = guides.ops_by_id(MANIFEST)
 
 
@@ -25,7 +25,7 @@ def test_template_layout_is_what_the_check_enforces(tmp_path):
     """A copy of docs_build/templates/guide.md passes once its placeholders name a real op."""
     text = (ROOT / "docs_build/templates/guide.md").read_text(encoding="utf-8")
     text = (text.replace("group.op_name", "ops.get_lead").replace("param_a param_b", "sig_level window_kb")
-            .replace("gwaslab group op-name --in s.gsf --out result.tsv", "gwaslab ops get-lead --in s.gsf --out x.tsv"))
+            .replace("gwaslab-agent group op-name --in s.gsf --out result.tsv", "gwaslab-agent ops get-lead --in s.gsf --out x.tsv"))
     page = tmp_path / "guides" / "plot" / "x.md"
     page.parent.mkdir(parents=True)
     page.write_text(text, encoding="utf-8")
@@ -37,7 +37,7 @@ def test_check_reports_broken_guides(tmp_path):
     page.parent.mkdir(parents=True)
     page.write_text("---\ntitle: X\nsummary: Y\nops: [qc.nope]\nstage: plot\nskill: true\n---\n\n"
                     "# X\n\n## Quick start\n\n## When to use\n\n<!-- gl:options ops.get_lead nope -->\n\n"
-                    "```bash\ngwaslab ops get-lead --in s.gsf --windowsizekb 5\n```\n", encoding="utf-8")
+                    "```bash\ngwaslab-agent ops get-lead --in s.gsf --windowsizekb 5\n```\n", encoding="utf-8")
     found = " | ".join(guides.check_guides(tmp_path, MANIFEST))
     for text in ("stage 'plot' but folder 'qc'", "unknown op qc.nope", "sections must be",
                  "has no parameter nope", "--windowsizekb"):
@@ -64,7 +64,7 @@ def test_owner_check_reports_missing_double_and_unknown(tmp_path):
 
 
 def test_audit_table_is_current():
-    from gwaslab_cli import audit
+    from gwaslab_agent_cli import audit
 
     text = (ROOT / audit.AUDIT).read_text(encoding="utf-8")
     owners = guides.op_owners(ROOT / "docs")[0]
@@ -73,7 +73,7 @@ def test_audit_table_is_current():
 
 
 def test_audit_table_keeps_cells_and_follows_the_manifest():
-    from gwaslab_cli import audit
+    from gwaslab_agent_cli import audit
 
     ops = [o for o in MANIFEST["ops"] if o["id"] in ("ops.get_lead", "qc.fix_id")]
     owners = {"ops.get_lead": ["guides/loci/lead-variants.md"], "qc.fix_id": ["guides/qc/fix-columns.md"]}
@@ -130,7 +130,7 @@ def test_new_directive_does_not_swallow_the_next_block():
 
 
 def test_long_commands_are_wrapped_and_still_parse():
-    cmd = "gwaslab ops get-lead --in t2d.gsf --sig-level 1e-5 --window-kb 250 --anno --out leads.tsv.gz"
+    cmd = "gwaslab-agent ops get-lead --in t2d.gsf --sig-level 1e-5 --window-kb 250 --anno --out leads.tsv.gz"
     wrapped = guides.wrap_command(cmd)
     assert wrapped.count("\\\n") == 1 and all(len(x) <= guides.CODE_WIDTH for x in wrapped.splitlines())
     body = "```bash\n" + wrapped + "\n```\n"
@@ -141,9 +141,9 @@ def test_long_commands_are_wrapped_and_still_parse():
 
 
 def test_check_command():
-    assert guides.check_command("gwaslab qc basic-check --in s.gsf --remove --out s.gsf", OPS) is None
-    assert "unknown op" in guides.check_command("gwaslab viz plot-regoin --in s.gsf", OPS)
-    assert guides.check_command("gwaslab run qc-standard --in raw.tsv --out-dir d", OPS) is None
+    assert guides.check_command("gwaslab-agent qc basic-check --in s.gsf --remove --out s.gsf", OPS) is None
+    assert "unknown op" in guides.check_command("gwaslab-agent viz plot-regoin --in s.gsf", OPS)
+    assert guides.check_command("gwaslab-agent run qc-standard --in raw.tsv --out-dir d", OPS) is None
 
 
 def test_site_and_skill_rendering():
@@ -153,7 +153,7 @@ def test_site_and_skill_rendering():
     assert 'class="gl-opcard"' in site and "../../reference/ops.md#opsget_lead" in site
     assert "| `sig_level` | `--sig-level` | `5e-08` |" in site
     skill = guides.render_directives(body, {"ops": ["ops.get_lead"]}, OPS, mode="skill")
-    assert "<" not in skill.split("\n\n")[0] and "gwaslab describe ops.get_lead" in skill
+    assert "<" not in skill.split("\n\n")[0] and "gwaslab-agent describe ops.get_lead" in skill
 
 
 def test_skill_task_has_no_site_markup():
@@ -214,11 +214,11 @@ def test_skill_commands_parse():
 def test_skill_check_reports_bad_commands_and_exit_codes(tmp_path):
     skill = tmp_path / guides.SKILLS / "x" / "SKILL.md"
     skill.parent.mkdir(parents=True)
-    skill.write_text("Run `gwaslab ops get-leed` or `gwaslab ops get-lead` (a name).\n\n"
-                     "```bash\ngwaslab ops get-lead --in s.gsf --windowsizekb 5\n```\n", encoding="utf-8")
+    skill.write_text("Run `gwaslab-agent ops get-leed` or `gwaslab-agent ops get-lead` (a name).\n\n"
+                     "```bash\ngwaslab-agent ops get-lead --in s.gsf --windowsizekb 5\n```\n", encoding="utf-8")
     found = " | ".join(guides.check_skills(tmp_path, MANIFEST))
     assert "unknown op ops get-leed" in found and "--windowsizekb" in found
-    assert found.count("SKILL.md") == 2  # the bare name `gwaslab ops get-lead` is fine
+    assert found.count("SKILL.md") == 2  # the bare name `gwaslab-agent ops get-lead` is fine
 
 
 def test_skill_check_validates_workflow_references(tmp_path):
@@ -232,7 +232,7 @@ def test_skill_check_validates_workflow_references(tmp_path):
         "[Back](../../SKILL.md#procedure) [Missing](missing.md) [Undeclared][unknown]\n\n"
         "Code like `data[rows][columns]` can use bracketed indexes.\n\n"
         "```python\nresult = data[rows][columns]\n```\n\n"
-        "```bash\ngwaslab viz plot-mqq --in input.gsf --legacy-plot\n```\n\n"
+        "```bash\ngwaslab-agent viz plot-mqq --in input.gsf --legacy-plot\n```\n\n"
         "| Exit | Meaning |\n|---|---|\n| 0 | Success |\n",
         encoding="utf-8",
     )
@@ -255,28 +255,28 @@ def test_site_skill_links_match_the_installed_bundle():
 
 
 def test_dev_check_stops_at_the_first_failure(monkeypatch):
-    from gwaslab_cli import dev
-    from gwaslab_cli.build_parser import CliUsageError
+    from gwaslab_agent_cli import dev
+    from gwaslab_agent_cli.build_parser import CliUsageError
 
     ran = []
     monkeypatch.setattr(dev, "cmd_manifest", lambda check, root: ran.append("manifest") or {"warnings": []})
 
     def docs(check, root):
         ran.append("docs")
-        raise CliUsageError("docs/reference is out of date", hint_command="gwaslab dev docs")
+        raise CliUsageError("docs/reference is out of date", hint_command="gwaslab-agent dev docs")
 
     monkeypatch.setattr(dev, "cmd_docs", docs)
     monkeypatch.setattr(dev, "cmd_skill_ref", lambda check, root: ran.append("skill-ref") or {})
     with pytest.raises(CliUsageError, match="stopped at docs: docs/reference") as e:
         dev.cmd_check(ROOT)
-    assert ran == ["manifest", "docs"] and e.value.hint_command == "gwaslab dev docs"
+    assert ran == ["manifest", "docs"] and e.value.hint_command == "gwaslab-agent dev docs"
 
 
 def test_audit_draft_without_a_run():
-    from gwaslab_cli import audit
+    from gwaslab_agent_cli import audit
 
     draft = audit.render_draft(OPS["ops.get_lead"], ROOT, run=False)
-    for text in ("`winners_curse_correct` src/gwaslab/algorithm/finemapping/winners_curse.py",
+    for text in ("`winners_curse_correct` src/gwaslab_agent/algorithm/finemapping/winners_curse.py",
                  "`cluster_ids_from_positions`", "named but not in needs or produces: BETA, SE",
                  "| `wc_correction` | `False` |", "Not run (`--no-run`)."):
         assert text in draft, text
@@ -284,7 +284,7 @@ def test_audit_draft_without_a_run():
 
 
 def test_audit_draft_sample_run(monkeypatch):
-    from gwaslab_cli import audit
+    from gwaslab_agent_cli import audit
 
     monkeypatch.setattr(audit, "SAMPLE", Path("test/raw/dirty_sumstats.tsv"))
     lines = "\n".join(audit.sample_run(OPS["qc.fix_chr"], ROOT))

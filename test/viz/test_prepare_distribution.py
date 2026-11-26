@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.cbook import boxplot_stats
 
-from gwaslab.viz.prepare.distribution import box_summaries, histogram_counts
+from gwaslab_agent.viz.prepare.distribution import box_summaries, histogram_counts
 
 
 def test_histogram_edges_and_out_of_range_values():

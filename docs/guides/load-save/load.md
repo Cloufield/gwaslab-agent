@@ -15,7 +15,7 @@ Reads a sumstats file and renames its columns to GWASLab's
 
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab io load</code><code>gl.load()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab-agent io load</code><code>gl.load()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · sumstats</span></div>
 
 [All parameters →](../../reference/io.md#ioload){ .gl-opcard__link }
@@ -28,14 +28,15 @@ Reads a sumstats file and renames its columns to GWASLab's
   Catalog (SSF) and others, plain or gzip text, or parquet.
 - Files split by chromosome (`chr1.tsv.gz`, `chr2.tsv.gz`, …).
 - Reopen a GSF file written by an earlier step.
-- Several studies at once: `gl.load_multi` (CLI `gwaslab io load-multi`).
+- Several studies at once: `gl.load_multi` (CLI `gwaslab-agent io load-multi`).
 
 ## Quick start
 
 === "CLI"
 
     ```bash
-    gwaslab io load --path raw.tsv.gz --fmt regenie --build 38 \
+    gwaslab-agent io load --path raw.tsv.gz --fmt regenie \
+      --build 38 \
       --out s.gsf
     ```
 
@@ -63,7 +64,7 @@ The log shows the columns read, their new names and the final order:
 <!-- gl:requirements io.load -->
 - Nothing beyond loaded sumstats.
 <!-- /gl -->
-- Which software wrote the file: that is the `fmt` name (`gwaslab list formats`).
+- Which software wrote the file: that is the `fmt` name (`gwaslab-agent list formats`).
 - The genome build of the positions (`19` or `38`). Without it the build is `99`
   (unknown) until [basic check](../qc/basic-check.md) infers it.
 - Check the source's effect scale and allele definitions before mapping columns.
@@ -79,7 +80,7 @@ The log shows the columns read, their new names and the final order:
 tool's headers to reserved headers and says which allele is the effect allele.
 
 ```bash
-gwaslab list formats
+gwaslab-agent list formats
 ```
 
 Common names: `plink2`, `plink`, `regenie`, `saige`, `bolt_lmm`, `fastgwa`, `metal`,
@@ -113,7 +114,8 @@ overrides the mapping of `fmt`. `ref`/`alt` keep the reference and alternative a
 columns under their own names.
 
 ```bash
-gwaslab io load --path raw.tsv --snpid SNP --chrom CHR --pos POS \
+gwaslab-agent io load --path raw.tsv --snpid SNP --chrom CHR \
+  --pos POS \
   --ea ALT --nea REF --eaf Frq --beta BETA --se SE --p P \
   --build 19 --out s.gsf
 ```
@@ -178,7 +180,7 @@ raise an `InputError`.
 <!-- gl:options io.load fmt build ancestry nrows include exclude chrom_pat other sep tab_fmt -->
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
-| `fmt` | `--fmt` | `"auto"` | Formatbook format name (`gwaslab list formats`), `gsf` or `auto` (`.gsf` paths load as GSF). |
+| `fmt` | `--fmt` | `"auto"` | Formatbook format name (`gwaslab-agent list formats`), `gsf` or `auto` (`.gsf` paths load as GSF). |
 | `build` | `--build` | `"99"` | Genome build (`19`, `38`, or `99` for unknown). |
 | `ancestry` | `--ancestry` | `null` | 1000 Genomes superpopulation (`EUR`, `EAS`, `AMR`, `SAS`, `AFR`) or population code. |
 | `nrows` | `--nrows` | `null` | Read only the first `nrows` rows (text, parquet or GSF input). |
@@ -204,7 +206,7 @@ All column parameters (`snpid`, `rsid`, `chrom`, `pos`, `ea`, `nea`, `eaf`, `bet
 | Warning `variants have P = 0` | P below about 2.2e-308 (e.g. `1e-400`) underflows to 0 in float64 | Load `MLOG10P` (`mlog10p=`) or `BETA`/`SE` as well |
 | `several input columns map to the same column (MARKER, SNPID -> SNPID)` (exit 3) | Two headers match the same reserved name under `fmt` | Name the one to use (`snpid="MARKER"`) or drop the other with `exclude=` |
 | `BETA` has the opposite sign of the paper | Effect allele mapped to the wrong column | Check which allele the tool tests; set `ea=`/`nea=` explicitly |
-| `Version of genomic coordinates is unknown (build: 99)` | No `build` given | Pass `build="19"` or `"38"`; or run `gwaslab ops infer-build` |
+| `Version of genomic coordinates is unknown (build: 99)` | No `build` given | Pass `build="19"` or `"38"`; or run `gwaslab-agent ops infer-build` |
 | A needed column is missing later (exit 3) | Column not mapped, so it was dropped | Map it with its column parameter or keep it with `other=` |
 | Text file is slow to reload in every CLI step | Raw text is parsed each time | Load once with `--out s.gsf`, pass `--in s.gsf` afterwards |
 

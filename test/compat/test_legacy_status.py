@@ -9,9 +9,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.log import Log
-from gwaslab.schema import status
+import gwaslab_agent as gl
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.schema import status
 
 V4 = [1960010, 1960364, 1960002, 9999999]
 I64 = "Int64"
@@ -96,7 +96,7 @@ def test_gsf_round_trip(tmp_path):
 
 
 def test_pickle_with_7_digit_codes_loads_as_v5(tmp_path):
-    from gwaslab.sumstats.pickle import dump_pickle, load_pickle
+    from gwaslab_agent.sumstats.pickle import dump_pickle, load_pickle
 
     s = _sumstats(_table())
     data = s.data.copy()

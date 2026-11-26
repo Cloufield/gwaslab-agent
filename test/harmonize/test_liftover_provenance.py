@@ -7,10 +7,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab import Sumstats
-from gwaslab.common.history import as_pipeline
-from gwaslab.schema import status
+import gwaslab_agent as gl
+from gwaslab_agent import Sumstats
+from gwaslab_agent.common.history import as_pipeline
+from gwaslab_agent.schema import status
 
 BUNDLED = Path(gl.__file__).resolve().parent / "data" / "chains" / "hg19ToHg38.over.chain.gz"
 
@@ -62,7 +62,7 @@ def test_explicit_and_bridge_chains_are_recorded(tmp_path, monkeypatch):
     chain.write_text("chain 100 chr1 1000000 + 752000 753000 chr1 1000000 + 817000 818000 1\n1000\n")
     bridge = tmp_path / "bridge.chain"
     bridge.write_text("chain 200 chr1 1000000 + 0 4 chr1 1000000 + 60 64 1\n4\n")
-    monkeypatch.setattr("gwaslab.harmonize.liftover.get_bridge_chain", lambda *, log: bridge)
+    monkeypatch.setattr("gwaslab_agent.harmonize.liftover.get_bridge_chain", lambda *, log: bridge)
     study = _study([752566, 3])
     study.liftover(to_build="38", chain_path=chain, bridge_chain=True, verbose=False)
     # 752566 - 752000 + 817000 = 817566; 3 is outside the primary chain, the bridge gives 63
@@ -77,13 +77,13 @@ class _RefUser:
         self.data = pd.DataFrame({"CHR": [1]})
         self.meta: dict = {}
 
-    from gwaslab.common.registry import op as _op
+    from gwaslab_agent.common.registry import op as _op
 
     @_op(group="harmonize", input="sumstats", output="sumstats")
     def use_ref(self, ref_name: str = "demo") -> "_RefUser":
         """Resolve a registry reference by name."""
-        from gwaslab.common.log import Log
-        from gwaslab.harmonize.steps import resolve_reference
+        from gwaslab_agent.common.log import Log
+        from gwaslab_agent.harmonize.steps import resolve_reference
 
         resolve_reference(None, ref_name, log=Log(verbose=False))
         return self
@@ -92,8 +92,8 @@ class _RefUser:
 def test_registry_reference_is_recorded_with_its_fingerprint(tmp_path, monkeypatch):
     """A reference chosen by registry name is recorded under ``inputs.ref_path``; an explicit
     ``ref_path`` is a parameter already and is not recorded again."""
-    import gwaslab.reference.download as download
-    from gwaslab.harmonize.steps import resolve_reference
+    import gwaslab_agent.reference.download as download
+    from gwaslab_agent.harmonize.steps import resolve_reference
 
     ref = tmp_path / "demo.fa"
     ref.write_text(">1\nACGT\n")

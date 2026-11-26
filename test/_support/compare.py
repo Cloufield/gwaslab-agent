@@ -19,7 +19,7 @@ from typing import Iterator, Mapping, Optional, Sequence
 import numpy as np
 import pandas as pd
 
-from gwaslab.schema import headers
+from gwaslab_agent.schema import headers
 
 Tol = Optional[tuple[float, float]]  # (rtol, atol); None means exact
 

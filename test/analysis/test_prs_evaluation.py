@@ -6,10 +6,10 @@ import pandas as pd
 import pytest
 from scipy.integrate import trapezoid
 
-import gwaslab as gl
-from gwaslab.analysis import prs_evaluation
-from gwaslab.common.errors import InputError
-from gwaslab_cli.v5 import main
+import gwaslab_agent as gl
+from gwaslab_agent.analysis import prs_evaluation
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent_cli.v5 import main
 
 pytestmark = pytest.mark.extra("statsmodels")
 
@@ -141,7 +141,7 @@ def test_score_pgs_to_evaluation(samples, tmp_path):
 @pytest.mark.parametrize("mode", ["", "no-mean-imputation", "center", "variance-standardize",
                                   "dominant", "recessive", "se", "se no-mean-imputation"])
 def test_scoring_matches_native_plink(samples, tmp_path, mode, capsys):
-    from gwaslab.common.process import run_process
+    from gwaslab_agent.common.process import run_process
 
     path = tmp_path / "raw.vcf"
     genotype = np.array(["0/0", "0/1", "1/1"])

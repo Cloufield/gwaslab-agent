@@ -5,16 +5,16 @@ import pandas as pd
 import pytest
 from scipy.stats import chi2, false_discovery_control
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.viz.prepare.compare import af_points, daf_table, fit_line, heterogeneity
-from gwaslab.viz.prepare.effect import MAX_VARIANTS, effect_rows
-from gwaslab.viz.prepare.forest import SUMMARY_LABEL, Z975, fixed_effect, forest_rows
-from gwaslab.viz.prepare.gwheatmap import gwheatmap_points
-from gwaslab.viz.prepare.power import power_curves, power_x_curves, swept
-from gwaslab.viz.prepare.rg import adjust_p, cell_size, rg_cells
-from gwaslab.viz.prepare.sankey import P_CATEGORY_ORDER as _P_ORDER, prepare_sankey_data
-from gwaslab.viz.prepare.manhattan import highlight_groups
-from gwaslab.viz.prepare.trumpet import trumpet_points
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.viz.prepare.compare import af_points, daf_table, fit_line, heterogeneity
+from gwaslab_agent.viz.prepare.effect import MAX_VARIANTS, effect_rows
+from gwaslab_agent.viz.prepare.forest import SUMMARY_LABEL, Z975, fixed_effect, forest_rows
+from gwaslab_agent.viz.prepare.gwheatmap import gwheatmap_points
+from gwaslab_agent.viz.prepare.power import power_curves, power_x_curves, swept
+from gwaslab_agent.viz.prepare.rg import adjust_p, cell_size, rg_cells
+from gwaslab_agent.viz.prepare.sankey import P_CATEGORY_ORDER as _P_ORDER, prepare_sankey_data
+from gwaslab_agent.viz.prepare.manhattan import highlight_groups
+from gwaslab_agent.viz.prepare.trumpet import trumpet_points
 
 
 # --------------------------------------------------------------------------- forest

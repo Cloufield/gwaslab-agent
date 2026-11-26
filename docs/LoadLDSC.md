@@ -7,7 +7,7 @@ GWASLab uses regular expression to match the values and fill them into a datafra
 ## Read LDSC results
 
 ```python
-from gwaslab import io
+from gwaslab_agent import io
 
 io.read_table(filelist, format="ldsc", mode="h2")
 ```

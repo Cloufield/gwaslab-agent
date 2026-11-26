@@ -5,9 +5,9 @@ import pandas as pd
 import pytest
 
 from _support import edge_cases
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.io.sumstats.load import _preformat
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.sumstats.load import _preformat
 
 COLUMNS = ["SNPID", "CHR", "POS", "EA", "NEA", "BETA", "SE", "P", "EAF"]
 

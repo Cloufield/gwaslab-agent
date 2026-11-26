@@ -68,7 +68,7 @@ test/debug_*.py
 test/fix_*.py
 
 # WIP / local-only
-src/gwaslab/extension/prscs/README.md
+src/gwaslab_agent/extension/prscs/README.md
 examples/5_internal_utility/example_simulate_sumstats.py
 examples/5_internal_utility/example_simulate_sumstats_quickstart.py
 test/PRSCS_DIFFERENCES_ANALYSIS.md
@@ -84,7 +84,7 @@ examples/_development/prscs.ipynb
 site/
 docs/tests/evidence.json
 
-# gwaslab dev audit drafts
+# gwaslab-agent dev audit drafts
 docs_build/audit/
 
 # hypothesis example database

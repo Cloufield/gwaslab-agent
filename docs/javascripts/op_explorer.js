@@ -1,5 +1,5 @@
 // Feature explorer (docs/reference/explorer.md): search, filters and a detail card over the
-// static topic tree that `gwaslab dev docs` writes into the page. Data: explorer.json.
+// static topic tree that `gwaslab-agent dev docs` writes into the page. Data: explorer.json.
 (function () {
   "use strict";
 

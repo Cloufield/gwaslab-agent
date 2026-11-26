@@ -179,7 +179,7 @@ conditional and joint analysis (COJO) searches all 2 Mb covered by the regional
 1000 Genomes EAS panel. It does not require a fixed number of signals. PLINK 2
 converts the VCF to BED and names variants in the summary statistics' ID style.
 The step runs when `plink2` is on `PATH` and `pgenlib` is installed
-(`gwaslab[plink]`). Otherwise, `run.json` records it as skipped.
+(`gwaslab-agent[plink]`). Otherwise, `run.json` records it as skipped.
 
 ```python
 --8<-- "examples/workflows/_end_to_end_bbj.py:real_cojo"
@@ -298,8 +298,8 @@ that the table checksum matches the saved GSF.
 
 ```bash
 OUT=./gwaslab-demo
-gwaslab io history --in "$OUT/results/qc-locus.gsf" --as-pipeline "$OUT/results/steps.yaml"
-gwaslab run "$OUT/results/steps.yaml" --in test/ref/bbj_t2d_hm3_chr7_variants.txt.gz --out-dir "$OUT/results/replay"
+gwaslab-agent io history --in "$OUT/results/qc-locus.gsf" --as-pipeline "$OUT/results/steps.yaml"
+gwaslab-agent run "$OUT/results/steps.yaml" --in test/ref/bbj_t2d_hm3_chr7_variants.txt.gz --out-dir "$OUT/results/replay"
 ```
 
 SSF validation returned `valid=true` for **1,102,246 rows**. The saved GSF

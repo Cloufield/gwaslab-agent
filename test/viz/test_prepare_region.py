@@ -1,12 +1,12 @@
-"""gwaslab.viz.prepare.region and gwaslab.io.formats.regional: values only (§8 step 8b.2)."""
+"""gwaslab_agent.viz.prepare.region and gwaslab_agent.io.formats.regional: values only (§8 step 8b.2)."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.io.formats.regional import gene_table, read_vcf_region, recombination_table
-from gwaslab.viz.prepare.region import (
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.io.formats.regional import gene_table, read_vcf_region, recombination_table
+from gwaslab_agent.viz.prepare.region import (
     find_lead,
     genes_at,
     join_ld,
@@ -180,7 +180,7 @@ def test_read_vcf_region(tmp_path):
 
 
 def test_ld_link_pairs_to_own_lead():
-    from gwaslab.viz.prepare.region import ld_link_pairs
+    from gwaslab_agent.viz.prepare.region import ld_link_pairs
 
     w = pd.DataFrame({"POS": [10, 20, 30, 40, 50, 60], "MLOG10P": [9.0, 5.0, 3.0, 1.0, 8.0, 2.0],
                       "LEAD": [True, False, False, False, True, False],
@@ -198,7 +198,7 @@ def test_region_panel_r2_with_vcf_ref_alt_swapped(tmp_path, swapped):
     # b (100, EA C / NEA T) is the lead, a (300, EA A / NEA G); dosages of ALT
     # [0, 1, 2, 0] and [0, 1, 2, 1] -> r2 = 8/11. Swapping REF/ALT inverts the dosages
     # (2 - d) and must give the same r2.
-    from gwaslab.viz.prepare.region import region_panel
+    from gwaslab_agent.viz.prepare.region import region_panel
 
     def gts(d, inv):
         return [("1|1", "1|0", "0|0")[x] if inv else ("0|0", "0|1", "1|1")[x] for x in d]

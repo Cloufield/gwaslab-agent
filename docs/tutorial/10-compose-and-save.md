@@ -39,12 +39,12 @@ The example starts from the original text file.
 ## Replay from the original file
 
 Run the CLI in `examples/tutorial/output/` or in the directory set by
-`GWASLAB_TUTORIAL_WORK`. The pipeline applies the recorded QC and region filter
+`GWASLAB_AGENT_TUTORIAL_WORK`. The pipeline applies the recorded QC and region filter
 to the original file.
 
 ```bash
-gwaslab io history --in pax4.gsf --as-pipeline steps.yaml
-gwaslab run steps.yaml --in bbj_t2d.txt.gz --out-dir replay/
+gwaslab-agent io history --in pax4.gsf --as-pipeline steps.yaml
+gwaslab-agent run steps.yaml --in bbj_t2d.txt.gz --out-dir replay/
 ```
 
 `replay/run.json` records the status and steps. The CLI result includes a

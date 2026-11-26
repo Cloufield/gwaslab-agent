@@ -31,7 +31,7 @@ colour, and keeps the squares and stars below the diagonal (it needs `order`).
 ## Command line
 
 ```bash
-gwaslab viz plot-rg --data rg.log --correction bonferroni --out rg.pdf
+gwaslab-agent viz plot-rg --data rg.log --correction bonferroni --out rg.pdf
 ```
 
 Parameters: [plot_rg](reference/viz.md#vizplot_rg).

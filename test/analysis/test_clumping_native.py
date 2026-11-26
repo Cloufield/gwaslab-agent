@@ -8,9 +8,9 @@ import pytest
 
 from _support.cli import checkout_cli_env
 
-from gwaslab import Sumstats, SumstatsMulti, io
-from gwaslab.common.errors import InputError
-from gwaslab.common.process import run_process
+from gwaslab_agent import Sumstats, SumstatsMulti, io
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.process import run_process
 
 PARAMETERS = {"clump_p1": 0.005, "clump_p2": 0.01, "clump_r2": 0.5, "clump_kb": 1}
 
@@ -58,7 +58,7 @@ def _make_bed(prefix, frame, matrix, *, nonfounders=()):
 
 @pytest.mark.extra("pysam")
 def test_native_vcf_shards_traits_multi_and_cli(clump_inputs, tmp_path, monkeypatch):
-    from gwaslab.analysis import clumping
+    from gwaslab_agent.analysis import clumping
 
     frame, vcf = clump_inputs
     monkeypatch.setenv("PATH", str(tmp_path))
@@ -86,7 +86,7 @@ def test_native_vcf_shards_traits_multi_and_cli(clump_inputs, tmp_path, monkeypa
     summary = tmp_path / "summary.tsv"
     frame.to_csv(summary, sep="\t", index=False)
     cli_out = tmp_path / "cli.tsv"
-    result = run_process([sys.executable, "-m", "gwaslab_cli.main", "loci", "clump", "--in", str(summary),
+    result = run_process([sys.executable, "-m", "gwaslab_agent_cli.main", "loci", "clump", "--in", str(summary),
                           "--input-format", "gwaslab", "--input-build", "19", "--vcf", str(vcf),
                           "--backend", "native", "--clump-p1", ".005", "--clump-r2", ".5", "--clump-kb", "1",
                           "--out", str(cli_out), "--quiet"], env=checkout_cli_env(), timeout=120, check=True)
@@ -134,7 +134,7 @@ def test_clump_mr_outcome_filter_runs_before_ld(tmp_path):
 
     gsf, exported = tmp_path / "pair.gsf", tmp_path / "leads.tsv"
     multi.to_gsf(gsf, verbose=False)
-    cli = [sys.executable, "-m", "gwaslab_cli.main"]
+    cli = [sys.executable, "-m", "gwaslab_agent_cli.main"]
     result = run_process([*cli, "loci", "clump-multi", "--in", str(gsf), "--bfile", str(prefix),
                           "--backend", "native", "--require-outcome", "--out", str(exported), "--quiet"],
                          env=checkout_cli_env(), timeout=120, check=True)
@@ -191,7 +191,7 @@ def test_calculate_prs_uses_explicit_clump_weights(tmp_path):
     weights, source, output = tmp_path / "weights.tsv", tmp_path / "study.gsf", tmp_path / "scores.tsv"
     io.write_table(leads.assign(SNPID="001"), weights)
     study.save(fmt="gsf", out=source, verbose=False)
-    result = run_process([sys.executable, "-m", "gwaslab_cli.main", "prs", "calculate-prs", "--in", str(source),
+    result = run_process([sys.executable, "-m", "gwaslab_agent_cli.main", "prs", "calculate-prs", "--in", str(source),
                           "--weights", str(weights), "--id-to-use", "SNPID", "--bfile", str(target),
                           "--out", str(output), "--quiet"], env=checkout_cli_env(), timeout=120, check=True)
     assert result.ok
@@ -201,7 +201,7 @@ def test_calculate_prs_uses_explicit_clump_weights(tmp_path):
 
 
 def test_native_bed_memory_mapped_workspace(tmp_path, monkeypatch):
-    from gwaslab.analysis import clumping_native
+    from gwaslab_agent.analysis import clumping_native
 
     frame = pd.DataFrame({"CHR": 1, "POS": np.arange(1, 2201), "SNPID": [f"v{i}" for i in range(2200)],
                           "P": 1e-9, "EA": "G", "NEA": "A"})
@@ -241,7 +241,7 @@ def test_vcf_gt_phase_changes_ld(clump_inputs):
 def test_native_pgen_hardcall_fast_path_preserves_phase(tmp_path, monkeypatch):
     import pgenlib
 
-    from gwaslab.io.formats.plink import _PlinkGenotypeReader
+    from gwaslab_agent.io.formats.plink import _PlinkGenotypeReader
 
     prefix = tmp_path / "phased"
     with pgenlib.PgenWriter(bytes(prefix.with_suffix(".pgen")), 64, variant_ct=2,

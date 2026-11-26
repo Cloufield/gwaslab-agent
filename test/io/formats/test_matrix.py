@@ -2,7 +2,7 @@
 
 import gzip
 
-from gwaslab.io.formats.matrix import read_matrix
+from gwaslab_agent.io.formats.matrix import read_matrix
 
 
 def test_gzip_and_single_variant_matrix(tmp_path):
@@ -15,7 +15,7 @@ def test_gzip_and_single_variant_matrix(tmp_path):
 def test_gzip_text_roundtrip(tmp_path):
     import numpy as np
 
-    from gwaslab.io.formats.matrix import write_matrix
+    from gwaslab_agent.io.formats.matrix import write_matrix
 
     values = np.array([[1, np.nan], [np.nan, 1]])
     path = tmp_path / "matrix.txt.gz"

@@ -17,11 +17,11 @@ from hypothesis import strategies as st
 
 from _support.hypothesis_budget import examples
 
-from gwaslab.algorithm.core.ess import metal_effective_sample_size
-from gwaslab.algorithm.finemapping.abf import log_abf_from_summary, pip_from_log_abf
-from gwaslab.algorithm.finemapping.winners_curse import _selection_threshold, winners_curse_correct
-from gwaslab.algorithm.heterogeneity.meta import cochran_q_from_studies, fixed_effect_meta
-from gwaslab.algorithm.population.fst import fst_from_allele_frequencies
+from gwaslab_agent.algorithm.core.ess import metal_effective_sample_size
+from gwaslab_agent.algorithm.finemapping.abf import log_abf_from_summary, pip_from_log_abf
+from gwaslab_agent.algorithm.finemapping.winners_curse import _selection_threshold, winners_curse_correct
+from gwaslab_agent.algorithm.heterogeneity.meta import cochran_q_from_studies, fixed_effect_meta
+from gwaslab_agent.algorithm.population.fst import fst_from_allele_frequencies
 
 PROPS = settings(max_examples=examples(150), deadline=None)
 freq = st.floats(min_value=0.0, max_value=1.0)
@@ -53,7 +53,7 @@ def test_fst_bounded_symmetric_and_allele_invariant(p1, p2):
 
 # --- fixed-effect meta-analysis and Cochran's Q -----------------------------------------------
 
-@pytest.mark.docs_case("gwaslab.algorithm.heterogeneity.meta")
+@pytest.mark.docs_case("gwaslab_agent.algorithm.heterogeneity.meta")
 def test_two_study_fixed_effect_meta_analysis(docs_case):
     """Combine two aligned effects and check the pooled estimate and heterogeneity against closed-form values."""
     effects, errors = [0.1, 0.3], [0.05, 0.05]

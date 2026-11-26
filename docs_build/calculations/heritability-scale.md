@@ -3,8 +3,8 @@ title: Heritability scale
 definition: Transformation of observed-scale heritability and SE to a latent liability scale.
 interpretation: The conversion depends separately on population prevalence and the sample case fraction.
 methods:
-  Observed to liability scale: gwaslab.algorithm.core.h2.h2_obs_to_liab
-  One-sided P for h2 > 0: gwaslab.algorithm.core.h2.h2_se_to_p
+  Observed to liability scale: gwaslab_agent.algorithm.core.h2.h2_obs_to_liab
+  One-sided P for h2 > 0: gwaslab_agent.algorithm.core.h2.h2_se_to_p
 ops: [ops.h2_obs_to_liab, ops.h2_se_to_p, analysis.estimate_h2_by_ldsc]
 ---
 

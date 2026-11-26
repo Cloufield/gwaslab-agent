@@ -37,21 +37,21 @@ jobs:
           python -m venv "$RUNNER_TEMP/wheel-smoke"
           . "$RUNNER_TEMP/wheel-smoke/bin/activate"
           python -m pip install "$RUNNER_TEMP"/wheels/*.whl
-          export GWASLAB_DATA_DIR="$RUNNER_TEMP/gwaslab-data"
+          export GWASLAB_AGENT_DATA_DIR="$RUNNER_TEMP/gwaslab-data"
           cd "$RUNNER_TEMP"
-          gwaslab version
-          gwaslab list ops > ops.json
+          gwaslab-agent version
+          gwaslab-agent list ops > ops.json
           python - <<'PY'
           from importlib.metadata import metadata
           from pathlib import Path
           import json
           import os
 
-          import gwaslab as gl
-          from gwaslab.pipeline.outputs import table_checksum
+          import gwaslab_agent as gl
+          from gwaslab_agent.pipeline.outputs import table_checksum
 
-          assert gl.__version__ == metadata("gwaslab")["Version"]
-          assert metadata("gwaslab")["Requires-Python"] == ">=3.12"
+          assert gl.__version__ == metadata("gwaslab-agent")["Version"]
+          assert metadata("gwaslab-agent")["Requires-Python"] == ">=3.12"
           assert json.loads(Path("ops.json").read_text())["status"] == "ok"
           raw = Path(os.environ["GITHUB_WORKSPACE"]) / "test/raw/dirty_sumstats.tsv"
           study = gl.load(raw, fmt="gwaslab", build="19", verbose=False)
@@ -102,16 +102,16 @@ jobs:
       - name: Per-op budgets on 1M rows
         if: always()
         env:
-          GWASLAB_PERF: "1"
+          GWASLAB_AGENT_PERF: "1"
           # budgets.json was measured on a developer machine; CI runners are slower
-          GWASLAB_BUDGET_FACTOR: "3"
+          GWASLAB_AGENT_BUDGET_FACTOR: "3"
         run: python -m pytest test/perf -p no:randomly -p no:cacheprovider -q
       - name: Start-up budgets
         if: always()
         env:
-          GWASLAB_PERF: "1"
+          GWASLAB_AGENT_PERF: "1"
           # Keep the same thresholds as the previous parallel CI suite.
-          GWASLAB_BUDGET_FACTOR: "2"
+          GWASLAB_AGENT_BUDGET_FACTOR: "2"
         run: python -m pytest test/contract/test_budgets.py -m perf -p no:randomly -p no:cacheprovider -q
       - name: Mutation testing of L0 (report only)
         if: always()

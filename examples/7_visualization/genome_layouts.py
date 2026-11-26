@@ -3,7 +3,7 @@
 import pandas as pd
 from _common import t2d, to_fig_dir
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 # Illustrative table of loci from three traits (GRCh37 positions near each gene).
 LOCI = [

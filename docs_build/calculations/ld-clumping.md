@@ -3,7 +3,7 @@ title: LD clumping
 definition: Select index variants by significance and assign nearby LD-correlated variants to them.
 interpretation: Lead membership depends on the association statistic, LD reference, window and cutoff.
 methods:
-  Greedy index and member selection: gwaslab.algorithm.population.clumping.assign_clumps
+  Greedy index and member selection: gwaslab_agent.algorithm.population.clumping.assign_clumps
 ops: [analysis.clump, analysis.clump_multi]
 ---
 

@@ -42,7 +42,7 @@ def illustrative_catalog(rsids, seed=8) -> pd.DataFrame:
 
 def daf(s):
     # --8<-- [start:daf_input]
-    from gwaslab.io.formats.regional import read_vcf_region
+    from gwaslab_agent.io.formats.regional import read_vcf_region
 
     # reference frequency of each effect allele: 1000 Genomes EAS, from the genotypes
     g = read_vcf_region(VCF, (7, 126_253_550, 128_253_550))
@@ -50,7 +50,7 @@ def daf(s):
     d = s.data.loc[s.data["CHR"] == 7].merge(ref, on="POS")
     same, flip = (d["EA"] == d["ALT"]) & (d["NEA"] == d["REF"]), (d["EA"] == d["REF"]) & (d["NEA"] == d["ALT"])
     d = d.assign(RAF=np.where(same, d["AF"], 1 - d["AF"])).loc[same | flip]
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     region = gl.Sumstats(d.drop(columns=["REF", "ALT", "AF"]), fmt="gwaslab", build="19", verbose=False)
     # --8<-- [end:daf_input]
@@ -66,7 +66,7 @@ def daf(s):
 
 
 def gwheatmap():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     eqtl = illustrative_eqtl()
     # --8<-- [start:gwheatmap]
@@ -108,7 +108,7 @@ def pipcs(s):
 
 def arc():
     # --8<-- [start:arc_input]
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     loops = illustrative_loops((7, 127_100_000, 127_650_000), [127_150_000, 127_253_550, 127_400_000, 127_560_000])
     bedpe = TMP / "loops.bedpe"
@@ -130,7 +130,7 @@ def arc():
 
 # --8<-- [start:ld_links]
 def ld_links(s, out="ld_links.png"):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     # ld.links joins each variant with r2 >= ld.link_threshold to its lead, behind the points.
     layout = {"region": (7, 127_100_000, 127_650_000), "panels": [

@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.viz.plots.trumpet import plot_trumpet
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.viz.plots.trumpet import plot_trumpet
 
 
 def _data():
@@ -59,7 +59,7 @@ def test_hue_and_size_legends():
 
 
 def test_missing_hue_column():
-    from gwaslab.common.errors import InputError
+    from gwaslab_agent.common.errors import InputError
 
     with pytest.raises(InputError):
         plot_trumpet(_data(), hue="NOPE")
@@ -67,7 +67,7 @@ def test_missing_hue_column():
 
 @pytest.mark.parametrize("lim", [[0.5, 0.1], [1.0]])
 def test_bad_limits(lim):
-    from gwaslab.common.errors import UsageError
+    from gwaslab_agent.common.errors import UsageError
 
     with pytest.raises(UsageError):
         plot_trumpet(_data(), xlim=lim)

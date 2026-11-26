@@ -1,4 +1,4 @@
-"""gwaslab.viz.themes + viz.layout: style schema, themes, rc_context, figure size, saving (§8 step 8b.1)."""
+"""gwaslab_agent.viz.themes + viz.layout: style schema, themes, rc_context, figure size, saving (§8 step 8b.1)."""
 
 import re
 
@@ -6,13 +6,13 @@ import matplotlib
 import matplotlib.pyplot as plt
 import pytest
 
-from gwaslab.common.errors import UsageError
-from gwaslab.viz.layout.figure import figure_size, make_figure, width_mm
-from gwaslab.viz.coords import RegionCoord
-from gwaslab.viz.layout.compose import Stack, compose
-from gwaslab.viz.layout.panel import Panel
-from gwaslab.viz.layout.save import save_figure
-from gwaslab.viz.themes import (
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.viz.layout.figure import figure_size, make_figure, width_mm
+from gwaslab_agent.viz.coords import RegionCoord
+from gwaslab_agent.viz.layout.compose import Stack, compose
+from gwaslab_agent.viz.layout.panel import Panel
+from gwaslab_agent.viz.layout.save import save_figure
+from gwaslab_agent.viz.themes import (
     list_themes,
     resolve_style,
     style_context,
@@ -92,7 +92,7 @@ def test_make_figure_rejects_non_positive_ratios(ratios):
 
 
 def test_save_format_overriding_the_extension_warns(tmp_path):
-    from gwaslab.common.log import Log
+    from gwaslab_agent.common.log import Log
 
     st = resolve_style(overrides={"save.format": "pdf"})
     with style_context(st):
@@ -206,7 +206,7 @@ _VIZ_CODE_DIRS = ("layout", "layers", "plots", "prepare")
 def _viz_modules():
     import pathlib
 
-    import gwaslab.viz as viz
+    import gwaslab_agent.viz as viz
 
     root = pathlib.Path(viz.__file__).parent
     return [f for sub in _VIZ_CODE_DIRS for f in sorted((root / sub).glob("*.py"))]
@@ -273,9 +273,9 @@ def test_save_figure_outside_style_context_keeps_theme_font(tmp_path):
     import matplotlib
 
     matplotlib.use("Agg")
-    from gwaslab.viz.layout.figure import make_figure
-    from gwaslab.viz.layout.save import save_figure
-    from gwaslab.viz.themes import style_context
+    from gwaslab_agent.viz.layout.figure import make_figure
+    from gwaslab_agent.viz.layout.save import save_figure
+    from gwaslab_agent.viz.themes import style_context
 
     with style_context("gwaslab") as st:
         fig, axes = make_figure(st)
@@ -313,9 +313,9 @@ def test_every_style_key_is_read_by_gwaslab_code():
     a dead key in the schema is an option that does nothing."""
     from pathlib import Path
 
-    import gwaslab
+    import gwaslab_agent
 
-    texts = [p.read_text() for p in Path(gwaslab.__file__).parent.rglob("*.py")]
+    texts = [p.read_text() for p in Path(gwaslab_agent.__file__).parent.rglob("*.py")]
 
     def quoted(text, word):
         return f'"{word}"' in text or f"'{word}'" in text
@@ -350,7 +350,7 @@ def test_save_figure_tight_keeps_labels_wider_than_axes(tmp_path):
 
 
 def test_register_style_section_for_plugin_layers():
-    from gwaslab.viz import themes
+    from gwaslab_agent.viz import themes
 
     try:
         themes.register_style_section("mytrack", {"color": {"type": "color", "doc": "bar colour"},
@@ -373,7 +373,7 @@ def test_register_style_section_for_plugin_layers():
 
 
 def test_genome_wide_defaults_unless_set():
-    from gwaslab.viz.themes import GENOME_WIDE_SIZES, genome_wide
+    from gwaslab_agent.viz.themes import GENOME_WIDE_SIZES, genome_wide
     st = genome_wide(resolve_style("gwaslab"))
     assert st["figure.width"] == "double"
     assert st["scatter.size"] == GENOME_WIDE_SIZES["scatter.size"]

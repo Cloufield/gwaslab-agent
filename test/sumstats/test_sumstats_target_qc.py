@@ -28,8 +28,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-import gwaslab as gl
-from gwaslab.sumstats.sumstats import Sumstats
+import gwaslab_agent as gl
+from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
 class TestTargetSumstatsQC(unittest.TestCase):

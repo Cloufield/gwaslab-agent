@@ -6,11 +6,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from gwaslab import Sumstats
-from gwaslab.common.errors import DependencyError, InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.harmonize.liftover import _liftover_variant
-from gwaslab.schema import status
+from gwaslab_agent import Sumstats
+from gwaslab_agent.common.errors import DependencyError, InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.harmonize.liftover import _liftover_variant
+from gwaslab_agent.schema import status
 
 
 def _study(positions, *, chromosomes=1, build="19"):
@@ -96,7 +96,7 @@ def test_bridge_preserves_primary_and_only_retries_eligible_rows(primary, tmp_pa
         calls.append(True)
         return fallback
 
-    monkeypatch.setattr("gwaslab.harmonize.liftover.get_bridge_chain", bridge)
+    monkeypatch.setattr("gwaslab_agent.harmonize.liftover.get_bridge_chain", bridge)
     study = _study([1, 3, 4, 50])
     study["STATUS"] = status.set(study.data["STATUS"], study.data["POS"].eq(4), pos="unchecked")
     original_status = study.data.loc[2, "STATUS"]
@@ -119,7 +119,7 @@ def test_bridge_download_failure_and_unsupported_direction(primary, monkeypatch)
     def network_unavailable(name, *, log):
         raise OSError("network unavailable")
 
-    monkeypatch.setattr("gwaslab.reference.common_data.check_and_download", network_unavailable)
+    monkeypatch.setattr("gwaslab_agent.reference.common_data.check_and_download", network_unavailable)
     study = _study([50])
     with pytest.raises(DependencyError, match="Cannot obtain the UCSC"):
         study.liftover(chain_path=primary, to_build="38", bridge_chain=True)
@@ -162,7 +162,7 @@ def test_liftover_then_check_target_fasta(primary, tmp_path):
     assert "Skipped because chromosome was absent from FASTA: 1 variants" in study.log.log_text
 
 
-@pytest.mark.docs_case("gwaslab.harmonize.liftover")
+@pytest.mark.docs_case("gwaslab_agent.harmonize.liftover")
 def test_distinct_positions_map_to_same_target_issue_181(docs_case):
     """Two distinct hg38 positions on each chromosome share one hg19 target."""
     examples = {"CHR": [6, 6, 8, 8], "POS": [60276731, 57375221, 45768523, 45807253]}

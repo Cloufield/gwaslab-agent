@@ -10,10 +10,10 @@ import pandas as pd
 import pytest
 from scipy.stats import norm
 
-from gwaslab.common.errors import InputError, UsageError
-from gwaslab.common.log import Log
-from gwaslab.ops.simulate import simulate_sumstats_region
-from gwaslab.ops.simulate_vcf import _get_standardized_genotypes_for_block, _read_vcf_variants
+from gwaslab_agent.common.errors import InputError, UsageError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.simulate import simulate_sumstats_region
+from gwaslab_agent.ops.simulate_vcf import _get_standardized_genotypes_for_block, _read_vcf_variants
 
 N_SAMPLES = 300
 N_GWAS = 10_000
@@ -228,7 +228,7 @@ def test_z_moments_match_ld_model(panel):
 
 
 def test_public_entry_region_none(panel):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     path, _ = panel
     obj = gl.simulate_sumstats_region(path, n_samples=N_GWAS, n_causal=1, maf_min=0.0, seed=2, verbose=False)

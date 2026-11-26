@@ -9,7 +9,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from _support.hypothesis_budget import examples
-from gwaslab.schema import status
+from gwaslab_agent.schema import status
 
 PROPS = settings(max_examples=examples(200), deadline=None)
 

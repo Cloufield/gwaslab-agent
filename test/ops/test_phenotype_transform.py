@@ -1,8 +1,8 @@
 import numpy as np
 import pandas as pd
 import pytest
-from gwaslab.common.errors import InputError
-from gwaslab.ops.phenotype import transform_values
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.ops.phenotype import transform_values
 
 
 def test_transform_records_and_constant():

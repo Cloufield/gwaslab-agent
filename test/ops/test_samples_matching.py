@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
-from gwaslab.common.errors import InputError
-from gwaslab.ops.samples import join_samples
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.ops.samples import join_samples
 
 
 def test_ambiguous_iid_fallback():

@@ -15,12 +15,12 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.ops.meta import meta_analyze_multi
-from gwaslab.common.log import Log
+from gwaslab_agent.ops.meta import meta_analyze_multi
+from gwaslab_agent.common.log import Log
 
 
 def test_meta_preserves_eligibility_direction_and_first_variant(monkeypatch):
-    from gwaslab.ops import meta
+    from gwaslab_agent.ops import meta
 
     monkeypatch.setattr(meta, "_META_BATCH_ROWS", 2)
     wide = pd.DataFrame({

@@ -3,12 +3,12 @@
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.ops.filter import filter_region, search_variants
-from gwaslab.schema.chromosomes import require_human
-from gwaslab.schema.region import parse_region
-from gwaslab.viz.prepare.tracks import _region_chrom
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.filter import filter_region, search_variants
+from gwaslab_agent.schema.chromosomes import require_human
+from gwaslab_agent.schema.region import parse_region
+from gwaslab_agent.viz.prepare.tracks import _region_chrom
 
 
 def test_parse_region_reads_species_names():
@@ -42,7 +42,7 @@ def test_require_human():
 
 # --- unknown species, bundled human data, phenogram (V5_PLAN 8d) -------------------------------
 def _chicken():
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     df = pd.DataFrame({"SNPID": ["a", "b"], "CHR": [1, 29], "POS": [100, 200], "EA": ["A", "C"],
                        "NEA": ["G", "T"], "BETA": [0.1, 0.2], "SE": [0.01, 0.02], "P": [1e-10, 1e-9],
@@ -51,8 +51,8 @@ def _chicken():
 
 
 def test_unknown_species_raises_instead_of_human():
-    from gwaslab.schema.chromosomes import Chromosomes, canonical_species
-    from gwaslab.sumstats.sumstats import Sumstats
+    from gwaslab_agent.schema.chromosomes import Chromosomes, canonical_species
+    from gwaslab_agent.sumstats.sumstats import Sumstats
 
     assert canonical_species(None) == "homo sapiens"
     assert canonical_species(" Mus_Musculus ") == "mus musculus"
@@ -88,7 +88,7 @@ def test_get_novel_with_own_known_loci_works_for_other_species(tmp_path):
 
 
 def test_magma_skips_hla_for_other_species(monkeypatch):
-    import gwaslab.analysis.magma as magma
+    import gwaslab_agent.analysis.magma as magma
 
     seen = {}
     monkeypatch.setattr(magma, "_run_magma", lambda data, **kw: seen.update(kw) or {})
@@ -98,7 +98,7 @@ def test_magma_skips_hla_for_other_species(monkeypatch):
 
 
 def test_phenogram_follows_species():
-    from gwaslab.viz.prepare.phenogram import chrom_name, chromosome_table, phenogram_hits
+    from gwaslab_agent.viz.prepare.phenogram import chrom_name, chromosome_table, phenogram_hits
 
     cyto = pd.DataFrame({"CHR": ["chr1", "chr28", "chrZ", "chrW"], "START": [0] * 4,
                          "END": [300, 100, 200, 50], "STAIN": ["gneg"] * 4})

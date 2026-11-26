@@ -7,7 +7,7 @@ Compare a registered operation's declared inputs and outputs with its implementa
 From a development checkout, use the dotted operation ID. This example runs the basic QC workflow on the bundled BioBank Japan type 2 diabetes sample.
 
 ```bash
-gwaslab dev audit qc.basic_check
+gwaslab-agent dev audit qc.basic_check
 ```
 
 Open `docs_build/audit/qc.basic_check.md`. To inspect the code and test references without running the sample, add `--no-run`. For operations that need extra inputs or tools, the report identifies what you need to supply for a manual run.

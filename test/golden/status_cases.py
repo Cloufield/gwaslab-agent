@@ -35,8 +35,8 @@ HERE = Path(__file__).resolve().parent
 TEST = HERE.parent
 sys.path.insert(0, str(TEST.parent / "src"))
 
-from gwaslab.schema import status  # noqa: E402
-from gwaslab.sumstats.sumstats import Sumstats  # noqa: E402
+from gwaslab_agent.schema import status  # noqa: E402
+from gwaslab_agent.sumstats.sumstats import Sumstats  # noqa: E402
 
 SNAPSHOT_DIR = HERE / "status_v4"
 REF = TEST / "ref"
@@ -173,8 +173,8 @@ def _chain(path: Path) -> None:
 
 def case_chr7(table: pd.DataFrame | None = None) -> pd.DataFrame:
     """Harmonisation writers on real data: QC, build, REF check, rsID, strand, flip, liftover."""
-    from gwaslab.harmonize.assign_rsid import _assign_rsid
-    from gwaslab.harmonize.infer_af import _infer_strand_with_annotation
+    from gwaslab_agent.harmonize.assign_rsid import _assign_rsid
+    from gwaslab_agent.harmonize.infer_af import _infer_strand_with_annotation
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)

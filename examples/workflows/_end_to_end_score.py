@@ -18,8 +18,8 @@ from _end_to_end_full import (
 )
 from scipy.special import expit
 
-import gwaslab as gl
-from gwaslab.common.errors import InputError
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import InputError
 
 SCORE_REGION = "7:126253550-128253550"
 SCORE_NAME = "T2D_PRS"

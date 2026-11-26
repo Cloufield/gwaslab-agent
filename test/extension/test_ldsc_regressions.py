@@ -10,9 +10,9 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-import gwaslab.extension.ldsc.ldsc_jackknife as jk
-from gwaslab.extension.ldsc.ldsc_regressions import Hsq, _as_python_float
-from gwaslab.extension.ldsc.ldsc_sumstats import smart_merge
+import gwaslab_agent.extension.ldsc.ldsc_jackknife as jk
+from gwaslab_agent.extension.ldsc.ldsc_regressions import Hsq, _as_python_float
+from gwaslab_agent.extension.ldsc.ldsc_sumstats import smart_merge
 
 
 def test_ldsc_merge_with_identically_ordered_snps():

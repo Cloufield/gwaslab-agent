@@ -7,7 +7,7 @@ def main():
     enter_work()
 
     # --8<-- [start:load]
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     s = gl.load("bbj_t2d.txt.gz", fmt="auto", build="19",
                 study="BBJ_T2D", trait="Type 2 diabetes",

@@ -8,7 +8,7 @@ import pandas as pd
 
 from _support.two_sample_mr_case import mr_reference, multi  # noqa: F401 — pytest fixtures
 
-from gwaslab.analysis.two_sample_mr import MR_TABLE_COLUMNS
+from gwaslab_agent.analysis.two_sample_mr import MR_TABLE_COLUMNS
 
 
 def test_strobe_mr_schema_and_instrument_evidence(multi, tmp_path):
@@ -55,7 +55,7 @@ def test_strobe_mr_schema_and_instrument_evidence(multi, tmp_path):
 
 
 def test_strobe_mr_uses_r_retained_subset(multi, monkeypatch, tmp_path):
-    from gwaslab.analysis.r import twosample_mr
+    from gwaslab_agent.analysis.r import twosample_mr
 
     def execute(_runner, script, *, expected_outputs, **kwargs):
         assert "R.version$major" in script

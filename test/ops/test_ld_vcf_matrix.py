@@ -4,9 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from gwaslab.common.errors import InputError
-from gwaslab.common.log import Log
-from gwaslab.ops.ld import get_ld_matrix_from_vcf
+from gwaslab_agent.common.errors import InputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.ld import get_ld_matrix_from_vcf
 
 
 def test_vcf_path_none_is_an_input_error():

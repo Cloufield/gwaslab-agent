@@ -15,26 +15,26 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-from gwaslab.harmonize.harmonize import is_palindromic
-from gwaslab.harmonize.check_ref import check_status
-from gwaslab.harmonize.assign_lookup import _expand_multiallelic_fast
-from gwaslab.analysis.ldsc import _munge_sumstats
-from gwaslab.ops.filter import filter_value, filter_variants
-from gwaslab.schema.dtypes import (
+from gwaslab_agent.harmonize.harmonize import is_palindromic
+from gwaslab_agent.harmonize.check_ref import check_status
+from gwaslab_agent.harmonize.assign_lookup import _expand_multiallelic_fast
+from gwaslab_agent.analysis.ldsc import _munge_sumstats
+from gwaslab_agent.ops.filter import filter_value, filter_variants
+from gwaslab_agent.schema.dtypes import (
     categorical_str_len,
     categorical_str_upper,
     categorical_str_contains,
 )
-from gwaslab.extension.gwas_sumstats_tools.validate_ssf import _validate_dataframe
-from gwaslab.io.sumstats.export import _check_indel
-from gwaslab.qc.fix_allele import fix_allele
-from gwaslab.qc.flip import flip_allele_stats
-from gwaslab.common.log import Log
+from gwaslab_agent.extension.gwas_sumstats_tools.validate_ssf import _validate_dataframe
+from gwaslab_agent.io.sumstats.export import _check_indel
+from gwaslab_agent.qc.fix_allele import fix_allele
+from gwaslab_agent.qc.flip import flip_allele_stats
+from gwaslab_agent.common.log import Log
 
 N_ROWS = 100_000
 LONG_LEN = 662
 MAX_PEAK_MB = 100.0
-GWASLAB_SRC = Path(ROOT) / "src" / "gwaslab"
+GWASLAB_AGENT_SRC = Path(ROOT) / "src" / "gwaslab_agent"
 UNSAFE_ALLELE_ASTYPE_STR = re.compile(
     r'\[(["\'])(EA|NEA|REF|ALT)\1\]\.astype\(str\)'
 )
@@ -324,7 +324,7 @@ class TestNoUnsafeAstypeStrOnAlleles(unittest.TestCase):
 
     def test_no_unsafe_astype_str_on_allele_columns(self):
         violations = []
-        for py in GWASLAB_SRC.rglob("*.py"):
+        for py in GWASLAB_AGENT_SRC.rglob("*.py"):
             for line_no, line in enumerate(py.read_text(encoding="utf-8").splitlines(), 1):
                 if UNSAFE_ALLELE_ASTYPE_STR.search(line):
                     violations.append(f"{py.relative_to(ROOT)}:{line_no}: {line.strip()}")
@@ -336,7 +336,7 @@ class TestNoUnsafeAstypeStrOnAlleles(unittest.TestCase):
 
     def test_prefer_pandas_string_in_sumstats_modules(self):
         violations = []
-        for py in GWASLAB_SRC.rglob("*.py"):
+        for py in GWASLAB_AGENT_SRC.rglob("*.py"):
             if py.name == "dtypes.py":
                 continue
             if not SUMSTATS_SCAN_PARTS.intersection(py.parts):
@@ -361,7 +361,7 @@ class TestDtypeMemoryPatterns(unittest.TestCase):
     def test_to_numpy_unicode_astype_is_allowlisted(self):
         """Tier-1 sites using fixed-width unicode must be explicitly allowlisted."""
         found = {}
-        for py in GWASLAB_SRC.rglob("*.py"):
+        for py in GWASLAB_AGENT_SRC.rglob("*.py"):
             if not HM_QC_IO_SCAN_PARTS.intersection(py.parts):
                 continue
             for line_no, line in enumerate(py.read_text(encoding="utf-8").splitlines(), 1):
@@ -382,7 +382,7 @@ class TestDtypeMemoryPatterns(unittest.TestCase):
 
     def test_allele_str_ops_use_safe_conversion(self):
         violations = []
-        for py in GWASLAB_SRC.rglob("*.py"):
+        for py in GWASLAB_AGENT_SRC.rglob("*.py"):
             if py.name in UNGUARDED_ALLELE_STR_ALLOWLIST:
                 continue
             if not HM_QC_IO_SCAN_PARTS.intersection(py.parts):
@@ -405,7 +405,7 @@ class TestDtypeMemoryPatterns(unittest.TestCase):
 
     def test_no_full_column_categorical_safe_str_on_alleles(self):
         violations = []
-        for py in GWASLAB_SRC.rglob("*.py"):
+        for py in GWASLAB_AGENT_SRC.rglob("*.py"):
             if py.name in FULL_COLUMN_CATEGORICAL_SAFE_STR_ALLOWLIST:
                 continue
             if not {"qc", "harmonize"}.intersection(py.parts):

@@ -12,7 +12,7 @@ the environment where your agent runs commands. In that environment, check that 
 op-based CLI is available. This command should return a JSON result listing the available operations.
 
 ```bash
-gwaslab list ops
+gwaslab-agent list ops
 ```
 
 ## Connect your agent
@@ -23,7 +23,7 @@ gwaslab list ops
 
     ```text
     /plugin marketplace add Cloufield/gwaslab-v5
-    /plugin install gwaslab@gwaslab
+    /plugin install gwaslab-agent@gwaslab-agent
     ```
 
 === "OpenAI Codex"
@@ -43,7 +43,7 @@ gwaslab list ops
 === "DeepSeek Harness"
 
     **Install the GWASLab plugin.** In DeepSeek Harness, open **Plugins → Add plugin**.
-    Enter the absolute path to `plugins/gwaslab` inside your v5 checkout, or to a local
+    Enter the absolute path to `plugins/gwaslab-agent` inside your v5 checkout, or to a local
     `gwaslab-dsh-0.1.0.tgz` plugin archive. Select **Install**, reopen Harness if prompted,
     and ask the agent to use the `gwaslab` skill. In the Harness CLI, the equivalent
     command for a local archive is:
@@ -69,7 +69,7 @@ Clone the GWASLab repository if you need a checkout.
 git clone --depth 1 --branch main https://github.com/Cloufield/gwaslab-v5.git
 ```
 
-Copy the entire `plugins/gwaslab/skills/gwaslab/` folder from the checkout
+Copy the entire `plugins/gwaslab-agent/skills/gwaslab/` folder from the checkout
 into the chosen skills directory. The installed `gwaslab/` folder should
 contain both `SKILL.md` and `references/`.
 

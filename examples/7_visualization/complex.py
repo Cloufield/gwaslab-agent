@@ -15,7 +15,7 @@ import pandas as pd
 
 from _common import PAX4_GTF, VCF, t2d, to_fig_dir
 
-GTF = os.path.expanduser("~/.gwaslab/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz")
+GTF = os.path.expanduser("~/.gwaslab_agent/Homo_sapiens.GRCh37.87.chr.protein_coding.gtf.gz")
 T2D_REGION = "7:127100000-127650000"
 T2D_LEAD = "7:127253550_C_T"
 # MC4R (GRCh37): significant for BMI and height
@@ -87,7 +87,7 @@ def illustrative_loops(region, anchors, seed=4) -> pd.DataFrame:
 
 def illustrative_alphagenome(region, variant_pos, seed=5):
     """AlphaGenome-style bundles: REF/ALT RNA-seq (variant effect), DNase and a contact map."""
-    from gwaslab.viz.prepare.bundles import ContactBundle, OverlayBundle, TrackBundle
+    from gwaslab_agent.viz.prepare.bundles import ContactBundle, OverlayBundle, TrackBundle
 
     rng = np.random.default_rng(seed)
     res = 128
@@ -133,7 +133,7 @@ def second_lead(s, region, lead, min_kb=150):
 
 # --8<-- [start:finemap]
 def finemap(s, out="complex_finemap.png"):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     leads = [T2D_LEAD, second_lead(s, T2D_REGION, T2D_LEAD)]
     pipcs = illustrative_pipcs(s, leads)
@@ -153,7 +153,7 @@ def finemap(s, out="complex_finemap.png"):
 
 
 def chromatin():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     region = (7, 127_050_000, 127_450_000)
     tss = [127_133_000, 127_226_000, 127_255_000, 127_292_000, 127_360_000]
@@ -178,7 +178,7 @@ def chromatin():
 
 
 def alphagenome():
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     region = (7, 127_150_000, 127_350_000)
     effect, dnase, hic = illustrative_alphagenome(region, 127_253_550)

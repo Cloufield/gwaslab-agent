@@ -1,4 +1,4 @@
-"""Validate NumPy docstring style under gwaslab.algorithm."""
+"""Validate NumPy docstring style under gwaslab_agent.algorithm."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-ALGORITHM = ROOT / "src" / "gwaslab" / "algorithm"
+ALGORITHM = ROOT / "src" / "gwaslab_agent" / "algorithm"
 
 _PROSE_DEFAULT = re.compile(r"Default is ", re.IGNORECASE)
 _RETURNS_OVER_INDENT = re.compile(
@@ -69,7 +69,7 @@ def test_algorithm_public_functions_with_args_have_parameters(path: Path):
 
 
 def test_fix_returns_indent_idempotent():
-    from gwaslab.common.numpy_doc import normalize_sections
+    from gwaslab_agent.common.numpy_doc import normalize_sections
 
     sample = '''"""Summary.
 

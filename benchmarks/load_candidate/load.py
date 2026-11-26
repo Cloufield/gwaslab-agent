@@ -6,18 +6,18 @@ import glob
 import os
 import re
 import gc
-from gwaslab.reference.common_data import get_format_dict
-from gwaslab.reference.sumstats_formats import detect_sumstats_format
-from gwaslab.qc.sort import sort_column
-from gwaslab.schema.build import _process_build
-from gwaslab.schema.dtypes import check_datatype
-from gwaslab.schema.dtypes import quick_convert_datatype
-from gwaslab.schema.dtypes import check_dataframe_memory_usage
-from gwaslab.schema.dtypes import categorical_safe_str
-from gwaslab.schema.headers import REGISTRY
-from gwaslab.schema.status import STATUS_CATEGORIES
-from gwaslab.common.log import Log
-from gwaslab.io.formats.tabular import (
+from gwaslab_agent.reference.common_data import get_format_dict
+from gwaslab_agent.reference.sumstats_formats import detect_sumstats_format
+from gwaslab_agent.qc.sort import sort_column
+from gwaslab_agent.schema.build import _process_build
+from gwaslab_agent.schema.dtypes import check_datatype
+from gwaslab_agent.schema.dtypes import quick_convert_datatype
+from gwaslab_agent.schema.dtypes import check_dataframe_memory_usage
+from gwaslab_agent.schema.dtypes import categorical_safe_str
+from gwaslab_agent.schema.headers import REGISTRY
+from gwaslab_agent.schema.status import STATUS_CATEGORIES
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.io.formats.tabular import (
     apply_format_comment_readargs,
     build_path_skiprows,
 )
@@ -141,7 +141,7 @@ def _pd_column(series, dtype, arrow_text=False):
             except pl.exceptions.InvalidOperationError:
                 continue
         if arrow_text:
-            from gwaslab.common.frames import to_pandas
+            from gwaslab_agent.common.frames import to_pandas
             return to_pandas(series.to_frame(), arrow_strings=True).iloc[:, 0].array
         return _pd_object_strings(series)
     if series.dtype == pl.Int64:
@@ -265,7 +265,7 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, verbos
     
     # When fmt="auto", detect separator from file
     if fmt == "auto" and sumstats_path is not None and isinstance(sumstats_path, str):
-        from gwaslab.reference.sumstats_formats import read_header_and_rows
+        from gwaslab_agent.reference.sumstats_formats import read_header_and_rows
         
         # Handle glob pattern (e.g. trait_*.txt) and "@" pattern for multi-chromosome files
         detection_path = sumstats_path
@@ -449,7 +449,7 @@ Returns
 list
     Filtered list of column names to use.
 """
-    # Build mapping from gwaslab standard name to all possible original column names
+    # Build mapping from gwaslab_agent standard name to all possible original column names
     # This handles cases where multiple original columns map to the same standard name
     # (e.g., "Rsq", "R2", "r2" all map to "INFO")
     standard_to_original = {}

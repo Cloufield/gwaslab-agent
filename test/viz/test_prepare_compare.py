@@ -1,4 +1,4 @@
-"""SumstatsMulti.plot_compare_effect and its table (gwaslab.viz.prepare.compare)."""
+"""SumstatsMulti.plot_compare_effect and its table (gwaslab_agent.viz.prepare.compare)."""
 
 import matplotlib
 
@@ -10,9 +10,9 @@ import pytest
 from matplotlib.figure import Figure
 from scipy.stats import false_discovery_control, norm
 
-import gwaslab as gl
-from gwaslab.common.errors import UsageError
-from gwaslab.viz.prepare.compare import compare_effect_table
+import gwaslab_agent as gl
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.viz.prepare.compare import compare_effect_table
 
 
 def _study(seed: int, n: int = 300) -> pd.DataFrame:
@@ -128,7 +128,7 @@ def test_sig_category_at_threshold_is_significant(use_p):
 
 
 def test_case_mismatch_drop_is_logged():
-    from gwaslab.common.log import Log
+    from gwaslab_agent.common.log import Log
 
     d1, d2 = _boundary_pair(True)
     d2["EA"], d2["NEA"] = ["a", "C", "G"], ["g", "T", "A"]
@@ -142,7 +142,7 @@ def test_case_mismatch_drop_is_logged():
 def test_legend_title_uses_le(pair):
     from matplotlib.text import Text
 
-    from gwaslab.viz.plots.compare_effect import plot_compare_effect
+    from gwaslab_agent.viz.plots.compare_effect import plot_compare_effect
 
     d1, d2 = pair
     fig = plot_compare_effect(compare_effect_table(d1, d2, sig_level=5e-8), sig_level=5e-8)

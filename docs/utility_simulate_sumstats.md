@@ -2,7 +2,7 @@
 
 !!! example
     ```python
-    import gwaslab as gl
+    import gwaslab_agent as gl
     ```
 
 !!! example

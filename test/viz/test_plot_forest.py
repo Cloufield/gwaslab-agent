@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from matplotlib.figure import Figure
 
-import gwaslab as gl
+import gwaslab_agent as gl
 
 
 @pytest.fixture

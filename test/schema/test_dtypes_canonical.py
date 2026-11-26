@@ -12,10 +12,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import gwaslab as gl
-from gwaslab.common.log import Log
-from gwaslab.qc.fix_sumstats import fix_id
-from gwaslab.schema.dtypes import dtype_names, is_valid_dtype, quick_convert_datatype, verify_datatype
+import gwaslab_agent as gl
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.qc.fix_sumstats import fix_id
+from gwaslab_agent.schema.dtypes import dtype_names, is_valid_dtype, quick_convert_datatype, verify_datatype
 
 RAW = Path(__file__).resolve().parents[1] / "raw"
 ARROW = pd.StringDtype("pyarrow")
@@ -81,7 +81,7 @@ def test_gsf_round_trip(tmp_path):
 
 def test_cast_target_is_declared_datatype():
     """The cast target is the header's canonical dtype (Int64 for POS), which it also accepts."""
-    from gwaslab.schema.headers import REGISTRY, canonical_dtype, is_valid_dtype
+    from gwaslab_agent.schema.headers import REGISTRY, canonical_dtype, is_valid_dtype
 
     for header, h in REGISTRY.headers.items():
         assert canonical_dtype(header) == h.dtype and is_valid_dtype(header, h.dtype), header
@@ -92,8 +92,8 @@ def test_cast_target_is_declared_datatype():
 
 
 def test_merge_restores_canonical_dtypes():
-    from gwaslab.common.frames import to_pandas, to_polars
-    from gwaslab.ops.merge import _restore_dtypes
+    from gwaslab_agent.common.frames import to_pandas, to_polars
+    from gwaslab_agent.ops.merge import _restore_dtypes
 
     df = pd.DataFrame({"SNPID": pd.array(["1:1:A:G", None], dtype=ARROW), "rsID": pd.array(["rs1", "rs2"], dtype=ARROW),
                        "POS": [1.0, None], "EA": ["A", "G"], "N_1": [10.0, None], "EAF_1": [0.1, 0.2]})
@@ -105,7 +105,7 @@ def test_merge_restores_canonical_dtypes():
 
 
 def test_check_sanity_keeps_canonical_floats():
-    from gwaslab.qc.sanity_check import check_sanity
+    from gwaslab_agent.qc.sanity_check import check_sanity
 
     df = pd.DataFrame({"SNPID": ["a", "b"], "EAF": [0.1, 0.2], "MAF": [0.1, 0.2], "INFO": [0.9, 1.0], "P": [0.1, 0.2]})
     out = check_sanity(df, log=Log())

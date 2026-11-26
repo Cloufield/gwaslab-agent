@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 import pandas as pd
 
-from gwaslab.analysis.finemap_inputs import extract_variants_in_locus
-from gwaslab.analysis.ld_matrix import _write_single_ld
-from gwaslab.common.log import Log
+from gwaslab_agent.analysis.finemap_inputs import extract_variants_in_locus
+from gwaslab_agent.analysis.ld_matrix import _write_single_ld
+from gwaslab_agent.common.log import Log
 
 
 class TestExtractVariantsInLocus(unittest.TestCase):
@@ -174,7 +174,7 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
 @pytest.mark.extra("pysam")
 def test_export_drops_non_finite_beta_se(tmp_path):
     """A NaN BETA or infinite SE variant is left out of both the locus file and its matrix."""
-    from gwaslab.analysis.ld_matrix import _to_finemapping
+    from gwaslab_agent.analysis.ld_matrix import _to_finemapping
 
     rng = np.random.default_rng(1)
     n, m = 30, 6

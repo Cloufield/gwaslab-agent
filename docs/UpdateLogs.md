@@ -7,8 +7,8 @@
 # v5.0.0
 
 - Python 3.12 is the minimum supported version.
-- The Python API and CLI share a registry of operations. Use `gl.load()` for Python workflows and `gwaslab list ops` to inspect CLI operations.
-- GSF stores sumstats, metadata and recorded steps. Use `gwaslab io history --as-pipeline` to export steps for replay.
+- The Python API and CLI share a registry of operations. Use `gl.load()` for Python workflows and `gwaslab-agent list ops` to inspect CLI operations.
+- GSF stores sumstats, metadata and recorded steps. Use `gwaslab-agent io history --as-pipeline` to export steps for replay.
 - Genotype IO supports indexed VCF, PGEN and BGEN sample calls. VCF LD uses allele-matched, pairwise complete genotypes.
 - Fixed- and random-effects meta-analysis share the same eligible studies and compute Cochran’s Q from centered effects. Ancestry inference compares compatible allele pairs.
 
@@ -41,24 +41,24 @@
 - **`to_format()` tabular gzip:** explicit gzip **compression level 6** in `_write_tabular` (matches GNU `gzip` default; ~2× faster than previous pandas `.gz` infer / level 9). Override via `to_csvargs={"compression": ...}`.
 - **Documentation:** [Save and export](guides/load-save/save.md#change-the-file-layout) and [CLI.md](CLI.md) — level 6 behavior; `md5sum` / SSF `data_file_md5sum` hash the compressed `.gz` artifact (not expected to match manual `gzip` MD5 due to gzip header differences); decompressed content equivalent to `gzip -6`.
 - **Tests:** `test_io_to_formats.py` — `compresslevel=6` default and user `compression` override.
-- **I/O gzip consistency:** `io_vcf`, `io_load_ld`, `io_gtf`, and `io_fasta` gzip writes now use shared level **6** via [`io_compress.py`](../src/gwaslab/io/io_compress.py) (`PANDAS_GZIP_COMPRESSION` / `GZIP_COMPRESSLEVEL`).
+- **I/O gzip consistency:** `io_vcf`, `io_load_ld`, `io_gtf`, and `io_fasta` gzip writes now use shared level **6** via [`io_compress.py`](../src/gwaslab_agent/io/io_compress.py) (`PANDAS_GZIP_COMPRESSION` / `GZIP_COMPRESSLEVEL`).
 - **Python 3.12+ string literals:** removed `SyntaxWarning: invalid escape sequence` across IO, LDSC, QC, viz, and extension modules — regex/`sep` and matplotlib `$\mathregular{...}$` labels use raw strings (`r"..."` / `rf"..."`); docstrings with regex/LaTeX examples use `r"""..."""`; no runtime or rendering change (parity-checked).
 - **`io_read_ldsc`:** shared `_LDSC_VALUE_RE` / `_SFILE_RE` compiled patterns instead of repeated inline `re.compile(...)`.
 - **`compare_effect()`:** dynamic p-value mathtext uses `rf"..."` while preserving legacy spacing in `\times  10^{...}` fragments.
 - **`util_ex_plink_filter`:** parity-preserving fix for `--make-just-fam \\ ` (was invalid `\ ` escape).
-- **Tests:** `test/fixtures/escape_fix_samples/` and `test_escape_sequence_fix_patterns.py` — compile, pandas/regex parity, and matplotlib bbox checks before production edits; `python -W error::SyntaxWarning -m compileall src/gwaslab` is clean.
+- **Tests:** `test/fixtures/escape_fix_samples/` and `test_escape_sequence_fix_patterns.py` — compile, pandas/regex parity, and matplotlib bbox checks before production edits; `python -W error::SyntaxWarning -m compileall src/gwaslab_agent` is clean.
 
 # v4.2.0 20260723
 
 - **Memory / dtypes (#222):** category-aware string helpers (`categorical_str_len`, `categorical_str_upper`, `categorical_str_contains`) and CI tracemalloc guards to prevent OOM when materializing categorical EA/NEA
-- **Config / download consistency:** local registry (`config.json`) defaults to `~/.gwaslab/config.json` with automatic migration from legacy package-local config; `GWASLAB_DATA_DIR` / `GWASLAB_CONFIG` env overrides; persisted user settings in `~/.gwaslab/settings.json`
+- **Config / download consistency:** local registry (`config.json`) defaults to `~/.gwaslab_agent/config.json` with automatic migration from legacy package-local config; `GWASLAB_AGENT_DATA_DIR` / `GWASLAB_AGENT_CONFIG` env overrides; persisted user settings in `~/.gwaslab_agent/settings.json`
 - **Shared download layer:** `bd_io.stream_download()` (atomic `.part` rename) used by reference and GWAS Catalog sumstats downloads; fixed `md5sum` verification in `download_ref()`
-- **API / CLI:** `download_ref()` returns local path; exported `set_default_directory()` / `get_default_directory()` / `check_and_download()`; `gwaslab config set`; `gwaslab init` creates dirs, migrates config, optionally sets `data_directory`, then scans; `gwaslab list ref --source` / `--kind`; `gwaslab ref add|remove`; `gwaslab init --recursive`
+- **API / CLI:** `download_ref()` returns local path; exported `set_default_directory()` / `get_default_directory()` / `check_and_download()`; `gwaslab-agent config set`; `gwaslab init` creates dirs, migrates config, optionally sets `data_directory`, then scans; `gwaslab-agent list ref --source` / `--kind`; `gwaslab ref add|remove`; `gwaslab init --recursive`
 - **Registry:** entries tagged with `kind` (`ref` / `sumstats`); scan/register writes `source=catalog`; `get_path(..., raise_on_missing=True)`; `update_config` preserves full metadata; cache layout documented in Download.md
 - **Metadata / QC refactor:** unified `_run_qc_core()` for `basic_check()` and `harmonize(basic_check=True)`; `@with_logging` now supports `meta_step` / `on_missing_cols` for automatic QC metadata hooks; `_sync_build()` keeps `_build`, `genome_build`, `genome_assembly`, and STATUS in sync; new `Sumstats.validate_meta()` and `update_meta()`; build property no longer auto-runs `infer_build()` (use `.infer_build()` or CLI `--infer-build` explicitly)
-- **Algorithm package:** new pure-math layer under `gwaslab.algorithm/` (`core/`, `heterogeneity/`, `finemapping/`, `allele/`, `leads/`, `density/`, `population/`); `get_power()` and related utilities now delegate to `algorithm.core.power` (same public API, testable internals)
-- **`assign_rsid2` lookup cache:** persistent chr-partitioned Parquet bundles under `~/.gwaslab/lookup/` via `hm_lookup_cache.py`; `reuse_lookup=True` reuses bundles across runs; lowers memory use vs monolithic TSV for large VCF/BCF references
-- **Documentation:** mkdocstrings-based [API Reference](reference/objects.md) (`pip install ".[docs]"`); NumPy docstring normalization via `gwaslab.info.g_numpy_doc.normalize_sections` ([Documentation Style Guide](rules.md#docstrings)); top-level `gl.plot_*` / `gl.compare_effect` docstrings generated from the viz parameter registry (`viz_aux_doc.build_gl_viz_docstring`)
+- **Algorithm package:** new pure-math layer under `gwaslab_agent.algorithm/` (`core/`, `heterogeneity/`, `finemapping/`, `allele/`, `leads/`, `density/`, `population/`); `get_power()` and related utilities now delegate to `algorithm.core.power` (same public API, testable internals)
+- **`assign_rsid2` lookup cache:** persistent chr-partitioned Parquet bundles under `~/.gwaslab_agent/lookup/` via `hm_lookup_cache.py`; `reuse_lookup=True` reuses bundles across runs; lowers memory use vs monolithic TSV for large VCF/BCF references
+- **Documentation:** mkdocstrings-based [API Reference](reference/objects.md) (`pip install ".[docs]"`); NumPy docstring normalization via `gwaslab_agent.info.g_numpy_doc.normalize_sections` ([Documentation Style Guide](rules.md#docstrings)); top-level `gl.plot_*` / `gl.compare_effect` docstrings generated from the viz parameter registry (`viz_aux_doc.build_gl_viz_docstring`)
 - **New plot guides:** Phenogram, Sankey, Lead overlap (plot pages + workflow examples under Examples); Gallery and CLI/download docs updated
 - Added `plot_lead_overlap()`: Venn (2–3 studies) or UpSet visualization of annotated lead-locus overlap across multiple Sumstats objects (`gl.plot_lead_overlap()`)
 - Added `plot_sankey()`: Sankey / alluvial diagrams for ordered categorical stages with MAF/P/BETA presets or custom columns (`gl.plot_sankey()`, `mysumstats.plot_sankey()`)
@@ -87,7 +87,7 @@
 
 - CLI: `--plot qq` now uses `plot_mqq(mode="qq")` (same path as manhattan/mqq) so shared plot options (`--sig-level`, `--ylim`, `--highlight`, `--out`) apply consistently
 - CLI docs: processing execution order and early-exit rules for `--plot` / `--get`; clarify harmonization `basic_check` default (`not --qc` unless `--basic-check` / `--no-basic-check` is set)
-- Package: expose `gwaslab.__version__` from `gwaslab_info()`
+- Package: expose `gwaslab_agent.__version__` from `gwaslab_info()`
 - Viz params: QQ default figsize 5×5; register `plot_qq:qq` in viz aux registry with `save` / `save_kwargs`
 - README: link to [gwaslab-skills](https://github.com/Cloufield/gwaslab-skills) agent library and install notes
 - CLI tests: `--plot qq` routing and `__version__` consistency
@@ -111,7 +111,7 @@
 
 # v4.1.3 20260324
 
-- CLI: implementation moved to the `gwaslab_cli` package; CLI documentation and example scripts updated accordingly
+- CLI: implementation moved to the `gwaslab_agent_cli` package; CLI documentation and example scripts updated accordingly
 - Added `download_sumstats()` to download GWAS Catalog summary statistics by GCST ID (FTP listing with harmonised-first selection, API/metadata fallbacks, optional sidecar/MD5); CLI: `gwaslab download-sumstats`
 - Minor fixes and improvements in harmonization, I/O, BD download, regional plots, and utilities
 - Fixed `compare_effect()` gene annotation with `snplist`: avoid passing unsupported lead-SNP kwargs (e.g. `anno`) to `_anno_gene()`

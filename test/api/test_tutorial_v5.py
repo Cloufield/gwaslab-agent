@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "examples" / "tutorial" / "render_all.py"
 BBJ_SAMPLE = ROOT / "examples" / "0_sample_data"
 PAGES = ROOT / "docs" / "tutorial"
-TUTORIAL_DATA = os.environ.get("GWASLAB_TUTORIAL_DATA_DIR")
+TUTORIAL_DATA = os.environ.get("GWASLAB_AGENT_TUTORIAL_DATA_DIR")
 # Chapters 5-6 download the GRCh37 GTF and recombination maps unless the data folder has them.
 DOWNLOADS_CACHED = bool(TUTORIAL_DATA) and all(
     (Path(TUTORIAL_DATA) / name).exists() for name in ("Homo_sapiens.GRCh37.87.chr.gtf.gz", "recombination/hg19"))
@@ -51,14 +51,14 @@ def _assert_page_shows_output(page, marker, output):
 
 def _render(tmp_path, *chapters):
     env = {**os.environ,
-           "GWASLAB_DATA_DIR": os.environ.get("GWASLAB_TUTORIAL_DATA_DIR", str(tmp_path / "gwaslab-data")),
-           "GWASLAB_TUTORIAL_WORK": str(tmp_path / "work"),
-           "GWASLAB_DOCS_FIG_DIR": str(tmp_path / "fig"),
+           "GWASLAB_AGENT_DATA_DIR": os.environ.get("GWASLAB_AGENT_TUTORIAL_DATA_DIR", str(tmp_path / "gwaslab-data")),
+           "GWASLAB_AGENT_TUTORIAL_WORK": str(tmp_path / "work"),
+           "GWASLAB_AGENT_DOCS_FIG_DIR": str(tmp_path / "fig"),
            "PYTHONPATH": os.pathsep.join([str(ROOT / "src"), os.environ.get("PYTHONPATH", "")]),
            # chapter 3 reads the VCF with bcftools, installed beside the interpreter in conda envs
-           # chapter 7 compares SuSiE with susieR when Rscript is found; GWASLAB_TUTORIAL_R_BIN names its bin folder
+           # chapter 7 compares SuSiE with susieR when Rscript is found; GWASLAB_AGENT_TUTORIAL_R_BIN names its bin folder
            "PATH": os.pathsep.join(filter(None, [str(Path(sys.executable).parent),
-                                                  os.environ.get("GWASLAB_TUTORIAL_R_BIN"),
+                                                  os.environ.get("GWASLAB_AGENT_TUTORIAL_R_BIN"),
                                                   os.environ.get("PATH")]))}
     timeout = 120 if chapters == ("ch09_mr",) else 900
     run = subprocess.run([sys.executable, str(SCRIPT), *chapters], env=env,
@@ -127,7 +127,7 @@ def test_tutorial_chapters_run(tmp_path):
 @pytest.mark.extra("matplotlib", "allel", "pysam")
 @pytest.mark.manual_io
 def test_tutorial_chapter_10_exports_vector_figure_and_replays(tmp_path):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     work = tmp_path / "work"
     work.mkdir()

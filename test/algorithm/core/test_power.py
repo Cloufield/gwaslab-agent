@@ -1,4 +1,4 @@
-"""Unit tests for gwaslab.algorithm.core.power helpers."""
+"""Unit tests for gwaslab_agent.algorithm.core.power helpers."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from scipy import optimize, special, stats
 
-from gwaslab.algorithm.core import power as ap
-from gwaslab.algorithm.core.power import PowerInputError
-from gwaslab.common.log import Log
-from gwaslab.ops.power import get_beta, get_beta_binary, get_power
+from gwaslab_agent.algorithm.core import power as ap
+from gwaslab_agent.algorithm.core.power import PowerInputError
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.power import get_beta, get_beta_binary, get_power
 
 
 def _oracle_quantitative(beta, eaf, n, alpha, var_y=1.0):

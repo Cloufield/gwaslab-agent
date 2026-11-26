@@ -39,8 +39,8 @@ def _quick_convert_polars(sumstats):
     """
     import polars as pl
 
-    from gwaslab.common.frames import to_pandas, to_polars
-    from gwaslab.schema.dtypes import _get_preferred_dtype, is_valid_dtype
+    from gwaslab_agent.common.frames import to_pandas, to_polars
+    from gwaslab_agent.schema.dtypes import _get_preferred_dtype, is_valid_dtype
 
     pl_types = {"Int64": pl.Int64, "int64": pl.Int64, "float64": pl.Float64, "float32": pl.Float32,
                 "category": pl.Categorical, "string[pyarrow]": pl.String, "string": pl.String}
@@ -66,17 +66,17 @@ def _cases():
     """name -> (setup(n) -> input, new(input), ref(input))."""
     import pandas as pd
 
-    import gwaslab  # noqa: F401  (copy-on-write, as in real use)
+    import gwaslab_agent  # noqa: F401  (copy-on-write, as in real use)
     from _synthetic import make_sumstats
-    from gwaslab.common.log import Log
+    from gwaslab_agent.common.log import Log
 
     def fs_new():
         from types import SimpleNamespace
 
-        from gwaslab.qc.fix_allele import fix_allele, normalize_allele
-        from gwaslab.qc.fix_chr_pos import fix_chr
-        from gwaslab.qc.fix_sumstats import fix_id, remove_dup
-        from gwaslab.qc.sort import sort_coordinate
+        from gwaslab_agent.qc.fix_allele import fix_allele, normalize_allele
+        from gwaslab_agent.qc.fix_chr_pos import fix_chr
+        from gwaslab_agent.qc.fix_sumstats import fix_id, remove_dup
+        from gwaslab_agent.qc.sort import sort_coordinate
         return SimpleNamespace(fix_allele=fix_allele, normalize_allele=normalize_allele, fix_chr=fix_chr,
                                fix_id=fix_id, remove_dup=remove_dup, sort_coordinate=sort_coordinate)
 
@@ -117,7 +117,7 @@ def _cases():
         return _rejected.preformat_polars(path, fmt="gwaslab", log=Log(), verbose=False)
 
     def load_ref(path):  # load stayed pandas: the live module is the reference
-        from gwaslab.io.sumstats.load import _preformat
+        from gwaslab_agent.io.sumstats.load import _preformat
         return _preformat(path, fmt="gwaslab", log=Log(), verbose=False)
 
     def raw_loaded(n):
@@ -128,13 +128,13 @@ def _cases():
                          N=df["N"].astype("float64"))
 
     def dtypes_new(df):
-        from gwaslab.schema.dtypes import check_datatype
+        from gwaslab_agent.schema.dtypes import check_datatype
         out = _quick_convert_polars(df)
         check_datatype(out, log=Log(), verbose=False)
         return out
 
     def dtypes_ref(df):  # schema/dtypes stayed pandas: the live module is the reference
-        from gwaslab.schema.dtypes import check_datatype, quick_convert_datatype
+        from gwaslab_agent.schema.dtypes import check_datatype, quick_convert_datatype
         out = quick_convert_datatype(df, log=Log(), verbose=False)
         check_datatype(out, log=Log(), verbose=False)
         return out

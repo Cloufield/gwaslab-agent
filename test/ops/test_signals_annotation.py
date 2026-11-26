@@ -3,11 +3,11 @@
 import pandas as pd
 import pytest
 
-from gwaslab.common.log import Log
-from gwaslab.ops.signals import check_cis, check_novel_set
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.ops.signals import check_cis, check_novel_set
 
 
-@pytest.mark.docs_case("gwaslab.ops.signals")
+@pytest.mark.docs_case("gwaslab_agent.ops.signals")
 def test_classify_cis_trans_and_missing_reference(docs_case):
     """Both ends of the gene plus its flanking window are inclusive. A missing gene has its own label."""
     variants = pd.DataFrame({
@@ -29,7 +29,7 @@ def test_classify_cis_trans_and_missing_reference(docs_case):
     docs_case.verify({"Classifications": result[["SNPID", "CIS/TRANS"]].to_dict("records")})
 
 
-@pytest.mark.docs_case("gwaslab.ops.signals")
+@pytest.mark.docs_case("gwaslab_agent.ops.signals")
 def test_detect_known_variant_set_overlap_within_group(docs_case):
     """A shared variant counts as an overlap only when the query and reference sets belong to the same group."""
     columns = ["TRAIT", "SNPSET", "SNPID"]
@@ -59,8 +59,8 @@ def test_detect_known_variant_set_overlap_within_group(docs_case):
 
 
 def test_gene_annotation_preserves_boundaries_and_tied_reference_order(tmp_path):
-    from gwaslab import Sumstats
-    from gwaslab.ops.signals import SimpleGenome
+    from gwaslab_agent import Sumstats
+    from gwaslab_agent.ops.signals import SimpleGenome
 
     rows = [
         (60, 70, 'gene_id "d"; gene_name "D";'),

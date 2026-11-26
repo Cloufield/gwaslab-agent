@@ -15,11 +15,11 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from gwaslab.viz.plots.miami import plot_miami
-from gwaslab.common.log import Log
-from gwaslab.viz.plots.trumpet import plot_trumpet
-from gwaslab.viz.plots.compare_af import plot_af_comparison
-from gwaslab.viz.prepare.compare import daf_table
+from gwaslab_agent.viz.plots.miami import plot_miami
+from gwaslab_agent.common.log import Log
+from gwaslab_agent.viz.plots.trumpet import plot_trumpet
+from gwaslab_agent.viz.plots.compare_af import plot_af_comparison
+from gwaslab_agent.viz.prepare.compare import daf_table
 
 
 
@@ -136,7 +136,7 @@ class TestRelatedPlots(unittest.TestCase):
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid, "EA": "A", "NEA": "G"})
         df = pd.DataFrame(rows)
 
-        from gwaslab.sumstats.sumstats import Sumstats
+        from gwaslab_agent.sumstats.sumstats import Sumstats
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
         gl.basic_check(remove_dup=True, verbose=False)
         status = gl.check_sumstats_qc_status()
@@ -155,7 +155,7 @@ class TestRelatedPlots(unittest.TestCase):
             rows.append({"CHR": chr_, "POS": pos_, "P": pval, "SNPID": snpid})
         df = pd.DataFrame(rows)
 
-        from gwaslab.sumstats.sumstats import Sumstats
+        from gwaslab_agent.sumstats.sumstats import Sumstats
         gl = Sumstats(sumstats=df, chrom="CHR", pos="POS", p="P", snpid="SNPID", verbose=False)
         fig = gl.plot_mqq(verbose=False)
         self.assertEqual(len(fig.axes), 2)
@@ -175,8 +175,8 @@ class TestRelatedPlots(unittest.TestCase):
         df2 = df1.copy()
         df2["P"] = df2["P"].sample(frac=1.0, random_state=2027).values
 
-        from gwaslab.sumstats.sumstats import Sumstats
-        from gwaslab.sumstats.multi import SumstatsMulti
+        from gwaslab_agent.sumstats.sumstats import Sumstats
+        from gwaslab_agent.sumstats.multi import SumstatsMulti
 
         gl1 = Sumstats(sumstats=df1, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", study="STUDY1", verbose=False)
         gl2 = Sumstats(sumstats=df2, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", study="STUDY2", verbose=False)

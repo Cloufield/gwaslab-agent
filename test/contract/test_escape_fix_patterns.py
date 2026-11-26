@@ -1,4 +1,4 @@
-"""Validate escape-sequence fix patterns before applying them across src/gwaslab."""
+"""Validate escape-sequence fix patterns before applying them across src/gwaslab_agent."""
 
 from __future__ import annotations
 

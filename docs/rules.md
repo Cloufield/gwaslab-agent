@@ -52,14 +52,14 @@ Additional context.
 
 Examples
 --------
->>> import gwaslab as gl
+>>> import gwaslab_agent as gl
 >>> mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
 >>> mysumstats.basic_check()
 ```
 
-Plot function docstrings are generated from the visualization parameter registry via `gwaslab.common.numpy_doc` and `gwaslab.viz.components.doc`. Sumstats method wrappers use `@add_doc` in `gwaslab.sumstats.doc_helpers` (adapted from implementation docstrings). For bulk docstring cleanup, use `gwaslab.common.numpy_doc.normalize_sections`.
+Plot function docstrings are generated from the visualization parameter registry via `gwaslab_agent.common.numpy_doc` and `gwaslab_agent.viz.components.doc`. Sumstats method wrappers use `@add_doc` in `gwaslab_agent.sumstats.doc_helpers` (adapted from implementation docstrings). For bulk docstring cleanup, use `gwaslab_agent.common.numpy_doc.normalize_sections`.
 
-See also `src/gwaslab/dev_principles.txt` (Documentation section).
+See also `src/gwaslab_agent/dev_principles.txt` (Documentation section).
 
 
 !!! note "Note on Admonitions"

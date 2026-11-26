@@ -153,8 +153,8 @@ uses the same studies in the MC4R window.
 ## Command line
 
 ```bash
-gwaslab viz plot-miami --in bmi.gsf --in height.gsf --out miami.png
-gwaslab viz plot-stacked --in bmi.gsf --in height.gsf --region 18:57600000-58100000 \
+gwaslab-agent viz plot-miami --in bmi.gsf --in height.gsf --out miami.png
+gwaslab-agent viz plot-stacked --in bmi.gsf --in height.gsf --region 18:57600000-58100000 \
   --ld-vcf test/ref/1kg_eas_hg19.chr18_57600000_58100000.vcf.gz \
   --lead 18:57851097:T:C --out stacked.pdf
 ```

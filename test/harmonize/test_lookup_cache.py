@@ -14,8 +14,8 @@ REF = ROOT / "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
 
 class TestLookupCachePaths(unittest.TestCase):
     def test_bundle_path_under_gwaslab(self):
-        from gwaslab.reference.download import get_default_directory
-        from gwaslab.harmonize.lookup_cache import lookup_cache_bundle_path
+        from gwaslab_agent.reference.download import get_default_directory
+        from gwaslab_agent.harmonize.lookup_cache import lookup_cache_bundle_path
 
         gd = Path(get_default_directory())
         bundle = lookup_cache_bundle_path(str(gd / "EAS.test.vcf.gz"), ("AF",))
@@ -25,7 +25,7 @@ class TestLookupCachePaths(unittest.TestCase):
 
 class TestTargetDelta(unittest.TestCase):
     def test_delta_subset_empty(self):
-        from gwaslab.harmonize.lookup_cache import (
+        from gwaslab_agent.harmonize.lookup_cache import (
             compute_target_delta_by_chr,
             init_bundle_from_extract_build,
             is_lookup_bundle,
@@ -48,7 +48,7 @@ class TestTargetDelta(unittest.TestCase):
             self.assertTrue(delta.empty)
 
     def test_delta_new_positions(self):
-        from gwaslab.harmonize.lookup_cache import (
+        from gwaslab_agent.harmonize.lookup_cache import (
             compute_target_delta_by_chr,
             init_bundle_from_extract_build,
         )
@@ -71,13 +71,13 @@ class TestTargetDelta(unittest.TestCase):
 class TestResolveLookupCacheHit(unittest.TestCase):
     @unittest.skipUnless(REF.exists() and shutil.which("bcftools"), "needs ref+bcftools")
     def test_second_resolve_skips_extract(self):
-        from gwaslab.reference.download import get_default_directory
-        from gwaslab.harmonize.lookup_cache import (
+        from gwaslab_agent.reference.download import get_default_directory
+        from gwaslab_agent.harmonize.lookup_cache import (
             lookup_cache_bundle_path,
             resolve_lookup_for_vcf,
         )
-        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-        from gwaslab.common.log import Log
+        from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+        from gwaslab_agent.common.log import Log
 
         targets = pd.DataFrame(
             {"CHR": [7, 7, 7], "POS": [126253551, 126253567, 126253570]}
@@ -90,7 +90,7 @@ class TestResolveLookupCacheHit(unittest.TestCase):
             shutil.rmtree(bundle)
 
         with mock.patch(
-            "gwaslab.harmonize.lookup_table._extract_lookup_table_from_vcf_bcf"
+            "gwaslab_agent.harmonize.lookup_table._extract_lookup_table_from_vcf_bcf"
         ) as mock_extract:
             def _fake_extract(**kwargs):
                 out = kwargs["out_lookup"]
@@ -128,7 +128,7 @@ class TestResolveLookupCacheHit(unittest.TestCase):
             self.assertEqual(mock_extract.call_count, 1)
             self.assertTrue(str(path2).endswith("lookup.rsID") or "lookup.rsID" in str(path2))
 
-        # cleanup test bundle under ~/.gwaslab/lookup
+        # cleanup test bundle under ~/.gwaslab_agent/lookup
         if bundle.is_dir():
             shutil.rmtree(bundle)
 
@@ -139,14 +139,14 @@ class TestResolveLookupCacheHit(unittest.TestCase):
 )
 class TestBundleAssignParity(unittest.TestCase):
     def test_bundle_assign_matches_parquet(self):
-        from gwaslab.harmonize.assign_lookup import _assign_from_lookup
-        from gwaslab.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
-        from gwaslab.harmonize.lookup_cache import (
+        from gwaslab_agent.harmonize.assign_lookup import _assign_from_lookup
+        from gwaslab_agent.harmonize.lookup_table import _extract_lookup_table_from_vcf_bcf
+        from gwaslab_agent.harmonize.lookup_cache import (
             init_bundle_from_extract_build,
             is_lookup_bundle,
         )
-        from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
-        from gwaslab.common.log import Log
+        from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
+        from gwaslab_agent.common.log import Log
 
         targets = pd.DataFrame(
             {"CHR": [7, 7, 7], "POS": [126253551, 126253567, 126253570]}

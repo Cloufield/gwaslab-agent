@@ -9,12 +9,12 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_hex
 
-from gwaslab.common.errors import UsageError
-from gwaslab.io.formats.regional import RegionGenotypes
-from gwaslab.viz.layers.ld import multi_shades
-from gwaslab.viz.plots.region import plot_region
-from gwaslab.viz.prepare.region import find_leads, join_ld, region_panel
-from gwaslab.viz.themes import resolve_style
+from gwaslab_agent.common.errors import UsageError
+from gwaslab_agent.io.formats.regional import RegionGenotypes
+from gwaslab_agent.viz.layers.ld import multi_shades
+from gwaslab_agent.viz.plots.region import plot_region
+from gwaslab_agent.viz.prepare.region import find_leads, join_ld, region_panel
+from gwaslab_agent.viz.themes import resolve_style
 
 
 def _sumstats(n=40):
@@ -102,7 +102,7 @@ def test_plot_region_rejects_more_leads_than_colours():
 
 
 def test_stacked_op_passes_lead(tmp_path):
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     df = _sumstats()
     s = gl.Sumstats(df, snpid="SNPID", chrom="CHR", pos="POS", ea="EA", nea="NEA", p="P", verbose=False)

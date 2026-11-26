@@ -3,9 +3,9 @@ title: Statistical power
 definition: The probability that an association test passes a specified significance threshold under a modeled effect.
 interpretation: Power changes with effect size, allele frequency and sample size.
 methods:
-  Quantitative trait: gwaslab.algorithm.core.power.power_quantitative
-  Case-control trait: gwaslab.algorithm.core.power.power_binary
-  Odds ratio to relative risk: gwaslab.algorithm.core.power.or_to_rr
+  Quantitative trait: gwaslab_agent.algorithm.core.power.power_quantitative
+  Case-control trait: gwaslab_agent.algorithm.core.power.power_binary
+  Odds ratio to relative risk: gwaslab_agent.algorithm.core.power.or_to_rr
 ops: [ops.get_power, ops.get_beta, viz.plot_power, viz.plot_power_x, viz.plot_trumpet]
 ---
 
@@ -40,7 +40,7 @@ For example, this command reproduces the historical OR≈RR calculation for
 the same input. It returns approximately 86.55% power.
 
 ```bash
-gwaslab ops get-power --genotype-or 1.5 --daf 0.1 --n-case 1000 --n-control 2000 \
+gwaslab-agent ops get-power --genotype-or 1.5 --daf 0.1 --n-case 1000 --n-control 2000 \
   --prevalence 0.3 --no-or-to-rr
 ```
 

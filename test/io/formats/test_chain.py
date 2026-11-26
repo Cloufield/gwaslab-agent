@@ -2,7 +2,7 @@
 
 import gzip
 
-from gwaslab.io.formats.chain import read_chain_sequence_names
+from gwaslab_agent.io.formats.chain import read_chain_sequence_names
 
 
 def test_both_chain_labels_are_preserved(tmp_path):

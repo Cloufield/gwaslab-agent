@@ -2,7 +2,7 @@
 
 import pytest
 
-from gwaslab.io.files import stage_output
+from gwaslab_agent.io.files import stage_output
 
 
 def test_failed_encoder_preserves_existing_file(tmp_path):
@@ -21,7 +21,7 @@ def test_replace_fileset_rolls_back_partial_publication(tmp_path, monkeypatch):
 
     import pytest
 
-    from gwaslab.io.files import replace_fileset
+    from gwaslab_agent.io.files import replace_fileset
 
     primary = tmp_path / "study.vcf.gz"
     index = tmp_path / "study.vcf.gz.tbi"
@@ -46,8 +46,8 @@ def test_replace_fileset_rolls_back_partial_publication(tmp_path, monkeypatch):
 
 def test_chr_placeholder_is_only_in_the_file_name():
     """``@`` in a directory name is not the chromosome placeholder (maintainer request 2026-11-26)."""
-    from gwaslab.analysis.genomicsem import _sub_chr
-    from gwaslab.io.files import chr_path, has_chr_placeholder
+    from gwaslab_agent.analysis.genomicsem import _sub_chr
+    from gwaslab_agent.io.files import chr_path, has_chr_placeholder
 
     assert has_chr_placeholder("/data/ld/chr@.l2")
     assert not has_chr_placeholder("/data/user@lab/panel")

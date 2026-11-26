@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from gwaslab.algorithm.core.genotypes import center_hardcalls, genotype_moments
+from gwaslab_agent.algorithm.core.genotypes import center_hardcalls, genotype_moments
 
 
 def test_genotype_variance_includes_mean_imputed_hardcalls():

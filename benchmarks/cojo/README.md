@@ -1,6 +1,6 @@
 # COJO benchmark
 
-Run from the repository root on macOS or Linux with `gwaslab[plink]` installed
+Run from the repository root on macOS or Linux with `gwaslab-agent[plink]` installed
 and the GCTA 1.95.3 executable available.
 
 ```bash

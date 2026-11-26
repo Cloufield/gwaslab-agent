@@ -6,11 +6,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from gwaslab.analysis.ld_matrix import _to_finemapping
-from gwaslab.analysis.ldsc import _ldsc_args
-from gwaslab.extension.ldsc import ldsc_sumstats as ldsc
-from gwaslab.ops.filter import chrom_as_number
-from gwaslab.ops.hapmap3 import get_hapmap3
+from gwaslab_agent.analysis.ld_matrix import _to_finemapping
+from gwaslab_agent.analysis.ldsc import _ldsc_args
+from gwaslab_agent.extension.ldsc import ldsc_sumstats as ldsc
+from gwaslab_agent.ops.filter import chrom_as_number
+from gwaslab_agent.ops.hapmap3 import get_hapmap3
 
 PAX4 = "7:127253550_C_T"
 PAX4_POS = 127_253_550

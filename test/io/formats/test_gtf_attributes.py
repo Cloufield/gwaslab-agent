@@ -4,8 +4,8 @@ import gzip
 
 import pandas as pd
 
-from gwaslab import io
-from gwaslab.io.formats.gtf import _derived_gtf_path, gtf_to_all_gene, read_gtf
+from gwaslab_agent import io
+from gwaslab_agent.io.formats.gtf import _derived_gtf_path, gtf_to_all_gene, read_gtf
 
 GTF = (
     'chr1\tsrc\tgene\t1\t100\t.\t+\t.\tgene_id "G1"; gene_name "D;E"; gene_biotype "protein_coding";\n'

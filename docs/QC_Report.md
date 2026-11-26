@@ -9,7 +9,7 @@ regional plots for individual lead variants. Install the `viz` extra for plottin
 === "Python"
 
     ```python
-    import gwaslab as gl
+    import gwaslab_agent as gl
 
     s = gl.load("sumstats.tsv.gz", fmt="auto", build="19")
     files = s.report(out="qc_report.html")
@@ -19,8 +19,8 @@ regional plots for individual lead variants. Install the `viz` extra for plottin
 === "CLI"
 
     ```bash
-    gwaslab io load --path sumstats.tsv.gz --fmt auto --build 19 --out raw.gsf
-    gwaslab viz report --in raw.gsf --out qc_report.html
+    gwaslab-agent io load --path sumstats.tsv.gz --fmt auto --build 19 --out raw.gsf
+    gwaslab-agent viz report --in raw.gsf --out qc_report.html
     ```
 
 The report runs basic QC before selecting lead variants. In Python it applies the
@@ -51,7 +51,7 @@ files = s.report(
 The CLI accepts these dictionaries as JSON.
 
 ```bash
-gwaslab viz report --in raw.gsf --out qc_report.html \
+gwaslab-agent viz report --in raw.gsf --out qc_report.html \
   --basic-check-kwargs '{"remove": true, "remove_dup": true}' \
   --get-lead-kwargs '{"sig_level": 5e-8, "window_kb": 500}' \
   --mqq-plot-kwargs '{"style_overrides": {"save.dpi": 300}}' \
@@ -77,7 +77,7 @@ Read the actual exported path from `files["sumstats"]`.
 === "CLI"
 
     ```bash
-    gwaslab viz report --in raw.gsf --out qc_report.html \
+    gwaslab-agent viz report --in raw.gsf --out qc_report.html \
       --output-kwargs '{"out": "checked", "fmt": "gwaslab"}'
     ```
 
