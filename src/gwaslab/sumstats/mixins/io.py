@@ -8,7 +8,6 @@ from pathlib import Path  # noqa: F401
 import pandas as pd  # noqa: F401
 
 from gwaslab.common.registry import op
-from gwaslab.analysis.pipcs import _read_pipcs
 from gwaslab.schema.chromosomes import require_human
 
 if TYPE_CHECKING:
@@ -72,7 +71,13 @@ list of dict
         if as_pipeline is not None:
             import yaml
 
-            Path(as_pipeline).write_text(yaml.safe_dump(to_pipeline(records), sort_keys=False), encoding="utf-8")
+            from gwaslab.common.errors import UsageError
+
+            pipeline = to_pipeline(records)
+            if not pipeline["steps"]:  # `gwaslab run` rejects a pipeline without steps
+                raise UsageError(f"nothing to replay: no recorded step can be replayed ({pipeline['description']}); "
+                                 f"{as_pipeline} was not written")
+            Path(as_pipeline).write_text(yaml.safe_dump(pipeline, sort_keys=False), encoding="utf-8")
         return records
 
     @op(group="io", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="finemap")
@@ -105,6 +110,7 @@ Returns
 pandas.DataFrame
     PIP and credible set of each variant with SNPID, CHR and POS; also stored in ``pipcs``.
 """
+        from gwaslab.analysis.pipcs import _read_pipcs
         from gwaslab.io.table import write_table
 
         self.pipcs = _read_pipcs(self.data[["SNPID", "CHR", "POS"]], prefix=prefix,

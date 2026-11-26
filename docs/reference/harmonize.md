@@ -280,7 +280,7 @@ Convert CHR and POS to another genome build with a UCSC chain file.
       --out result.gsf
     ```
 
-input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`; requires `network:optional`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

@@ -92,7 +92,8 @@ def add_global_flags(parser: argparse.ArgumentParser, *, entry: dict[str, Any] |
         parser.add_argument("--out", dest="g_out", default=None, metavar="PATH", help="output path")
     parser.add_argument("--quiet", dest="g_quiet", action="store_true", help="no log on stderr")
     parser.add_argument("--log", dest="g_log", default=None, metavar="PATH", help="also write the log here")
-    parser.add_argument("--threads", dest="g_threads", type=int, default=None, help="worker threads")
+    parser.add_argument("--threads", dest="g_threads", type=int, default=None, metavar="N",
+                        help="worker threads")
     parser.add_argument("--dry-run", dest="g_dry_run", action="store_true",
                         help="validate and print the resolved call; run nothing")
 
@@ -114,6 +115,7 @@ def build_op_parser(entry: dict[str, Any]) -> Parser:
             kwargs["type"] = _value_type(_SCALAR[ptype], p["choices"])
         elif ptype.startswith("list["):
             kwargs["nargs"] = "+"
+            kwargs["action"] = "extend"  # --cols P --cols MAF -> [P, MAF]
             kwargs["type"] = _value_type(_SCALAR.get(ptype[5:-1], str), p["choices"])
         elif ptype == "dict":
             kwargs["type"] = _value_type(_json_object, None)

@@ -7,7 +7,7 @@ on the right axis, and a gene track below.
 
 - Op `viz.plot_region`: CLI `gwaslab plot region`, Python `ss.plot_region()`
 - Input sumstats → output figure; needs `CHR`, `POS`
-- Requires Python package `matplotlib` (`pip install "gwaslab[viz]"`)
+- Requires network access for some options or files not cached yet (see the parameters); Python package `matplotlib` (`pip install "gwaslab[viz]"`)
 - All parameters: `gwaslab describe viz.plot_region`
 
 ## When to use
@@ -39,6 +39,7 @@ lead variant is highlighted.
 
 - Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
 - Columns `CHR`, `POS`.
+- network access for some options or files not cached yet (see the parameters).
 - Python package `matplotlib` (`pip install "gwaslab[viz]"`).
 - A genome build in the meta (`build="19"` when loading), for the default gene annotation
   and recombination map.

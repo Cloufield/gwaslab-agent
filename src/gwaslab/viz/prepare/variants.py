@@ -71,7 +71,7 @@ def significance(df: pd.DataFrame, *, op_name: str = "plot") -> pd.Series:
     Raises
     ------
     InputError
-        Neither ``MLOG10P`` nor ``P`` exists (``qc.fill_data`` adds them).
+        Neither ``MLOG10P`` nor ``P`` exists (``qc.fill_data`` derives ``P`` from ``Z`` or ``CHISQ``).
     """
     if "MLOG10P" in df.columns:
         return pd.to_numeric(df["MLOG10P"], errors="coerce").astype("float64")
@@ -80,7 +80,7 @@ def significance(df: pd.DataFrame, *, op_name: str = "plot") -> pd.Series:
         with np.errstate(divide="ignore", invalid="ignore"):
             return -np.log10(p)
     raise InputError(f"{op_name} needs column MLOG10P or P", hint_op="qc.fill_data",
-                     hint_command="gwaslab qc fill-data --in IN.gsf --cols MLOG10P --out IN.gsf")
+                     hint_command="gwaslab qc fill-data --in IN.gsf --cols P --out IN.gsf (needs Z or CHISQ)")
 
 
 @dataclass

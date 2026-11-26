@@ -32,13 +32,13 @@ def _refs_parser() -> Parser:
 
 
 def _version() -> dict[str, Any]:
-    """Installed package version from the distribution metadata (no ``gwaslab`` import)."""
+    """Installed package version from the distribution metadata, else the manifest (no ``gwaslab`` import)."""
     from importlib.metadata import PackageNotFoundError, version
 
     try:
         value = version("gwaslab")
-    except PackageNotFoundError:
-        value = None
+    except PackageNotFoundError:  # a source checkout on PYTHONPATH: the version the manifest was built from
+        value = catalog.read_manifest().get("gwaslab_version")
     return {"op": "version", "status": "ok", "outputs": {}, "value": value, "warnings": []}
 
 
@@ -59,9 +59,7 @@ def _list(kind: str, args: list[str]) -> dict[str, Any]:
     elif kind == "topics":
         value = catalog.list_topics()
     elif kind == "formats":
-        from gwaslab.io.formatbook import get_formats_list
-
-        value = sorted(get_formats_list())
+        value = catalog.list_formats()  # reads the formatbook JSON without importing gwaslab
     elif kind == "refs":
         from gwaslab.common.log import log_to
         from gwaslab.reference.download import check_downloaded_ref
@@ -91,6 +89,8 @@ def _dispatch(argv: list[str], entry: dict[str, Any] | None) -> dict[str, Any]:
     if head.startswith("-"):
         raise _legacy_flags(argv)
     if head == "version":
+        if len(argv) > 1:
+            raise CliUsageError("usage: gwaslab version (takes no arguments)")
         return _version()
     if head == "list":
         if len(argv) < 2 or argv[1] not in LIST_KINDS:
@@ -104,6 +104,10 @@ def _dispatch(argv: list[str], entry: dict[str, Any] | None) -> dict[str, Any]:
             raise CliUsageError(str(exc), hint_command="gwaslab list topics") from exc
         return {"op": "search", "status": "ok", "outputs": {}, "value": value, "warnings": []}
     if head == "describe":
+        if any(a.startswith("-") for a in argv[1:]):
+            flags = " ".join(a for a in argv[1:] if a.startswith("-"))
+            raise CliUsageError(f"gwaslab describe takes no flags, got {flags}; "
+                                "usage: gwaslab describe <op-id> | <group> <op> | <pipeline>")
         try:
             if len(argv) == 2:
                 value = catalog.describe(argv[1])
@@ -119,36 +123,69 @@ def _dispatch(argv: list[str], entry: dict[str, Any] | None) -> dict[str, Any]:
 
         return run_pipeline(argv[1:])
     if head == "dev":
-        from gwaslab_cli import dev
-
-        sub = argv[1] if len(argv) > 1 else ""
-        check = "--check" in argv[2:]
-        root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
-        if sub == "manifest":
-            return dev.cmd_manifest(check, root)
-        if sub == "skill-ref":
-            return dev.cmd_skill_ref(check, root)
-        if sub == "docs":
-            return dev.cmd_docs(check, root)
-        if sub == "check":
-            return dev.cmd_check(root)
-        if sub == "audit":
-            if len(argv) < 3 or argv[2].startswith("-"):
-                raise CliUsageError("usage: gwaslab dev audit OP_ID [--no-run] [--root DIR]")
-            from gwaslab_cli.audit import cmd_audit
-
-            return cmd_audit(argv[2], root, run="--no-run" not in argv[3:])
-        if sub == "structure":
-            from gwaslab_cli.structure import cmd_structure
-
-            return cmd_structure(check, "--write-baseline" in argv[2:], root)
-        raise CliUsageError("usage: gwaslab dev manifest|skill-ref|docs|structure [--check] [--root DIR] | check | audit OP_ID")
+        return _dev(argv[1:])
     if entry is None:
         raise CliUsageError(f"unknown command {head}; run `gwaslab --help` or `gwaslab list ops`",
                             hint_command="gwaslab list ops")
     from gwaslab_cli.execute import run_op
 
     return run_op(entry, argv[2:])
+
+
+DEV_COMMANDS = ("manifest", "skill-ref", "docs", "structure", "check", "audit")
+DEV_USAGE = ("usage: gwaslab dev manifest|skill-ref|docs [--check] [--root DIR]\n"
+             "       gwaslab dev structure [--check | --write-baseline] [--root DIR]\n"
+             "       gwaslab dev check [--root DIR]\n"
+             "       gwaslab dev audit OP_ID [--no-run] [--root DIR]")
+
+
+def _dev_parser() -> Parser:
+    parser = Parser(prog="gwaslab dev", usage=DEV_USAGE[len("usage: "):], add_help=False, allow_abbrev=False)
+    parser.add_argument("sub", choices=DEV_COMMANDS)
+    parser.add_argument("op_id", nargs="?")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--write-baseline", dest="write_baseline", action="store_true")
+    parser.add_argument("--no-run", dest="no_run", action="store_true")
+    parser.add_argument("--root", type=Path, default=None, metavar="DIR")
+    return parser
+
+
+def _dev(argv: list[str]) -> dict[str, Any]:
+    """``gwaslab dev ...``: maintainer generators and checks, run from the repository root."""
+    if not argv:
+        raise CliUsageError(DEV_USAGE)
+    ns = _dev_parser().parse_args(argv)
+    sub, root = ns.sub, ns.root or Path.cwd()
+    allowed = {"manifest": {"check"}, "skill-ref": {"check"}, "docs": {"check"},
+               "structure": {"check", "write_baseline"}, "check": set(), "audit": {"no_run", "op_id"}}[sub]
+    given = {k for k in ("check", "write_baseline", "no_run", "op_id") if getattr(ns, k)}
+    if given - allowed:
+        names = {"check": "--check", "write_baseline": "--write-baseline", "no_run": "--no-run", "op_id": "OP_ID"}
+        extra = ", ".join(names[k] for k in sorted(given - allowed))
+        raise CliUsageError(f"gwaslab dev {sub} does not take {extra}\n{DEV_USAGE}")
+    if sub == "audit" and not ns.op_id:
+        raise CliUsageError("usage: gwaslab dev audit OP_ID [--no-run] [--root DIR]")
+    writes = sub == "audit" or (sub in ("manifest", "skill-ref", "docs") and not ns.check) or ns.write_baseline
+    if writes and not (root / "docs").is_dir():
+        raise CliUsageError(f"{root.resolve()} has no docs/ folder; run `gwaslab dev {sub}` from the repository "
+                            "root or pass --root REPO (only --check runs elsewhere)")
+    from gwaslab_cli import dev
+
+    if sub == "manifest":
+        return dev.cmd_manifest(ns.check, root)
+    if sub == "skill-ref":
+        return dev.cmd_skill_ref(ns.check, root)
+    if sub == "docs":
+        return dev.cmd_docs(ns.check, root)
+    if sub == "check":
+        return dev.cmd_check(root)
+    if sub == "audit":
+        from gwaslab_cli.audit import cmd_audit
+
+        return cmd_audit(ns.op_id, root, run=not ns.no_run)
+    from gwaslab_cli.structure import cmd_structure
+
+    return cmd_structure(ns.check, ns.write_baseline, root)
 
 
 def _resolve_command(argv: list[str]) -> dict[str, Any]:
@@ -175,7 +212,10 @@ def _op_id(argv: list[str]) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    """Run a v5 command; print the JSON result; return the exit code."""
+    """Run a v5 command; print the JSON result; return the exit code.
+
+    ``gwaslab``, ``--help`` and ``<group> --help`` print help on stderr and nothing on stdout.
+    """
     if not argv or argv[0] in ("-h", "--help"):
         return _help([])
     op_id = _op_id(argv)
@@ -187,6 +227,17 @@ def main(argv: list[str]) -> int:
             entry = _resolve_command(argv)
             op_id = entry["id"]
         result = _dispatch(argv, entry)
+    except KeyboardInterrupt:
+        emit({"op": op_id, "status": "error", "error": {"type": "Interrupted", "message": "interrupted (Ctrl-C)"}})
+        return 130
+    except SystemExit as exc:  # an op called sys.exit(): still one JSON result
+        if exc.code in (0, None):
+            emit({"op": op_id, "status": "ok", "outputs": {}, "value": None,
+                  "warnings": ["the op exited early (sys.exit(0)) without a result"]})
+            return 0
+        emit({"op": op_id, "status": "error",
+              "error": {"type": "SystemExit", "message": f"the op exited with code {exc.code}"}})
+        return 1
     except Exception as exc:  # noqa: BLE001 — top-level CLI guard: every failure becomes one JSON result
         result, code = error_result(op_id, exc)
         if code == 1:
@@ -215,7 +266,9 @@ USAGE = (
     "       gwaslab search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]\n"
     "       gwaslab describe <op-id> | <group> <op> | <pipeline>\n"
     "       gwaslab version\n"
-    "       gwaslab dev manifest|skill-ref|docs|structure [--check] | check | audit OP_ID\n"
+    "       gwaslab dev manifest|skill-ref|docs [--check] [--root DIR]\n"
+    "       gwaslab dev structure [--check | --write-baseline] [--root DIR]\n"
+    "       gwaslab dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]\n"
 )
 
 
@@ -241,11 +294,13 @@ def _help(argv: list[str]) -> int:
         ops = read_manifest()["ops"]
         if argv and argv[0] not in CORE_COMMANDS:
             group = argv[0]
-            paths = {path for path in command_index(ops) if path[0] == group}
+            paths = {path: e for path, e in command_index(ops).items() if path[0] == group}
             if not paths:
                 _resolve_command(argv)
-            sys.stderr.write(f"usage: gwaslab {group} <op>\n" +
-                             "".join(f"  {name}\n" for _, name in sorted(paths)))
+            sys.stderr.write(f"usage: gwaslab {group} <op>\n" + "".join(
+                f"  {name}\n" if e["command"].split()[-1] == name
+                else f"  {name} (alias of {e['command'].split()[-1]})\n"
+                for (_, name), e in sorted(paths.items())))
             return 0
     except CliUsageError as exc:
         result, code = error_result(None, exc)

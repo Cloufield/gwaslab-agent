@@ -35,8 +35,13 @@ GROUPS = ("io", "qc", "harmonize", "ops", "phenotype", "analysis", "viz", "multi
 INPUTS = ("none", "sumstats", "multi")
 OUTPUTS = ("sumstats", "multi", "table", "figure", "value", "files")
 REQUIRE_PREFIXES = ("tool:", "extra:", "ref:")
+#: ``requires`` entries without a prefix: ``network`` (always) and ``network:optional`` (only for
+#: some parameter values or when a download is not cached yet; the parameter docs say which).
+REQUIRE_WORDS = ("network", "network:optional")
 
-#: Parameters of implementation functions that never become op parameters.
+#: Parameters that pass the object or its parts (the table, ``log``, the ``meta`` mapping) and
+#: so never become op parameters; a parameter with one of these names and a scalar type
+#: (``plot_forest(meta: bool)``) is a user option (:func:`implementation_only`).
 IMPLEMENTATION_ONLY = frozenset({
     "self", "sumstats_obj", "sumstats", "insumstats", "insumstats_or_dataframe", "log", "meta",
     "sumstats_or_dataframe", "data_or_dataframe", "gls", "common_sumstats",
@@ -110,7 +115,8 @@ def op(
     produces : sequence of str
         Reserved columns the op creates or rewrites.
     requires : sequence of str
-        ``tool:<binary>``, ``tool:R:<package>``, ``extra:<module>``, ``ref:<name>`` or ``network``.
+        ``tool:<binary>``, ``tool:R:<package>``, ``extra:<module>``, ``ref:<name>``, ``network``
+        or ``network:optional`` (network access only for some parameter values or uncached files).
     topic : str
         Task category for the feature explorer, one of ``gwaslab/data/op_topics.yaml``.
     see_also : str, optional
@@ -132,7 +138,7 @@ def op(
     if output == "figure" and "extra:matplotlib" not in requires:  # every figure needs gwaslab[viz]
         requires = (*requires, "extra:matplotlib")
     for req in requires:
-        if req != "network" and not req.startswith(REQUIRE_PREFIXES):
+        if req not in REQUIRE_WORDS and not req.startswith(REQUIRE_PREFIXES):
             raise ValueError(f"bad requires entry {req!r}")
     meta = OpMeta(
         group=group, input=input, output=output, name=name,
@@ -172,6 +178,17 @@ def op(
         return wrapper
 
     return decorate
+
+
+_OPTION_TYPES = frozenset({"bool", "int", "float", "str"})
+
+
+def implementation_only(name: str, p: inspect.Parameter) -> bool:
+    """True when parameter ``name`` passes the object or its parts and is no op parameter."""
+    if name not in IMPLEMENTATION_ONLY:
+        return False
+    default = None if p.default is inspect.Parameter.empty else p.default
+    return _type_of(p.annotation, default)[0] not in _OPTION_TYPES
 
 
 def _path_params(fn: Callable[..., Any], params_from: Callable[..., Any] | None) -> frozenset[str]:
@@ -468,15 +485,16 @@ def check_needs(obj: Any, needs: Sequence[str], *, op_name: str) -> None:
     missing = [c for c in needs if c not in columns]
     if missing:
         producer = _producer_of(missing[0])
+        command = _COMMANDS.get(producer) if producer else None
         raise InputError(
             f"{op_name} needs column(s) {', '.join(missing)}",
             hint_op=producer,
-            hint_command=(f"gwaslab {producer.replace('.', ' ', 1).replace('_', '-')} --in IN.gsf --out IN.gsf"
-                          if producer else None),
+            hint_command=f"{command} --in IN.gsf --out IN.gsf" if command else None,
         )
 
 
 _PRODUCERS: dict[str, str] = {}
+_COMMANDS: dict[str, str] = {}
 
 
 def _producer_of(column: str) -> Optional[str]:
@@ -625,7 +643,7 @@ def op_schema(fn: Callable[..., Any], *, qualname: str) -> dict[str, Any]:
     seen: set[str] = set()
     has_var_kw = False
     for pname, p in sig.parameters.items():
-        if pname in IMPLEMENTATION_ONLY:
+        if implementation_only(pname, p):
             continue
         if p.kind is inspect.Parameter.VAR_KEYWORD:
             has_var_kw = True
@@ -638,7 +656,7 @@ def op_schema(fn: Callable[..., Any], *, qualname: str) -> dict[str, Any]:
         impl_sig = inspect.signature(inspect.unwrap(meta.params_from))
         impl_docs = {**_numpy_param_docs(meta.params_from.__doc__), **docs}
         for pname, p in impl_sig.parameters.items():
-            if pname in IMPLEMENTATION_ONLY or pname in seen:
+            if implementation_only(pname, p) or pname in seen:
                 continue
             if p.kind in (inspect.Parameter.VAR_KEYWORD, inspect.Parameter.VAR_POSITIONAL):
                 continue
@@ -752,8 +770,9 @@ def find_op(manifest: dict[str, Any], group: str, name: str) -> dict[str, Any]:
 
 
 def register_producers(manifest: dict[str, Any]) -> None:
-    """Fill the column -> producing op map used in ``needs`` hints."""
+    """Fill the column -> producing op map (and the ops' CLI commands) used in ``needs`` hints."""
     for o in manifest["ops"]:
+        _COMMANDS.setdefault(o["id"], o["command"])
         for col in o["produces"]:
             _PRODUCERS.setdefault(col, o["id"])
 

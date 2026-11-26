@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from gwaslab_cli.build_parser import CliUsageError, Parser
-from gwaslab_cli.execute import _Tee
+from gwaslab_cli.execute import _Tee, check_out_path, write_log
 from gwaslab_cli.manifest import read_pipeline
 
 
@@ -49,7 +49,10 @@ def run_pipeline(argv: list[str]) -> dict[str, Any]:
     else:
         inputs = _pairs(ns.inputs, "--in")
     overrides = _pairs(ns.sets, "--set")
-    out_dir = ns.out_dir or "."
+    out_dir = os.path.normpath(ns.out_dir) if ns.out_dir else "."  # "out/" must not give "out//x"
+    check_out_path(os.path.join(out_dir, "run.json"), "--out-dir")
+    if ns.log:
+        check_out_path(ns.log, "--log", create_parents=False)
     if ns.threads is not None and ns.threads < 1:
         raise CliUsageError(f"--threads must be at least 1, got {ns.threads}")
     if ns.threads:
@@ -84,6 +87,6 @@ def run_pipeline(argv: list[str]) -> dict[str, Any]:
                        resume=ns.resume, verbose=not ns.quiet or bool(ns.log))
     finally:
         if ns.log:
-            Path(ns.log).write_text(buffer.getvalue(), encoding="utf-8")
+            write_log(ns.log, buffer.getvalue())
 
 

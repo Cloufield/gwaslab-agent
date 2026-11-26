@@ -33,11 +33,12 @@ scientific results, and prepare the handoff. [Maintain GWASLab](https://github.c
 3. Parameter names from the vocabulary (§5.8): `sig_level`, `window_kb`, `region`
    (`CHR:START-END`), `out`, `fmt`, `expr`, `build`, `seed`, `verbose`. Units in names.
 4. Errors: raise `UsageError` / `InputError` / `DependencyError` / `OpError` from
-   `common/errors.py`, with a `hint` when another op fixes the problem.
+   `common/errors.py`, with `hint_op=` / `hint_command=` when another op fixes the problem.
 5. NumPy docstring with a unique summary line and every parameter: it is the CLI help, the
    `describe` output and the generated docs.
 6. Regenerate with `gwaslab dev manifest`, `gwaslab dev docs`, and `gwaslab dev skill-ref` in that
-   order. Include the manifest diff with the change.
+   order, then run `gwaslab dev check` (every generated file and the skill checks) and
+   `gwaslab dev structure --check`. Include the manifest diff with the change.
 
 ## Add or change a plot (§3 `viz/`)
 

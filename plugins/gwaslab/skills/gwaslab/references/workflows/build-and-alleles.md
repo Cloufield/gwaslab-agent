@@ -17,7 +17,7 @@ alignment between studies.
   and rsID assignment are separate from allele alignment.
 
 ```bash
-gwaslab ops infer-build --in study.gsf --out inferred.gsf
+gwaslab harmonize infer-build --in study.gsf --out inferred.gsf
 gwaslab describe harmonize.rsid_to_chrpos
 gwaslab describe harmonize.assign_rsid
 ```

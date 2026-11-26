@@ -51,7 +51,7 @@ class _BranchLinks(HTMLParser):
             self.ids[anchor] += 1
         if "data-test-branch" in attrs:
             if tag != "a":
-                raise ValueError("A workflow test branch must be a link")
+                raise ValueError(f"line {self.getpos()[0]}: a workflow test branch must be a link")
             self.links.append(attrs)
 
 
@@ -62,7 +62,10 @@ def _workflow_branches(root: Path) -> dict[str, dict[str, str]]:
         if not path.exists():
             continue
         parser = _BranchLinks()
-        parser.feed(path.read_text(encoding="utf-8"))
+        try:
+            parser.feed(path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise ValueError(f"docs/{page}.md: {exc}") from None
         for link in parser.links:
             branch = link.get("id") or ""
             label = link.get("data-test-branch")
@@ -125,7 +128,7 @@ def _marks(nodes: list[ast.expr]) -> list[tuple[str, list[str]]]:
             not isinstance(node, ast.Call) or node.keywords
             or any(not isinstance(arg, ast.Constant) or not isinstance(arg.value, str) for arg in node.args)
         ):
-            raise ValueError("docs_case requires a literal module name and optional literal branch IDs")
+            raise ValueError(f"{node.lineno}: docs_case requires a literal module name and optional literal branch IDs")
         args = [arg.value for arg in node.args if isinstance(arg, ast.Constant) and isinstance(arg.value, str)] \
             if isinstance(node, ast.Call) else []
         marks.append((target.attr, args))
@@ -160,7 +163,11 @@ def _read_tests(path: Path, root: Path, known: dict[str, str]):
         return
     rel = path.relative_to(root).as_posix()
     parsed = ast.parse(source, filename=rel)
-    for name, node, marks in _definitions(parsed.body, _file_marks(parsed)):
+    try:
+        definitions = list(_definitions(parsed.body, _file_marks(parsed)))
+    except ValueError as exc:  # a malformed docs_case mark: "<lineno>: <problem>"
+        raise ValueError(f"{rel}:{exc}") from None
+    for name, node, marks in definitions:
         curated = [args for mark, args in marks if mark == "docs_case"]
         if not curated:
             continue
@@ -190,7 +197,8 @@ def test_catalog_data(root: Path, architecture: dict[str, Any]) -> dict[str, Any
     for case in tests:
         for branch in case["branches"]:
             if branch not in branches:
-                raise ValueError(f"{case['id']}: unknown workflow test branch {branch!r}")
+                raise ValueError(f"{case['file']}:{case['line']}: {case['name']}: "
+                                 f"unknown workflow test branch {branch!r}")
             covered.add(branch)
     if missing := sorted(branches.keys() - covered):
         raise ValueError(f"Workflow branches without a docs_case: {', '.join(missing)}")

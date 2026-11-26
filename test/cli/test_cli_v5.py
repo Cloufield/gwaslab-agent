@@ -24,7 +24,16 @@ def run(*args: str, cwd: Path = REPO, env: dict | None = None) -> tuple[int, dic
     )
     lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
     assert len(lines) == 1, proc.stdout + proc.stderr
-    return proc.returncode, json.loads(lines[0]), proc.stderr
+    return proc.returncode, strict_json(lines[0]), proc.stderr
+
+
+def _no_constant(token: str):
+    raise ValueError(f"non-standard JSON token {token}")
+
+
+def strict_json(text: str) -> dict:
+    """Parse ``text`` as strict JSON: ``NaN``/``Infinity`` are errors (§4.5)."""
+    return json.loads(text, parse_constant=_no_constant)
 
 
 def ok(*args: str, **kwargs) -> dict:
@@ -67,18 +76,46 @@ def test_describe_schema():
     assert "remove" in {p["name"] for p in entry["params"]}
 
 
-def test_version_is_json():
-    from importlib.metadata import version
+def test_version_agrees_across_sources():
+    import tomllib
 
+    import gwaslab as gl
+
+    pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    manifest = json.loads((REPO / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
     result = ok("version")
-    assert result["op"] == "version" and result["value"] == version("gwaslab")
+    assert result["op"] == "version"
+    assert result["value"] == gl.__version__ == manifest["gwaslab_version"] == pyproject
+
+
+def test_version_without_distribution_metadata_reads_the_manifest(monkeypatch, capsys):
+    import importlib.metadata
+
+    from gwaslab_cli import v5
+
+    def missing(name):
+        raise importlib.metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(importlib.metadata, "version", missing)
+    assert v5.main(["version"]) == 0
+    manifest = json.loads((REPO / "src/gwaslab/data/ops_manifest.json").read_text(encoding="utf-8"))
+    assert strict_json(capsys.readouterr().out)["value"] == manifest["gwaslab_version"]
+
+
+@pytest.mark.parametrize("argv", [["version", "extra"], ["describe", "qc.basic_check", "--quiet"],
+                                  ["describe", "qc", "basic-check", "--quiet"]])
+def test_metadata_commands_reject_extra_arguments(argv):
+    code, result, _ = run(*argv)
+    assert (code, result["error"]["type"]) == (2, "UsageError")
 
 
 def test_list_pipelines_and_formats():
     names = {p["pipeline"] for p in ok("list", "pipelines")["value"]}
     assert {"qc-standard", "harmonize-standard", "liftover", "format-convert", "ldsc-munge",
             "plot-standard", "lead-and-novel", "report"} <= names
-    assert "ldsc" in ok("list", "formats")["value"]
+    book = json.loads((REPO / "src/gwaslab/data/formatbook.json").read_text(encoding="utf-8"))
+    assert ok("list", "formats")["value"] == sorted(book)
+    assert "ldsc" in book
     assert ok("describe", "liftover")["value"]["pipeline"] == "liftover"
 
 
@@ -141,8 +178,50 @@ def test_usage_errors_exit_2(argv):
 
 
 def test_bad_flag_is_usage_error():
-    code, _, _ = run("qc", "fix-chr", "--in", "x.gsf", "--bogus", "1")
-    assert code == 2
+    code, result, _ = run("qc", "fix-chr", "--in", "x.gsf", "--bogus", "1")
+    assert (code, result["error"]["type"]) == (2, "UsageError")
+    assert "--bogus" in result["error"]["message"]
+
+
+def test_group_help_marks_aliases():
+    proc = subprocess.run([sys.executable, "-m", "gwaslab_cli.main", "qc", "--help"], capture_output=True,
+                          text=True, check=False, env={"PYTHONPATH": str(REPO / "src"), "PATH": "/usr/bin:/bin"})
+    assert proc.returncode == 0 and proc.stdout == ""
+    lines = proc.stderr.splitlines()
+    assert "  basic-check (alias of check)" in lines and "  check" in lines
+
+
+def test_threads_metavar_is_n():
+    from gwaslab_cli.build_parser import build_op_parser
+    from gwaslab_cli.manifest import read_manifest
+
+    entry = next(o for o in read_manifest()["ops"] if o["id"] == "qc.fix_chr")
+    assert "--threads N" in build_op_parser(entry).format_help()
+
+
+@pytest.mark.parametrize("argv", [
+    ["dev", "manifest", "--chek"], ["dev", "manifest", "--root"], ["dev"], ["dev", "nosuch"],
+    ["dev", "audit"], ["dev", "check", "--check"], ["dev", "docs", "--write-baseline"],
+])
+def test_dev_flags_are_parsed(argv):
+    code, result, _ = run(*argv)
+    assert (code, result["error"]["type"]) == (2, "UsageError"), result
+
+
+@pytest.mark.parametrize("argv", [["dev", "manifest"], ["dev", "structure", "--write-baseline"],
+                                  ["dev", "audit", "qc.fix_chr"]])
+def test_dev_refuses_to_write_outside_a_repository(argv, tmp_path):
+    code, result, _ = run(*argv, "--root", str(tmp_path))
+    assert (code, result["error"]["type"]) == (2, "UsageError")
+    assert "no docs/ folder" in result["error"]["message"]
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_usage_text_lists_dev_flags():
+    proc = subprocess.run([sys.executable, "-m", "gwaslab_cli.main"], capture_output=True, text=True,
+                          check=False, env={"PYTHONPATH": str(REPO / "src"), "PATH": "/usr/bin:/bin"})
+    for text in ("--check", "--write-baseline", "--root", "dev check", "audit OP_ID", "structure"):
+        assert text in proc.stderr
 
 
 def test_missing_input_is_input_error(tmp_path):
@@ -158,6 +237,168 @@ def test_input_error_has_hint(tmp_path):
                           "--out", str(tmp_path / "hm3"), "--quiet")
     assert code == 3
     assert result["error"]["hint"]["op"] == "qc.set_build"
+
+
+def test_repeated_list_flags_extend(gsf, tmp_path):
+    call = ok("qc", "fill-data", "--in", str(gsf), "--cols", "P", "--cols", "MAF", "MLOG10P",
+              "--out", str(tmp_path / "o.gsf"), "--dry-run")["call"]
+    assert call["params"]["cols"] == ["P", "MAF", "MLOG10P"]
+
+
+# --- strict JSON, interrupts and bad paths ---------------------------------------------
+
+def test_value_with_zero_se_is_null_not_nan():
+    result = ok("heritability", "h2-se-to-p", "--h2", "0.1", "--h2-se", "0", "--quiet")
+    assert result["value"] is None  # z = h2 / 0 has no P value
+
+
+def test_infinite_se_converts_to_null():
+    from scipy.stats import norm
+
+    k, p = 0.1, 0.5
+    z = norm.pdf(norm.ppf(1 - k))
+    expected = 0.1 * k ** 2 * (1 - k) ** 2 / (p * (1 - p) * z ** 2)
+    value = ok("heritability", "h2-obs-to-liab", "--h2-obs", "0.1", "--p-sample", str(p), "--k-pop", str(k),
+               "--se-obs", "inf", "--quiet")["value"]
+    assert value[0] == pytest.approx(expected, rel=1e-12)
+    assert value[1] is None
+
+
+def _patch_op(monkeypatch, fn):
+    import gwaslab.api.ops as api_ops
+
+    monkeypatch.setattr(api_ops, "h2_se_to_p", fn)
+    return ["heritability", "h2-se-to-p", "--h2", "1", "--h2-se", "1", "--quiet"]
+
+
+def _main(argv, capsys) -> tuple[int, dict]:
+    from gwaslab_cli import v5
+
+    capsys.readouterr()
+    code = v5.main(argv)
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if ln.strip()]
+    assert len(lines) == 1, lines
+    return code, strict_json(lines[0])
+
+
+def test_array_value_with_nan_is_strict_json(monkeypatch, capsys):
+    import numpy as np
+
+    argv = _patch_op(monkeypatch, lambda **_: np.array([[1.5, np.nan], [np.inf, 2.0]]))
+    code, result = _main(argv, capsys)
+    assert code == 0 and result["value"] == [[1.5, None], [None, 2.0]]
+
+
+@pytest.mark.parametrize("exc, code, kind", [
+    (KeyboardInterrupt(), 130, "Interrupted"),
+    (SystemExit(7), 1, "SystemExit"),
+    (SystemExit("message"), 1, "SystemExit"),
+])
+def test_interrupt_and_exit_inside_an_op_give_one_json_error(monkeypatch, capsys, exc, code, kind):
+    def raise_it(**_):
+        raise exc
+
+    got, result = _main(_patch_op(monkeypatch, raise_it), capsys)
+    assert (got, result["status"], result["error"]["type"]) == (code, "error", kind)
+
+
+def test_exit_zero_inside_an_op_is_success(monkeypatch, capsys):
+    def leave(**_):
+        raise SystemExit(0)
+
+    code, result = _main(_patch_op(monkeypatch, leave), capsys)
+    assert (code, result["status"], result["value"]) == (0, "ok", None)
+
+
+def test_op_error_exits_5(monkeypatch, capsys):
+    from gwaslab.common.errors import OpError
+
+    def fail(**_):
+        raise OpError("the op failed on valid input")
+
+    code, result = _main(_patch_op(monkeypatch, fail), capsys)
+    assert (code, result["error"]["type"], result["error"]["message"]) == (
+        5, "OpError", "the op failed on valid input")
+
+
+def test_missing_required_tool_exits_4(tmp_path):
+    empty = tmp_path / "bin"
+    empty.mkdir()
+    vcf = tmp_path / "x.vcf.gz"
+    vcf.write_bytes(b"")
+    code, result, _ = run("harmonize", "process-vcf-to-hfd5", "--vcf", str(vcf), "--directory", str(tmp_path),
+                          "--quiet", env={"PATH": str(empty)})
+    assert (code, result["error"]["type"]) == (4, "DependencyError")
+    assert "bcftools" in result["error"]["message"]
+
+
+@pytest.mark.parametrize("out", ["{file}/o.gsf", "/proc/nonexistent/o.gsf", "{ro}/o.gsf"],
+                         ids=["parent-is-file", "unwritable-root", "read-only-dir"])
+def test_bad_out_is_usage_error(gsf, tmp_path, out):
+    afile = tmp_path / "afile"
+    afile.write_text("x")
+    ro = tmp_path / "ro"
+    ro.mkdir()
+    ro.chmod(0o500)
+    if os.access(ro, os.W_OK):
+        pytest.skip("running as a user that ignores permissions")
+    try:
+        code, result, _ = run("qc", "fix-chr", "--in", str(gsf), "--out", out.format(file=afile, ro=ro), "--quiet")
+    finally:
+        ro.chmod(0o700)
+    assert (code, result["error"]["type"]) == (2, "UsageError"), result
+
+
+def test_out_into_a_new_folder_still_works(gsf, tmp_path):
+    result = ok("qc", "fix-chr", "--in", str(gsf), "--out", str(tmp_path / "new" / "o.gsf"), "--quiet")
+    assert Path(result["outputs"]["out"]).is_file()
+
+
+def test_unreadable_input_is_input_error(gsf, tmp_path):
+    corrupt = tmp_path / "corrupt.gsf"
+    corrupt.write_bytes(b"not a parquet file")
+    folder = tmp_path / "folder.gsf"
+    folder.mkdir()
+    locked = tmp_path / "locked.gsf"
+    locked.write_bytes(gsf.read_bytes())
+    locked.chmod(0)
+    cases = [corrupt, folder] + ([] if os.access(locked, os.R_OK) else [locked])
+    try:
+        for path in cases:
+            code, result, _ = run("qc", "fix-chr", "--in", str(path), "--out", str(tmp_path / "o.gsf"), "--quiet")
+            assert (code, result["error"]["type"]) == (3, "InputError"), (path, result)
+    finally:
+        locked.chmod(0o600)
+
+
+def test_log_folder_is_checked_before_running(gsf, tmp_path):
+    out = tmp_path / "o.gsf"
+    code, result, _ = run("qc", "fix-chr", "--in", str(gsf), "--out", str(out),
+                          "--log", str(tmp_path / "missing" / "x.log"))
+    assert (code, result["error"]["type"]) == (2, "UsageError")
+    assert not out.exists()
+    code, result, _ = run("run", "qc-standard", "--in", str(RAW), "--out-dir", str(tmp_path / "r"),
+                          "--log", str(tmp_path / "missing" / "x.log"))
+    assert (code, result["error"]["type"]) == (2, "UsageError")
+
+
+def test_log_equals_stderr_and_quiet_still_logs(gsf, tmp_path):
+    log = tmp_path / "x.log"
+    _, _, stderr = run("qc", "fix-chr", "--in", str(gsf), "--out", str(tmp_path / "o.gsf"), "--log", str(log))
+    assert stderr and log.read_text(encoding="utf-8") == stderr
+    quiet = tmp_path / "q.log"
+    _, _, stderr = run("qc", "fix-chr", "--in", str(gsf), "--out", str(tmp_path / "o.gsf"), "--log", str(quiet),
+                       "--quiet")
+    assert stderr == ""
+    assert len(quiet.read_text(encoding="utf-8").splitlines()) == len(log.read_text(encoding="utf-8").splitlines())
+
+
+def test_log_is_written_when_the_op_fails(gsf, tmp_path):
+    log = tmp_path / "x.log"
+    code, result, stderr = run("ops", "filter-value", "--in", str(gsf), "--expr", "NO_SUCH_COLUMN > 1",
+                               "--out", str(tmp_path / "o.gsf"), "--log", str(log))
+    assert (code, result["error"]["type"]) == (3, "InputError")
+    assert log.read_text(encoding="utf-8") == stderr and "filter" in stderr.lower()
 
 
 def test_dry_run_runs_nothing(tmp_path):
@@ -295,6 +536,72 @@ def test_history_replay(tmp_path):
     result = ok("run", str(steps), "--in", str(RAW), "--out-dir", str(tmp_path / "replay"), "--quiet")
     assert [s["op"] for s in result["steps"]] == ["qc.set_build", "ops.filter_value"]
     assert result["steps"][-1]["rows_out"] == 11
+
+
+def test_history_reports_the_pipeline_file(gsf, tmp_path):
+    fixed = tmp_path / "fixed.gsf"
+    ok("qc", "fix-chr", "--in", str(gsf), "--out", str(fixed), "--quiet")
+    steps = tmp_path / "steps.yaml"
+    result = ok("io", "history", "--in", str(fixed), "--as-pipeline", str(steps), "--quiet")
+    assert result["outputs"] == {"as_pipeline": str(steps)} and steps.is_file()
+
+
+def test_history_with_nothing_to_replay_writes_nothing(tmp_path):
+    import pandas as pd
+
+    from gwaslab.sumstats.sumstats import Sumstats
+
+    s = Sumstats(pd.DataFrame({"SNPID": ["1:1_A_G"], "CHR": [1], "POS": [1], "EA": ["A"], "NEA": ["G"]}),
+                 fmt="gwaslab", verbose=False)
+    gsf = tmp_path / "bare.gsf"
+    s.save(fmt="gsf", out=str(gsf), verbose=False)
+    steps = tmp_path / "steps.yaml"
+    code, result, _ = run("io", "history", "--in", str(gsf), "--as-pipeline", str(steps), "--quiet")
+    assert (code, result["error"]["type"]) == (2, "UsageError")
+    assert "nothing to replay" in result["error"]["message"]
+    assert not steps.exists()
+
+
+def test_failed_run_reports_pipeline_and_steps(tmp_path):
+    pipeline = tmp_path / "fail.yaml"
+    pipeline.write_text("pipeline: failing\nversion: 1\ninputs:\n  sumstats: {kind: sumstats, fmt: auto}\n"
+                        "steps:\n  - op: qc.fix_chr\n  - op: ops.filter_value\n    expr: NO_SUCH_COLUMN > 1\n",
+                        encoding="utf-8")
+    code, result, _ = run("run", str(pipeline), "--in", str(RAW), "--out-dir", str(tmp_path / "o"), "--quiet")
+    assert (code, result["status"], result["error"]["type"]) == (3, "error", "InputError")
+    assert result["pipeline"] == "failing" and result["failed_step"] == 2
+    assert [(s["index"], s["op"], s["status"]) for s in result["steps"]] == [
+        (1, "qc.fix_chr", "ok"), (2, "ops.filter_value", "error")]
+    assert result["steps"][1]["error"]["type"] == "InputError"
+
+
+def test_run_step_returning_nan_is_strict_json(tmp_path):
+    pipeline = tmp_path / "nan.yaml"
+    pipeline.write_text("pipeline: nan\nversion: 1\nsteps:\n  - op: ops.h2_se_to_p\n    h2: 0.1\n    h2_se: 0\n",
+                        encoding="utf-8")
+    result = ok("run", str(pipeline), "--out-dir", str(tmp_path / "o"), "--quiet")
+    assert result["steps"][0]["value"] is None
+
+
+def test_out_dir_with_trailing_slash_gives_clean_paths(tmp_path):
+    pipeline = tmp_path / "p.yaml"
+    pipeline.write_text("pipeline: p\nversion: 1\ninputs:\n  sumstats: {kind: sumstats, fmt: auto}\nsteps:\n"
+                        "  - op: io.save\n    fmt: ldsc\n    out: ${out_dir}/s\n", encoding="utf-8")
+    out_dir = str(tmp_path / "run") + "/"
+    steps = ok("run", str(pipeline), "--in", str(RAW), "--out-dir", out_dir, "--dry-run")["value"]["steps"]
+    assert steps[0]["params"]["out"] == str(tmp_path / "run" / "s")
+    result = ok("run", str(pipeline), "--in", str(RAW), "--out-dir", out_dir, "--quiet")
+    assert result["outputs"]["step1.sumstats"] == str(tmp_path / "run" / "s.ldsc.tsv.gz")
+
+
+def test_table_output_reports_its_row_count(gsf, tmp_path):
+    import pandas as pd
+
+    leads = tmp_path / "leads.tsv"
+    result = ok("ops", "get-lead", "--in", str(gsf), "--sig-level", "1e-5", "--window-kb", "250",
+                "--out", str(leads), "--quiet")
+    assert result["summary"]["rows_out"] == len(pd.read_csv(leads, sep="\t"))
+    assert result["summary"]["rows_in"] == 12  # the 12 variants of realistic_sumstats.tsv
 
 
 def test_run_unknown_pipeline_is_usage_error(tmp_path):

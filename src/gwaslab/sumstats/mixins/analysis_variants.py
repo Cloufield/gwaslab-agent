@@ -255,7 +255,7 @@ str
         self.meta["gwaslab"]["inferred_ancestry"] = ancestry
         return ancestry
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS"], topic="annotation", see_also="select")
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS"], requires=["network:optional"], topic="annotation", see_also="select")
     def get_novel(
         self,
         *,

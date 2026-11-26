@@ -79,6 +79,16 @@ def search(query: str = "", *, topic: str | None = None, input: str | None = Non
     return [_summary(op) for op in matches]
 
 
+def list_formats() -> list[str]:
+    """Sorted format names of the bundled formatbook (``gwaslab.io.formatbook``'s default book).
+
+    A fresh process has no configured book (``options.paths["formatbook"]`` is set only in a
+    Python session), so the CLI reads the bundled ``data/formatbook.json``.
+    """
+    book = manifest_path().with_name("formatbook.json")
+    return sorted(json.loads(book.read_text(encoding="utf-8")))
+
+
 def pipelines_dir() -> Path:
     return manifest_path().parent / "pipelines"
 

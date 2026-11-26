@@ -3,20 +3,29 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pyarrow as pa
-import pyarrow.dataset as ds
-import pyarrow.parquet as pq
+
+if TYPE_CHECKING:
+    import pyarrow.dataset as ds
+
+# pyarrow.dataset and pyarrow.parquet are imported where used: they add ~35 ms to
+# ``import gwaslab`` (ARCHITECTURE.md §7.2), and pandas already loads pyarrow core.
 
 
 def open_parquet(path: str | Path) -> ds.Dataset:
     """Open a Parquet file or dataset for schema inspection and predicate pushdown."""
+    import pyarrow.dataset as ds
+
     path = Path(path)
     return ds.dataset(str(path), format="parquet", partitioning="hive" if path.is_dir() else None)
 
 
 def write_parquet(table: pa.Table, path, *, metadata=None, partition_cols=None, **options) -> None:
     """Write a Parquet file or partitioned dataset with optional schema metadata."""
+    import pyarrow.parquet as pq
+
     if metadata:
         table = table.replace_schema_metadata({**(table.schema.metadata or {}), **metadata})
     if partition_cols:
@@ -27,6 +36,8 @@ def write_parquet(table: pa.Table, path, *, metadata=None, partition_cols=None, 
 
 def read_parquet_table(source, **options) -> pa.Table:
     """Read a Parquet table from a file path or readable binary stream."""
+    import pyarrow.parquet as pq
+
     return pq.read_table(source, **options)
 
 
@@ -44,11 +55,15 @@ def write_parquet_frame(table, path, **options):
 
 def parquet_metadata(path):
     """Read file schema metadata without loading row data."""
+    import pyarrow.parquet as pq
+
     return pq.read_schema(path).metadata or {}
 
 
 def iter_parquet_frames(path, *, batch_size, **options):
     """Decode a Parquet file in bounded batches."""
+    import pyarrow.parquet as pq
+
     with pq.ParquetFile(path) as source:
         for batch in source.iter_batches(batch_size=batch_size, **options):
             yield batch.to_pandas()
@@ -56,6 +71,8 @@ def iter_parquet_frames(path, *, batch_size, **options):
 
 def write_parquet_frames(path, frames, *, compression="zstd"):
     """Atomically publish a streaming collection of frames as one Parquet file."""
+    import pyarrow.parquet as pq
+
     from itertools import chain
     from gwaslab.io.files import stage_output
 
@@ -84,10 +101,14 @@ def write_polars_parquet(table, path, **options):
 
 def parquet_layout(path):
     """Return physical column names and the row count from Parquet metadata."""
+    import pyarrow.parquet as pq
+
     with pq.ParquetFile(path) as source:
         return list(source.schema.names), source.metadata.num_rows
 
 
 def open_parquet_writer(path, schema, **options):
     """Open a streaming writer for a caller-managed staged Parquet file."""
+    import pyarrow.parquet as pq
+
     return pq.ParquetWriter(path, schema, **options)

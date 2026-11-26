@@ -15,6 +15,10 @@
 [task-leads]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/lead-variants.md
 [task-region]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/regional-plot.md
 [task-mr]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/mendelian-randomization.md
+[task-smr]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/smr.md
+[task-prs]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/prs.md
+[task-genomic-sem]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/genomic-sem.md
+[task-index]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/tasks/index.md
 [guide-build]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/build-and-alleles.md
 [guide-references]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/reference-data.md
 [guide-ld]: https://github.com/Cloufield/gwaslab-v5/blob/main/plugins/gwaslab/skills/gwaslab/references/workflows/ld.md

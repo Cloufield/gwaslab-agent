@@ -5,6 +5,7 @@ Shared by the CLI (one op per call) and the pipeline runner (many ops in memory)
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -13,13 +14,15 @@ from gwaslab.io import write_table
 
 
 def jsonable(value: Any) -> Any:
-    """Convert a value to something ``json.dumps`` accepts."""
-    if value is None or isinstance(value, (bool, int, float, str)):
+    """Convert a value to strict JSON: non-finite floats and missing values become ``None`` (§4.5)."""
+    if value is None or isinstance(value, (bool, int, str)):
         return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
     if isinstance(value, Path):
         return str(value)
     if isinstance(value, dict):
-        return {str(k): jsonable(v) for k, v in value.items()}
+        return {str(jsonable(k)): jsonable(v) for k, v in value.items()}
     if isinstance(value, (list, tuple, set)):
         return [jsonable(v) for v in value]
     to_dict = getattr(value, "to_dict", None)
@@ -28,10 +31,28 @@ def jsonable(value: Any) -> Any:
             return jsonable(to_dict(orient="records"))
         except TypeError:
             return jsonable(to_dict())
+    tolist = getattr(value, "tolist", None)
+    if callable(tolist) and getattr(value, "ndim", 0) > 0:
+        return jsonable(tolist())  # arrays: .item() fails when size > 1
+    if _is_missing(value):
+        return None
     item = getattr(value, "item", None)
     if callable(item):
-        return item()
+        return jsonable(item())
     return str(value)
+
+
+def _is_missing(value: Any) -> bool:
+    """``pd.NA``, ``pd.NaT`` and NumPy NaN/NaT scalars, without importing pandas for other values."""
+    import sys
+
+    pd = sys.modules.get("pandas")
+    if pd is None:
+        return False
+    try:
+        return bool(pd.isna(value))
+    except (TypeError, ValueError):
+        return False
 
 
 def preview_table(table: Any) -> Any:

@@ -2,7 +2,8 @@
 
 ``gwaslab dev structure --check`` fails on a new violation, on a baseline entry that grew, and on
 a baseline entry that no longer applies (so the baseline is rewritten as debt is paid);
-``--write-baseline`` rewrites ``test/structure_baseline.json``. The rules cover ``gwaslab`` and
+``--write-baseline`` rewrites ``test/structure_baseline.json`` and refuses while a violation is
+new or grew (the baseline only shrinks). The rules cover ``gwaslab`` and
 ``gwaslab_cli`` and exclude vendored ``gwaslab/extension``.
 """
 from __future__ import annotations
@@ -124,7 +125,7 @@ def compare(current: dict[str, Any], baseline: dict[str, Any]) -> list[str]:
                 problems.append(f"new long {kind}: {name} has {n} lines (limit {limit}; §3 Ownership rule 7)")
             elif n > base[name]:
                 problems.append(f"long {kind} grew: {name} {base[name]} → {n} lines")
-        problems += [f"baseline stale: {name} is under {limit} lines or gone; rewrite the baseline"
+        problems += [f"baseline stale: {name} is at most {limit} lines or gone; rewrite the baseline"
                      for name in base if name not in cur]
     return problems
 
@@ -133,20 +134,29 @@ def _summary(current: dict[str, Any]) -> dict[str, int]:
     return {k: len(v) for k, v in current.items()}
 
 
+def _source_dir(root: Path) -> Path:
+    """``src`` of the checkout at ``root``; the imported packages' parent when ``root`` has none."""
+    local = root / "src"
+    return local if (local / "gwaslab").is_dir() else Path(__file__).resolve().parents[1]
+
+
 def cmd_structure(check: bool, write: bool, root: Path) -> dict[str, Any]:
-    """``gwaslab dev structure [--check | --write-baseline]``."""
-    src = Path(__file__).resolve().parents[1]
+    """``gwaslab dev structure [--check | --write-baseline]`` on the checkout at ``root``."""
+    from gwaslab_cli.build_parser import CliUsageError
+
+    src = _source_dir(root)
     current = measure(src, src.parent)
     path = root / BASELINE
+    baseline = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    problems = compare(current, baseline)
+    blocking = [p for p in problems if not p.startswith("baseline stale")]
     if write:
+        if blocking and path.exists():
+            raise CliUsageError("the structure baseline only shrinks; fix these first:\n  " + "\n  ".join(blocking))
         path.write_text(json.dumps(current, indent=1) + "\n", encoding="utf-8")
         return {"op": "dev.structure", "status": "ok", "outputs": {"out": str(path)},
                 "value": _summary(current), "warnings": []}
-    baseline = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    problems = compare(current, baseline)
     if check and problems:
-        from gwaslab_cli.build_parser import CliUsageError
-
         raise CliUsageError("structure rules broken:\n  " + "\n  ".join(problems),
-                            hint_command="gwaslab dev structure --write-baseline")
+                            hint_command=None if blocking else "gwaslab dev structure --write-baseline")
     return {"op": "dev.structure", "status": "ok", "outputs": {}, "value": _summary(current), "warnings": problems}

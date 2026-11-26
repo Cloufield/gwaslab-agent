@@ -41,9 +41,14 @@ def _load_input(path: str, fmt: str, verbose: bool, load: Optional[dict[str, Any
         from gwaslab.sumstats.multi import is_multi_gsf, load_multi_gsf
         from gwaslab.sumstats.sumstats import load_gsf
 
-        if is_multi_gsf(path):
-            return load_multi_gsf(path, verbose=verbose)
-        return load_gsf(path, verbose=verbose)
+        try:
+            if is_multi_gsf(path):
+                return load_multi_gsf(path, verbose=verbose)
+            return load_gsf(path, verbose=verbose)
+        except GwaslabError:
+            raise
+        except Exception as exc:  # pyarrow/polars/OS errors of a corrupt or unreadable file
+            raise InputError(f"cannot read GSF {path}: {exc}") from exc
     from gwaslab.api.io import load as load_fn
 
     return load_fn(path, fmt=fmt, verbose=verbose, **(load or {}))
@@ -205,6 +210,7 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
     manifest = load_manifest(MANIFEST_PATH)
     by_id = {o["id"]: o for o in manifest["ops"]}
     pipe = spec_mod.load(source)
+    out_dir = os.path.normpath(str(out_dir))  # "out/" must not give "out//x" in ${out_dir}/x
     spec_mod.resolve(pipe, inputs=inputs, out_dir=out_dir, overrides=overrides, manifest=manifest)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -247,6 +253,10 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
             record.update(status="error", error=error, elapsed_s=round(time.perf_counter() - t0, 3))
             records.append(record)
             write_state("error")
+            try:  # the CLI error result carries the run so far (§4.5)
+                exc.run_partial = {"pipeline": pipe.name, "steps": jsonable(records), "failed_step": step.index}
+            except AttributeError:
+                pass
             raise
         records.append(record)
         write_state("running")

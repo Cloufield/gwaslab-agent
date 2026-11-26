@@ -151,6 +151,8 @@ def test_status_field_filter_matches_decoded_status():
     ("P <", "invalid filter expression"),
     ("BETA + 1", "must evaluate to true or false"),
     ("status_allele = 'snp'", "need a STATUS column"),
+    # the message lists the sumstats columns, not only the ones the expression referenced
+    ("PVAL < 0.05", r"names column 'PVAL', which is not in the sumstats; columns: .*\bBETA\b"),
 ])
 def test_invalid_expressions_raise_input_error_and_leave_input(expr, message):
     df = edge_cases.make("clean")

@@ -34,20 +34,20 @@ sumstats.save(fmt="gsf", out="checked.gsf")
 
 ### PLINK genotype files
 
-`gwaslab.read_plink()` opens a BED/BIM/FAM or PGEN/PVAR/PSAM fileset by prefix or genotype filename. Use `.variants` and `.samples` to inspect metadata in file order.
+`gwaslab.io.open_genotypes()` opens a BED/BIM/FAM or PGEN/PVAR/PSAM fileset by genotype filename and returns a `PlinkDataset` (it also opens VCF/BCF and BGEN). Use `.variants` and `.samples` to inspect metadata in file order.
 
 ```python
 import gwaslab as gl
 
-panel = gl.read_plink("cohort.pgen")
+panel = gl.io.open_genotypes("cohort.pgen")
 calls = panel.read_genotypes(variant_indices=[0, 10], sample_indices=[0, 2])
-filtered = panel.write("cohort_qc", fmt="pfile", keep="samples.keep",
+filtered = panel.write("cohort_qc", format="pgen", keep="samples.keep",
                        chrom=7, maf=0.01, geno=0.05, mind=0.05)
 ```
 
 Install `gwaslab[plink]` to read genotype matrices and compressed `.pvar.zst` metadata. Matrix rows are variants and columns are samples. Values count BED A1 or PGEN ALT1, with `-9` for missing calls. Pass `dosage=True` to read dosages.
 
-Writing uses [PLINK 2](https://www.cog-genomics.org/plink/2.0/) from `PATH` or the `plink2=` argument. Pass `fmt="bfile"` to write PLINK 1 BED/BIM/FAM. BED stores biallelic hardcalls, so use `biallelic=True` to drop multiallelic sites before BED export. Filter thresholds follow [PLINK 2 semantics](https://www.cog-genomics.org/plink/2.0/filter).
+Writing uses [PLINK 2](https://www.cog-genomics.org/plink/2.0/) from `PATH` or the `plink2=` argument. Pass `format="bed"` to write PLINK 1 BED/BIM/FAM. BED stores biallelic hardcalls, so use `biallelic=True` to drop multiallelic sites before BED export. Filter thresholds follow [PLINK 2 semantics](https://www.cog-genomics.org/plink/2.0/filter).
 
 ## Documentation and tutorials
 

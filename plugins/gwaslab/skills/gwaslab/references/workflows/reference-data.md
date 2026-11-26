@@ -27,6 +27,9 @@ gwaslab describe reference.download_ref
 
 ## Check network use before running
 
+`gwaslab describe <op>` lists `network` in `requires` when the op always uses the
+internet and `network:optional` when only some options or uncached files do; a
+pipeline's requirements are listed per step in the [built-in pipelines](../pipelines.md).
 Inspect both explicit downloads and data resolved by the operation. For example,
 liftover can fetch a chain when no matching local chain is available, and a regional
 gene track can fetch an annotation when a local GTF is unavailable. Inspect each

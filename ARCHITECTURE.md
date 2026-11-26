@@ -85,7 +85,7 @@ own layer (respecting that order) or lower layers. Anything not listed is forbid
 | L4 | `api/` | L0–L3, `sumstats/`, `phenotype/` |
 | L4 | `pipeline/` | L0–L3, `sumstats/`, `phenotype/`, `api/` |
 | L5 | `_gwaslab_catalog/` | Reads installed catalog data without importing the execution package |
-| L5 | `gwaslab/__init__.py` | L4, the public `io` facade and `_gwaslab_catalog` through `gwaslab.catalog` |
+| L5 | `gwaslab/__init__.py` | L4 (`sumstats/`, `phenotype/`, `api/`) plus L0–L1 supporting names (`schema/chromosomes`, `common/settings`, `common/log`, `reference/download`, `io/formatbook`), the public `io` facade and `_gwaslab_catalog` through `gwaslab.catalog`; never `analysis/` or `viz/` at import (`run_susie_rss`, `rank_based_int` resolve on first access) |
 | L5 | `gwaslab_cli/` | `_gwaslab_catalog` at startup, plus `gwaslab.common.registry` and L4 when executing an op |
 
 `Sumstats` and `SumstatsMulti` exist only in L4. Code below L4 never imports them, not
@@ -130,8 +130,9 @@ Rules:
 6. **No dead code.** A module is imported, defines an op, or is registered by name (viz
    layers, themes); otherwise it is deleted. No v4 compatibility shims (§9 lists what is
    kept on purpose).
-7. **Small units.** New functions stay under 120 lines and modules under 1000; existing
-   larger ones are baselined and may only shrink.
+7. **Small units.** A new function has at most 120 lines and a module at most 1000
+   (`gwaslab dev structure` fails on 121 and 1001); existing larger ones are baselined and
+   may only shrink.
 
 | Capability | Owner | Notes / debt (to be merged into the owner) |
 |---|---|---|
@@ -675,7 +676,8 @@ Rules:
    `themes/style_schema.yaml` (`"scatter.size": 4`, `"labels.fontsize": 8`,
    `"figure.size": [12, 4]`, `"save.dpi": 300`). Unknown keys or wrong types raise
    `UsageError`. This replaces every `*_kwargs` parameter and both v4 parameter files.
-   `describe viz.plot_x` lists the style keys the plot reads.
+   `gwaslab list styles` lists the themes; the keys and their types are in
+   `themes/style_schema.yaml`.
 6. **Fixed parameter types.** `anno: str | None` names the column used as label text (add
    `GENENAME` first with `ops.annotate_genes`); `highlight: list[str]` is variant IDs
    (per-study highlights in multi plots: `highlight_by_study: dict[str, list[str]]`);
@@ -824,8 +826,18 @@ Ops that do not act on a loaded object, as plain functions. One module per CLI g
 Built-in pipelines are data: `gwaslab/data/pipelines/<name>.yaml`.
 
 ### L5 `gwaslab/__init__.py`
-Public API: `Sumstats`, `SumstatsMulti`, every function in `api/`, `run` from
-`pipeline/runner.py`, `version`. Nothing else. It also enables pandas copy-on-write
+Public API (`gwaslab.__all__`): `Sumstats`, `SumstatsMulti`, `Phenotype`,
+`PhenotypeStudy`, the `io` facade, `catalog`, and the functions of `api/` (`load`,
+`load_multi`, `read_prs`, reference, config, ops, phenotype, analysis and `plot_*`
+functions). Supporting names are also exported: `__version__`, `show_version`,
+`gwaslab_info`, `Log`, `options`, the chromosome-name helpers of `schema/chromosomes`
+(`get_chr_list`, `get_chr_to_NC`, ...), formatbook and reference-registry helpers
+(`get_format_dict`, `list_formats_with_descriptions`, `check_and_download`, ...),
+`load_gsf` / `load_pickle` / `dump_pickle`, `generate_qc_report`, `rank_based_int` and
+`run_susie_rss`. There is no `gl.run` and no `gl.version`: pipelines run with
+`gwaslab run` or `gwaslab.pipeline.runner.run` (path inputs, `overrides=`), and the version
+is `gl.__version__` / `gl.show_version()`. `__init__` imports no `analysis/` or `viz/`
+module; names backed by them load on first use. It also enables pandas copy-on-write
 (§7.3).
 
 ### L5 `gwaslab_cli/`
@@ -883,7 +895,7 @@ times the call and appends the step record to meta (§4.9).
 | `output` | `sumstats`, `multi`, `table`, `figure`, `value`, `files` | what it produces |
 | `needs` | reserved column names | checked before running; missing → `InputError` with a hint naming the producing op |
 | `produces` | reserved column names | columns the op creates or rewrites; the registry builds the column → op map for `needs` hints from it |
-| `requires` | `tool:<binary>`, `tool:R:<package>`, `extra:<name>`, `ref:<registry name or parameter>`, `network` | checked before running; missing → `DependencyError` (exit 4); `tool:<name>` is skipped when the call passes a parameter of that name (an explicit binary path, `plink2=...`) |
+| `requires` | `tool:<binary>`, `tool:R:<package>`, `extra:<name>`, `ref:<registry name or parameter>`, `network`, `network:optional` (only for some parameter values or uncached files) | checked before running; missing → `DependencyError` (exit 4); `tool:<name>` is skipped when the call passes a parameter of that name (an explicit binary path, `plink2=...`) |
 
 `params_from=` and `name=` were transitional (steps 4–7) and are no longer used: every op has an explicit signature and its id is `<group>.<python name>`. Multi-study ops whose concept also exists for one study take the suffix `_multi` (`clump_multi`, `get_lead_multi`, `filter_value_multi`, `plot_effect_multi`, `calculate_ld_matrix_multi`).
 
@@ -937,9 +949,9 @@ gwaslab list ops|topics|pipelines|formats|refs|styles
 gwaslab search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]
 gwaslab describe <op-id> | <group> <op> | <pipeline>
 gwaslab version
-gwaslab dev manifest [--check]
-gwaslab dev skill-ref [--check]
-gwaslab dev docs [--check]
+gwaslab dev manifest|skill-ref|docs [--check] [--root DIR]
+gwaslab dev structure [--check | --write-baseline] [--root DIR]
+gwaslab dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]
 ```
 
 - Single-study ops take one raw summary-statistics file or GSF through `--in`. Specify
@@ -950,7 +962,12 @@ gwaslab dev docs [--check]
   `out` parameter.
 - Global flags: `--quiet` (no log on stderr), `--log PATH`, `--threads N`, `--dry-run`
   (validate and print the resolved call, run nothing; a missing `--in` is an `InputError`,
-  exit 3, as in a real run).
+  exit 3, as in a real run). Before running, `--out`/`--out-dir` must lie under a writable
+  folder and the `--log` folder must exist, else `UsageError`; an unreadable `--in` is an
+  `InputError`. The log is written to `--log` even when the op fails.
+- List parameters take one or more values, and a repeated flag extends the list.
+- `gwaslab dev` writes generated files only under a root with a `docs/` folder (`--check`
+  runs anywhere); unknown `dev` flags are a `UsageError`.
 - Example chain, lossless through GSF:
   ```
   gwaslab io load --path raw.tsv.gz --fmt regenie --out s.gsf
@@ -1028,7 +1045,9 @@ Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
 
 ### 4.5 Machine contract
 
-- stdout carries exactly one JSON object per invocation:
+- stdout carries exactly one strict JSON object per invocation (non-finite numbers and
+  missing values are `null`); only help (`gwaslab`, `--help`, `<group> --help`) prints
+  on stderr with empty stdout:
   ```json
   {"op": "qc.basic_check", "status": "ok", "outputs": {"out": "s.gsf"},
    "value": null, "summary": {"rows_in": 1000000, "rows_out": 998312},
@@ -1042,11 +1061,15 @@ Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
                       "command": "gwaslab qc fill-data --in s.gsf --cols MLOG10P --out s.gsf"}}}
   ```
   `hint` is present when a known op fixes the error (missing `needs` column, missing
-  reference, wrong N). For `run`, `steps` holds one such object per step.
+  reference, wrong N). For `run`, `steps` holds one such object per step; a failed run's
+  error result also carries `pipeline`, `steps` so far and `failed_step`. For table ops,
+  `summary.rows_out` is the returned table's row count.
 - The log goes to stderr (and `--log`) through the `Log` sink (§5.4), never by redirecting
-  stdout. No banner, no colours. When stderr is not a TTY, progress is JSON lines
-  (`{"step": 3, "op": "...", "pct": 40}`).
-- Never interactive. Network access only in ops whose `requires` lists `network`.
+  stdout. No banner, no colours. The log is plain text whether or not stderr is a
+  TTY; the machine-readable result is the stdout JSON.
+- Never interactive. Network access only in ops whose `requires` lists `network` (always) or
+  `network:optional` (only for some parameter values, or files not yet cached; the parameter
+  descriptions say which).
 - Exit codes (`common/errors.py`):
 
   | Code | Exception | Meaning |
@@ -1057,9 +1080,10 @@ Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
   | 3 | `InputError` | missing or unreadable input, wrong format, missing `needs` column |
   | 4 | `DependencyError` | missing tool, extra, reference file or network |
   | 5 | `OpError` | the op failed on valid input (e.g. no variants left) |
+  | 130 | — (`Interrupted`) | Ctrl-C; an op's `sys.exit(n≠0)` is exit 1 |
 
 - `gwaslab describe <op-id>` prints the op schema as JSON: public calls, summary,
-  input/output kinds, `n_inputs`, `needs`, `produces`, `requires`, style keys (plots), and
+  input/output kinds, `n_inputs`, `needs`, `produces`, `requires`, and
   for each parameter: name, CLI flag, type, default, required, choices, description.
   `describe <pipeline>` prints params, inputs and steps. Python's `gwaslab.catalog`
   returns the same query result payload. The website and bundled skill use the same
@@ -1080,10 +1104,11 @@ multi = gl.SumstatsMulti([ss, ss2], names=["T2D", "BMI"])     # N >= 2
 multi.run_coloc_susie(...)                                     # pairwise op, N == 2
 long = multi.to_long()                                         # STUDY column
 
-result = gl.run("harmonize-standard",
-                inputs={"sumstats": ss},
-                params={"ref_seq": "hg38.fa"},
-                out_dir="out/")
+from gwaslab.pipeline.runner import run                       # not re-exported as gl.run
+result = run("harmonize-standard",
+             inputs={"sumstats": "raw.tsv.gz"},                  # input name -> file path
+             overrides={"sumstats_fmt": "regenie", "ref_seq": "hg38.fa"},
+             out_dir="out/")                                     # run.json, checkpoints
 ```
 
 - `gl.load` is the only way to read sumstats from a file; `Sumstats(data, meta)` takes a
@@ -1255,7 +1280,7 @@ nothing is decided by reading it (step records, §4.9, are the machine-readable 
   (examples, previews). A guard that only wraps `log.write` is not written: records are
   always kept and the `Log` decides what is shown.
 - Sink: where shown records go is set on the `Log`, not by the caller. Python API: stdout.
-  CLI: stderr, or JSON lines when stderr is not a TTY (§4.5). No `redirect_stdout`.
+  CLI: stderr, as plain text whether or not stderr is a TTY (§4.5). No `redirect_stdout`.
 - Who creates a `Log`: `Sumstats` / `SumstatsMulti` (one per object, copied with it),
   `api/` functions without an object, and `gwaslab_cli`. Nothing below L4 creates one; it
   receives `log` as a required keyword-only argument (§5.3).
@@ -1574,12 +1599,17 @@ Threads: polars sizes its pool at import. The CLI sets `POLARS_MAX_THREADS` from
 
 ### 7.2 Loading
 
-- `gwaslab --help`, `list`, `describe`, `version` read only the manifest.
+- `gwaslab --help`, `list ops|topics|pipelines|formats|styles`, `describe` and `version`
+  read only installed data (the manifest, formatbook, pipeline and theme files) and import
+  no `gwaslab` module. `list refs` reads the local reference registry through
+  `gwaslab.reference.download`, so it imports `gwaslab` and pays the `import gwaslab`
+  cost.
 - `import gwaslab` loads pandas, L0, and L4 class definitions with `@op` metadata. Op
   bodies import their implementation on first call (§5.1), so `viz/`, `analysis/`,
-  `extension/`, polars and extras load only when an op needs them.
-- A pipeline keeps data in memory across steps; prefer `run` over chained CLI calls for
-  large inputs.
+  `extension/`, polars and extras load only when an op needs them; no `gwaslab.analysis*`
+  or `gwaslab.viz*` module is loaded by `import gwaslab`.
+- A pipeline keeps data in memory across steps; prefer `gwaslab run` (or
+  `gwaslab.pipeline.runner.run`) over chained CLI calls for large inputs.
 - Packaging extras (`pyproject.toml`; import name → extra in `common/extras.py`):
   `gwaslab[viz]` (matplotlib, seaborn, adjustText, matplotlib-venn), `gwaslab[ref]`
   (pysam, scikit-allel, tables, requests: VCF/FASTA/tabix, LD from
@@ -1616,8 +1646,8 @@ Checked by tests on the CI machine:
 
 | Measure | Budget |
 |---|---|
-| `gwaslab list ops`, `describe`, `version` | < 0.2 s; no `gwaslab` module in `sys.modules` |
-| `import gwaslab` | < 0.5 s (v4: 1.7 s); afterwards `matplotlib`, `seaborn`, `scipy`, `pysam`, `h5py`, `allel`, `requests`, `polars` absent from `sys.modules` |
+| `gwaslab list ops`, `describe`, `version` | < 0.2 s; no `gwaslab` module in `sys.modules` (`list refs` imports `gwaslab`, §7.2) |
+| `import gwaslab` | < 0.5 s (v4: 1.7 s); afterwards `matplotlib`, `seaborn`, `scipy`, `pysam`, `h5py`, `allel`, `requests`, `polars` and every `gwaslab.analysis*` / `gwaslab.viz*` module absent from `sys.modules` |
 | fast test tier (§5.7) | < 90 s with `-n 8` |
 
 ## 8. Migration order

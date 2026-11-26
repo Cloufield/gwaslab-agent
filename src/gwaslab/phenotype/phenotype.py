@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pandas as pd
 
-from gwaslab.analysis.phenotype_pca import PhenotypePCA, phenotype_pca
 from gwaslab.common.errors import InputError
 from gwaslab.io.samples import eigenvector_table, sample_table, write_sample_tables
 from gwaslab.io.table import read_table
@@ -235,6 +234,8 @@ class Phenotype:
         fields = list(fields)
         if len(set(fields)) != len(fields) or any(self.traits.get(f) != "quantitative" for f in fields):
             raise InputError("PCA requires distinct declared quantitative traits")
+        from gwaslab.analysis.phenotype_pca import phenotype_pca
+
         return phenotype_pca(self.data, fields, components)
 
     def export_gwas(self, out, *, trait, covariates=(), include_history=False):
@@ -310,6 +311,7 @@ class Phenotype:
         replace the figure and axis titles; ``out`` saves the figure with the theme's
         ``save.*`` settings. Returns the figure.
         """
+        from gwaslab.analysis.phenotype_pca import PhenotypePCA
         from gwaslab.viz.plots.phenotype import finish_figure, pc_scatter
         from gwaslab.viz.themes import resolve_style
 

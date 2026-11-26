@@ -90,19 +90,52 @@ def _load_inputs(entry: dict[str, Any], paths: list[str], load: dict[str, Any]) 
         if is_multi_gsf(paths[0]):
             raise UsageError(f"{entry['id']} runs on one study, but {paths[0]} is a multi GSF",
                              hint_op="multi.to_long")
-        return load_gsf(paths[0], verbose=False)
+        return read_gsf_input(load_gsf, paths[0])
     multi = [p for p in paths if is_multi_gsf(p)]
     if multi:
         if len(paths) != 1:
             raise UsageError(f"{entry['id']}: give either one multi GSF or several single-study GSFs, not both")
-        obj = load_multi_gsf(paths[0], verbose=False)
+        obj = read_gsf_input(load_multi_gsf, paths[0])
     else:
         if len(paths) < 2:
             raise UsageError(f"{entry['id']} needs at least 2 studies (--in a.gsf --in b.gsf, or one multi GSF)")
-        obj = SumstatsMulti([load_gsf(p, verbose=False) for p in paths], verbose=False)
+        obj = SumstatsMulti([read_gsf_input(load_gsf, p) for p in paths], verbose=False)
     if entry["n_inputs"] == "2" and obj.n != 2:
         raise UsageError(f"{entry['id']} is pairwise and needs exactly 2 studies, got {obj.n}")
     return obj
+
+
+def read_gsf_input(loader: Any, path: str) -> Any:
+    """``loader(path)``; a file that cannot be read as GSF (corrupt, unreadable, a folder) is an ``InputError``."""
+    from gwaslab.common.errors import GwaslabError, InputError
+
+    try:
+        return loader(path, verbose=False)
+    except GwaslabError:
+        raise
+    except Exception as exc:  # pyarrow/polars/OS errors of a bad file
+        raise InputError(f"cannot read GSF {path}: {exc}") from exc
+
+
+def check_out_path(path: str, flag: str, *, create_parents: bool = True) -> None:
+    """Fail before running when ``path`` cannot be written (exit 2).
+
+    The parent folder must exist (``create_parents=False``) or its nearest existing
+    ancestor must be a folder this process can write (the writers create the rest).
+    """
+    parent = Path(path).parent
+    if Path(path).is_dir() and not create_parents:
+        raise CliUsageError(f"{flag} {path} is a directory")
+    ancestor = parent
+    while not ancestor.exists() and create_parents and ancestor.parent != ancestor:
+        ancestor = ancestor.parent
+    if not ancestor.is_dir():
+        reason = "is not a directory" if ancestor.exists() else "does not exist"
+        raise CliUsageError(f"{flag} {path}: folder {ancestor} {reason}")
+    if not os.access(ancestor, os.W_OK | os.X_OK):
+        where = f"folder {ancestor} is not writable" if ancestor == parent else (
+            f"folder {parent} does not exist and {ancestor} is not writable")
+        raise CliUsageError(f"{flag} {path}: {where}")
 
 
 def _load_settings(entry: dict[str, Any], paths: list[str], ns: Any) -> dict[str, Any]:
@@ -143,6 +176,12 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
     load = _load_settings(entry, in_paths, ns)
     if entry["output"] in ("sumstats", "multi") and out is None:
         raise CliUsageError(f"{entry['id']} writes a GSF; --out is required")
+    if out is not None:
+        check_out_path(out, "--out")
+    if ns.g_log:
+        check_out_path(ns.g_log, "--log", create_parents=False)
+    if params.get("as_pipeline") is not None:
+        check_out_path(str(params["as_pipeline"]), "--as-pipeline", create_parents=False)
     if ns.g_dry_run:
         missing = [p for p in in_paths if not Path(p).exists()]
         if missing:
@@ -156,34 +195,67 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
                 "call": call,
                 "outputs": {}, "value": None, "warnings": []}
 
+    log_buffer = io.StringIO()
     log_stream: Any = io.StringIO() if ns.g_quiet else sys.stderr
     start = time.perf_counter()
     outputs: dict[str, str] = {}
-    log_buffer = io.StringIO()
-    tee = _Tee(log_stream, log_buffer) if ns.g_log else log_stream
     from gwaslab.common.log import log_to
 
-    with log_to(tee):
-        if entry["input"] == "none":
-            owner, parts = _resolve(entry["qualname"])
-            obj = None
-            result = getattr(owner, parts[-1])(**params)
-        else:
-            obj = _load_inputs(entry, in_paths, load)
-            rows_in = _rows(obj)
-            _, parts = _resolve(entry["qualname"])
-            result = getattr(obj, parts[-1])(**params)
-        from gwaslab.pipeline.outputs import save_output
-
-        value = save_output(entry, obj, result, out, outputs)
-    if ns.g_log:
-        Path(ns.g_log).write_text(log_buffer.getvalue(), encoding="utf-8")
+    try:
+        with log_to(_Tee(log_stream, log_buffer) if ns.g_log else log_stream):
+            obj, result, rows_in = _call(entry, in_paths, load, params)
+            value = _save(entry, obj, result, out, outputs)
+            if params.get("as_pipeline") is not None:  # io.history --as-pipeline FILE
+                outputs["as_pipeline"] = str(params["as_pipeline"])
+    finally:
+        if ns.g_log:
+            write_log(ns.g_log, log_buffer.getvalue())
     summary: dict[str, Any] = {}
     if obj is not None:
-        returned = result if result is not None and hasattr(result, "data") else obj
-        summary = {"rows_in": rows_in, "rows_out": _rows(returned)}
+        summary = {"rows_in": rows_in, "rows_out": _rows_out(entry, obj, result)}
     return {"op": entry["id"], "status": "ok", "outputs": outputs, "value": value,
             "summary": summary, "warnings": [], "elapsed_s": round(time.perf_counter() - start, 3)}
+
+
+def _call(entry: dict[str, Any], in_paths: list[str], load: dict[str, Any],
+          params: dict[str, Any]) -> tuple[Any, Any, int | None]:
+    """Load the input (if any) and run the op; return ``(object, result, rows before the op)``."""
+    if entry["input"] == "none":
+        owner, parts = _resolve(entry["qualname"])
+        return None, getattr(owner, parts[-1])(**params), None
+    obj = _load_inputs(entry, in_paths, load)
+    rows_in = _rows(obj)
+    _, parts = _resolve(entry["qualname"])
+    return obj, getattr(obj, parts[-1])(**params), rows_in
+
+
+def _save(entry: dict[str, Any], obj: Any, result: Any, out: str | None, outputs: dict[str, str]) -> Any:
+    """``save_output``; a file system error while writing is a bad ``--out`` (exit 2)."""
+    from gwaslab.pipeline.outputs import save_output
+    from gwaslab_cli.result import _missing_tool
+
+    try:
+        return save_output(entry, obj, result, out, outputs)
+    except OSError as exc:
+        if _missing_tool(exc):
+            raise
+        raise CliUsageError(f"cannot write output {out}: {exc}") from exc
+
+
+def _rows_out(entry: dict[str, Any], obj: Any, result: Any) -> int | None:
+    """Rows of the output: the table a table op returns, else the (new or changed) sumstats."""
+    if entry["output"] == "table":
+        table = result[0] if isinstance(result, tuple) and result else result
+        return len(table) if hasattr(table, "columns") else None
+    returned = result if result is not None and hasattr(result, "data") else obj
+    return _rows(returned)
+
+
+def write_log(path: str, text: str) -> None:
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError as exc:
+        raise CliUsageError(f"cannot write --log {path}: {exc}") from exc
 
 
 class _Tee(io.TextIOBase):

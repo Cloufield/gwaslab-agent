@@ -20,7 +20,8 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
    choices that affect the analysis. In Python, `gl.catalog.search(...)` and
    `gl.catalog.describe(...)` return the same records. Inspect
    a built-in pipeline's steps before choosing it, including filtering, writes, plots,
-   and network access.
+   and network access. In `requires`, `network` means the op always uses the internet and
+   `network:optional` means it does for some options or for files not yet cached.
 3. For CLI execution, use `--dry-run` to check the resolved invocation and the input
    paths it checks. Separately verify actual columns, dependencies, reference files,
    and analysis assumptions. Use named outputs to preserve the input between steps.
@@ -53,10 +54,14 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 | Clump, find proxies, or calculate an LD matrix | [LD][guide-ld] |
 | Prepare LDSC input or estimate h² or rg | [LDSC][guide-ldsc] |
 | Run two-sample MR, assess the results, or fill the STROBE-MR checklist | [Mendelian randomization][task-mr] |
+| Test a molecular trait against a GWAS trait with SMR and HEIDI | [SMR and HEIDI][task-smr] |
+| Estimate PRS-CS weights, score genotypes, or evaluate polygenic scores | [Polygenic scores][task-prs] |
+| Fit a genomic SEM model or run a factor GWAS | [Genomic SEM][task-genomic-sem] |
 | Make genome-wide or multi-study plots | [Plotting][guide-plotting] |
 | Choose CLI or Python, diagnose errors, or resume a run | [CLI and Python][guide-runtime] |
 
-Use `gwaslab list ops` for the full inventory. For targeted lookups use the [column definitions][ref-columns],
+Use `gwaslab list ops` for the full inventory and the [task guide index][task-index] for every
+task guide. For targeted lookups use the [column definitions][ref-columns],
 [built-in pipelines][ref-pipelines], or the relevant entry in the [op catalog][ref-ops].
 
 <!-- --8<-- [end:docs-preview] -->
@@ -68,6 +73,10 @@ Use `gwaslab list ops` for the full inventory. For targeted lookups use the [col
 [task-leads]: references/tasks/lead-variants.md
 [task-region]: references/tasks/regional-plot.md
 [task-mr]: references/tasks/mendelian-randomization.md
+[task-smr]: references/tasks/smr.md
+[task-prs]: references/tasks/prs.md
+[task-genomic-sem]: references/tasks/genomic-sem.md
+[task-index]: references/tasks/index.md
 [guide-build]: references/workflows/build-and-alleles.md
 [guide-references]: references/workflows/reference-data.md
 [guide-ld]: references/workflows/ld.md

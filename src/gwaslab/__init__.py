@@ -3,10 +3,9 @@
 Importing gwaslab enables pandas copy-on-write (``mode.copy_on_write``), the default from
 pandas 3.0 and the one process-wide setting GWASLab changes (ARCHITECTURE.md §7.3).
 """
-from typing import Any
-import pandas as pd
+import pandas as _pd
 
-pd.set_option("mode.copy_on_write", True)
+_pd.set_option("mode.copy_on_write", True)
 
 from gwaslab import io as io
 from gwaslab import catalog as catalog
@@ -15,9 +14,6 @@ from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.sumstats.multi import SumstatsMulti
 from gwaslab.common.version import _show_version as show_version
 from gwaslab.common.version import gwaslab_info
-
-from gwaslab.analysis.r.susie import _run_susie_rss as _run_susie_rss_impl
-from gwaslab.qc.fill import rank_based_int
 
 from gwaslab.sumstats.pickle import dump_pickle
 from gwaslab.sumstats.pickle import load_pickle
@@ -90,12 +86,27 @@ from gwaslab.api.viz import plot_scatter
 
 __version__ = gwaslab_info()["version"]
 
+# Names resolved on first access so ``import gwaslab`` does not load implementation
+# packages (gwaslab.analysis*, gwaslab.viz*; ARCHITECTURE.md §7.2).
+_LAZY = {
+    "run_susie_rss": ("gwaslab.analysis.r.susie", "_run_susie_rss"),
+    "rank_based_int": ("gwaslab.qc.fill", "rank_based_int"),
+}
 
-def run_susie_rss(*args: Any, **kwargs: Any) -> Any:
-    return _run_susie_rss_impl(*args, **kwargs)
+
+def __getattr__(name):
+    if name not in _LAZY:
+        raise AttributeError(f"module 'gwaslab' has no attribute {name!r}")
+    from importlib import import_module
+
+    module, attr = _LAZY[name]
+    value = getattr(import_module(module), attr)
+    globals()[name] = value
+    return value
 
 
-run_susie_rss.__doc__ = _run_susie_rss_impl.__doc__
+def __dir__():
+    return sorted(set(globals()) | set(_LAZY))
 
 
 __all__ = [

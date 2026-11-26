@@ -52,6 +52,15 @@ raise RuntimeError("The catalog must never import tests")
     assert case["dependencies"] == ["extra: polars"]
 
 
+def test_malformed_docs_case_names_file_and_line(tmp_path):
+    test = tmp_path / "test" / "test_bad.py"
+    test.parent.mkdir()
+    test.write_text('import pytest\n\n@pytest.mark.docs_case(MODULE)\ndef test_bad(): pass\n')
+    architecture = {"modules": [{"name": "gwaslab.qc.fix", "package": "gwaslab.qc"}]}
+    with pytest.raises(ValueError, match=r"^test/test_bad.py:3: docs_case requires a literal module name"):
+        catalog_data(tmp_path, architecture)
+
+
 def test_offline_featured_selection_rejects_network_cases(tmp_path):
     test = tmp_path / "test" / "test_network.py"
     test.parent.mkdir()

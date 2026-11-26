@@ -656,7 +656,7 @@ Mark lead variants as novel or known by distance to known loci.
     gwaslab annotation get-novel --in s.gsf --out result.tsv
     ```
 
-input `sumstats`; output `table`; needs `CHR`, `POS`.
+input `sumstats`; output `table`; needs `CHR`, `POS`; requires `network:optional`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

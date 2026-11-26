@@ -168,6 +168,12 @@ def _sql_mask(sumstats: pd.DataFrame, expr: str) -> np.ndarray:
     frame = frame.with_columns(pl.col(pl.Categorical, pl.Enum).cast(pl.String))
     try:
         result = frame.select(pl.sql_expr(_normalize_numbers(expr)).alias("__keep")).to_series()
+    except pl.exceptions.ColumnNotFoundError as exc:
+        # only the referenced columns are passed to polars, so its own list of valid names is partial
+        found = re.search(r'column "([^"]+)"', str(exc))
+        name = found.group(1) if found else "?"
+        raise InputError(f"filter expression {expr!r} names column {name!r}, which is not in the sumstats; "
+                         f"columns: {', '.join(map(str, sumstats.columns))}") from exc
     except pl.exceptions.PolarsError as exc:
         raise InputError(f"invalid filter expression {expr!r}: {exc}") from exc
     if result.dtype != pl.Boolean:

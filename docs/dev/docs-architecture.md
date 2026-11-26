@@ -45,19 +45,19 @@ gwaslab dev skill-ref
 
 <div class="gl-diagram-routes" role="list" aria-label="Documentation build paths">
   <div class="gl-diagram-route" role="listitem">
-    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Operation definitions, topics and pipeline YAML</strong></div>
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Operation definitions and topics</strong></div>
     <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev manifest</code></strong></div>
     <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Operation manifest</strong></div>
   </div>
   <div class="gl-diagram-route" role="listitem">
-    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Manifest, source tree, guides, calculation topics and tests</strong></div>
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Manifest, pipeline YAML, source tree, guides, calculation topics and tests</strong></div>
     <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev docs</code></strong></div>
     <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Reference pages, guide blocks, calculations and test catalog</strong></div>
   </div>
   <div class="gl-diagram-route" role="listitem">
-    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Manifest and guides marked for the skill</strong></div>
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Manifest, pipeline YAML, column definitions (<code>data/headers</code>) and guides marked for the skill</strong></div>
     <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev skill-ref</code></strong></div>
-    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Agent operation and task references</strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Agent operation, column, pipeline and task references</strong></div>
   </div>
 </div>
 

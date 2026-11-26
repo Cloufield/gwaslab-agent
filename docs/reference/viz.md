@@ -311,6 +311,7 @@ input `none`; output `figure`; requires `extra:matplotlib`.
 | `beta_col` | `--beta-col` | str | `"beta"` | Column with the effects (log odds ratios when ``ratio``). |
 | `se_col` | `--se-col` | str | `"se"` | Column with the standard errors. |
 | `group_col` | `--group-col` | str | `null` | Column that splits studies into groups (one block and estimate per group). |
+| `meta` | `--meta` | bool | `true` | Add the inverse-variance fixed-effect estimate and Cochran's Q per group. |
 | `ratio` | `--ratio` | bool | `true` | Show exp(effect) (odds ratios) with the reference at 1; otherwise the effects. |
 | `title` | `--title` | str | `null` | Figure title, above the plot at the left. |
 | `xlabel` | `--xlabel` | str | `null` | x-axis title, replacing the plot's own. |
@@ -903,7 +904,7 @@ Regional association plot with LD colouring, recombination rate and a gene track
     gwaslab plot region --in s.gsf --region REGION --out result.png
     ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

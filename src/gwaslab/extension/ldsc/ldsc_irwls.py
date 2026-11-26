@@ -106,8 +106,8 @@ Returns
         for i in xrange(2):  # update this later
             new_w = np.sqrt(update_func(cls.wls(x, y, w)))
             if new_w.shape != w.shape:
-                print( 'IRWLS update:', new_w.shape, w.shape)
-                raise ValueError('New weights must have same shape.')
+                raise ValueError('New weights must have same shape '
+                                 '(got {}, expected {}).'.format(new_w.shape, w.shape))
             else:
                 w = new_w
 

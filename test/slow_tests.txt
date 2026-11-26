@@ -80,8 +80,6 @@ test/cli/test_module_tree.py::test_module_tree_covers_the_installed_catalog_and_
 test/cli/test_test_catalog.py::test_evidence_keeps_failed_assertion_and_skipped_case
 test/contract/test_api_cli_parity.py::test_api_and_cli_give_the_same_table[ops.infer_build]
 test/contract/test_business_io.py::test_business_files_use_io_codecs
-test/contract/test_checks.py::test_generated_files_in_sync[manifest]
-test/contract/test_checks.py::test_generated_files_in_sync[skill-ref]
 test/contract/test_checks.py::test_no_verbose_below_l4
 test/contract/test_checks.py::test_structure_rules_kept
 test/contract/test_dtype_rules.py::test_canonical_input_keeps_dtypes[ops.infer_build]

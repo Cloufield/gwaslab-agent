@@ -72,6 +72,9 @@ def test_list_query_and_errors(capsys):
     assert _cli(capsys, "describe", "loci", "lead")["value"] == gl.catalog.describe("ops.get_lead")
     assert _cli(capsys, "describe", "unknown.op", code=2)["error"]["type"] == "UsageError"
     assert _cli(capsys, "search", "--topic", "unknown", code=2)["error"]["type"] == "UsageError"
+    from gwaslab.io.formatbook import get_formats_list
+
+    assert _cli(capsys, "list", "formats")["value"] == sorted(get_formats_list())
     with pytest.raises(ValueError, match="unknown op"):
         gl.catalog.describe("unknown.op")
     with pytest.raises(ValueError, match="unknown input kind"):
@@ -82,13 +85,13 @@ def test_query_cli_does_not_import_execution_package():
     script = """
 import sys
 from gwaslab_cli.v5 import main
-for argv in (['list', 'topics'], ['search', 'regional plot'], ['describe', 'viz.plot_region']):
+for argv in (['list', 'topics'], ['list', 'formats'], ['search', 'regional plot'], ['describe', 'viz.plot_region']):
     assert main(argv) == 0
 assert not any(name == 'gwaslab' or name.startswith('gwaslab.') for name in sys.modules)
 assert not {'pandas', 'numpy', 'polars', 'matplotlib'}.intersection(sys.modules)
 """
     output = subprocess.check_output([sys.executable, "-c", script], env=checkout_cli_env(), timeout=30)
-    assert len(output.splitlines()) == 3
+    assert len(output.splitlines()) == 4
 
 
 def test_registered_calls_resolve_and_cli_examples_parse():

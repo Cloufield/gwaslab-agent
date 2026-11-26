@@ -12,8 +12,13 @@ gwaslab list ops|topics|pipelines|formats|refs|styles
 gwaslab search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]
 gwaslab describe <op-id> | <group> <op> | <pipeline>
 gwaslab version
-gwaslab dev manifest|skill-ref|docs [--check]
+gwaslab dev manifest|skill-ref|docs [--check] [--root DIR]
+gwaslab dev structure [--check | --write-baseline] [--root DIR]
+gwaslab dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]
 ```
+
+`gwaslab dev` commands are for maintainers and run from the repository root; without
+`--check` they write generated files and refuse a root that has no `docs/` folder (exit 2).
 
 Commands are grouped by task, including `qc`, `loci`, `plot`, `finemap`, `heritability`,
 `cross-trait`, `prs`, and `phenotype`. For individual-level sample tables, see the
@@ -90,9 +95,14 @@ schemas, input and output types, requirements and example links.
 | Flag | Meaning |
 |---|---|
 | `--quiet` | no log on stderr |
-| `--log PATH` | also write the log to a file |
+| `--log PATH` | also write the log to a file (its folder must exist; the log is written when the op fails too, and with `--quiet`) |
 | `--threads N` | worker threads: sets `POLARS_MAX_THREADS` before `gwaslab` is imported and is passed to ops that take a `threads` parameter (`gwaslab run` sets a pipeline's `threads` param, when it declares one) |
 | `--dry-run` | resolve the op call or pipeline steps and check the existence of `--in` paths without executing; a missing input is an `InputError` (exit 3), as in a real run |
+
+`--out` (and `run --out-dir`) is checked before anything runs: its folder, or the nearest
+existing folder above it, must be a writable folder, else `UsageError` (exit 2); missing
+folders below it are created. A failure while writing outputs is also a `UsageError`.
+List parameters (`nargs +`) accept repeated flags: `--cols P --cols MAF` is `--cols P MAF`.
 
 Verify paths passed as op parameters, such as `io.load --path`, and check actual
 columns, tools, extras and reference data separately before running.
@@ -100,11 +110,18 @@ columns, tools, extras and reference data separately before running.
 ## Machine contract
 
 Every invocation prints **exactly one JSON object** on stdout; the log goes to stderr.
+The exceptions are help: `gwaslab`, `gwaslab --help` and `gwaslab <group> [<op>] --help`
+print usage on stderr, nothing on stdout, and exit 0. The JSON is strict: a non-finite
+number (`NaN`, `inf`) or a missing value is written as `null`.
 
 ```json
 {"op": "qc.basic_check", "status": "ok", "outputs": {"out": "s.gsf"},
  "value": null, "summary": {"rows_in": 63, "rows_out": 20}, "warnings": [], "elapsed_s": 3.0}
 ```
+
+`summary.rows_in` is the number of variants in the input; `rows_out` is the number of rows
+of the output: the sumstats after the op, or the returned table for table ops such as
+`ops get-lead`.
 
 On error, `error.hint` names the op or command that fixes the problem when one is known:
 
@@ -122,6 +139,11 @@ On error, `error.hint` names the op or command that fixes the problem when one i
 | 3 | `InputError` | missing or unreadable input, wrong format, missing column |
 | 4 | `DependencyError` | missing tool, extra, reference file or network |
 | 5 | `OpError` | the op failed on valid input |
+| 130 | `Interrupted` | stopped with Ctrl-C (`KeyboardInterrupt`) |
+
+An op that calls `sys.exit(n)` gives a `SystemExit` error (exit 1); `sys.exit(0)` is success
+with `value: null`. A failed `gwaslab run` also carries `pipeline`, the step records so far in
+`steps` (the failed one with its `error`) and `failed_step`, the index of that step.
 
 ## Common tasks
 
@@ -330,6 +352,10 @@ gwaslab io history --in s.gsf                              # step records as JSO
 gwaslab io history --in s.gsf --as-pipeline steps.yaml     # the same steps as a pipeline
 gwaslab run steps.yaml --in raw.tsv --out-dir replay/      # replay from the original input
 ```
+
+The result reports the file in `outputs` (`{"as_pipeline": "steps.yaml"}`). When no recorded
+step can be replayed (for example a GSF with only its load step), nothing is written and the
+command is a `UsageError` (exit 2), since `gwaslab run` needs at least one step.
 
 Path parameters are recorded as absolute paths, so the pipeline runs from any directory;
 an `out` parameter becomes `${out_dir}/<file name>`, so the replay writes into its output

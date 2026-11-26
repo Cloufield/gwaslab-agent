@@ -15,7 +15,7 @@ on the right axis, and a gene track below.
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
 <div class="gl-opcard__calls"><code>gwaslab plot region</code><code>ss.plot_region()</code></div>
-<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill">needs · CHR, POS</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
+<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · figure</span><span class="gl-pill">needs · CHR, POS</span><span class="gl-pill gl-pill--req">network?</span><span class="gl-pill gl-pill--req">matplotlib</span></div>
 
 [All parameters →](../../reference/viz.md#vizplot_region){ .gl-opcard__link }
 </div>
@@ -53,6 +53,7 @@ lead variant is highlighted.
 <!-- gl:requirements viz.plot_region -->
 - Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab qc check`).
 - Columns `CHR`, `POS`.
+- network access for some options or files not cached yet (see the parameters).
 - Python package `matplotlib` (`pip install "gwaslab[viz]"`).
 <!-- /gl -->
 - A genome build in the meta (`build="19"` when loading), for the default gene annotation

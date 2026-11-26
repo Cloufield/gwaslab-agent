@@ -395,7 +395,7 @@ matplotlib.figure.Figure
         fig = plot_qq(self.data, stratified=stratified, species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_region")
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], requires=["network:optional"], topic="plot_region")
     def plot_region(
         self,
         *,

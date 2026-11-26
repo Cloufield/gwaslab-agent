@@ -28,7 +28,7 @@ requested output extension, such as PDF for a vector plot or PNG for a raster im
 
 ```bash
 gwaslab describe viz.plot_mqq
-gwaslab viz plot-mqq --in checked.gsf --out mqq.png
+gwaslab plot mqq --in checked.gsf --out mqq.png
 ```
 
 Verify the generated file, axes, study labels and thresholds. When using LD or an

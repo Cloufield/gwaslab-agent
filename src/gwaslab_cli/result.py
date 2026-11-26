@@ -3,14 +3,26 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 from typing import Any
 
 
 def emit(result: dict[str, Any]) -> None:
-    """Write exactly one JSON object to stdout."""
-    sys.stdout.write(json.dumps(result, default=str) + "\n")
+    """Write exactly one strict JSON object to stdout (no ``NaN``/``Infinity`` tokens)."""
+    sys.stdout.write(json.dumps(_finite(result), default=str, allow_nan=False) + "\n")
     sys.stdout.flush()
+
+
+def _finite(value: Any) -> Any:
+    """``value`` with non-finite floats replaced by ``None`` (ops' values already are; this guards the rest)."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: _finite(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite(v) for v in value]
+    return value
 
 
 def error_result(op_id: str | None, exc: BaseException) -> tuple[dict[str, Any], int]:
@@ -30,7 +42,12 @@ def error_result(op_id: str | None, exc: BaseException) -> tuple[dict[str, Any],
     else:
         error = {"type": type(exc).__name__, "message": str(exc)}
         code = 1
-    return {"op": op_id, "status": "error", "error": error}, code
+    result: dict[str, Any] = {"op": op_id, "status": "error", "error": error}
+    partial = getattr(exc, "run_partial", None)  # a failed `gwaslab run`: pipeline, steps so far, failed step
+    if isinstance(partial, dict):
+        result = {"op": op_id, "pipeline": partial.get("pipeline"), "status": "error", "error": error,
+                  "steps": partial.get("steps", []), "failed_step": partial.get("failed_step")}
+    return result, code
 
 
 def _missing_tool(exc: BaseException) -> str | None:

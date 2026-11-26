@@ -168,7 +168,8 @@ def requirement_text(req: str, mode: str) -> str:
     if kind == "tool":
         return f"`{what.replace('R:', '')}`" + (" (R package)" if what.startswith("R:") else " on `PATH`")
     if kind == "network":
-        return "network access"
+        return ("network access for some options or files not cached yet (see the parameters)"
+                if what == "optional" else "network access")
     if kind == "ref":
         return f"reference `{what}` (`gwaslab reference download-ref {what}`)"
     return f"`{req}`"
@@ -194,7 +195,8 @@ def render_op_card(op: dict[str, Any], mode: str, page: Path | None = None) -> s
     pills.append(f'<span class="gl-pill gl-pill--out">out · {op["output"]}</span>')
     if op["needs"]:
         pills.append(f'<span class="gl-pill">needs · {", ".join(op["needs"])}</span>')
-    pills += [f'<span class="gl-pill gl-pill--req">{r.split(":", 1)[-1].replace("R:", "")}</span>'
+    pills += [f'<span class="gl-pill gl-pill--req">'
+              f'{"network?" if r == "network:optional" else r.split(":", 1)[-1].replace("R:", "")}</span>'
               for r in op["requires"]]
     link = _reference_link(op, page) if page is not None else ""
     return "\n".join([
@@ -535,6 +537,13 @@ def _bash_commands(body: str) -> list[str]:
     return commands
 
 
+#: Subcommands of ``gwaslab list`` and ``gwaslab dev`` (``gwaslab_cli.v5``).
+SUBCOMMANDS = {
+    "list": ("ops", "topics", "pipelines", "formats", "refs", "styles"),
+    "dev": ("manifest", "skill-ref", "docs", "structure", "check", "audit"),
+}
+
+
 def check_command(command: str, ops: dict[str, dict[str, Any]]) -> str | None:
     """None when ``command`` parses with the op's CLI parser, else the problem."""
     from gwaslab_cli.build_parser import build_op_parser
@@ -556,6 +565,9 @@ def check_command(command: str, ops: dict[str, dict[str, Any]]) -> str | None:
         known = (name in ops or (pipelines_dir() / f"{name}.yaml").exists() or name.endswith((".yaml", ".yml"))
                  or (tokens[1] == "describe" and len(tokens) == 4 and _command_op(tokens[2:4], ops)))
         return None if known else f"unknown {'pipeline' if tokens[1] == 'run' else 'op or pipeline'} {name}"
+    if len(tokens) >= 3 and tokens[1] in SUBCOMMANDS and not tokens[2].startswith(("-", "<")):
+        known_sub = SUBCOMMANDS[tokens[1]]
+        return None if tokens[2] in known_sub else f"unknown subcommand {tokens[2]} (one of {', '.join(known_sub)})"
     if len(tokens) < 3 or tokens[1] in ("run", "list", "describe", "version", "dev") or "<" in tokens[2]:
         return None
     op = _command_op(tokens[1:3], ops)
@@ -603,6 +615,18 @@ def _skill_link_issues(path: Path, skill_root: Path, text: str) -> list[str]:
     return issues
 
 
+def _unlinked_tasks(entrypoint: Path) -> list[str]:
+    """Task guides under ``references/tasks`` that the skill's entry point does not link to."""
+    tasks = entrypoint.parent / "references" / "tasks"
+    if not tasks.is_dir():
+        return []
+    text = _SKILL_CODE.sub("code", entrypoint.read_text(encoding="utf-8"))
+    targets = _SKILL_INLINE_LINK.findall(text) + [t for _, t in _SKILL_LINK_DEFINITION.findall(text)]
+    linked = {(entrypoint.parent / urlsplit(t.strip("<>")).path).resolve() for t in targets}
+    return [f"task guide references/tasks/{p.name} is not linked from SKILL.md"
+            for p in sorted(tasks.glob("*.md")) if p.resolve() not in linked]
+
+
 def check_skills(root: Path, manifest: dict[str, Any]) -> list[str]:
     """Check commands, bundled links and exit codes in the authored skill documentation."""
     from gwaslab.common import errors
@@ -616,6 +640,7 @@ def check_skills(root: Path, manifest: dict[str, Any]) -> list[str]:
     problems = []
     for entrypoint in sorted((root / SKILLS).glob("*/SKILL.md")):
         skill_root = entrypoint.parent.resolve()
+        problems.extend(f"{entrypoint.relative_to(root).as_posix()}: {issue}" for issue in _unlinked_tasks(entrypoint))
         references = sorted((entrypoint.parent / "references" / "workflows").rglob("*.md"))
         for path in [entrypoint, *references]:
             where = path.relative_to(root).as_posix()

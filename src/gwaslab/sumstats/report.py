@@ -16,7 +16,14 @@ import pandas as pd
 from gwaslab.common.log import Log
 from gwaslab.ops.filter import _get_region_start_and_end
 from gwaslab.sumstats.viz_support import split_plot_kwargs
-from gwaslab.viz.report.report import write_qc_report
+
+
+def _write_qc_report(**kwargs: Any) -> Any:
+    """Write the HTML/PDF report; imports ``viz.report`` only when a report is written."""
+    from gwaslab.viz.report.report import write_qc_report
+
+    return write_qc_report(**kwargs)
+
 
 if TYPE_CHECKING:
     from gwaslab.sumstats.sumstats import Sumstats
@@ -273,7 +280,7 @@ Examples
                 output_files.append(str(output_path_sumstats))
                 files["sumstats"] = output_path_sumstats
 
-        files["report"] = write_qc_report(
+        files["report"] = _write_qc_report(
             output_path=output_path_obj,
             n_variants=len(sumstats.data),
             lead_variants=lead_variants,

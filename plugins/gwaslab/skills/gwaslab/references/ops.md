@@ -423,7 +423,7 @@ Input files may be raw summary statistics or GSF.
 
 Mark lead variants as novel or known by distance to known loci.
 
-input `sumstats`, output `table`, needs CHR, POS
+input `sumstats`, output `table`, needs CHR, POS, requires network:optional
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1159,7 +1159,7 @@ Input files may be raw summary statistics or GSF.
 
 Convert CHR and POS to another genome build with a UCSC chain file.
 
-input `sumstats`, output `sumstats`, needs CHR, POS, STATUS
+input `sumstats`, output `sumstats`, needs CHR, POS, STATUS, requires network:optional
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2882,6 +2882,7 @@ input `none`, output `figure`, requires extra:matplotlib
 | `--beta-col` | str | "beta" | Column with the effects (log odds ratios when ``ratio``). |
 | `--se-col` | str | "se" | Column with the standard errors. |
 | `--group-col` | str | null | Column that splits studies into groups (one block and estimate per group). |
+| `--meta` | bool | true | Add the inverse-variance fixed-effect estimate and Cochran's Q per group. |
 | `--ratio` | bool | true | Show exp(effect) (odds ratios) with the reference at 1; otherwise the effects. |
 | `--title` | str | null | Figure title, above the plot at the left. |
 | `--xlabel` | str | null | x-axis title, replacing the plot's own. |
@@ -3290,7 +3291,7 @@ Input files may be raw summary statistics or GSF.
 
 Regional association plot with LD colouring, recombination rate and a gene track.
 
-input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
+input `sumstats`, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|

@@ -61,8 +61,8 @@ print(json.dumps(sorted(m for m in sys.modules if m == "gwaslab" or m.startswith
 
 
 CLI_METADATA_ARGS = pytest.mark.parametrize(
-    "args", [["version"], ["list", "ops"], ["describe", "qc.fix_chr"]],
-    ids=["version", "list-ops", "describe"],
+    "args", [["version"], ["list", "ops"], ["list", "formats"], ["describe", "qc.fix_chr"]],
+    ids=["version", "list-ops", "list-formats", "describe"],
 )
 
 
@@ -101,3 +101,26 @@ def test_import_gwaslab_meets_startup_budget():
     elapsed = statistics.median(_python(probe)["time"] for _ in range(RUNS))
     print(f"import gwaslab: median {elapsed:.3f} s over {RUNS} runs")
     assert elapsed < IMPORT_BUDGET_S * FACTOR, f"import gwaslab took {elapsed:.3f} s (budget {IMPORT_BUDGET_S} s)"
+
+
+# Implementation packages that ``import gwaslab`` may load, with the reason. Public names
+# backed by them (gl.run_susie_rss, gl.plot_*, Phenotype.pca, ...) import them on first use.
+IMPORT_IMPLEMENTATION_ALLOWED: dict[str, str] = {}
+
+
+def test_import_gwaslab_loads_no_analysis_or_viz():
+    """``import gwaslab`` loads no gwaslab.analysis* or gwaslab.viz* module (§7.2)."""
+    loaded = _python("import json, sys\nimport gwaslab\n"
+                     "print(json.dumps(sorted(m for m in sys.modules if m.split('.')[:2] in "
+                     "(['gwaslab', 'analysis'], ['gwaslab', 'viz']))))")
+    assert [m for m in loaded if m not in IMPORT_IMPLEMENTATION_ALLOWED] == [], loaded
+
+
+def test_import_gwaslab_namespace_resolves():
+    """Every name in gwaslab.__all__ resolves and is listed by dir(); typing/pandas do not leak."""
+    result = _python("import json, inspect, gwaslab as gl\n"
+                     "print(json.dumps({'missing': [n for n in gl.__all__ if not hasattr(gl, n)],"
+                     " 'undir': [n for n in gl.__all__ if n not in dir(gl)],"
+                     " 'leaked': [n for n in ('pd', 'Any') if n in dir(gl)],"
+                     " 'susie': list(inspect.signature(gl.run_susie_rss).parameters)[:2]}))")
+    assert result == {"missing": [], "undir": [], "leaked": [], "susie": ["sumstats", "filelist"]}

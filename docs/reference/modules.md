@@ -479,7 +479,6 @@ The index lists public function and class definitions, re-exports declared in `_
 GWASLab: summary statistics handling for agents and humans.
 
 - **`gwaslab` (package)**
-    - functions: `run_susie_rss`
     - re-export `catalog` from `gwaslab.catalog`
     - re-export `io` from `gwaslab.io`
     - re-export `Log` from `gwaslab.common.log.Log`
@@ -544,7 +543,6 @@ GWASLab: summary statistics handling for agents and humans.
     - re-export `plot_scatter` from `gwaslab.api.viz.plot_scatter`
     - re-export `plot_track` from `gwaslab.api.viz.plot_track`
     - re-export `process_vcf_to_hfd5` from `gwaslab.api.analysis.process_vcf_to_hfd5`
-    - re-export `rank_based_int` from `gwaslab.qc.fill.rank_based_int`
     - re-export `remove_file` from `gwaslab.reference.download.remove_file`
     - re-export `remove_local_record` from `gwaslab.api.reference.remove_local_record`
     - re-export `evaluate_prs` from `gwaslab.api.analysis.evaluate_prs`
@@ -907,7 +905,7 @@ logging, settings, decorators, tool detection, package data.
     - functions: `run_process`, `stream_process`
     - class `ProcessResult`: `ok`, `tail`
 - **`gwaslab.common.registry`** — the ``@op`` decorator, op schemas and the ops manifest (ARCHITECTURE.md §4.1, §4.7)
-    - functions: `op`, `record_resolved`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
+    - functions: `op`, `implementation_only`, `record_resolved`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
     - class `OpMeta`
 - **`gwaslab.common.settings`** — A class to manage and modify configuration paths for gwaslab
     - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `registry_transaction`, `update_description`
@@ -1791,9 +1789,9 @@ Lightweight launcher package for GWASLab CLI.
 - **`gwaslab_cli.columns_page`** — Generate the reserved-columns reference from the schema and bundled formatbook
     - functions: `render_columns_page`
 - **`gwaslab_cli.dev`** — ``gwaslab dev``: regenerate or check the ops manifest and the skill references
-    - functions: `generate_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_objects_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`, `cmd_check`
+    - functions: `generate_manifest`, `data_dir`, `read_root_manifest`, `cmd_manifest`, `render_ops_reference`, `cmd_skill_ref`, `render_group_page`, `render_objects_page`, `render_pipelines_page`, `render_docs`, `cmd_docs`, `cmd_check`
 - **`gwaslab_cli.execute`** — Run one op from the command line (ARCHITECTURE.md §4.3, §4.5)
-    - functions: `run_op`
+    - functions: `read_gsf_input`, `check_out_path`, `run_op`, `write_log`
 - **`gwaslab_cli.explorer`** — Render the feature explorer (``docs/reference/explorer.md`` + ``explorer.json``)
     - functions: `render_explorer`
 - **`gwaslab_cli.guides`** — Task guides (``docs/guides/<stage>/<slug>.md``): directives, checks and skill export
@@ -1825,4 +1823,4 @@ Lightweight launcher package for GWASLab CLI.
 Read the installed operation catalog without importing the execution package.
 
 - **`_gwaslab_catalog` (package)**
-    - functions: `manifest_path`, `read_manifest`, `read_topics`, `list_topics`, `topic_keys`, `normalize_query`, `list_ops`, `search`, `pipelines_dir`, `read_pipeline`, `list_pipelines`, `describe`
+    - functions: `manifest_path`, `read_manifest`, `read_topics`, `list_topics`, `topic_keys`, `normalize_query`, `list_ops`, `search`, `list_formats`, `pipelines_dir`, `read_pipeline`, `list_pipelines`, `describe`

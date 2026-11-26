@@ -57,6 +57,8 @@ gwaslab run harmonize-standard --in RAW --out-dir DIR \
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
 
+Step requirements: `viz.plot_mqq`: Python package `matplotlib` (`pip install "gwaslab[viz]"`).
+
 Steps:
 
 1. `qc.basic_check` `remove=true`, `threads=${threads}` (checkpoint)
@@ -103,6 +105,8 @@ gwaslab run lead-and-novel --in RAW --out-dir DIR
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
 
+Step requirements: `analysis.get_novel`: network access for some options or files not cached yet (see the parameters).
+
 Steps:
 
 1. `qc.basic_check`
@@ -128,6 +132,8 @@ gwaslab run liftover --in RAW --out-dir DIR \
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
 
+Step requirements: `harmonize.liftover`: network access for some options or files not cached yet (see the parameters).
+
 Steps:
 
 1. `qc.basic_check` `remove=true`
@@ -148,6 +154,8 @@ gwaslab run plot-standard --in RAW --out-dir DIR
 | `sig_level` | float | `5e-08` |
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
+
+Step requirements: `viz.plot_mqq`: Python package `matplotlib` (`pip install "gwaslab[viz]"`); `viz.plot_qq`: Python package `matplotlib` (`pip install "gwaslab[viz]"`).
 
 Steps:
 

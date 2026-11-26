@@ -159,7 +159,9 @@ def test_cli_missing_input_is_input_error_with_or_without_dry_run(argv, tmp_path
     args = [a.format(missing=tmp_path / "missing.tsv", tmp=tmp_path) for a in argv]
     capsys.readouterr()
     code = v5.main([*args, "--quiet"])
-    result = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.strip()]
+    assert len(lines) == 1, lines  # exactly one JSON object on stdout (§4.5)
+    result = json.loads(lines[0])
     assert (code, result["error"]["type"]) == (3, "InputError")
 
 
