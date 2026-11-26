@@ -64,7 +64,7 @@ logarithmic scales and every paired probability is shown.
 
 From a source checkout with `gwaslab-agent[viz]` installed, run
 `python scripts/plot_port_agreement.py coloc`.
-[Synthetic locus and R reference probabilities](https://github.com/Cloufield/gwaslab-v5/blob/main/test/_support/susie_case.py)
+[Synthetic locus and R reference probabilities](https://github.com/Cloufield/gwaslab-agent/blob/main/test/_support/susie_case.py)
 
 ## Related operations
 

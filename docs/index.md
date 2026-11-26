@@ -278,7 +278,7 @@ After the [agent setup](get-started/agents.md), try this prompt with the checkpo
 - **Upgrading from v4** · [CLI migration](CLI.md#migrating-from-the-v4-cli) · [Convert pickle checkpoints to GSF](GSF_Format.md#from-pickle-to-gsf)
 - **Cite GWASLab** · [Citation and BibTeX](PaperReference.md) · [Sample studies](PaperReference.md#sample-studies) · [License and data terms](LICENSE.md)
 - **Releases and development** · [Update logs](UpdateLogs.md) · [Development](dev/index.md)
-- **Contact** · [GitHub](https://github.com/Cloufield/gwaslab-v5) · [Blog (Chinese)](https://gwaslab.com/) · [gwaslab@gmail.com](mailto:gwaslab@gmail.com)
+- **Contact** · [GitHub](https://github.com/Cloufield/gwaslab-agent) · [Blog (Chinese)](https://gwaslab.com/) · [gwaslab@gmail.com](mailto:gwaslab@gmail.com)
 
 Thanks to @sup3rgiu, @soumickmj, @gmauro, @jhchung, @sroener, @bwaxse, @joshchiou and
   @laleoarrow for code contributions, and @wangyiyisheng for feedback.

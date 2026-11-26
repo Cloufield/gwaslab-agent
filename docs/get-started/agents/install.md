@@ -22,7 +22,7 @@ gwaslab-agent list ops
     Install the GWASLab plugin from the Claude Code marketplace.
 
     ```text
-    /plugin marketplace add Cloufield/gwaslab-v5
+    /plugin marketplace add Cloufield/gwaslab-agent
     /plugin install gwaslab-agent@gwaslab-agent
     ```
 
@@ -66,7 +66,7 @@ gwaslab-agent list ops
 Clone the GWASLab repository if you need a checkout.
 
 ```bash
-git clone --depth 1 --branch main https://github.com/Cloufield/gwaslab-v5.git
+git clone --depth 1 --branch main https://github.com/Cloufield/gwaslab-agent.git
 ```
 
 Copy the entire `plugins/gwaslab-agent/skills/gwaslab/` folder from the checkout

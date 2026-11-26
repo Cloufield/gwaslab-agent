@@ -1,7 +1,7 @@
 site_name: GWASLab v5 for agents
 site_author: HE Yunye
 repo_name: 'GitHub'
-repo_url: https://github.com/Cloufield/gwaslab-v5/
+repo_url: https://github.com/Cloufield/gwaslab-agent/
 edit_uri: ""
 copyright: "GWASLab source code is licensed under GPL-3.0-only."
 theme:

@@ -261,7 +261,7 @@ In a separate comparison with the previous GWASLab implementation, the
 Polars update reduced merge time from 23.58 s to 5.31 s and fixed-effect meta
 time on an already merged table from 14.25 s to 5.01 s at 10 million variants.
 Peak RSS exceeded the project's target of 1.5 times input size in the
-in-memory benchmarks. [Benchmark and plot reproduction](https://github.com/Cloufield/gwaslab-v5/tree/main/benchmarks/multi)
+in-memory benchmarks. [Benchmark and plot reproduction](https://github.com/Cloufield/gwaslab-agent/tree/main/benchmarks/multi)
 
 ## MR-MEGA (Meta-Regression for Genome-wide Association Studies)
 

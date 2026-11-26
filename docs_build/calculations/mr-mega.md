@@ -85,7 +85,7 @@ $W^{1/2}X$ and solves against $W^{1/2}\boldsymbol b$. Both give the same
 mathematical estimate for a full-rank design. GWASLab reuses the SVD to derive
 coefficient standard errors and reports rank-deficient fits as `collinear`.
 A regression test checks that using blocks of three gives the same results
-as the default with missing cohorts. [Regression tests](https://github.com/Cloufield/gwaslab-v5/blob/main/test/extension/test_mrmega.py)
+as the default with missing cohorts. [Regression tests](https://github.com/Cloufield/gwaslab-agent/blob/main/test/extension/test_mrmega.py)
 
 ### Marker selection and genomic control
 
@@ -109,7 +109,7 @@ nonpositive, GWASLab uses 1 and logs a warning. Tail probabilities use SciPy.
 
 The validation fixtures use six allele-aligned cohorts and two ancestry axes.
 The following rows come from the 18-variant case with input and output
-genomic control enabled. [Official v0.2 reference output](https://github.com/Cloufield/gwaslab-v5/blob/main/test/golden/mrmega_v02.tsv)
+genomic control enabled. [Official v0.2 reference output](https://github.com/Cloufield/gwaslab-agent/blob/main/test/golden/mrmega_v02.tsv)
 
 | Variant | Statistic | Official v0.2 | GWASLab | Absolute difference |
 | --- | --- | ---: | ---: | ---: |
@@ -127,7 +127,7 @@ The dashed line marks equality. Each point pairs the same variant and GC/GCO
 setting. For the P panel, circles use a positive P value printed by v0.2 and
 triangles use the upper-tail probability recomputed from v0.2's exported χ²
 and degrees of freedom. Both axes in that panel show $-\log_{10}(P)$, with
-a symmetric-log scale that keeps values near zero visible. [Figure generator](https://github.com/Cloufield/gwaslab-v5/blob/main/scripts/plot_mrmega_agreement.py)
+a symmetric-log scale that keeps values near zero visible. [Figure generator](https://github.com/Cloufield/gwaslab-agent/blob/main/scripts/plot_mrmega_agreement.py)
 
 The 17- and 18-variant fixtures across all four GC/GCO settings yielded 132
 fitted variant–run pairs. The numerical tolerance for coefficients, standard

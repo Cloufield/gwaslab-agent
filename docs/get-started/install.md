@@ -32,7 +32,7 @@ pending on the index, use the development checkout below.
     ```
 
     Or from the repository's
-    [environment.yml](https://github.com/Cloufield/gwaslab-v5/blob/main/environment.yml):
+    [environment.yml](https://github.com/Cloufield/gwaslab-agent/blob/main/environment.yml):
     `conda env create -n gwaslab-agent -f environment.yml -c conda-forge`.
 
 ## v5 development checkout
@@ -41,8 +41,8 @@ The v5 tutorial, task guides and API references use the op-based development
 version. Install the v5 repository in a separate environment.
 
 ```bash
-git clone https://github.com/Cloufield/gwaslab-v5.git
-cd gwaslab-v5
+git clone https://github.com/Cloufield/gwaslab-agent.git
+cd gwaslab-agent
 python -m pip install -e .
 ```
 

@@ -61,8 +61,8 @@ same code runs genome-wide.
     `examples/tutorial/`; it runs in `examples/tutorial/output/`:
 
     ```bash
-    git clone https://github.com/Cloufield/gwaslab-v5.git
-    cd gwaslab-v5/examples/tutorial
+    git clone https://github.com/Cloufield/gwaslab-agent.git
+    cd gwaslab-agent/examples/tutorial
     python ch01_load.py
     ```
 

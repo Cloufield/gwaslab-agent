@@ -3,7 +3,7 @@
 
   const LABELS = { passed: "Passed", failed: "Failed", skipped: "Skipped", "not run": "Not run" };
   const TONES = { passed: "success", failed: "warning", skipped: "info", "not run": "neutral" };
-  const REPO = "https://github.com/Cloufield/gwaslab-v5";
+  const REPO = "https://github.com/Cloufield/gwaslab-agent";
 
   function element(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);

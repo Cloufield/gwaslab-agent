@@ -96,13 +96,13 @@ The benchmark ran both tools on the same synthetic PLINK BED reference and BESD 
 with the same GWAS effects in GWASLab TSV and COJO `.ma` format. It used the updated
 HEIDI method (`--heidi-mtd 1`) and the same cis and LD thresholds. Setting
 `--diff-freq-prop 1` in official SMR allowed the comparison to use per-variant frequency
-filtering in both tools. [Benchmark inputs and settings](https://github.com/Cloufield/gwaslab-v5/tree/main/benchmarks/smr)
+filtering in both tools. [Benchmark inputs and settings](https://github.com/Cloufield/gwaslab-agent/tree/main/benchmarks/smr)
 
 In the batch, both tools returned the same **3,840 probes**, with identical lead SNPs,
 HEIDI SNP counts and missing results. All **2,560 HEIDI P values** agreed at the seven
 significant digits written by SMR 1.4.3. GWASLab uses the same normal-tail approximation
 in the HEIDI saddlepoint calculation. SMR effect estimates, standard errors and P values
-agreed within a relative tolerance of `5e-6`. [Official tail calculation](https://github.com/JianYang-Lab/SMR/blob/main/src/StatFunc.cpp) · [Frozen small-case result](https://github.com/Cloufield/gwaslab-v5/blob/main/test/golden/smr-1.4.3.smr)
+agreed within a relative tolerance of `5e-6`. [Official tail calculation](https://github.com/JianYang-Lab/SMR/blob/main/src/StatFunc.cpp) · [Frozen small-case result](https://github.com/Cloufield/gwaslab-agent/blob/main/test/golden/smr-1.4.3.smr)
 
 The scatter plots pair results by probe ID. P values are shown as −log₁₀(P).
 The HEIDI panel omits 1,280 probes with insufficient SNPs in both tools.
@@ -120,7 +120,7 @@ input parsing and result writing. Peak RSS is the maximum resident memory within
 
 GWASLab took longer and used more peak memory in both workloads. Peak RSS rose by
 11.3 MiB for GWASLab and 101.8 MiB for official SMR between the two workloads.
-[Individual benchmark runs](https://github.com/Cloufield/gwaslab-v5/blob/main/benchmarks/smr/results.json)
+[Individual benchmark runs](https://github.com/Cloufield/gwaslab-agent/blob/main/benchmarks/smr/results.json)
 
 #### Reproduce the benchmark
 

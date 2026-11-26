@@ -5,7 +5,7 @@
 ![badge](https://img.shields.io/pypi/v/gwaslab-agent)
 [![Downloads](https://static.pepy.tech/badge/gwaslab-agent)](https://pepy.tech/project/gwaslab-agent)
 ![badge_pip](https://img.shields.io/pypi/dm/gwaslab-agent)
-![badge_commit_m](https://img.shields.io/github/commit-activity/m/Cloufield/gwaslab-v5)
+![badge_commit_m](https://img.shields.io/github/commit-activity/m/Cloufield/gwaslab-agent)
 
 * A handy Python-based toolkit for handling GWAS summary statistics (sumstats).
 * Each process is modularized and can be customized to your needs.
@@ -31,8 +31,8 @@ Files written by GWASLab keep the `gwaslab` format name, so v5 still reads them 
 Use a Python 3.12 environment.
 
 ```bash
-git clone https://github.com/Cloufield/gwaslab-v5.git
-cd gwaslab-v5
+git clone https://github.com/Cloufield/gwaslab-agent.git
+cd gwaslab-agent
 python -m pip install -e ".[viz]"
 ```
 
@@ -144,7 +144,7 @@ Read the [v5 tutorial](docs/tutorial/index.md), [task guides](docs/guides/index.
 Thanks to @sup3rgiu, @soumickmj and @gmauro for their contributions to the source codes.
 
 ## Contacts
-* GitHub: [GWASLab v5](https://github.com/Cloufield/gwaslab-v5)
+* GitHub: [GWASLab v5](https://github.com/Cloufield/gwaslab-agent)
 * Blog (in Chinese): [https://gwaslab.com/](https://gwaslab.com/)
 * Email: gwaslab@gmail.com
 * Stats: [https://pypistats.org/packages/gwaslab](https://pypistats.org/packages/gwaslab)

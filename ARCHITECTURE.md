@@ -1891,7 +1891,7 @@ plugins/gwaslab-agent/
 - `gwaslab-agent dev skill-ref` regenerates `references/`; `--check` runs in CI.
 - Test: every `gwaslab ...` line inside a fenced `bash` block of either skill parses with
   `--dry-run` against the current manifest.
-- Install: `/plugin marketplace add Cloufield/gwaslab`, then `/plugin install gwaslab-agent`.
+- Install: `/plugin marketplace add Cloufield/gwaslab-agent`, then `/plugin install gwaslab-agent@gwaslab-agent`.
 
 ## Appendix: module mapping (v4 → v5)
 

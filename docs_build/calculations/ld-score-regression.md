@@ -92,7 +92,7 @@ GWASLab differs from upstream as follows:
 
 From a source checkout with `gwaslab-agent[viz]` installed, run
 `python scripts/plot_port_agreement.py ldsc` to use the saved official results.
-[Official reference values](https://github.com/Cloufield/gwaslab-v5/blob/main/test/golden/ldsc_v101.tsv)
+[Official reference values](https://github.com/Cloufield/gwaslab-agent/blob/main/test/golden/ldsc_v101.tsv)
 
 To regenerate the reference, check out the linked LDSC commit and use its
 Python 2.7 environment for the upstream runs. Run the other commands in the

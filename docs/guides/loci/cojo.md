@@ -88,7 +88,7 @@ SNPs. Every nonmissing P value was positive and is shown as −log₁₀(P).
 To regenerate the figure, install `gwaslab-agent[plink,viz]` and run the COJO
 benchmark with `--scale medium`. Pass its `medium` output subdirectory to
 `python scripts/plot_port_agreement.py cojo --results-dir /path/to/cojo-benchmark/medium`.
-[COJO benchmark](https://github.com/Cloufield/gwaslab-v5/tree/main/benchmarks/cojo)
+[COJO benchmark](https://github.com/Cloufield/gwaslab-agent/tree/main/benchmarks/cojo)
 
 Small simulations with **11, 23 and 61 reference samples** and **60–150 GWAS
 participants per SNP** compare both modes with GCTA. They exercise missing
@@ -194,7 +194,7 @@ configured collinearity threshold or the SNP is monomorphic in the reference.
 
 - [Conditional and joint association formulas](../../calculations/cojo.md)
 - [All COJO parameters](../../reference/analysis.md#analysisrun_cojo)
-- [Benchmark script and measurements](https://github.com/Cloufield/gwaslab-v5/tree/main/benchmarks/cojo)
-- [Small-sample test fixtures](https://github.com/Cloufield/gwaslab-v5/blob/main/test/analysis/test_cojo.py)
+- [Benchmark script and measurements](https://github.com/Cloufield/gwaslab-agent/tree/main/benchmarks/cojo)
+- [Small-sample test fixtures](https://github.com/Cloufield/gwaslab-agent/blob/main/test/analysis/test_cojo.py)
 - [Yang et al. (2012)](https://doi.org/10.1038/ng.2213)
 - [GCTA-COJO documentation](https://yanglab.westlake.edu.cn/software/gcta/#COJO)

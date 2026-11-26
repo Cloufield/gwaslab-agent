@@ -10,7 +10,7 @@ in a development checkout. Apply the checks for every area your change affects.
    changes when editing and reviewing the diff.
 2. Identify the affected public op IDs, callers, implementation owner, and source for the user
    documentation. Check the layer and ownership rules before moving or adding code. See
-   [GWASLab v5 architecture](https://github.com/Cloufield/gwaslab-v5/blob/main/ARCHITECTURE.md).
+   [GWASLab v5 architecture](https://github.com/Cloufield/gwaslab-agent/blob/main/ARCHITECTURE.md).
 3. For a registered op, use `gwaslab-agent dev audit <op-id>` to find its declared contract,
    public wrapper, and candidate tests. Use `--no-run` for a source-only report when sample
    data or tools are unavailable. Trace calls from the wrapper, read the test assertions,

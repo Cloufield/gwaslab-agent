@@ -61,7 +61,7 @@ dev = ["pytest>=7", "pytest-xdist>=3", "pytest-cov>=5", "hypothesis>=6", "ruff",
 
 [project.urls]
 Homepage = "https://cloufield.github.io/gwaslab/"
-Repository = "https://github.com/Cloufield/gwaslab"
+Repository = "https://github.com/Cloufield/gwaslab-agent"
 
 [project.scripts]
 gwaslab-agent = "gwaslab_agent_cli.main:main"

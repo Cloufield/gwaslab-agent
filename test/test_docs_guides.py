@@ -251,7 +251,7 @@ def test_site_skill_links_match_the_installed_bundle():
     site_links = dict(guides._SKILL_LINK_DEFINITION.findall(preview))
     for label, target in guides._SKILL_LINK_DEFINITION.findall(skill):
         expected_path = (bundle / target).relative_to(ROOT).as_posix()
-        assert site_links[label] == f"https://github.com/Cloufield/gwaslab-v5/blob/main/{expected_path}"
+        assert site_links[label] == f"https://github.com/Cloufield/gwaslab-agent/blob/main/{expected_path}"
 
 
 def test_dev_check_stops_at_the_first_failure(monkeypatch):

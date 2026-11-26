@@ -7,7 +7,7 @@ description: Develop GWASLab itself under its v5 architecture - adding or changi
 
 `ARCHITECTURE.md` at the repository root defines the layer and ownership rules. Read the section
 named in each step. Use the maintenance handbook to assess impact, choose checks, validate
-scientific results, and prepare the handoff. [Maintain GWASLab](https://github.com/Cloufield/gwaslab-v5/blob/main/docs/dev/maintain-gwaslab.md)
+scientific results, and prepare the handoff. [Maintain GWASLab](https://github.com/Cloufield/gwaslab-agent/blob/main/docs/dev/maintain-gwaslab.md)
 
 ## Before any change
 

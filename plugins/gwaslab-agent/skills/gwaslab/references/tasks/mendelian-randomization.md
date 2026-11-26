@@ -154,7 +154,7 @@ compares the six single-SNP Wald estimates.
 
 From a source checkout with `gwaslab-agent[dev,viz]` installed, run
 `python scripts/plot_port_agreement.py two-sample-mr`.
-[R reference generator](https://github.com/Cloufield/gwaslab-v5/blob/main/test/_support/two_sample_mr_reference.R)
+[R reference generator](https://github.com/Cloufield/gwaslab-agent/blob/main/test/_support/two_sample_mr_reference.R)
 
 ## Key options
 
