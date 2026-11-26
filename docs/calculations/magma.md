@@ -26,7 +26,7 @@ gene-level covariates and gene–gene correlations.
 
 `run_magma` exports the chosen variant ID as `SNP` with `CHR` and `POS`
 for `--annotate`, then exports `SNP`, `P` and `N` for `--pval` with
-`ncol=N`. Annotation uses the supplied gene coordinates and upstream
+`ncol=N`. Each file drops only rows missing one of its own columns. Annotation uses the supplied gene coordinates and upstream
 and downstream windows in kilobases. The LD panel is a PLINK BED prefix.
 P values are unsigned, so swapping effect alleles preserves the gene
 test input. Use consistent variant IDs and coordinate builds.
@@ -34,7 +34,8 @@ test input. Use consistent variant IDs and coordinate builds.
 The wrapper returns `.genes.annot`, `.genes.out` and `.genes.raw`
 paths. When given a gene-set annotation, it runs `--gene-results`
 on the raw gene results and also returns `.gsa.out`. Gene-level P and
-competitive gene-set P test different hypotheses.
+competitive gene-set P test different hypotheses. The MAGMA steps stop
+at the first failing step, and a failure raises an error.
 
 ## Interpretation example
 

@@ -1,7 +1,8 @@
 from gwaslab.io.formats.tabular import write_delimited
 from typing import Optional, List, Dict
-import os
+import shlex
 import pandas as pd
+from gwaslab.common.errors import InputError, OpError
 from gwaslab.common.log import Log
 from gwaslab.common.process import run_process
 from gwaslab.common.paths import _path
@@ -28,6 +29,13 @@ Returns
 -------
 dict of str to str
     ``input_<i>`` (MTAG input tables) and ``prefix`` (MTAG output prefix).
+
+Raises
+------
+InputError
+    A ``rsID``/``CHR``/``POS``/``EA``/``NEA`` or ``Z_i``/``P_i``/``EAF_i``/``N_i`` column is missing.
+OpError
+    MTAG exits with a non-zero code.
 """
     log.write(" -Running MTAG from command line:")
 
@@ -39,6 +47,10 @@ dict of str to str
     # snpid    chr    bpos    a1    a2    freq    z    pval    n
     
     output_snp_info_cols =["rsID","CHR","POS","EA","NEA"]
+    needed = output_snp_info_cols + [f"{col}_{i+1}" for i in range(nstudy) for col in ["Z","P","EAF","N"]]
+    missing = [col for col in needed if col not in sumstats_multi.columns]
+    if missing:
+        raise InputError(f"MTAG needs columns missing from the input: {', '.join(missing)}")
     sumstats_paths = []
     for i in range(nstudy):
         output_stats_cols=[]
@@ -64,59 +76,28 @@ dict of str to str
         write_delimited(sumstats_multi[output_snp_info_cols+ output_stats_cols].rename(columns=rename_dict), csv_path, index=None,sep="\t")
         sumstats_paths.append(csv_path)
     
-    python_log=""
     if out_prefix is None:
-        out_prefix = _path(study=study, 
+        out_prefix = _path(study=study,
                            nstudy = nstudy)
-        
-        #out_prefix = "./{study}_{nstudy}studies".format(study=study, nstudy=nstudy)
+
+    argv = [python, mtag] + shlex.split(special_flags or "")
+    for flag, on in (("--perfect_gencov", perfect_gencov), ("--equal_h2", equal_h2),
+                     ("--no_overlap", no_overlap), ("--fdr", fdr)):
+        if on and flag not in argv:
+            argv.append(flag)
     if ld_ref_panel is not None:
-        ld_ref_flag = "--ld_ref_panel {}".format(ld_ref_panel)
-    else:
-        ld_ref_flag=""
+        argv += ["--ld_ref_panel", str(ld_ref_panel)]
+    argv += ["--sumstats", ",".join(sumstats_paths), "--out", str(out_prefix),
+             "--n_min", str(n_min), "--stream_stdout"]
 
-    if perfect_gencov == True:
-        special_flags += "--perfect_gencov "
-    if equal_h2 == True:
-        special_flags += "--equal_h2 "
-    if no_overlap == True:
-        special_flags += "--no_overlap "
-    if fdr == True:
-        special_flags += "--fdr "
+    # run the program directly (no shell script, no background job); the log keeps the command
+    log.write("MTAG command: {} ".format(shlex.join(argv)))
 
-    script='''
-{python} {mtag} {special_flags} {ld_ref_flag} \
---sumstats {sumstats_paths_string} \
---out {out_prefix} \
---n_min {n_min} \
---stream_stdout &
-        '''.format(
-            python=python,
-            n_min=n_min,
-            mtag=mtag,
-            special_flags=special_flags,
-            out_prefix=out_prefix,
-            ld_ref_flag=ld_ref_flag,
-            sumstats_paths_string = ",".join(sumstats_paths)
-        )
-    log.write("MTAG script: {} ".format(script))
-
-    temp_script_path = _path(tmp=True,
-                             study=study,
-                             analysis="mtag", 
-                             suffix="sh"
-    )
-
-    with open(temp_script_path,"w") as file:
-            file.write(script)
-    
-    os.chmod(temp_script_path, 0o700)   
-    
     log.write(" -Running MTAG from command line...")
-    result = run_process(temp_script_path)
+    result = run_process(argv)
     log.write(result.output)
-    if result.ok:
-        python_log += result.output + "\n"
+    if not result.ok:
+        raise OpError(f"MTAG failed (exit code {result.returncode}):\n{result.tail()}")
 
     outputs = {"input_{}".format(i + 1): path for i, path in enumerate(sumstats_paths)}
     outputs["prefix"] = out_prefix

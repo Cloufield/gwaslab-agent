@@ -5,13 +5,26 @@ import pandas as pd
 
 from gwaslab.common.errors import InputError
 from gwaslab.viz.layers.distribution import bar, histogram, series_style
-from gwaslab.viz.layers.legend import draw_key
+from gwaslab.viz.layers.legend import draw_key, register_key
 from gwaslab.viz.layers.scatter import scatter as scatter_layer
 from gwaslab.viz.layout.compose import Column, Grid, compose_grid
-from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layout.figure import figure_size
+from gwaslab.viz.layout.keys import Key
 from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.distribution import histogram_counts
 from gwaslab.viz.themes import resolve_style, style_context
+
+
+def finish_figure(fig, style, *, out=None, title=None, xlabel=None, ylabel=None):
+    """Set the user's ``title`` / ``xlabel`` / ``ylabel`` (``layout.titles``) and save ``fig``
+    to ``out`` with the theme's ``save.*`` settings; return it."""
+    from gwaslab.viz.layout.save import save_figure
+    from gwaslab.viz.layout.titles import label_figure
+
+    label_figure(fig, style, title=title, xlabel=xlabel, ylabel=ylabel)
+    if out is not None:
+        save_figure(fig, out, style)
+    return fig
 
 
 def _groups(frame, group):
@@ -63,15 +76,54 @@ def pc_scatter(panels, x, y, group, style, *, axis_labels=None):
 
         return Panel(draw=draw, marks=False)
 
-    grid = Grid(rows=[[pc_panel(name, frame) for name, frame in panels]],
-                columns=[Column(shared=False) for _ in panels], aspect=0.65)
+    row = [pc_panel(name, frame) for name, frame in panels]
+    if group is not None:
+        row[0].keys.append(_group_key(group))
+    grid = Grid(rows=[row], columns=[Column(shared=False) for _ in panels], aspect=0.65,
+                wspace=_column_wspace(style, len(panels)))
     with style_context(style):
-        fig, axes = compose_grid(grid, style)
-        if group is not None:
-            handles, names = axes[0][0].get_legend_handles_labels()
-            draw_key(axes[0][0], handles, names, name="group", title=group, span="figure", style=style)
-        fig.set_layout_engine("constrained")
+        fig, _ = compose_grid(grid, style)
     return fig
+
+
+def _group_key(group):
+    """The ``group`` key of the first panel's handles, above the panels (figure wide)."""
+    def draw(fig, ax, style, slot):
+        handles, names = ax.get_legend_handles_labels()
+        draw_key(ax, handles, names, name="group", title=group, span="figure", style=style)
+
+    return Key(draw, slot="above")
+
+
+#: Room between panels in font sizes: beside one (y tick labels and title) and between
+#: stacked panels (x tick labels and title of the upper one, the title of the lower one).
+COLUMN_GAP_EM = 6.0
+ROW_GAP_EM = 6.0
+
+
+def _gap(room_pt: float, span_pt: float, n: int) -> float:
+    """GridSpec ``wspace`` / ``hspace`` (share of a mean panel) leaving ``room_pt`` between
+    ``n`` panels sharing ``span_pt`` points."""
+    return room_pt * n / max(span_pt - (n - 1) * room_pt, room_pt)
+
+
+def _column_wspace(style, n):
+    import matplotlib as mpl
+
+    if n < 2:
+        return None
+    width_pt = figure_size(style)[0] * 72 * (mpl.rcParams["figure.subplot.right"] - mpl.rcParams["figure.subplot.left"])
+    return _gap(COLUMN_GAP_EM * float(style["font.size"]), width_pt, n)
+
+
+def _row_hspace(style, aspect, n):
+    import matplotlib as mpl
+
+    if n < 2:
+        return None
+    height_pt = (figure_size(style, aspect=aspect)[1] * 72
+                 * (mpl.rcParams["figure.subplot.top"] - mpl.rcParams["figure.subplot.bottom"]))
+    return _gap(ROW_GAP_EM * float(style["font.size"]), height_pt, n)
 
 
 def covariate_distributions(frame, fields, group, style, proportions=False):
@@ -107,14 +159,14 @@ def covariate_distributions(frame, fields, group, style, proportions=False):
             )
         return Panel(draw=draw, marks=False)
 
-    grid = Grid(rows=[[field_panel(field, kind)] for field, kind in fields.items()],
-                columns=[Column(shared=False)], aspect=0.55 * len(fields))
+    rows = [[field_panel(field, kind)] for field, kind in fields.items()]
+    if group is not None:
+        rows[0][0].keys.append(_group_key(group))
+    aspect = 0.55 * len(fields)
+    grid = Grid(rows=rows, columns=[Column(shared=False)], aspect=aspect,
+                hspace=_row_hspace(style, aspect, len(rows)))
     with style_context(style):
-        fig, axes = compose_grid(grid, style)
-        if group is not None:
-            handles, names = axes[0][0].get_legend_handles_labels()
-            draw_key(axes[0][0], handles, names, name="group", title=group, span="figure", style=style)
-        fig.set_layout_engine("constrained")
+        fig, _ = compose_grid(grid, style)
     return fig
 
 
@@ -125,9 +177,11 @@ def covariate_heatmap(values, annotations, *, scale, label, style):
     style = resolve_style(style)
     colors = style["sequential.colors"] if scale[0] == 0 else style["diverging.colors"]
     cmap = LinearSegmentedColormap.from_list("phenotype_qc", colors)
-    with style_context(style):
-        fig, (ax,) = make_figure(style, aspect=0.85)
+    drawn = []
+
+    def draw(ax, style):
         artist = ax.imshow(values.to_numpy(float), vmin=scale[0], vmax=scale[1], cmap=cmap, aspect="auto")
+        drawn.append(artist)
         ax.set_xticks(range(len(values.columns)), values.columns, rotation=45, ha="right")
         ax.set_yticks(range(len(values)), values.index)
         for i, j in np.ndindex(values.shape):
@@ -138,6 +192,17 @@ def covariate_heatmap(values, annotations, *, scale, label, style):
                 style["axes.label_color"] if pd.isna(number) or luminance > 0.5 else style["figure.facecolor"]
             )
             ax.text(j, i, annotations.iat[i, j], ha="center", va="center", color=color)
-        fig.colorbar(artist, ax=ax, label=label)
-        fig.set_layout_engine("constrained")
+
+    def colorbar(fig, ax, style, slot):
+        cax = ax.inset_axes(COLORBAR_BOX)
+        fig.colorbar(drawn[0], cax=cax, label=label)
+        register_key(ax, "scale", cax)
+
+    panel = Panel(draw=draw, marks=False, keys=[Key(colorbar, slot="right")])
+    with style_context(style):
+        fig, _ = compose_grid(Grid(rows=[[panel]], columns=[Column(shared=False)], aspect=0.85), style)
     return fig
+
+
+#: Colour bar of a QC matrix beside its right edge (axes fractions: left, bottom, width, height).
+COLORBAR_BOX = (1.04, 0.0, 0.05, 1.0)

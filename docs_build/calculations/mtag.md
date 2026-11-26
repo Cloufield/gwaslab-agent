@@ -33,7 +33,9 @@ EA/NEA as `a1`/`a2`, EAF as `freq`, Z, P and N. Make sure Z follows
 the reported effect allele and input traits use compatible builds.
 The wrapper passes `n_min` and any requested LD reference,
 `perfect_gencov`, `equal_h2`, `no_overlap` and `fdr` options.
-It returns the input file paths and output prefix. MTAG writes the
+It runs MTAG to completion and returns the input file paths and output
+prefix; a missing `Z_i`, `P_i`, `EAF_i` or `N_i` column stops before MTAG
+runs, and an MTAG failure raises an error. MTAG writes the
 trait-specific estimates, SEs and P values under that prefix.
 
 ## Interpretation example

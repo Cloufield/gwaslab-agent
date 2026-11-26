@@ -107,3 +107,45 @@ def test_plot_compare_effect_op(pair, het_test, tmp_path):
     fig = m.plot_compare_effect(het_test=het_test, anno="SNPID", out=out, verbose=False)
     assert isinstance(fig, Figure)
     assert out.exists()
+
+
+def _boundary_pair(use_p: bool):
+    d = pd.DataFrame({"SNPID": ["a", "b", "c"], "CHR": [1, 2, 3], "POS": [100, 100, 100], "EA": ["A", "C", "G"],
+                      "NEA": ["G", "T", "A"], "BETA": [0.1, 0.2, 0.3], "SE": [0.01] * 3,
+                      "P": [5e-8, 5.0000001e-8, 1e-3]})
+    if not use_p:
+        d["MLOG10P"] = -np.log10(d["P"])
+        d = d.drop(columns="P")
+    return d, d.copy()
+
+
+@pytest.mark.parametrize("use_p", [True, False])
+def test_sig_category_at_threshold_is_significant(use_p):
+    # P == sig_level counts as significant (P <= sig_level), as in ops.get_lead
+    d1, d2 = _boundary_pair(use_p)
+    t = compare_effect_table(d1, d2, sig_level=5e-8, variants=["a", "b", "c"])
+    assert dict(zip(t["SNPID"], t["SIG"])) == {"a": 3, "b": 0, "c": 0}
+
+
+def test_case_mismatch_drop_is_logged():
+    from gwaslab.common.log import Log
+
+    d1, d2 = _boundary_pair(True)
+    d2["EA"], d2["NEA"] = ["a", "C", "G"], ["g", "T", "A"]
+    log = Log(verbose=False)
+    t = compare_effect_table(d1, d2, sig_level=5e-8, variants=["a", "b", "c"], log=log)
+    assert t["SNPID"].tolist() == ["b", "c"]
+    assert "Dropping 1 variants whose alleles differ" in log.log_text
+    assert "1 of them differ only in letter case" in log.log_text
+
+
+def test_legend_title_uses_le(pair):
+    from matplotlib.text import Text
+
+    from gwaslab.viz.plots.compare_effect import plot_compare_effect
+
+    d1, d2 = pair
+    fig = plot_compare_effect(compare_effect_table(d1, d2, sig_level=5e-8), sig_level=5e-8)
+    texts = {t.get_text() for t in fig.findobj(Text)}
+    assert any(t.startswith("P ≤ ") and t.endswith(" in") for t in texts), texts
+    assert not any(t.startswith("P < ") for t in texts)

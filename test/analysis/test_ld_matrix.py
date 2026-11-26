@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import pytest
 import pandas as pd
 
 from gwaslab.analysis.finemap_inputs import extract_variants_in_locus
@@ -168,3 +169,34 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
         if "BETA_suffix" in matched_sumstats_suffix.columns:
             self.assertIn("BETA_suffix", sumstats.columns)
             self.assertIn("SE_suffix", sumstats.columns)
+
+
+@pytest.mark.extra("pysam")
+def test_export_drops_non_finite_beta_se(tmp_path):
+    """A NaN BETA or infinite SE variant is left out of both the locus file and its matrix."""
+    from gwaslab.analysis.ld_matrix import _to_finemapping
+
+    rng = np.random.default_rng(1)
+    n, m = 30, 6
+    haps = rng.integers(0, 2, (m, n, 2))
+    samples = [f"s{i}" for i in range(n)]
+    header = ["##fileformat=VCFv4.2", "##contig=<ID=1>", '##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">',
+              "\t".join(["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT", *samples])]
+    pos = 5_000_000 + 100 * np.arange(m)
+    lines = ["\t".join(["1", str(pos[j]), f"v{j}", "A", "G", ".", "PASS", ".", "GT",
+                        *[f"{a}|{b}" for a, b in haps[j]]]) for j in range(m)]
+    vcf = tmp_path / "panel.vcf"
+    vcf.write_text("\n".join(header + lines) + "\n")
+    sumstats = pd.DataFrame({"SNPID": [f"v{j}" for j in range(m)], "CHR": 1, "POS": pos, "EA": "G", "NEA": "A",
+                             "BETA": 0.01, "SE": 0.01, "P": [1e-10] + [0.5] * (m - 1),
+                             "MLOG10P": [10.0] + [0.3] * (m - 1), "N": 1000})
+    sumstats.loc[2, "BETA"] = np.nan
+    sumstats.loc[4, "SE"] = np.inf
+    _, table, _ = _to_finemapping(sumstats, vcf=str(vcf), loci=["v0"], out=tmp_path / "out", window_kb=100,
+                                  log=Log(verbose=False))
+    locus = pd.read_csv(table.loc[0, "LOCUS_SUMSTATS"], sep="\t")
+    kept = [0, 1, 3, 5]
+    assert locus["SNPID"].tolist() == [f"v{j}" for j in kept]
+    matrix = pd.read_csv(table.loc[0, "LD_R_MATRIX"], sep="\t", header=None).to_numpy()
+    dosage = haps.sum(axis=2)[kept]
+    np.testing.assert_allclose(matrix, np.corrcoef(dosage), atol=1e-6)

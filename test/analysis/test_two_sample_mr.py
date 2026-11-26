@@ -247,3 +247,20 @@ def test_cli_matches_python_without_r(multi, tmp_path, strobe_mr):
         assert "reported ancestry=European" in checklist["evidence"]["4a"]
         assert "metadata GWAS N=50000" in checklist["evidence"]["4b"]
         assert "LDL cholesterol" in checklist["evidence"]["4d"]
+
+
+def test_single_instrument_default_methods_run_wald_ratio(multi, tmp_path):
+    # TwoSampleMR's default method list gives the Wald ratio for one instrument
+    row = multi.data.iloc[5]
+    ids = tmp_path / "one.tsv"
+    pd.DataFrame({"SNPID": [row["SNPID"]]}).to_csv(ids, sep="\t", index=False)
+    paths = multi.run_two_sample_mr(instruments=ids, out=tmp_path / "out", verbose=False)
+    mr = pd.read_csv(paths["mr"])
+    b = row["BETA_2"] / row["BETA_1"]
+    se = row["SE_2"] / abs(row["BETA_1"])
+    from scipy import stats
+    assert mr["method"].tolist() == ["Wald ratio"]
+    assert mr["nsnp"].tolist() == [1]
+    assert mr.loc[0, "b"] == pytest.approx(b, rel=1e-12)
+    assert mr.loc[0, "se"] == pytest.approx(se, rel=1e-12)
+    assert mr.loc[0, "pval"] == pytest.approx(2 * stats.norm.sf(abs(b / se)), rel=1e-9)

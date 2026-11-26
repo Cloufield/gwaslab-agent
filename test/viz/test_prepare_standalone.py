@@ -28,6 +28,32 @@ def test_fixed_effect_inverse_variance():
     assert r["I2"] == pytest.approx(50.0)
 
 
+def test_fixed_effect_three_studies_closed_form():
+    # weights 1/se^2 = 100, 25, 400 -> beta = (10 + 5 - 4) / 525, se = 1/sqrt(525)
+    beta, se = [0.1, 0.2, -0.01], [0.1, 0.2, 0.05]
+    r = fixed_effect(beta, se)
+    b = 11.0 / 525.0
+    q = 100 * (0.1 - b) ** 2 + 25 * (0.2 - b) ** 2 + 400 * (-0.01 - b) ** 2
+    assert r["BETA"] == pytest.approx(b, rel=1e-12)
+    assert r["SE"] == pytest.approx(1 / np.sqrt(525.0), rel=1e-12)
+    assert r["Q"] == pytest.approx(q, rel=1e-12) and r["Q_DF"] == 2
+    assert r["Q_P"] == pytest.approx(chi2.sf(q, 2), rel=1e-12)
+    assert r["I2"] == pytest.approx(max(0.0, (q - 2) / q * 100), rel=1e-12)
+
+
+def test_forest_rows_drop_bad_se_and_na_group():
+    df = pd.DataFrame({"s": list("abcde"), "beta": [0.1, 0.2, 0.3, 0.4, np.inf],
+                       "se": [0.1, -0.1, 0.0, 0.2, 0.1], "g": ["x", "x", "x", None, "x"]})
+    rows = forest_rows(df, study_col="s", group_col="g")
+    assert rows.loc[~rows["SUMMARY"], "LABEL"].tolist() == ["a", "d"]
+    assert rows["GROUP"].tolist() == ["x", "x", "NA", "NA"]
+    summ = rows.loc[rows["SUMMARY"]].set_index("GROUP")
+    assert summ.loc["x", "BETA"] == pytest.approx(0.1) and summ.loc["NA", "SE"] == pytest.approx(0.2)
+    assert np.isfinite(rows["CI_L"]).all()
+    with pytest.raises(InputError, match="positive standard error"):
+        forest_rows(df.iloc[[1, 2]], study_col="s")
+
+
 def test_forest_rows_groups_and_summary():
     df = pd.DataFrame({"s": list("abcd"), "beta": [0.1, 0.2, np.nan, 0.4], "se": [0.1, 0.1, 0.1, 0.2],
                        "g": ["x", "x", "y", "y"]})
@@ -263,3 +289,11 @@ def test_effect_rows_groups_and_errors():
         effect_rows(d, label="SNPID", order="p")
     with pytest.raises(InputError, match="GENE"):
         effect_rows(d, label="SNPID", group="GENE")
+
+
+def test_trumpet_points_threshold_inclusive():
+    # P == sig_level is drawn (P <= sig_level); P alone works without MLOG10P
+    d = pd.DataFrame({"EAF": [0.2, 0.3, 0.4], "BETA": [0.1, 0.2, 0.3], "P": [5e-8, 5.0000001e-8, 1e-9]})
+    assert trumpet_points(d, sig_level=5e-8)["BETA"].tolist() == [0.1, 0.3]
+    m = d.assign(MLOG10P=-np.log10(d["P"])).drop(columns="P")
+    assert trumpet_points(m, sig_level=5e-8)["BETA"].tolist() == [0.1, 0.3]

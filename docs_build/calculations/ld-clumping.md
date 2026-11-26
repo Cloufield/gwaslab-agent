@@ -9,9 +9,13 @@ ops: [analysis.clump, analysis.clump_multi]
 
 ## Thresholds and inputs
 
-An index candidate has $P\le p_1$. With `scaled=True` the same rule
-is applied in `MLOG10P` units, preserving the ranking of representable
-log probabilities even when raw P underflows. The built-in backend
+An index candidate has $P\le p_1$ on both backends, so a variant with
+$P=p_1$ exactly can lead a clump; the PLINK 2 backend passes
+variants with $P\le\max(p_1,p_2)$ to PLINK. With `scaled=True` the
+same rule is applied in `MLOG10P` units ($\ge -\log_{10}p_1$),
+preserving the ranking of representable log probabilities even when
+raw P underflows. The PLINK 2 backend passes X, Y and MT (GWASLab codes
+23, 24 and 25) to PLINK by name, because PLINK reads code 25 as XY. The built-in backend
 uses the first eligible lead in increasing P order, with reference
 order breaking ties. `clump_p2` sets the inclusive reporting threshold
 for `SP2`. `TOTAL` and the report's P-value bins also count assigned

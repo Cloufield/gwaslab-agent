@@ -149,9 +149,12 @@ pandas.DataFrame
     ) -> pd.DataFrame:
         """Extract variants of study 1 from the wide table, replacing missing ones by an LD proxy.
 
-A variant that is not in the wide table (i.e. absent from both studies) is replaced by
-the first variant of the wide table within ``window_kb`` whose LD r2 with it (in the
-VCF reference) exceeds ``ld_r2``.
+A variant of study 1 that is absent from study 2, or whose study-2 BETA/SE is missing or
+invalid (non-finite BETA, SE not positive and finite), is replaced by an LD proxy: the
+variant of the wide table within ``window_kb`` (inclusive window) with valid BETA/SE in
+both studies and the highest LD r2 with it in the VCF reference, if that r2 exceeds
+``ld_r2``. Ties are broken by distance, then position. A variant without a proxy is left
+out.
 
 Parameters
 ----------
@@ -237,7 +240,7 @@ loci : list of str, optional
     SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when
     omitted.
 window_kb : int
-    Half-width of each locus (kb).
+    Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``.
 sig_level : float
     Significance level of the lead extraction.
 lead_window_kb : int
@@ -331,7 +334,10 @@ pandas.DataFrame
         """Colocalize the two studies with coloc.abf (single causal variant) at each locus; no LD needed.
 
 A numpy port of ``coloc::coloc.abf``. Each locus is ``window_kb`` around a lead variant of
-study 1 (or a SNPID in ``loci``); variants missing BETA or SE in either study are dropped.
+study 1 (or a SNPID in ``loci``), the half-open interval ``[POS - w, POS + w)`` with
+``w = window_kb`` kb; variants missing BETA or SE in either study are dropped. When sdY of a
+``quant`` trait is estimated from EAF, variants with a missing study-1 EAF are also
+dropped (InputError when none remain).
 
 Parameters
 ----------
@@ -824,6 +830,13 @@ Returns
 -------
 dict of str to Path
     MTAG input tables (``input_<i>``) and the output prefix (``prefix``).
+
+Raises
+------
+InputError
+    A study lacks Z, P, EAF or N.
+OpError
+    MTAG exits with an error.
 """
         from gwaslab.analysis.mtag import _run_mtag
 

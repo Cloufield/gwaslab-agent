@@ -93,7 +93,7 @@ the region. `figure.width: double` makes a two-column figure (183 mm).
 ### Use your own gene annotation
 
 ```bash
-gwaslab viz plot-region --in t2d.gsf \
+gwaslab plot region --in t2d.gsf \
   --region 7:126753550-127753550 --gtf genes.gtf.gz \
   --out region.png
 ```
@@ -153,7 +153,8 @@ parameters: see [Styles](../../Styles.md).
 ??? note "Changes from v4"
     `plot_mqq(mode="r", region=(7, 126753550, 127753550), vcf_path=...)` is
     `plot_region(region="7:126753550-127753550", ld_vcf=...)`. `region_ref` is `lead`;
-    `region_grid`, `region_title`, `region_ld_colors`, the `*_kwargs` and multiple
-    reference variants were dropped; colours and sizes are style keys.
+    `region_grid`, `region_title`, `region_ld_colors` and the `*_kwargs` were dropped;
+    colours and sizes are style keys. Several reference variants are still supported:
+    pass a list to `lead`.
     The default `gwaslab` theme draws the v4 colours, colour bar and lead line
     ([Styles](../../Styles.md#the-gwaslab-theme)).

@@ -210,7 +210,11 @@ def run_mr_workflow(
     methods: list[str] | None, backend: str, r: str, out: Path | None, log: Log,
     seed: int | None = None, report_metadata: tuple[dict, dict] | None = None,
 ) -> dict[str, Path]:
-    """Run the selected backend on the same prepared instrument set."""
+    """Run the selected backend on the same prepared instrument set.
+
+    With ``methods=None`` the default methods run; when one instrument remains, the Wald ratio
+    runs instead (as TwoSampleMR's default method list does).
+    """
     if backend not in ("python", "R"):
         raise UsageError("MR backend must be 'python' or 'R'")
     if seed is not None:
@@ -220,6 +224,7 @@ def run_mr_workflow(
             raise UsageError("MR seed must be a nonnegative integer")
     if not np.isfinite(f_check):
         raise UsageError("f_check must be finite")
+    default_methods = methods is None
     methods = list(DEFAULT_METHODS) if methods is None else methods
     if not methods:
         raise UsageError("methods must contain at least one MR method")
@@ -235,6 +240,10 @@ def run_mr_workflow(
     if pair.empty:
         log.write(" -No usable instruments remain for two-sample MR")
         return {}
+    if default_methods and len(pair) == 1:
+        # TwoSampleMR's default method list reduces to the Wald ratio for a single instrument
+        methods = ["mr_wald_ratio"]
+        log.write(" -One instrument: using the Wald ratio (b = beta_Y / beta_X, se = se_Y / |beta_X|)")
     log.write(f" -Running two-sample MR with {len(pair):,} instruments ({backend} backend)")
     directionality = _mr_directionality(pair, exposure=exposure, outcome=outcome, log=log)
     root = Path.cwd() if out is None else Path(out).expanduser().resolve()

@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, List, Mapping, Optional, Sequence, Tuple, Union
 
+from gwaslab.viz.layers.legend import register_key
 from gwaslab.viz.layout.compose import compose
 from gwaslab.viz.layout.keys import Key
 from gwaslab.viz.layout.panel import TRIANGLE_RATIO, Panel
@@ -34,19 +35,21 @@ def _arc_colorbar(fig, ax, data, style: Style) -> None:
     from matplotlib.ticker import MaxNLocator
 
     raw = data["raw_score"].dropna()
-    if raw.empty:
+    if raw.empty or style["colorbar.position"] == "none":
         return
     lo, hi = float(raw.min()), float(raw.max())
     sm = ScalarMappable(norm=Normalize(lo, hi if hi > lo else lo + 1),
                         cmap=matplotlib.colormaps[style["arcs.cmap"]])
     font = float(style["font.size"])
+    width, bar_h = _bar_size(fig, ax, style, COLORBAR_MAX_LENGTH)
     height_pt = max(ax.get_position().height * fig.get_figheight() * 72.0, 1.0)
-    band = min((COLORBAR_PT + font * COLORBAR_LINE_EM + COLORBAR_PAD_PT) / height_pt, COLORBAR_MAX_BAND)
+    thickness_pt = bar_h * height_pt
+    band = min((thickness_pt + font * COLORBAR_LINE_EM + COLORBAR_PAD_PT) / height_pt, COLORBAR_MAX_BAND)
     y0, y1 = ax.get_ylim()
     ax.set_ylim(y0, y0 + (y1 - y0) / (1.0 - band))
-    bar_h = COLORBAR_PT / height_pt
-    cax = ax.inset_axes([1.0 - COLORBAR_WIDTH, 1.0 - bar_h, COLORBAR_WIDTH, bar_h])
+    cax = ax.inset_axes([1.0 - width, 1.0 - bar_h, width, bar_h])
     cax.set_gid("gl-key:arc_score")
+    register_key(ax, "arc_score", cax)
     bar = fig.colorbar(sm, cax=cax, orientation="horizontal")
     bar.locator = MaxNLocator(nbins=COLORBAR_TICKS - 1)
     bar.update_ticks()
@@ -56,10 +59,28 @@ def _arc_colorbar(fig, ax, data, style: Style) -> None:
         cax.set_ylabel(data.attrs["score_col"], fontsize=font, rotation=0, ha="right", va="center", labelpad=2)
 
 
-#: Arc colour bar: thickness (pt), width (axes fraction), tick count, line height of the
-#: tick labels (font sizes), padding (pt) and the largest share of the panel.
-COLORBAR_PT, COLORBAR_WIDTH, COLORBAR_TICKS = 4.0, 0.2, 3
-COLORBAR_LINE_EM, COLORBAR_PAD_PT, COLORBAR_MAX_BAND = 1.2, 3.0, 0.5
+#: Arc colour bar: tick count, line height of the tick labels (font sizes), padding (pt),
+#: the largest share of the panel height and of the panel width (length).
+COLORBAR_TICKS = 3
+COLORBAR_LINE_EM, COLORBAR_PAD_PT, COLORBAR_MAX_BAND, COLORBAR_MAX_LENGTH = 1.2, 3.0, 0.5, 0.6
+
+
+def _bar_size(fig, ax, style: Style, max_length: float) -> Tuple[float, float]:
+    """Length and thickness of a panel colour bar in axes fractions, from
+    ``colorbar.length`` / ``colorbar.thickness`` (mm); the length at most ``max_length``."""
+    w_in, h_in = fig.get_size_inches()
+    pos = ax.get_position()
+    width_mm = max(pos.width * w_in * 25.4, 1e-6)
+    height_mm = max(pos.height * h_in * 25.4, 1e-6)
+    return (min(float(style["colorbar.length"]) / width_mm, max_length),
+            float(style["colorbar.thickness"]) / height_mm)
+
+
+def _corner_inset(fig, ax, style: Style):
+    """Inset axes of a colour bar in the empty lower-right corner beside a downward triangle,
+    right-aligned at ``CORNER_RIGHT`` with its bottom at ``CORNER_BOTTOM``."""
+    width, height = _bar_size(fig, ax, style, CORNER_MAX_LENGTH)
+    return ax.inset_axes((CORNER_RIGHT - width, CORNER_BOTTOM, width, height))
 
 
 def _r2_colorbar(fig, ax, style: Style) -> None:
@@ -68,9 +89,12 @@ def _r2_colorbar(fig, ax, style: Style) -> None:
 
     from gwaslab.viz.layers.ld_block import ld_colormap
 
+    if style["colorbar.position"] == "none":
+        return
     cmap, norm = ld_colormap(style.section("ld"))
-    cax = ax.inset_axes(CORNER_BOX)
+    cax = _corner_inset(fig, ax, style)
     cax.set_gid("gl-key:r2")
+    register_key(ax, "r2", cax)
     bar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
     bar.outline.set_linewidth(style["axes.linewidth"])
     bar.set_ticks([0.0] + list(style["ld.bins"])[1::2])
@@ -105,13 +129,14 @@ def _contact_colorbar(fig, ax, data, style: Style) -> None:
 
     values = np.asarray(data["values"], dtype=float)
     finite = values[np.isfinite(values)]
-    if finite.size == 0:
+    if finite.size == 0 or style["colorbar.position"] == "none":
         return
     lo, hi = float(finite.min()), float(finite.max())
     sm = ScalarMappable(norm=Normalize(lo, hi if hi > lo else lo + 1),
                         cmap=matplotlib.colormaps[style["contact.cmap"]])
-    cax = ax.inset_axes(CORNER_BOX)
+    cax = _corner_inset(fig, ax, style)
     cax.set_gid("gl-key:contact")
+    register_key(ax, "contact", cax)
     bar = fig.colorbar(sm, cax=cax, orientation="horizontal")
     bar.locator = MaxNLocator(nbins=COLORBAR_TICKS - 1)
     bar.update_ticks()
@@ -119,8 +144,9 @@ def _contact_colorbar(fig, ax, data, style: Style) -> None:
     cax.tick_params(labelsize=style["font.size"], width=style["axes.tick_width"], pad=1)
 
 
-#: Colour bar in the lower-right corner beside a downward triangle (axes fraction).
-CORNER_BOX = (0.8, 0.12, 0.18, 0.04)
+#: Colour bar in the lower-right corner beside a downward triangle (axes fractions): right
+#: edge, bottom, and the longest bar that stays clear of the triangle.
+CORNER_RIGHT, CORNER_BOTTOM, CORNER_MAX_LENGTH = 0.98, 0.12, 0.36
 
 
 #: Layers drawn in rank / matrix space below the genomic axis; variant lines skip them.

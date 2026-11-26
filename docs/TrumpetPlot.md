@@ -6,7 +6,8 @@ See [Statistical power](calculations/statistical-power.md) for the quantitative 
 
 `plot_trumpet` plots the effect size of the significant variants against their minor
 allele frequency, with the effect size that reaches a given power at each frequency
-(the "trumpet"). It needs `BETA`, `EAF` and `MLOG10P`.
+(the "trumpet"). It needs `BETA`, `EAF` and `MLOG10P` or `P` (`-log10(P)` is used when
+there is no `MLOG10P`). Variants with P ≤ `sig_level` are drawn.
 
 The example uses the BBJ T2D sumstats loaded as in
 [Manhattan and QQ plots](Visualization.md) (36,614 cases and 155,150 controls):
@@ -18,6 +19,9 @@ The example uses the BBJ T2D sumstats loaded as in
 ![Trumpet plot](images/viz/trumpet.png)
 
 For a quantitative trait give `n_samples` instead of `n_case`/`n_control`/`prevalence`.
+The quantitative curves assume a phenotype variance of 1, so they match `BETA` in
+standard-deviation units (a standardized trait, such as an inverse-normal transformed
+phenotype); for a trait on another scale divide `BETA` by the phenotype SD first.
 Effects are flipped to the minor allele.
 
 ### Labels

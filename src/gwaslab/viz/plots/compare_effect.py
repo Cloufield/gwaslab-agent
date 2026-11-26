@@ -129,7 +129,7 @@ def plot_compare_effect(table: pd.DataFrame, *, names: Sequence[str] = ("Study 1
         if handles:
             from gwaslab.viz.layers.legend import draw_key
 
-            draw_key(ax, handles, texts, name="significance", title=f"P < {format_p(sig_level)} in", style=st)
+            draw_key(ax, handles, texts, name="significance", title=f"P ≤ {format_p(sig_level)} in", style=st)
         for axis in (ax.xaxis, ax.yaxis):  # effect sizes have long tick labels: few ticks, no overlap
             axis.set_major_locator(MaxNLocator(nbins=MAX_TICKS, steps=[1, 2, 2.5, 5, 10]))
         ax.set_xlabel(f"Per-allele effect size in {names[0]}")

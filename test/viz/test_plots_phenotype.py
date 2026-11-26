@@ -72,3 +72,48 @@ def test_keyed_phenotype_pcs_share_group_palette_with_other_plots():
     for x, y in [("PC1", "PC1"), ("PC1", "PC3")]:
         with pytest.raises(InputError, match="different fitted"):
             ph.plot_pcs(fit, x=x, y=y)
+
+
+def test_phenotype_plots_use_the_panel_core_and_take_plot_arguments(tmp_path):
+    """No layout engine (the panel core sizes the figure); style_overrides, title, xlabel,
+    ylabel and out as in the other plot_* methods."""
+    ph = Phenotype(
+        pd.DataFrame({"IID": list("abcdef"), "a": [1.0, 2, 3, 4, 5, 6], "b": [2.0, 1, 4, 3, 6, 5],
+                      "PC1": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], "PC2": [1.0, 0, 1, 0, 1, 0],
+                      "site": list("AABBCC")}),
+        traits={"a": "quantitative"},
+        covariates={"b": "quantitative", "site": "categorical", "PC1": "quantitative", "PC2": "quantitative"},
+    )
+    figs = {
+        "ancestry": ph.plot_ancestry_pcs(group="site", title="T", xlabel="X", ylabel="Y",
+                                         style_overrides={"palette": ["#000000", "#ff0000", "#00ff00"]},
+                                         out=tmp_path / "ancestry.png"),
+        "covariates": ph.plot_covariates(["b", "site"], group="site", title="T", xlabel="X", ylabel="Y",
+                                         out=tmp_path / "covariates.pdf"),
+        "missingness": ph.plot_missingness(["a", "b"], group="site", title="T", xlabel="X", ylabel="Y",
+                                           out=tmp_path / "missingness.svg"),
+        "correlation": ph.plot_correlation(["a", "b"], title="T", xlabel="X", ylabel="Y",
+                                           out=tmp_path / "correlation.png"),
+    }
+    magic = {".png": b"\x89PNG", ".pdf": b"%PDF", ".svg": b"<?xml"}
+    for name, fig in figs.items():
+        assert fig.get_layout_engine() is None, name
+        assert [t.get_text() for t in fig.texts] == ["T"], name
+        ax = fig.axes[0]
+        assert ax.get_xlabel() == "X" and ax.get_ylabel() == "Y", name
+        out = next(tmp_path.glob(f"{name}.*"))
+        assert out.read_bytes()[:len(magic[out.suffix])] == magic[out.suffix], name
+    anc = figs["ancestry"].axes[0]
+    assert [to_hex(c.get_facecolor()[0]) for c in anc.collections] == ["#000000", "#ff0000", "#00ff00"]
+    # the QC matrix colour bar is a key right of the matrix
+    heat = figs["correlation"].axes[0]
+    (cax,) = heat.child_axes
+    assert find_keys(figs["correlation"])["scale"] is cax and cax.get_position().x0 > heat.get_position().x1
+    # stacked covariate panels: the upper x title clears the lower panel's title
+    upper, lower = figs["covariates"].axes[:2]
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    canvas = FigureCanvasAgg(figs["covariates"])
+    canvas.draw()
+    renderer = canvas.get_renderer()
+    assert upper.xaxis.label.get_window_extent(renderer).y0 > lower.title.get_window_extent(renderer).y1

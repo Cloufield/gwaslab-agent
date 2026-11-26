@@ -73,7 +73,7 @@ loci : list of str, optional
 loci_chrpos : list of str, optional
     Loci as ``CHR:POS``.
 window_kb : int
-    Half-width of each locus (kb).
+    Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``.
 sig_level : float
     Significance level of the lead extraction.
 lead_window_kb : int
@@ -168,7 +168,7 @@ ld_map_kwargs : dict, optional
 loci : list of str, optional
     SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted.
 window_kb : int
-    Half-width of each locus (kb).
+    Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``.
 sig_level : float
     Significance level of the lead extraction.
 lead_window_kb : int
@@ -318,6 +318,8 @@ pandas.DataFrame
         out: Optional[Path] = None,
     ) -> pd.DataFrame:
         """Return the variant with the highest PIP in each credible set.
+
+Of variants with tied PIPs, the first row of the table is returned.
 
 Parameters
 ----------

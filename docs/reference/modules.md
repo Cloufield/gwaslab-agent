@@ -78,7 +78,7 @@ gwaslab/  [L5] 390 modules, 167 ops
 │   ├── infer_ancestry.py                  Infer ancestry based on Fst values from effective allele…
 │   ├── ld_load.py                         Extract per-locus LD from a precomputed matrix and its o…
 │   ├── ld_matrix.py                       Per-locus, ordered LD files for single-matrix fine-mappi…
-│   ├── ld_proxy.py                        Find LD proxies for SNPs in the list using a VCF referen…
+│   ├── ld_proxy.py                        Rows with finite BETA and positive finite SE for every s…
 │   ├── ld_sources.py                      Ordered LD sources for multi-study fine-mapping
 │   ├── ld_validation.py                   Validate ordered, effect-allele coded inputs shared by L…
 │   ├── ldsc.py                            Build the vendored LDSC argument object from the options…
@@ -722,7 +722,7 @@ wrappers that run external tools.
 - **`gwaslab.analysis.infer_ancestry`** — Infer ancestry based on Fst values from effective allele frequencies
 - **`gwaslab.analysis.ld_load`** — Extract per-locus LD from a precomputed matrix and its ordered variant map
 - **`gwaslab.analysis.ld_matrix`** — Per-locus, ordered LD files for single-matrix fine-mapping
-- **`gwaslab.analysis.ld_proxy`** — Find LD proxies for SNPs in the list using a VCF reference
+- **`gwaslab.analysis.ld_proxy`** — Rows with finite BETA and positive finite SE for every suffix whose columns exist
 - **`gwaslab.analysis.ld_sources`** — Ordered LD sources for multi-study fine-mapping
     - functions: `open_precomputed`, `open_panel`, `match_ld_reference`, `aligned_matrix`
     - class `LDSource`
@@ -1545,7 +1545,7 @@ Layers: draw one thing on one Axes (ARCHITECTURE.md §3 L3 viz, rule 2).
 - **`gwaslab.viz.layers.ld_block`** — LD block layers: the rotated r2 triangle (``ld_block``, section ``ld``), the variant
     - functions: `ld_colormap`, `ld_block`, `ld_block_positions`, `contact_map`
 - **`gwaslab.viz.layers.legend`** — One legend style for every plot (ARCHITECTURE.md §3 L3 viz, "Visual style": Legends)
-    - functions: `draw_key`, `find_keys`, `arrange_all`, `covered`, `arrange_keys`
+    - functions: `draw_key`, `find_keys`, `key_hidden`, `register_key`, `arrange_all`, `covered`, `arrange_keys`
 - **`gwaslab.viz.layers.recombination`** — Recombination-rate line (cM/Mb) of a regional plot
     - functions: `recombination`
 - **`gwaslab.viz.layers.regression`** — Fitted regression line and reference lines (effect and allele-frequency comparisons)
@@ -1570,7 +1570,7 @@ Figure layout: size and grid from the style, panels, saving (ARCHITECTURE.md §3
     - class `Column`
     - class `Grid`: `row_coord`
 - **`gwaslab.viz.layout.figure`** — Figure and grid from the style (ARCHITECTURE.md §3 L3 viz, "Visual style": Size)
-    - functions: `mm_to_inch`, `width_mm`, `figure_size`, `make_figure`, `add_panel_labels`
+    - functions: `mm_to_inch`, `width_mm`, `figure_size`, `check_ratios`, `make_figure`, `add_panel_labels`
 - **`gwaslab.viz.layout.genome_axis`** — Axis titles shared by every plot, so -log10(P) is written the same way everywhere
 - **`gwaslab.viz.layout.keys`** — Legends and colour bars of panels, placed by the panel core (ARCHITECTURE.md §3 L3 viz, rule 8)
     - functions: `place_keys`
@@ -1653,7 +1653,7 @@ one module per plot entry point.
 - **`gwaslab.viz.plots.phenogram`** — Phenogram: chromosomes drawn from cytobands in a grid, with variants (e.g. lead variants
     - functions: `plot_phenogram`, `st_width_pt`
 - **`gwaslab.viz.plots.phenotype`** — Sample-level covariate distributions and PC score plots
-    - functions: `pc_scatter`, `covariate_distributions`, `covariate_heatmap`
+    - functions: `finish_figure`, `pc_scatter`, `covariate_distributions`, `covariate_heatmap`
 - **`gwaslab.viz.plots.power`** — Theoretical power curves (``plot_power``, ``plot_power_x``) and the shared curve drawing
     - functions: `draw_power_contours`, `plot_power`, `plot_power_x`
 - **`gwaslab.viz.plots.prs`** — Individual score distributions, in-sample discrimination and adjusted effects

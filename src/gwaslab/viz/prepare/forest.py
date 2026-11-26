@@ -26,12 +26,13 @@ def fixed_effect(beta: np.ndarray, se: np.ndarray) -> dict:
     """
     from scipy.stats import chi2
 
+    from gwaslab.algorithm.heterogeneity.meta import fixed_effect_meta
+
     beta = np.asarray(beta, dtype=float)
     se = np.asarray(se, dtype=float)
-    w = 1.0 / se ** 2
-    b = float(np.sum(w * beta) / np.sum(w))
-    s = float(np.sqrt(1.0 / np.sum(w)))
-    q = float(np.sum(w * (beta - b) ** 2))
+    b, s, _, _ = fixed_effect_meta(beta, se)
+    # Cochran's Q over k studies (the algorithm layer has only the two-study form).
+    q = float(np.sum((beta - b) ** 2 / se ** 2))
     dof = len(beta) - 1
     qp = float(chi2.sf(q, dof)) if dof > 0 else float("nan")
     i2 = max(0.0, (q - dof) / q * 100.0) if q > 0 else 0.0
@@ -59,7 +60,8 @@ def forest_rows(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
         ``GROUP``, ``LABEL``, ``BETA``, ``SE``, ``CI_L``, ``CI_U``, ``WEIGHT`` (inverse
         variance relative to the largest in the group, 0-1), ``SUMMARY`` (bool), ``ROW`` (0 = top
         row of the group), and ``Q``, ``Q_DF``, ``Q_P``, ``I2`` on summary rows. Studies
-        with missing effect or SE are dropped; groups keep their first-seen order.
+        with a missing or non-finite effect, or a missing, non-finite or non-positive SE,
+        are dropped; a missing group is shown as ``"NA"``; groups keep their first-seen order.
 
     Raises
     ------
@@ -72,10 +74,17 @@ def forest_rows(data: pd.DataFrame, *, study_col: str, beta_col: str = "beta", s
     if missing:
         raise InputError(f"forest table has no column(s) {', '.join(missing)}; "
                          f"columns: {', '.join(map(str, data.columns))}")
-    df = data.dropna(subset=[beta_col, se_col])
+    beta_all = pd.to_numeric(data[beta_col], errors="coerce").to_numpy(dtype=float)
+    se_all = pd.to_numeric(data[se_col], errors="coerce").to_numpy(dtype=float)
+    with np.errstate(invalid="ignore"):
+        valid = np.isfinite(beta_all) & np.isfinite(se_all) & (se_all > 0)
+    df = data.loc[valid]
     if df.empty:
-        raise InputError("forest table has no study with both an effect and a standard error")
-    groups = df[group_col] if group_col is not None else pd.Series("", index=df.index)
+        raise InputError("forest table has no study with a finite effect and a positive standard error")
+    if group_col is not None:
+        groups = df[group_col].map(lambda v: "NA" if pd.isna(v) else str(v))
+    else:
+        groups = pd.Series("", index=df.index)
     out = []
     for name in pd.unique(groups):
         g = df.loc[groups == name]

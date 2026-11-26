@@ -28,9 +28,13 @@ def _expected(n: int) -> np.ndarray:
     x_i=-\log_{10}\!\left(\frac{i-0.5}{n}\right).
     $$
 
+    The positions are $(i-0.5)/n$ for every $n$, small groups included (R's `ppoints`
+    switches to $(i-3/8)/(n+1/4)$ for $n \le 10$; GWASLab does not).
+
     References
     ----------
-    [R stats, plotting positions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ppoints.html).
+    [Q–Q plot, plotting positions](https://en.wikipedia.org/wiki/Q%E2%80%93Q_plot): Hazen's
+    $(k-0.5)/n$. Hazen, A. (1914). Transactions of the American Society of Civil Engineers, 77, 1539–1669.
     """
     return -np.log10((np.arange(1, n + 1) - 0.5) / n)
 
@@ -96,6 +100,11 @@ def lambda_gc(mlog10p, chrom=None, *, include_xymt: bool = False, species=None) 
     is converted to its one-degree-of-freedom chi-square from the log tail, and the
     median chi-square is divided by the null median. Every `get_gc` route gives the
     same value for the same variants.
+
+    The QQ plot label equals `get_gc(mode="MLOG10P", include_xymt=False)` on the
+    variants the plot draws: duplicated variants (same CHR, POS, EA, NEA) are counted
+    once and variants without a valid CHR/POS or P/MLOG10P are left out first. It can
+    therefore differ from `get_gc` with its defaults (X, Y and MT included, every row).
 
     References
     ----------

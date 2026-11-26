@@ -72,3 +72,20 @@ def test_precomputed_ld_reuses_source_and_keeps_previous_filelist(tmp_path, monk
     for row, chrom in zip(read_ld_filelist(second).itertuples(), (1, 1, 2), strict=True):
         assert row.LD_STATISTIC == "r2"
         np.testing.assert_allclose(read_matrix(row.LD_R_MATRIX), matrices[chrom]**2)
+
+
+def test_precomputed_ld_map_keeps_gwaslab_mt_and_counts_unknown_contigs(tmp_path):
+    # GWASLab numbering: a map row labelled 25 is MT (not PLINK's XY), like one labelled MT.
+    variants = pd.DataFrame({"SNPID": ["m1", "m2"], "CHR": [25, 25], "POS": [101, 103], "EA": ["G", "G"],
+                             "NEA": ["A", "A"], "BETA": [.2, -.04], "SE": [.03, .05]})
+    mapping = pd.DataFrame({"rsid": ["m1", "m2", "u1"], "chromosome": ["25", "MT", "GL000192.1"],
+                            "position": [101, 103, 105], "allele1": ["A", "A", "A"], "allele2": ["G", "G", "G"]})
+    path, ld_map = tmp_path / "ld.tsv", tmp_path / "ld.map"
+    mapping.to_csv(ld_map, sep="\t", index=False)
+    np.savetxt(path, [[1, .3, .1], [.3, 1, .2], [.1, .2, 1]], delimiter="\t")
+    ss = gl.Sumstats(variants, fmt="gwaslab", build="19", verbose=False)
+    files = ss.extract_ld_matrix(ld_path=str(path), ld_map_path=str(ld_map), ld_fmt="txt", ld_statistic="r",
+                                 loci=["m1"], out=tmp_path / "export", verbose=False)
+    row = pd.read_csv(files["filelist"], sep="\t", keep_default_na=False).iloc[0]
+    np.testing.assert_allclose(read_matrix(row["LD_R_MATRIX"]), [[1, .3], [.3, 1]])
+    assert "LD map: 1 row(s) with an unrecognised CHR" in ss.log.log_text

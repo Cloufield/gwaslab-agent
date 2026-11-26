@@ -517,7 +517,7 @@ input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotli
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance level (P scale): threshold line and lead variants. |
 | `suggestive_level` | `--suggestive-level` | float | `null` | Suggestive significance level (P scale), drawn as a second line. |
-| `anno` | `--anno` | str | `null` | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position. |
+| `anno` | `--anno` | str | `null` | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene, ``CHR:POS`` with the position. |
 | `anno_set` | `--anno-set` | list[str] | `null` | Label these variants (SNPID or rsID) instead of the default ones. |
 | `anno_alias` | `--anno-alias` | dict | `null` | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `window_kb` | `--window-kb` | int | `500` | Distance in kb that separates two loci when finding the lead variants to label. |
@@ -1173,8 +1173,8 @@ input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `extra:matplotl
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `trait` | `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
-| `sig_level` | `--sig-level` | float | `5e-08` | Variants with P < ``sig_level`` are drawn; also the threshold of the power curves. |
+| `trait` | `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; power curves use ``n_samples`` (quantitative; phenotype variance 1, so ``BETA`` in trait SD units) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
+| `sig_level` | `--sig-level` | float | `5e-08` | Variants with P <= ``sig_level`` (``MLOG10P``, or ``P`` alone) are drawn; power threshold. |
 | `power` | `--power` | list[float] | `null` | Power levels of the curves; default ``[0.2, 0.4, 0.6, 0.8]``. |
 | `n_samples` | `--n-samples` | int | `null` | Sample size (quantitative); median of ``N`` when omitted. |
 | `n_case` | `--n-case` | int | `null` | Number of cases (binary; required). |

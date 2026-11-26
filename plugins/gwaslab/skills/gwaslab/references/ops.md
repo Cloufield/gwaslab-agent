@@ -24,7 +24,7 @@ input `sumstats`, output `files`, needs SNPID, CHR, POS, EA, NEA
 | `--sample` | str | null | Sample file of ``bgen``. |
 | `--loci` | list[str] | null | SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted. |
 | `--loci-chrpos` | list[str] | null | Loci as ``CHR:POS``. |
-| `--window-kb` | int | 1000 | Half-width of each locus (kb). |
+| `--window-kb` | int | 1000 | Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``. |
 | `--sig-level` | float | 5e-08 | Significance level of the lead extraction. |
 | `--lead-window-kb` | int | 1000 | Window of the lead extraction (kb). |
 | `--mode` | str | "r" | Export signed LD (``r``, required by SuSiE RSS) or squared LD (``r2``). Both matrix axes follow the exported locus summary statistics order. The legacy ``square`` and ``gz`` modifiers are also accepted. |
@@ -336,7 +336,7 @@ input `sumstats`, output `files`, needs SNPID, CHR, POS, EA, NEA
 | `--ld-map-rename-dic` | dict | null | Rename map columns to SNPID, CHR, POS, EA and NEA. |
 | `--ld-map-kwargs` | dict | null | Extra ``pandas.read_csv`` arguments for the map. |
 | `--loci` | list[str] | null | SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted. |
-| `--window-kb` | int | 1000 | Half-width of each locus (kb). |
+| `--window-kb` | int | 1000 | Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``. |
 | `--sig-level` | float | 5e-08 | Significance level of the lead extraction. |
 | `--lead-window-kb` | int | 1000 | Window of the lead extraction (kb). |
 | `--exclude-hla` | bool | false | Skip loci in the HLA region. |
@@ -463,7 +463,7 @@ input `sumstats`, output `table`, needs SNPID, CHR, POS, EA, NEA, requires extra
 |---|---|---|---|
 | `--snplist` | list[str] | required | SNPIDs to find proxies for. |
 | `--ref-path` | path | required | Reference genotype VCF (bgzipped and indexed). |
-| `--window-kb` | int | 500 | Half-width (kb) of the region searched around each variant. |
+| `--window-kb` | int | 500 | Half-width ``w`` (kb): the inclusive region ``[POS - w, POS + w]``, start clipped at 1. |
 | `--ld-threshold` | float | 0.8 | Minimum r2 between a proxy and the variant. |
 | `--include-all` | bool | false | Also return reference variants in LD that are not in the sumstats. |
 | `--tabix` | str | null | tabix executable; found on PATH when omitted. |
@@ -607,7 +607,7 @@ input `multi`, n_inputs 2, output `table`, needs SNPID, CHR, POS
 | `--pfile` | str | null | Reference genotypes in PLINK2 format. |
 | `--vcf` | str | null | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry. |
 | `--loci` | list[str] | null | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
-| `--window-kb` | int | 1000 | Half-width of each locus (kb). |
+| `--window-kb` | int | 1000 | Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``. |
 | `--sig-level` | float | 5e-08 | Significance level of the lead extraction. |
 | `--lead-window-kb` | int | 1000 | Window of the lead extraction (kb). |
 | `--types` | list[str] | null | coloc trait types of the two studies (``cc`` or ``quant``); ``["cc", "cc"]`` when omitted. |
@@ -3029,7 +3029,7 @@ input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
 |---|---|---|---|
 | `--sig-level` | float | 5e-08 | Genome-wide significance level (P scale): threshold line and lead variants. |
 | `--suggestive-level` | float | null | Suggestive significance level (P scale), drawn as a second line. |
-| `--anno` | str | null | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position. |
+| `--anno` | str | null | Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene, ``CHR:POS`` with the position. |
 | `--anno-set` | list[str] | null | Label these variants (SNPID or rsID) instead of the default ones. |
 | `--anno-alias` | dict | null | Variant ID -> label text, replacing the ``anno`` text of those variants. |
 | `--window-kb` | int | 500 | Distance in kb that separates two loci when finding the lead variants to label. |
@@ -3483,8 +3483,8 @@ input `sumstats`, output `figure`, needs BETA, EAF, requires extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--trait` | str ['quantitative', 'binary'] | "quantitative" | Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
-| `--sig-level` | float | 5e-08 | Variants with P < ``sig_level`` are drawn; also the threshold of the power curves. |
+| `--trait` | str ['quantitative', 'binary'] | "quantitative" | Trait type; power curves use ``n_samples`` (quantitative; phenotype variance 1, so ``BETA`` in trait SD units) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
+| `--sig-level` | float | 5e-08 | Variants with P <= ``sig_level`` (``MLOG10P``, or ``P`` alone) are drawn; power threshold. |
 | `--power` | list[float] | null | Power levels of the curves; default ``[0.2, 0.4, 0.6, 0.8]``. |
 | `--n-samples` | int | null | Sample size (quantitative); median of ``N`` when omitted. |
 | `--n-case` | int | null | Number of cases (binary; required). |

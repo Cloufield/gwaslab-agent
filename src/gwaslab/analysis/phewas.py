@@ -247,8 +247,7 @@ log : Log, optional
     Logging object
 fetch_metadata : bool, optional
     If True, fetch additional metadata (traits, studies, variants).
-    If False, only fetch associations (faster, fewer API calls).
-Default : True
+    If False, only fetch associations (faster, fewer API calls). Default: False
 fetch_traits : bool, optional
     If True, fetch traits. If False, skip traits.
     If None, uses fetch_metadata value. Default: None

@@ -4,7 +4,9 @@
 inverse-variance fixed-effect estimate (diamond) with Cochran's Q, its P value and I².
 
 The table needs a study label, an effect and its standard error; `group_col` splits the
-studies into blocks. The numbers below are illustrative.
+studies into blocks (a missing group is shown as `NA`). Studies with a missing or
+non-finite effect, or a missing, non-finite or non-positive standard error, are left out.
+The numbers below are illustrative.
 
 ```python
 --8<-- "examples/7_visualization/effects.py:forest"

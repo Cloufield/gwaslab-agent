@@ -2,7 +2,7 @@
 Test suite for get_novel with known loci (DataFrame or local file).
 Uses known=DataFrame to avoid GWAS Catalog API calls. Covers:
 - known as DataFrame, only_novel, output_known, if_get_lead
-- ValueError when neither known nor efo provided
+- InputError when neither known nor efo provided, or group_key is absent
 - Novel vs known by distance (novel_window_kb)
 - show_child_traits keyword (no-op when using known)
 """
@@ -20,6 +20,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from gwaslab.analysis.novel import _get_novel
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.sumstats.sumstats import Sumstats
 
@@ -161,12 +162,19 @@ class TestGetNovelWithKnownDataFrame(unittest.TestCase):
         self.assertEqual(len(result), 2)
 
     def test_get_novel_requires_known_or_efo(self):
-        """Raises ValueError when neither known nor efo is provided."""
+        """Raises InputError when neither known nor efo is provided."""
         ss = _make_sumstats_two_leads()
-        with self.assertRaises(ValueError) as ctx:
+        with self.assertRaises(InputError) as ctx:
             ss.get_novel(verbose=False)
         self.assertIn("known", str(ctx.exception).lower())
         self.assertIn("efo", str(ctx.exception).lower())
+
+    def test_get_novel_group_key_absent_raises_input_error(self):
+        ss = _make_sumstats_two_leads()
+        known = _make_known_at(1, 1000500)
+        with self.assertRaises(InputError) as ctx:
+            _get_novel_l3(ss, known=known, group_key="GROUP", build="19", verbose=False)
+        self.assertIn("group_key", str(ctx.exception))
 
     def test_get_novel_show_child_traits_kwarg_accepted(self):
         """show_child_traits can be passed when using known (no efo); should not error."""

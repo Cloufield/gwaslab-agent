@@ -541,7 +541,7 @@ prepare → layers → layout 和"一个 op 对应一个图"都保留，不回�
     - **[已修复，复核] gwheatmap 字号和图例太小。** 图例圆点和字只有正文的一半左右，双栏也一样。
     - **[已修复，复核] DAF 图的图例压在点上。** `|difference| ≤ 0.16` 放在左上角，正好是数据最密的地方。
     - **[低] 染色质状态没有图例。** 15 种状态颜色没有说明。
-    - **[已修复] 多 lead 的 r² 图例容易看混。** 旧的网格把 lead 的形状和名字放在色阶左边的框外，形状和它那条色阶的对应不明显。（`ld.legend: bars`，单 lead 和多 lead 同一版式：每个 lead 一条带框的色条，框的左端是一格 lead 的形状，后面是 5 格 r² 色阶，ID 写在框左边；r² 值和短 tick 只在最下面一条的分档边界上；有变异缺 r² 时，最下面一条右边加一格灰色"NA"。单 lead 默认也改用这一版式，`markers`、`colorbar` 仍可选。）
+    - **[已修复] 多 lead 的 r² 图例容易看混。** 旧的网格把 lead 的形状和名字放在色阶左边的框外，形状和它那条色阶的对应不明显。（`ld.legend: bars`，单 lead 和多 lead 同一版式：每个 lead 一条带框的色条，框的左端是一格 lead 的形状，后面是 5 格 r² 色阶，ID 写在框左边；r² 值和短 tick 只在最下面一条的分档边界上；有变异缺 r² 时，最下面一条右边加一格灰色"NA"。单 lead 默认也改用这一版式，`markers`、`colorbar` 仍可选。）（补记，L3 复核：单 lead 的默认后来改回 `colorbar`（`gwaslab.yaml` 的 `ld.legend: colorbar`，位置由 `colorbar.position` 决定，默认在面板上方右对齐）；多 lead 仍是每个 lead 一条带框色条。三种模式都是 key `r2`：`legend.hide: [r2]` 和 `legend.position: none` 会去掉它，`find_keys` 能找到它。）
     - **[已修复] 区域图颜色改回 v4。** academic 的 r² 五档改为深蓝、浅蓝、绿、橙、红，缺 r² 为浅灰，单 lead 为红色三角；多 lead 的颜色和形状用 v4 的 `region_ld_colors_m` 和 `region_marker_shapes`；基因为深蓝，含 lead 的基因为红色。多 lead 时含 lead 的基因用该 lead 的颜色，一个基因含两个 lead 时用 P 最小的那个（`gene_leads`）；其他 lead 的竖线照样穿过基因。注意 v4 的绿和红对色盲读者不友好，academic 其他部分仍是 Okabe–Ito。
 
 **阶段 7 进展（2026-11-25）**

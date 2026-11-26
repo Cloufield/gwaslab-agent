@@ -1,6 +1,7 @@
 from typing import Tuple, Optional, Any, List
 import numpy as np
 import pandas as pd
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 
 from gwaslab.extension.ldsc.ldsc_sumstats import estimate_h2
@@ -305,15 +306,21 @@ def _ldsc_args(log: Log, **options: Any) -> ARGS:
     return ARGS(kwargs=kwargs)
 
 
-def _to_ldsc_columns(sumstats: pd.DataFrame, *, what: str = "sumstats") -> pd.DataFrame:
-    """Return a new frame with N filled, Z present and LDSC column names (SNP, A1, A2)."""
-    if "N" in sumstats.columns:
-        sumstats = sumstats.assign(N=sumstats["N"].fillna(sumstats["N"].median()).astype("int64"))
+def _to_ldsc_columns(sumstats: pd.DataFrame, *, log: Log, what: str = "sumstats") -> pd.DataFrame:
+    """Return a new frame with Z present, LDSC column names (SNP, A1, A2) and no missing N.
+
+    N stays float64 (no truncation); rows without N are dropped (LDSC reads N per SNP).
+
+    Raises
+    ------
+    InputError
+        There is no N, no SNP/rsID, or neither Z nor BETA and SE.
+    """
     if "Z" not in sumstats.columns:
         if "BETA" in sumstats.columns and "SE" in sumstats.columns:
             sumstats = sumstats.assign(Z=sumstats["BETA"]/sumstats["SE"])
         else:
-            raise ValueError("Cannot create Z for {}: need either Z column, or BETA and SE columns".format(what))
+            raise InputError("Cannot create Z for {}: need either Z column, or BETA and SE columns".format(what))
     rename_dict = {}
     if "A1" not in sumstats.columns and "EA" in sumstats.columns:
         rename_dict["EA"] = "A1"
@@ -323,7 +330,29 @@ def _to_ldsc_columns(sumstats: pd.DataFrame, *, what: str = "sumstats") -> pd.Da
         rename_dict["rsID"] = "SNP"
     if rename_dict:
         sumstats = sumstats.rename(columns=rename_dict)
-    return sumstats
+    missing = [name for col, name in (("SNP", "rsID"), ("N", "N")) if col not in sumstats.columns]
+    if missing:
+        raise InputError("LDSC needs {} in {}".format(" and ".join(missing), what))
+    n = pd.to_numeric(sumstats["N"], errors="coerce").astype("float64")
+    has_n = n.notna()
+    if not has_n.all():
+        log.write("  -Removed {} variants with missing N from {}".format(int((~has_n).sum()), what))
+    return sumstats.assign(N=n).loc[has_n, :]
+
+
+def _require_both_prevalences(samp_prev: Optional[float], pop_prev: Optional[float]) -> None:
+    """Liability-scale conversion needs both prevalences; one alone would be ignored silently."""
+    if (samp_prev is None) != (pop_prev is None):
+        raise UsageError("give both samp_prev and pop_prev (liability scale) or neither (observed scale)")
+
+
+def _ldsc_number_list(value: Any) -> Any:
+    """Format a number or a list of numbers as the comma-separated string vendored LDSC reads."""
+    if value is None or isinstance(value, str):
+        return value
+    if isinstance(value, (list, tuple, np.ndarray, pd.Series)):
+        return ",".join(str(v) for v in value)
+    return str(value)
 
 
 def _estimate_h2_by_ldsc(
@@ -395,6 +424,7 @@ Notes
 -----
 This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
 """
+    _require_both_prevalences(samp_prev, pop_prev)
     if munge:
         log.write(" -Munging sumstats.")
         sumstats = _munge_sumstats(sumstats, info=munge_info, maf=munge_maf, log=log)
@@ -407,7 +437,7 @@ This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
                                 samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,
                                 no_intercept=no_intercept or None, intercept_h2=intercept_h2,
                                 two_step=two_step, chisq_max=chisq_max, **ldsc_args)
-    sumstats = _to_ldsc_columns(sumstats)
+    sumstats = _to_ldsc_columns(sumstats, log=log)
 
     log.write(" -LDSC log:")
     summary = estimate_h2(sumstats, args = default_kwargs, log = log)
@@ -466,6 +496,7 @@ Returns
 tuple of (pd.DataFrame, pd.DataFrame or None)
     Parsed summary and the per-annotation results table.
 """
+    _require_both_prevalences(samp_prev, pop_prev)
     log.write(" -Run partitioned LD score regression:")
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
     log.write(LDSC_CITATION)
@@ -473,7 +504,7 @@ tuple of (pd.DataFrame, pd.DataFrame or None)
     default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
                                 overlap_annot=overlap_annot, print_coefficients=print_coefficients,
                                 samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks, **ldsc_args)
-    sumstats = _to_ldsc_columns(sumstats)
+    sumstats = _to_ldsc_columns(sumstats, log=log)
 
     log.write(" -LDSC log:")
     summary = estimate_h2(sumstats, default_kwargs, log)
@@ -537,7 +568,12 @@ This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et a
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
     log.write("  -Please cite LDSC: Bulik-Sullivan, B., et al. An Atlas of Genetic Correlations across Human Diseases and Traits. Nature Genetics, 2015.")
     if len(trait_names) != len(other_traits) + 1:
-        raise ValueError("trait_names needs one name for the primary trait and one per other trait")
+        raise UsageError("trait_names needs one name for the primary trait and one per other trait")
+    for key in ("intercept_h2", "intercept_gencov"):
+        if ldsc_args.get(key) is not None:
+            ldsc_args[key] = _ldsc_number_list(ldsc_args[key])
+            if len(ldsc_args[key].split(",")) != len(trait_names):
+                raise UsageError("{} needs one value per trait ({})".format(key, len(trait_names)))
 
     prevalences = {}
     for key, values in (("samp_prev", samp_prev), ("pop_prev", pop_prev)):
@@ -545,12 +581,12 @@ This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et a
             prevalences[key] = ",".join(str(v) for v in values)
     default_kwargs = _ldsc_args(log, rg=",".join(trait_names), ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr,
                                 n_blocks=n_blocks, **prevalences, **ldsc_args)
-    sumstats = _to_ldsc_columns(sumstats)
+    sumstats = _to_ldsc_columns(sumstats, log=log)
 
     other_traits_to_use = []
     for name, other in zip(trait_names[1:], other_traits):
         log.write(" -Processing sumstats with alias {}".format(name))
-        other = _to_ldsc_columns(other, what=name)
+        other = _to_ldsc_columns(other, log=log, what=name)
         other_traits_to_use.append(other[["SNP","A1","A2","Z","N"]])
 
     log.write(" -LDSC log:")
@@ -606,7 +642,7 @@ This function wraps the cell type-specific LDSC implementation of Finucane et al
 
     default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts, w_ld_chr=w_ld_chr,
                                 print_all_cts=print_all_cts, n_blocks=n_blocks, **ldsc_args)
-    sumstats = _to_ldsc_columns(sumstats)
+    sumstats = _to_ldsc_columns(sumstats, log=log)
 
     log.write(" -LDSC log:")
     return cell_type_specific(sumstats, default_kwargs, log)
@@ -637,7 +673,7 @@ log : Log
 info : float, default 0.9
     Minimum INFO score threshold
 maf : float, default 0.01
-    Minimum minor allele frequency threshold
+    Keep variants with MAF > maf
 n : float or None, default None
     Minimum sample size. If None, uses 90th percentile / 1.5
 nopalindromic : bool, default True
@@ -696,7 +732,7 @@ pd.DataFrame
         sumstats = sumstats.loc[valid_info]
         log.write(" -After INFO filtering (>= {}): {} SNPs remain".format(info, len(sumstats)))
     
-    # Step 4: Filter FRQ/MAF (>= maf_min, warn if outside [0,1], convert to MAF)
+    # Step 4: Filter FRQ/MAF (MAF > maf, warn if outside [0,1], convert to MAF)
     if "FRQ" in sumstats.columns:
         bad_frq = (sumstats["FRQ"] < 0) | (sumstats["FRQ"] > 1)
         bad_frq_count = bad_frq.sum()
@@ -707,9 +743,9 @@ pd.DataFrame
         sumstats["FRQ"] = np.minimum(sumstats["FRQ"], 1 - sumstats["FRQ"])
         valid_frq = (sumstats["FRQ"] > maf) & ~bad_frq
         sumstats = sumstats.loc[valid_frq]
-        log.write(" -After MAF filtering (>= {}): {} SNPs remain".format(maf, len(sumstats)))
+        log.write(" -After MAF filtering (MAF > {}): {} SNPs remain".format(maf, len(sumstats)))
     
-    # Step 5: Filter alleles (strand-unambiguous SNPs only)
+    # Step 5: Filter alleles (biallelic A/C/G/T SNPs; palindromic pairs are handled in step 6)
     # Valid SNPs: A/T, C/G, A/C, A/G, T/C, T/G
     # Use A1/A2 if available, otherwise EA/NEA
     allele1_col = "A1" if "A1" in sumstats.columns else ("EA" if "EA" in sumstats.columns else None)
@@ -721,7 +757,7 @@ pd.DataFrame
         allele_pair = (categorical_safe_str(sumstats[allele1_col]) + categorical_safe_str(sumstats[allele2_col])).str.upper()
         valid_alleles = allele_pair.isin(valid_snps)
         sumstats = sumstats.loc[valid_alleles]
-        log.write(" -After allele filtering (strand-unambiguous): {} SNPs remain".format(len(sumstats)))
+        log.write(" -After allele filtering (A/C/G/T SNPs): {} SNPs remain".format(len(sumstats)))
     
     # Step 6: Filter palindromic SNPs if requested
     # _filter_palindromic expects EA/NEA, so use those column names

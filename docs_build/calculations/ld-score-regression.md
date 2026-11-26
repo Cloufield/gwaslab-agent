@@ -43,6 +43,14 @@ weights and reference LD score files to the bundled LDSC implementation.
 Check the reference build and population, allele alignment for cross-trait
 analyses, intercept constraints and any liability-scale conversion.
 
+Input needs SNP IDs (rsID) and a per-SNP sample size N for every trait;
+without either, GWASLab stops with an input error. N is read as a float
+(not truncated), and rows with a missing N are dropped and counted in the
+log. For every input, rows repeating an earlier SNP ID are dropped and
+counted, keeping the first, as in upstream LDSC. A liability-scale result
+needs both the sample and the population prevalence; giving only one is a
+usage error.
+
 ## Comparison with LDSC 1.0.1
 
 The original LDSC and GWASLab used the same four simulated traits, up to
@@ -52,6 +60,32 @@ The panels cover observed-scale heritability and intercepts for each
 trait, and genetic correlation for all six trait pairs, with their SEs.
 Retained SNP counts matched in all ten fits. The largest difference from
 the rounded upstream log values was below `5 × 10⁻⁵`.
+The comparison runs in the test suite (`test/analysis/test_ldsc_inputs.py`).
+
+These upstream behaviours are kept:
+
+- Genetic correlation does not use the two-step estimator by default (the
+  upstream check compares a per-trait intercept list with `None`).
+- The LD score condition-number check receives column names, not the LD
+  score matrix, so it never triggers.
+- With overlapping annotations, the overlap matrix is not reduced when
+  zero-variance annotations are dropped.
+- Chromosomes missing from per-chromosome LD score files are skipped.
+- Cell-type-specific P values are one-sided (enrichment > 0).
+
+GWASLab differs from upstream as follows:
+
+- Least squares use `numpy.linalg.lstsq(..., rcond=None)`.
+- NumPy floating-point errors raise only inside LDSC calls; upstream sets
+  `np.seterr` for the whole process.
+- `munge=False` is the default: the input is not munged unless asked.
+- `munge=True` also excludes the HLA region and the sex chromosomes, which
+  upstream `munge_sumstats.py` does not.
+- Genetic correlation converts heritability to the liability scale only when
+  every trait has both prevalences; the table then has `h2_liab` and
+  `h2_liab_se` columns instead of `h2_obs` and `h2_obs_se`.
+- N is kept as a float and rows without N are dropped, where upstream reads N
+  from the munged file; duplicate SNP IDs are dropped for every input.
 [Original LDSC source at commit 2fdeeb3](https://github.com/bulik/ldsc/tree/2fdeeb3b44379408794154993dbd6101b8946b7e)
 
 ![GWASLab versus LDSC 1.0.1 for observed-scale heritability, LDSC intercepts, genetic correlations and their standard errors.](../images/calculations/ldsc-v101-agreement.png)

@@ -46,3 +46,19 @@ def test_distribution_artists_and_style_isolation(overrides):
         np.testing.assert_equal([p.get_width() for p in bars.patches], [2, 2])
         np.testing.assert_allclose([p.get_y() + p.get_height()/2 for p in bars.patches], [0, 1])
     assert all(mpl.rcParams[k] == v for k, v in before.items())
+
+
+def test_boxplot_default_width_is_box_fraction_of_the_group_slot():
+    """Without ``width`` a box is distribution.box_fraction x distribution.group_width wide."""
+    values = pd.DataFrame({"a": [0.0, 1.0, 2.0, 3.0, 4.0]})
+    for overrides in ({}, {"distribution.box_fraction": 0.5, "distribution.group_width": 0.6}):
+        with style_context("gwaslab", overrides) as st:
+            fig, (ax,) = make_figure(st)
+            get_layer("boxplot")(ax, box_summaries(values, ["a"]), series_style(st), positions=[0])
+            x = ax.patches[0].get_path().vertices[:, 0]
+            expected = st["distribution.group_width"] * st["distribution.box_fraction"]
+            assert x.max() - x.min() == pytest.approx(expected)
+            get_layer("boxplot")(ax, box_summaries(values, ["a"]), series_style(st), positions=[2], width=0.3)
+            x = ax.patches[1].get_path().vertices[:, 0]
+            assert x.max() - x.min() == pytest.approx(0.3)  # an explicit width wins
+    assert expected == pytest.approx(0.3)

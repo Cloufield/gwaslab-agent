@@ -32,11 +32,11 @@ def demo():
 
 
 def _check_fonts(fig, style):
-    """Every text uses the theme's sans-serif family; tick labels font.size, axis labels font.label_size."""
+    """Every text uses the theme's font families; tick labels font.size, axis labels font.label_size."""
     ax = fig.axes[-1]
     for t in ax.get_xticklabels():
         assert t.get_fontsize() == style["font.size"]
-        assert t.get_fontfamily() == ["sans-serif"]
+        assert t.get_fontfamily() == [*style["font.family"], "sans-serif"]
     assert ax.xaxis.label.get_fontsize() == style["font.label_size"]
 
 
@@ -196,6 +196,64 @@ def test_plot_panels_generic_layer_by_name(monkeypatch):
 def test_plot_panels_layout_errors(layout, match):
     with pytest.raises(UsageError, match=match):
         gl.plot_panels(layout, region=REGION, verbose=False)
+
+
+@pytest.mark.parametrize("layout,region,match", [
+    ({"panels": [{"kind": "association"}]}, None, "panel kind 'association' needs data"),
+    ({"panels": [{"kind": "regional"}]}, REGION, "panel kind 'regional' needs data"),
+    ({"panels": [{"kind": "pip"}]}, REGION, "panel kind 'pip' needs pipcs"),
+    ({"figure": {"width": "wide"}, "panels": [{"layers": [{"layer": "variant_lines", "positions": [127e6]}]}]},
+     REGION, "in layout figure"),
+    ({"figure": {"height_ratios": [-1]}, "panels": [{"layers": [{"layer": "variant_lines", "positions": [127e6]}]}]},
+     REGION, "panel height ratios must be positive"),
+    ({"figure": {"height_ratios": [0]}, "panels": [{"layers": [{"layer": "variant_lines", "positions": [127e6]}]}]},
+     REGION, "panel height ratios must be positive"),
+])
+def test_plot_panels_bad_kind_inputs_and_ratios(layout, region, match):
+    with pytest.raises(UsageError, match=match):
+        gl.plot_panels(layout, region=region, verbose=False)
+
+
+def test_build_stack_pip_needs_pipcs():
+    from gwaslab.viz.panels.kinds import StackContext, build_stack
+
+    with pytest.raises(UsageError, match="panel kind 'pip' needs pipcs"):
+        build_stack([{"kind": "pip"}], StackContext(style=resolve_style(), region=(7, 1, 1000)))
+
+
+def _bar_mm(fig, ax, cax):
+    """Length and thickness (mm) of the colour bar ``cax`` drawn on ``ax``."""
+    w, h = fig.get_size_inches() * MM
+    box = cax.get_position()
+    return box.width * w, box.height * h
+
+
+def test_panel_colour_bars_follow_colorbar_keys(demo):
+    """Arc-score, LD-triangle and contact-map bars take colorbar.length / thickness (mm),
+    the length capped by the room in the panel; colorbar.position none hides them."""
+    r2 = np.clip(np.eye(12) + 0.3, 0, 1)
+    pos = np.arange(12) * 100 + 1000
+    plots = {
+        "arc_score": (lambda o: gl.plot_arc(demo["bedpe"], region=REGION, score_col="score", style_overrides=o,
+                                            verbose=False), 0.6),
+        "r2": (lambda o: gl.plot_ld_block(r2, pos, region="7:900-2300", style_overrides=o), 0.36),
+        "contact": (lambda o: gl.plot_panels({"panels": [{"layers": [{"layer": "contact_map", "data": "hic"}]}]},
+                                             region=REGION, data={"hic": demo["ag_contact"]}, style_overrides=o,
+                                             verbose=False), 0.36),
+    }
+    for name, (draw, cap) in plots.items():
+        for length, thickness in ((10, 1.0), (14, 2.5)):
+            fig = draw({"colorbar.length": length, "colorbar.thickness": thickness})
+            cax = find_keys(fig)[name]
+            ax = next(a for a in fig.axes if cax in a.child_axes)
+            assert _bar_mm(fig, ax, cax) == pytest.approx((length, thickness), abs=1e-6), name
+            assert cax.get_position().x1 <= ax.get_position().x1 + 1e-9
+        fig = draw({"colorbar.length": 500})  # longer than the room: capped
+        cax = find_keys(fig)[name]
+        ax = next(a for a in fig.axes if cax in a.child_axes)
+        assert cax.get_position().width == pytest.approx(cap * ax.get_position().width), name
+        fig = draw({"colorbar.position": "none"})
+        assert name not in find_keys(fig) and not any(a.child_axes for a in fig.axes), name
 
 
 def test_plot_panels_needs_region():

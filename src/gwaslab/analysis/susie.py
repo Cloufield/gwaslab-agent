@@ -15,7 +15,17 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.analysis.ld_validation import read_ld_filelist, read_locus_ld
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
+
+
+def _locus_sample_size(locus: pd.DataFrame, lead: Any) -> int:
+    """Floor of the mean non-missing N of a locus file; InputError when there is none."""
+    n = pd.to_numeric(locus["N"], errors="coerce") if "N" in locus else pd.Series(dtype=float)
+    n = n[np.isfinite(n)]
+    if n.empty:
+        raise InputError(f"Locus {lead}: the locus file has no N; pass n=")
+    return int(np.floor(n.mean()))
 
 
 def _pipcs_table(fit: Any, snpids: pd.Series) -> pd.DataFrame:
@@ -66,7 +76,8 @@ max_iter, min_abs_corr, refine, L
 fillldna : bool
     Fill symmetric, off-diagonal LD NaN pairs with zero.
 n : int, optional
-    Sample size; floor of the mean N of the locus file when omitted.
+    Sample size; when omitted, the floor of the mean of the non-missing N of the locus
+    file. InputError when the locus file has no N column or no non-missing N.
 delete : bool
     Do not keep the per-locus ``.pipcs`` files.
 susie_kwargs : dict, optional
@@ -101,11 +112,12 @@ pandas.DataFrame
         log.write(f"  -Locus sumstats:{locus_file}")
         log.write(f"  -LD r matrix:{ld_file}")
         locus, R = checked.sumstats, checked.matrix
-        n_locus = n if n is not None else int(np.floor(locus["N"].mean()))
-        if mode == "z":
-            inputs = {"z": locus["Z"].to_numpy(dtype=float)}
-        else:
-            inputs = {"bhat": locus["BETA"].to_numpy(dtype=float), "shat": locus["SE"].to_numpy(dtype=float)}
+        n_locus = n if n is not None else _locus_sample_size(locus, row["SNPID"])
+        columns = {"z": "Z"} if mode == "z" else {"bhat": "BETA", "shat": "SE"}
+        inputs = {key: pd.to_numeric(locus[col], errors="coerce").to_numpy(dtype=float) for key, col in columns.items()}
+        if not all(np.isfinite(v).all() for v in inputs.values()):
+            raise InputError(f"Locus {row['SNPID']}: missing or non-finite {'/'.join(columns.values())} "
+                             "in the locus file; drop those variants and their LD rows")
         log.write("  -susie_rss({}, n={}, L={}, max_iter={}, min_abs_corr={}, refine={}{})".format(
             "z" if mode == "z" else "bhat, shat", n_locus, L, max_iter, min_abs_corr, refine,
             "".join(f", {k}={v!r}" for k, v in kwargs.items())))

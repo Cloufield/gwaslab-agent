@@ -317,7 +317,7 @@ gwaslab run steps.yaml --in raw.tsv --out-dir replay/      # replay from the ori
 | `--extract-bed` / `--exclude-bed` | `gwaslab loci filter-region --bed f.bed [--no-keep]` |
 | `--chr 1 2`, `--maf 0.01`, `--mac 20` | `gwaslab loci filter-value --expr "CHR IN (1, 2) AND MAF >= 0.01 AND 2 * N * MAF >= 20"` |
 | `--snps-only` | `gwaslab loci filter-variants --kind snp` |
-| `--plot mqq` / `manhattan` / `qq` / `regional` | `gwaslab plot mqq` / `plot-manhattan` / `plot-qq` / `plot-region --region CHR:START-END` |
+| `--plot mqq` / `manhattan` / `qq` / `regional` | `gwaslab plot mqq` / `plot manhattan` / `plot qq` / `plot region --region CHR:START-END` |
 | `--get lead` / `--get novel --efo ...` | `gwaslab loci lead` / `gwaslab annotation get-novel --efo ...` |
 | `gwaslab report --input f ...` | `gwaslab plot report --in s.gsf --out r.html` or `gwaslab run report` |
 | `gwaslab version` | `gwaslab version` (now JSON) |

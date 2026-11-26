@@ -137,6 +137,29 @@ class TestReadLDSCAndPlotRG(unittest.TestCase):
         for correction in ("fdr", "bonferroni", "none"):
             self.assertIsInstance(plot_rg(rg_data, sig_level=0.01, correction=correction, show_rg="all"), Figure)
 
+    def test_plot_rg_cells_stars_values_and_missing(self):
+        """Stars per passed rule, written rg values, scale colours and crossed-out NaN cells."""
+        from matplotlib.colors import to_rgb
+        from gwaslab.viz.themes import resolve_style
+
+        st = resolve_style()
+        low, mid, high = (np.array(to_rgb(c)) for c in st["diverging.colors"])
+        table = pd.DataFrame({"p1": ["a", "a", "b"], "p2": ["b", "c", "c"], "rg": [0.5, -0.2, np.nan],
+                              "p": [1e-10, 0.5, 0.01]})
+        # a-b passes raw, FDR and Bonferroni at 0.05 (3 stars); a-c passes none; b-c has no rg
+        ax = plot_rg(table, order=["a", "b", "c"]).axes[0]
+        self.assertEqual(sorted((t.get_text(), t.xy) for t in ax.texts), [("***", (0.0, 1.0)), ("***", (1.0, 2.0))])
+        crosses = sorted({(float(min(l.get_xdata())), float(max(l.get_xdata()))) for l in ax.lines})
+        self.assertEqual(crosses, [(0.5, 1.5), (1.5, 2.5)])  # cells (1, 2) and (2, 1)
+        self.assertTrue(all(np.allclose(to_rgb(l.get_color()), to_rgb(st["thresholds.color"])) for l in ax.lines))
+        self.assertEqual(len(ax.lines), 4)  # two strokes per crossed cell
+        colours = [np.array(c[:3]) for c in ax.collections[0].get_facecolors()]
+        expected = {1.0: high, 0.5: (mid + high) / 2, -0.2: mid + 0.2 * (low - mid)}
+        for value, rgb in expected.items():  # linear through low, middle, high (256-step colour map)
+            self.assertTrue(any(np.allclose(c, rgb, atol=2 / 255) for c in colours), value)
+        values = plot_rg(table, order=["a", "b", "c"], show_rg="all").axes[0]
+        self.assertEqual(sorted(t.get_text() for t in values.texts), ["-0.20", "-0.20", "0.50***", "0.50***"])
+
     def test_plot_rg_with_single_pair(self):
         rg_data = read_ldsc([self.rg_log], mode="rg")
         self.assertIsInstance(plot_rg(rg_data), Figure)

@@ -494,7 +494,8 @@ Returns
         DataFrame with lead variants (highest PIP per credible set)
 """
     leads = pipcs.loc[pipcs["CREDIBLE_SET_INDEX"] > 0, :]
-    leads = leads.sort_values(by="PIP", ascending=False).drop_duplicates(
+    # Stable: of tied PIPs, the first row of the credible set is the lead.
+    leads = leads.sort_values(by="PIP", ascending=False, kind="stable").drop_duplicates(
         subset=["STUDY", "LOCUS", "CREDIBLE_SET_INDEX"]
     )
     return leads

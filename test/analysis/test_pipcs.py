@@ -14,3 +14,15 @@ def test_read_pipcs_merges_study_coordinates(tmp_path):
     assert result.loc[0, ["CHR", "POS", "PIP", "CREDIBLE_SET_INDEX", "N_SNP", "STUDY"]].tolist() == [
         1, 23, 0.95, 1, 4, "trait",
     ]
+
+
+def test_read_pipcs_group_without_pip_raises(tmp_path):
+    import pytest
+
+    from gwaslab.common.errors import InputError
+
+    path = tmp_path / "locus.csv"
+    path.write_text("SNPID,CHR,POS,cs,S1,S2\na,1,23,1,0.9,0.1\n")
+    with pytest.raises(InputError, match="group G1 has no PIP"):
+        _read_pipcs(pd.DataFrame({"SNPID": ["a"], "CHR": [1], "POS": [23]}), prefix=str(path), group="G1",
+                    studie_names=["S1", "S2"], log=Log(verbose=False))

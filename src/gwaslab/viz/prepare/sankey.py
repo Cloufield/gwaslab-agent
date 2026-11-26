@@ -15,7 +15,7 @@ import pandas as pd
 SANKEY_PRESETS = frozenset({"MAF", "P", "BETA", "STATUS"})
 
 MAF_CATEGORY_ORDER = [
-    "Common (MAF>=0.05)",
+    "Common (MAF>0.05)",
     "Low_frequency (0.01<MAF<=0.05)",
     "Rare (0.001<MAF<=0.01)",
     "Ultra Rare (MAF<=0.001)",
@@ -46,10 +46,15 @@ def _mapped_col(name: str, column_map: Optional[Dict[str, str]], default: str) -
 
 
 def _categorize_maf(eaf: pd.Series) -> pd.Series:
+    """MAF bins (lower bound exclusive, upper inclusive) of ``EAF`` read as either allele.
+
+    ``1 - EAF`` is rounded to 12 decimals so ``EAF = 0.95`` and ``EAF = 0.05`` fall in the
+    same bin (``1 - 0.95`` is 0.05000000000000004 in floating point).
+    """
     maf = pd.to_numeric(eaf, errors="coerce")
-    maf = maf.where(maf <= 0.5, 1.0 - maf)
+    maf = maf.where(maf <= 0.5, 1.0 - maf).round(12)
     out = pd.Series(np.nan, index=eaf.index, dtype=object)
-    out[maf >= 0.05] = MAF_CATEGORY_ORDER[0]
+    out[maf > 0.05] = MAF_CATEGORY_ORDER[0]
     out[(maf > 0.01) & (maf <= 0.05)] = MAF_CATEGORY_ORDER[1]
     out[(maf > 0.001) & (maf <= 0.01)] = MAF_CATEGORY_ORDER[2]
     out[maf <= 0.001] = MAF_CATEGORY_ORDER[3]

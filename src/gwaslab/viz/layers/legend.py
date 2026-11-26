@@ -32,6 +32,7 @@ POSITIONS = ("above", "right", "below", "inside")
 #: Gap between the axes (or its decorations) and the keys, and between stacked keys (pt).
 GAP_PT = 4.0
 _ATTR = "_gl_keys"
+_EXTRA_ATTR = "_gl_extra_keys"
 
 
 @dataclass
@@ -95,9 +96,30 @@ def draw_key(ax, handles: Sequence[Any], labels: Sequence[str], *, name: str, st
 
 
 def find_keys(fig) -> dict:
-    """Keys drawn by :func:`draw_key` on ``fig``: ``{name: Legend}``."""
-    return {spec.name: spec.legend for ax in fig.axes for spec in getattr(ax, _ATTR, None) or []
-            if spec.legend is not None}
+    """Keys of ``fig``: ``{name: Legend}`` for those drawn by :func:`draw_key`, and the
+    inset axes of keys drawn otherwise (:func:`register_key`, e.g. the r² colour bar)."""
+    keys = {name: artist for ax in fig.axes for name, artist in (getattr(ax, _EXTRA_ATTR, None) or {}).items()}
+    keys.update({spec.name: spec.legend for ax in fig.axes for spec in getattr(ax, _ATTR, None) or []
+                 if spec.legend is not None})
+    return keys
+
+
+def key_hidden(name: str, style: Optional[Style] = None) -> bool:
+    """A key ``name`` drawn without :func:`draw_key` is off: in ``legend.hide``, or
+    ``legend.position`` is ``none`` (``style``: the active style when omitted)."""
+    if style is None:
+        from gwaslab.viz.themes import active_style
+
+        style = active_style()
+    return name in (style["legend.hide"] or []) or style["legend.position"] == "none"
+
+
+def register_key(ax, name: str, artist) -> None:
+    """Record ``artist`` (an inset axes or other artist) as the key ``name`` of ``ax`` for
+    :func:`find_keys`; for keys not drawn by :func:`draw_key`, such as colour bars."""
+    extra = getattr(ax, _EXTRA_ATTR, None) or {}
+    extra[name] = artist
+    setattr(ax, _EXTRA_ATTR, extra)
 
 
 def arrange_all(fig, style: Style) -> None:
@@ -290,4 +312,4 @@ def _lift_title(ax, specs: List[_KeySpec], renderer) -> None:
     ax._set_title_offset_trans(pad)
 
 
-__all__ = ["POSITIONS", "arrange_all", "covered", "draw_key", "find_keys"]
+__all__ = ["POSITIONS", "arrange_all", "covered", "draw_key", "find_keys", "key_hidden", "register_key"]

@@ -33,12 +33,12 @@ The gap between rows leaves room for the labels drawn above the panels below the
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, List, Optional, Sequence
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
 from gwaslab.viz.coords.genome import GLYPH_WIDTH
-from gwaslab.viz.layout.figure import add_panel_labels, figure_size
+from gwaslab.viz.layout.figure import add_panel_labels, check_ratios, figure_size
 from gwaslab.viz.layout.keys import place_keys
 from gwaslab.viz.layout.panel import Panel, draw_panel
 from gwaslab.viz.themes import Style
@@ -152,6 +152,10 @@ class Grid:
         One per row: panels of a row with a coordinate share its y scale
         (:class:`~gwaslab.viz.coords.category.CategoryCoord`); the first panel carries the
         category names, the others no y axis.
+    margins : tuple of float, optional
+        ``(left, right, bottom, top)`` of the grid in figure fractions, for a figure whose
+        panels fill it (the phenogram); matplotlib's subplot margins otherwise. Ignored when
+        the grid is placed in a cell of another figure.
     """
 
     rows: Sequence[Sequence[Optional[Panel]]]
@@ -162,6 +166,7 @@ class Grid:
     marks: Optional[Callable[[Any], None]] = None
     panel_letters: bool = False
     row_coords: Optional[Sequence[Any]] = None
+    margins: Optional[Tuple[float, float, float, float]] = None
 
     def row_coord(self, r: int):
         return self.row_coords[r] if self.row_coords is not None else None
@@ -188,11 +193,14 @@ def _grid_axes(grid: Grid, ratios: Sequence[float], hspace: Optional[float], sty
 
     nrows, ncols = len(ratios), len(grid.columns)
     widths = [c.width_ratio for c in grid.columns] if ncols > 1 else None
+    check_ratios("panel height ratios", list(ratios))
+    check_ratios("column width ratios", widths)
     hspace = style["figure.panel_hspace"] if hspace is None else hspace
     if cell is None:
         fig = Figure(figsize=figure_size(style, aspect=aspect))
+        margins = dict(zip(("left", "right", "bottom", "top"), grid.margins)) if grid.margins else {}
         spec = fig.add_gridspec(nrows, ncols, height_ratios=ratios, width_ratios=widths, hspace=hspace,
-                                wspace=grid.wspace)
+                                wspace=grid.wspace, **margins)
     else:
         fig = cell.get_gridspec().figure
         spec = cell.subgridspec(nrows, ncols, height_ratios=ratios, width_ratios=widths, hspace=hspace,

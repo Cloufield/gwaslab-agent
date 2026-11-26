@@ -95,6 +95,10 @@ def _normalize_region(
         # Format: snpid:flanking
         # Can be: "rs123:500" (2 parts) or "1:2:A:T:500" (5 parts with chr:pos:ea:nea:flanking)
         elif (len(parts) == 2 or len(parts) == 5) and "-" not in s:
+            try:
+                _parse_flanking(parts[-1].strip())
+            except ValueError:
+                raise UsageError(_REGION_FORMATS) from None
             if sumstats is None:
                 raise UsageError("Region format 'snpid:flanking' requires sumstats parameter to look up SNP position")
             

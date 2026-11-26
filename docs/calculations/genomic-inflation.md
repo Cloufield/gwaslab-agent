@@ -64,6 +64,11 @@ is converted to its one-degree-of-freedom chi-square from the log tail, and the
 median chi-square is divided by the null median. Every `get_gc` route gives the
 same value for the same variants.
 
+The QQ plot label equals `get_gc(mode="MLOG10P", include_xymt=False)` on the
+variants the plot draws: duplicated variants (same CHR, POS, EA, NEA) are counted
+once and variants without a valid CHR/POS or P/MLOG10P are left out first. It can
+therefore differ from `get_gc` with its defaults (X, Y and MT included, every row).
+
 **Sources** [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/)
 
 **Implementation** `gwaslab.viz.prepare.qq.lambda_gc`
@@ -81,7 +86,10 @@ $$
 x_i=-\log_{10}\!\left(\frac{i-0.5}{n}\right).
 $$
 
-**Sources** [R stats, plotting positions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ppoints.html)
+The positions are $(i-0.5)/n$ for every $n$, small groups included (R's `ppoints`
+switches to $(i-3/8)/(n+1/4)$ for $n \le 10$; GWASLab does not).
+
+**Sources** [Q–Q plot, plotting positions](https://en.wikipedia.org/wiki/Q%E2%80%93Q_plot)
 
 **Implementation** `gwaslab.viz.prepare.qq._expected`
 
@@ -97,15 +105,20 @@ uses the same calculation and shows **10.991**. Every route converts its input t
 chi-square first, so the result does not depend on the input scale.
 
 For two plotted variants, the expected QQ probabilities before the
-log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
+log transform are $(i-0.5)/n$ = 0.25 and 0.75, so the expected values are
+$-\log_{10}$ 0.25 ≈ 0.60206 and $-\log_{10}$ 0.75 ≈ 0.12494. The same
+$(i-0.5)/n$ is used for every $n$, small groups included (R's `ppoints` uses
+$(i-3/8)/(n+1/4)$ for $n \le 10$). Each MAF stratum uses its own $n$.
 
 ## Boundary behavior
 
 - `get_gc` automatically takes the first available column in the order
   `P`, `Z`, `CHISQ`, `MLOG10P`. It includes X, Y and MT by default.
-  QQ uses the plotted significance data, prefers `MLOG10P` if present,
-  and excludes X, Y and MT from its λGC label when chromosome and position
-  are available. Row preparation for QQ can affect which observations contribute.
+  The QQ λGC label equals `get_gc(mode="MLOG10P", include_xymt=False)` on the
+  variants the plot draws: it prefers `MLOG10P` (`-log10(P)` from `P` otherwise),
+  leaves out X, Y and MT, counts duplicated variants (same CHR, POS, EA, NEA) once,
+  and drops variants without a valid CHR/POS or P/MLOG10P. With duplicates or
+  sex-chromosome variants it differs from `get_gc` with its defaults.
 - `level` sets the quantile of both the observed and the null chi-square:
   `level=0.9` divides the 90th percentile of the observed chi-square by the null
   90th percentile, about 1 under the null. It must lie strictly between 0 and 1.
@@ -124,4 +137,4 @@ log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
 ## References
 
 - [Devlin & Roeder (1999)](https://pubmed.ncbi.nlm.nih.gov/11315092/). Genomic control for association studies. Biometrics, 55(4), 997–1004.
-- [R stats, plotting positions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ppoints.html).
+- [Q–Q plot, plotting positions](https://en.wikipedia.org/wiki/Q%E2%80%93Q_plot): Hazen's $(k-0.5)/n$. Hazen, A. (1914). Transactions of the American Society of Civil Engineers, 77, 1539–1669.

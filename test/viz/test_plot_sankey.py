@@ -47,12 +47,17 @@ def _make_fixture(n: int = 100) -> pd.DataFrame:
 
 
 class TestSankeyAux(unittest.TestCase):
-    def test_preset_maf_matches_summarize_bins(self):
-        df = _make_fixture(200)
-        expected = maf_bin_counts(df["EAF"])
-        categorized = _categorize_maf(df["EAF"]).dropna()
-        for label in MAF_CATEGORY_ORDER:
-            self.assertEqual(int((categorized == label).sum()), expected[label])
+    def test_preset_maf_bins_written_out(self):
+        eaf = pd.Series([0.3, 0.7, 0.05, 0.95, 0.0500001, 0.02, 0.98, 0.01, 0.99,
+                         0.005, 0.001, 0.999, 0.0005, np.nan])
+        common, low, rare, ultra = MAF_CATEGORY_ORDER
+        expected = [common, common, low, low, common, low, low, rare, rare,
+                    rare, ultra, ultra, ultra]
+        got = _categorize_maf(eaf)
+        self.assertEqual(got.iloc[:-1].tolist(), expected)
+        self.assertTrue(pd.isna(got.iloc[-1]))
+        self.assertEqual(MAF_CATEGORY_ORDER[:2], ["Common (MAF>0.05)", "Low_frequency (0.01<MAF<=0.05)"])
+        self.assertEqual(maf_bin_counts(eaf), {common: 3, low: 4, rare: 3, ultra: 3})
 
     def test_build_links_maf_to_p(self):
         df = _make_fixture(100)

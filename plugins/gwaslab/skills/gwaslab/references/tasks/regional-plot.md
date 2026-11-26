@@ -78,7 +78,7 @@ the region. `figure.width: double` makes a two-column figure (183 mm).
 ### Use your own gene annotation
 
 ```bash
-gwaslab viz plot-region --in t2d.gsf \
+gwaslab plot region --in t2d.gsf \
   --region 7:126753550-127753550 --gtf genes.gtf.gz \
   --out region.png
 ```

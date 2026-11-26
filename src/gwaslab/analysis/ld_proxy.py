@@ -6,19 +6,16 @@ from gwaslab.common.log import Log
 
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
 from gwaslab.ops.ld import _dosage_r2, _matched_vcf_rows, _vcf_allele_index, _vcf_ld_dosage
-# unmatched SNP list 1 
+def _valid_effects(table: pd.DataFrame, suffixes: Tuple[str, ...]) -> np.ndarray:
+    """Rows with finite BETA and positive finite SE for every suffix whose columns exist."""
+    valid = np.ones(len(table), dtype=bool)
+    for suffix in suffixes:
+        if "BETA" + suffix in table and "SE" + suffix in table:
+            beta = pd.to_numeric(table["BETA" + suffix], errors="coerce").to_numpy(dtype=float)
+            se = pd.to_numeric(table["SE" + suffix], errors="coerce").to_numpy(dtype=float)
+            valid &= np.isfinite(beta) & np.isfinite(se) & (se > 0)
+    return valid
 
-# for each SNP in unmatched SNP list 1:
-    # calculate LD for the variants
-    
-    # if the variant not in reference : return
-    
-    # if no variants reached threshold : return
-
-    # if there are vailable possible proxies : 
-        # from high to low: 
-            #check if in outcome and exposure snp list
-            #replace
 
 def _extract_with_ld_proxy(
     snplist: Optional[List[str]] = None,
@@ -29,18 +26,25 @@ def _extract_with_ld_proxy(
     tabix: Optional[str] = None,
     log: Optional[Log] = None, 
     window_kb: int = 100,
-    ld_threshold: float = 0.8
+    ld_threshold: float = 0.8,
+    suffixes: Tuple[str, str] = ("_1", "_2"),
 ) -> pd.DataFrame:
-    """Find LD proxies for SNPs in the list using a VCF reference.
+    """Extract variants from the two-study table, replacing unusable ones by an LD proxy.
+
+A variant needs a proxy when it is absent from ``common_sumstats`` or its second-study
+BETA/SE is missing or invalid (non-finite BETA, SE not positive and finite). A proxy is a
+variant of ``common_sumstats`` within ``window_kb`` (inclusive) with valid BETA/SE in both
+studies and LD r2 > ``ld_threshold`` with the variant; the highest r2 wins, ties broken by
+distance and then position.
 
 Parameters
 ----------
 snplist : list or None
     List of SNP IDs to find proxies for.
 common_sumstats : pandas.DataFrame or None
-    DataFrame with summary statistics for existing SNPs.
+    Two-study table (BETA/SE with ``suffixes``).
 sumstats1 : pandas.DataFrame or None
-    DataFrame with summary statistics for SNPs to check.
+    First-study table with POS, EA_1 and NEA_1, used to locate variants needing a proxy.
 vcf_path : str or None
     Path to the VCF file for reference genotypes.
 vcf_chr_dict : dict or None
@@ -53,86 +57,63 @@ window_kb : int
     Size in kb for the flanking region around each SNP.
 ld_threshold : float
     Minimum R^2 value to consider a proxy valid.
+suffixes : tuple of str
+    Column suffixes of the two studies.
 Returns
 -------
 pandas.DataFrame
     Extracted summary statistics including matched proxies.
 """
     log = Log() if log is None else log
-    
     log.write(" -Loading reference genotype...")
     log.write(" -reference vcf path : "+ vcf_path)
     if tabix is None:
         tabix = which("tabix")
     vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path=vcf_path, vcf_chr_dict=vcf_chr_dict, log=log)
 
-    is_needed=[]
-    no_need  =[]
-    
-    for i in snplist:
-        if i in common_sumstats["SNPID"].values:
-            no_need.append(i)
-        else:
-            is_needed.append(i)
+    usable_ids = set(common_sumstats.loc[_valid_effects(common_sumstats, suffixes[1:]), "SNPID"])
+    no_need = [i for i in snplist if i in usable_ids]
+    is_needed = [i for i in snplist if i not in usable_ids]
+    extracted_sumstats = common_sumstats.loc[common_sumstats["SNPID"].isin(no_need), :]
+    candidates = common_sumstats.loc[_valid_effects(common_sumstats, suffixes)]
 
-    extracted_sumstats  = common_sumstats.loc[common_sumstats["SNPID"].isin(no_need),:]
-    
-    ld_proxies  = pd.DataFrame()
-    in_sumstats = sumstats1.loc[sumstats1["SNPID"].isin(is_needed),:]
-    
-    if len(in_sumstats)==0:
+    ld_proxies = []
+    in_sumstats = sumstats1.loc[sumstats1["SNPID"].isin(is_needed), :]
+    if len(in_sumstats) == 0:
         log.write(" -No available variants for LD proxy checking...Skipping... ")
     else:
         log.write(" -{} available variants for LD proxy checking... ".format(len(in_sumstats)))
 
-    for index,row in in_sumstats.iterrows():
-        # determine SNP and select region
+    for index, row in in_sumstats.iterrows():
         snpid = row["SNPID"]
-        chrom= int(row["CHR"])
-        start = max(1, int(row["POS"] - window_kb * 1000))
-        end=   int(row["POS"]+window_kb*1000)
-
-        region = (chrom, start, end)
-        
-        ###  #######################################################################################
-        #is_flanking = common_sumstats["CHR"] == chrom & common_sumstats["CHR"]>start & common_sumstats["CHR"]<end
-        #flanking_sumstats = common_sumstats.loc[is_flanking,:]
-        flanking_sumstats = common_sumstats.query('CHR == @chrom and @start <= POS <= @end',engine='python').copy()
-        
-        log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(len(flanking_sumstats), snpid, chrom, start, end))
-
-        if len(flanking_sumstats)==0:
+        chrom = int(row["CHR"])
+        pos = int(row["POS"])
+        start = max(1, pos - window_kb * 1000)
+        end = pos + window_kb * 1000
+        flanking_sumstats = candidates.loc[(candidates["CHR"] == chrom) & (candidates["POS"] >= start)
+                                           & (candidates["POS"] <= end) & (candidates["SNPID"] != snpid)].copy()
+        log.write(" -Extract {} variants in flanking region of {} for checking: {}:{}-{}".format(
+            len(flanking_sumstats), snpid, chrom, start, end))
+        if len(flanking_sumstats) == 0:
             log.write("  -No available variants in the region...Skipping!")
             continue
-        
-        flanking_sumstats = _get_rsq(row =in_sumstats.loc[index,["POS","NEA_1","EA_1"]],
-                                     sumstats = flanking_sumstats, 
-                                     row_pos=row["POS"], 
-                                     vcf_path=vcf_path, 
-                                     region=region,
-                                     log=log, 
-                                     vcf_chr_dict=vcf_chr_dict, 
-                                     tabix=tabix)
+        flanking_sumstats = _get_rsq(row=in_sumstats.loc[index, ["POS", "NEA_1", "EA_1"]], sumstats=flanking_sumstats,
+                                     row_pos=pos, vcf_path=vcf_path, region=(chrom, start, end), log=log,
+                                     vcf_chr_dict=vcf_chr_dict, tabix=tabix)
         if flanking_sumstats is None:
             log.write("  -{} is not found in the vcf...Skipping!".format(snpid))
             continue
-        flanking_sumstats = flanking_sumstats.loc[flanking_sumstats["RSQ"]>ld_threshold,:]
-        
-        log.write("  -Variants in LD with {} (RSQ > {}): {}".format(snpid, ld_threshold,len(flanking_sumstats)))
-        
-        if len(flanking_sumstats)>0:
-            flanking_sumstats["LD_REF_VARIANT"]= snpid
-            for i,row_with_rsq in flanking_sumstats.iterrows():
-                if row_with_rsq["SNPID"] in common_sumstats["SNPID"].values:
-                    log.write("  -Proxy for {} is found: {} (LD RSQ= {})".format(snpid, row_with_rsq["SNPID"], row_with_rsq["RSQ"]))
-                    row_with_rsq = pd.DataFrame(row_with_rsq)
-                    ld_proxies = pd.concat([ld_proxies, row_with_rsq.T], ignore_index=True)
-                    break
-            
-    
-    extracted_sumstats = pd.concat([extracted_sumstats, ld_proxies],ignore_index=True)
+        flanking_sumstats = flanking_sumstats.loc[flanking_sumstats["RSQ"] > ld_threshold, :]
+        log.write("  -Variants in LD with {} (RSQ > {}): {}".format(snpid, ld_threshold, len(flanking_sumstats)))
+        if len(flanking_sumstats) > 0:
+            best = (flanking_sumstats.assign(_DIST=(flanking_sumstats["POS"] - pos).abs())
+                    .sort_values(["RSQ", "_DIST", "POS"], ascending=[False, True, True], kind="stable")
+                    .iloc[[0]].drop(columns=["_DIST", "REFINDEX"], errors="ignore"))
+            log.write("  -Proxy for {} is found: {} (LD RSQ= {})".format(
+                snpid, best["SNPID"].iloc[0], best["RSQ"].iloc[0]))
+            ld_proxies.append(best.assign(LD_REF_VARIANT=snpid))
 
-    return extracted_sumstats
+    return pd.concat([extracted_sumstats, *ld_proxies], ignore_index=True)
 
 
 def _extract_vcf_proxies_not_in_sumstats(
@@ -242,7 +223,7 @@ tabix : str, optional
 log : Log
     Logger.
 window_kb : int
-    Half-width (kb) of the region searched around each SNP.
+    Half-width ``w`` (kb): the inclusive ``[POS - w, POS + w]``, clipped at 1.
 ld_threshold : float
     Minimum r2 for a proxy.
 include_all : bool

@@ -36,6 +36,8 @@ the effect-allele frequency in controls, so use control frequencies
 for the input EAF columns. `N_EFF` is passed as `Neff` using the
 [four-over-reciprocal convention](effective-sample-size.md).
 
+When only the prevalence $K$ of a disorder is given, the upper and lower
+prevalence bounds default to $1.1K$ and $K/1.1$.
 The call passes prevalences and bounds, liability
 heritabilities, genetic correlation, LDSC cross-trait intercept,
 case and control counts and the number of overlapping controls.

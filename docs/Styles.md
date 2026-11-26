@@ -17,8 +17,9 @@ The examples use the BBJ T2D sumstats loaded as in [Manhattan and QQ plots](Visu
 
 Journal figures without post-editing, in the GWASLab v4 colours: 89 / 120 / 183 mm widths,
 7 pt Arial, left and bottom spines only, editable text in PDF and SVG, 600 dpi for raster
-files. Lead-variant labels are italic at 40°; the regional plot has the r² colour bar inside
-the panel, a dashed red lead line and gene names above the genes.
+files. Lead-variant labels are italic at 40°; the regional plot has the r² colour bar above
+the panel (right-aligned; inside its top right when another panel sits above), a dashed red
+lead line and gene names above the genes.
 
 === "Example"
 
@@ -122,8 +123,9 @@ keys. Common keys:
 | `recombination.ylim` | `[min, max]` of the recombination axis |
 | `legend.position` | where legends go: `above` (default), `right`, `below`, `inside` or `none` |
 | `legend.hide`, `legend.ncol`, `legend.inside_loc` | legends not drawn, by name (e.g. `[maf]`); entries per row; corner when `inside` |
-| `colorbar.position`, `colorbar.length`, `colorbar.thickness` | region r² colour bar `above` (default), `inside` or `none`; its size in mm |
+| `colorbar.position`, `colorbar.length`, `colorbar.thickness` | region r² colour bar `above` (default), `inside` or `none`; its size in mm. Track panels use the same keys for the arc-score, LD-triangle and contact-map colour bars (length capped by the room in the panel; `none` hides them) |
 | `save.dpi`, `save.transparent` | raster resolution; transparent background |
+| `save.format` | file format (`pdf`, `svg`, `png`, ...); null = from the extension of `out`. When set, it wins over the extension: the file keeps its name and a warning is logged |
 
 ## Legends
 

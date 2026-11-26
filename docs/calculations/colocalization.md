@@ -37,6 +37,10 @@ results from `coloc.abf` and `coloc.susie`, identified by `METHOD`.
 built-in NumPy translation of coloc 5.2.3 and has no backend option.
 `run_coloc_susie` uses the same translation by default, and
 `run_coloc_susie(backend="R")` calls the R package instead.
+Each locus is the half-open $[x-w, x+w)$ around the lead position $x$ with
+$w$ = `window_kb` kb. When sdY of a quantitative trait is estimated from EAF
+and N, `run_coloc_abf` drops variants with a missing study-1 EAF and logs the
+count, so one missing EAF does not make every posterior missing.
 
 For either backend, `run_coloc_susie` checks the signed LD matrix it builds from
 the reference genotypes before fitting. Use `fillldna=True` or `--fillldna` to

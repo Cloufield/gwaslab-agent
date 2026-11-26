@@ -73,7 +73,7 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 | `sample` | `--sample` | str | `null` | Sample file of ``bgen``. |
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted. |
 | `loci_chrpos` | `--loci-chrpos` | list[str] | `null` | Loci as ``CHR:POS``. |
-| `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
+| `window_kb` | `--window-kb` | int | `1000` | Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``. |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
 | `lead_window_kb` | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
 | `mode` | `--mode` | str | `"r"` | Export signed LD (``r``, required by SuSiE RSS) or squared LD (``r2``). Both matrix axes follow the exported locus summary statistics order. The legacy ``square`` and ``gz`` modifiers are also accepted. |
@@ -517,7 +517,7 @@ input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 | `ld_map_rename_dic` | `--ld-map-rename-dic` | dict | `null` | Rename map columns to SNPID, CHR, POS, EA and NEA. |
 | `ld_map_kwargs` | `--ld-map-kwargs` | dict | `null` | Extra ``pandas.read_csv`` arguments for the map. |
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants (``sig_level``, ``lead_window_kb``) when omitted. |
-| `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
+| `window_kb` | `--window-kb` | int | `1000` | Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``. |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
 | `lead_window_kb` | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
 | `exclude_hla` | `--exclude-hla` | bool | `false` | Skip loci in the HLA region. |
@@ -707,7 +707,7 @@ input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`; requ
 |---|---|---|---|---|
 | `snplist` | `--snplist` | list[str] | required | SNPIDs to find proxies for. |
 | `ref_path` | `--ref-path` | path | required | Reference genotype VCF (bgzipped and indexed). |
-| `window_kb` | `--window-kb` | int | `500` | Half-width (kb) of the region searched around each variant. |
+| `window_kb` | `--window-kb` | int | `500` | Half-width ``w`` (kb): the inclusive region ``[POS - w, POS + w]``, start clipped at 1. |
 | `ld_threshold` | `--ld-threshold` | float | `0.8` | Minimum r2 between a proxy and the variant. |
 | `include_all` | `--include-all` | bool | `false` | Also return reference variants in LD that are not in the sumstats. |
 | `tabix` | `--tabix` | str | `null` | tabix executable; found on PATH when omitted. |
@@ -930,7 +930,7 @@ input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`.
 | `pfile` | `--pfile` | str | `null` | Reference genotypes in PLINK2 format. |
 | `vcf` | `--vcf` | str | `null` | Reference genotypes in VCF format; ``"auto"``: the 1000 Genomes panel of the studies' ancestry. |
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
-| `window_kb` | `--window-kb` | int | `1000` | Half-width of each locus (kb). |
+| `window_kb` | `--window-kb` | int | `1000` | Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``. |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance level of the lead extraction. |
 | `lead_window_kb` | `--lead-window-kb` | int | `1000` | Window of the lead extraction (kb). |
 | `types` | `--types` | list[str] | `null` | coloc trait types of the two studies (``cc`` or ``quant``); ``["cc", "cc"]`` when omitted. |

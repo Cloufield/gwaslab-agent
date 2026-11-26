@@ -95,7 +95,7 @@
      "default": 1000,
      "required": false,
      "choices": null,
-     "description": "Half-width of each locus (kb)."
+     "description": "Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``."
     },
     {
      "name": "sig_level",
@@ -318,7 +318,7 @@
       "default": 1000,
       "required": false,
       "choices": null,
-      "description": "Half-width of each locus (kb).",
+      "description": "Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``.",
       "kind": "keyword_only"
      },
      {
@@ -3860,7 +3860,7 @@
      "default": 1000,
      "required": false,
      "choices": null,
-     "description": "Half-width of each locus (kb)."
+     "description": "Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``."
     },
     {
      "name": "sig_level",
@@ -4044,7 +4044,7 @@
       "default": 1000,
       "required": false,
       "choices": null,
-      "description": "Half-width of each locus (kb).",
+      "description": "Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``.",
       "kind": "keyword_only"
      },
      {
@@ -5296,7 +5296,7 @@
      "default": 500,
      "required": false,
      "choices": null,
-     "description": "Half-width (kb) of the region searched around each variant."
+     "description": "Half-width ``w`` (kb): the inclusive region ``[POS - w, POS + w]``, start clipped at 1."
     },
     {
      "name": "ld_threshold",
@@ -5411,7 +5411,7 @@
       "default": 500,
       "required": false,
       "choices": null,
-      "description": "Half-width (kb) of the region searched around each variant.",
+      "description": "Half-width ``w`` (kb): the inclusive region ``[POS - w, POS + w]``, start clipped at 1.",
       "kind": "keyword_only"
      },
      {
@@ -6840,7 +6840,7 @@
      "default": 1000,
      "required": false,
      "choices": null,
-     "description": "Half-width of each locus (kb)."
+     "description": "Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``."
     },
     {
      "name": "sig_level",
@@ -7093,7 +7093,7 @@
       "default": 1000,
       "required": false,
       "choices": null,
-      "description": "Half-width of each locus (kb).",
+      "description": "Half-width ``w`` of each locus (kb); the locus is the half-open ``[POS - w, POS + w)``.",
       "kind": "keyword_only"
      },
      {
@@ -31856,7 +31856,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position."
+     "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene, ``CHR:POS`` with the position."
     },
     {
      "name": "anno_set",
@@ -32052,7 +32052,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene. ``CHR:POS`` labels with the position.",
+      "description": "Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it with the nearest gene, ``CHR:POS`` with the position.",
       "kind": "keyword_only"
      },
      {
@@ -37346,7 +37346,7 @@
       "quantitative",
       "binary"
      ],
-     "description": "Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and ``prevalence`` (binary)."
+     "description": "Trait type; power curves use ``n_samples`` (quantitative; phenotype variance 1, so ``BETA`` in trait SD units) or ``n_case``, ``n_control`` and ``prevalence`` (binary)."
     },
     {
      "name": "sig_level",
@@ -37355,7 +37355,7 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Variants with P < ``sig_level`` are drawn; also the threshold of the power curves."
+     "description": "Variants with P <= ``sig_level`` (``MLOG10P``, or ``P`` alone) are drawn; power threshold."
     },
     {
      "name": "power",
@@ -37626,7 +37626,7 @@
        "quantitative",
        "binary"
       ],
-      "description": "Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and ``prevalence`` (binary).",
+      "description": "Trait type; power curves use ``n_samples`` (quantitative; phenotype variance 1, so ``BETA`` in trait SD units) or ``n_case``, ``n_control`` and ``prevalence`` (binary).",
       "kind": "keyword_only"
      },
      {
@@ -37635,7 +37635,7 @@
       "default": 5e-08,
       "required": false,
       "choices": null,
-      "description": "Variants with P < ``sig_level`` are drawn; also the threshold of the power curves.",
+      "description": "Variants with P <= ``sig_level`` (``MLOG10P``, or ``P`` alone) are drawn; power threshold.",
       "kind": "keyword_only"
      },
      {

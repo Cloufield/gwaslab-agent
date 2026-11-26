@@ -10,7 +10,7 @@ from gwaslab.common.process import run_process
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.harmonize.plink_match import _match_sumstats_with_ref_bim
 from gwaslab.common.tools import require_tool
-from gwaslab.common.errors import UsageError
+from gwaslab.common.errors import OpError, UsageError
 
 
 def _clump(sumstats: pd.DataFrame, *, out: str = "clumping_plink2", log: Log, backend: str = "plink2",
@@ -183,11 +183,11 @@ Examples
         clump_log10_p2=-np.log10(clump_p2)
         log.write("  -clump_log10_p1 : {}...".format(clump_log10_p1))
         log.write("  -clump_log10_p2 : {}...".format(clump_log10_p2))
-        sumstats = sumstats.loc[sumstats[mlog10p]>min(clump_log10_p1,clump_log10_p2),:]
+        sumstats = sumstats.loc[sumstats[mlog10p]>=min(clump_log10_p1,clump_log10_p2),:]
     # extract lead variants
     else:
         log.write(" -Clumping will be performed using {}".format(p))
-        sumstats = sumstats.loc[sumstats[p]<max(clump_p1,clump_p2),:]
+        sumstats = sumstats.loc[sumstats[p]<=max(clump_p1,clump_p2),:]
 
     if len(sumstats)==0:
         log.write(" -No significant variants after filtering.")
@@ -211,8 +211,6 @@ Examples
     # Concatenate all ref_bim dataframes into one for matching
     if len(ref_bim) > 0:
         ref_bim_all = pd.concat(ref_bim, ignore_index=True)
-        # Convert CHR_bim to match sumstats CHR type (might be int or category)
-        ref_bim_all["CHR_bim"] = ref_bim_all["CHR_bim"].astype("string").astype(int)
         log.write(" -Total variants in reference BIM: {}...".format(len(ref_bim_all)))
     else:
         ref_bim_all = pd.DataFrame()
@@ -258,97 +256,13 @@ Examples
         except Exception as e:  # noqa: BLE001 — per-chromosome guard
             log.write(f" -Not available for CHR {chrom}: {e}")
 
-    # create a empty dataframe for combining results from each CHR 
-    results = pd.DataFrame()
-    
-    # Track clumps files for cleanup after successful reload
-    clumps_files = []
-
-    # clumping using plink
+    clumps_files = [f"{out}.{chrom}.clumps" for chrom in chromosomes]
     try:
-        for i in sumstats["CHR"].unique():
-            chrom = i
-            # temp file in temp directory
-            clump = os.path.join(temp_dir, "chr{}.SNPIDP".format(chrom))
-            # output prefix
-            out_single_chr= out + ".{}".format(chrom)
-            # Track clumps file
-            clump_result_file = "{}.clumps".format(out_single_chr)
-            clumps_files.append(clump_result_file)
-            
-            if "@" in bfile:
-                bfile_to_use = bfile.replace("@",str(i))
-            else:
-                bfile_to_use = bfile
-
-            # Check if temp file exists before proceeding
-            if not os.path.exists(clump):
-                log.write(" -Skipping clumping for CHR {}: temp file not found: {}".format(i, clump))
-                continue
-            
-            log.write(" -Performing clumping for CHR {}...".format(i))
-            require_tool(plink2, "PLINK2", log=log)
-            if memory is not None:
-                memory_flag = "--memory {}".format(memory)
-            else:
-                memory_flag = ""
-            
-            if filetype=="bfile":
-                file_flag = "--bfile {}".format(bfile_to_use) 
-            else:
-                file_flag = "--pfile {}".format(bfile_to_use) 
-        
-            if scaled == True:
-                # clumping using LOG10P
-                script = """
-                {} \
-                    {}\
-                    --chr {} \
-                    --clump {} \
-                    --clump-log10 \
-                    --clump-field {} \
-                    --clump-snp-field SNPID \
-                    --clump-log10-p1 {} \
-                    --clump-log10-p2 {} \
-                    --clump-r2 {} \
-                    --clump-kb {} \
-                    --threads {} {}\
-                    --out {}
-                """.format(plink2, file_flag, chrom, clump, mlog10p,clump_log10_p1, clump_log10_p2, clump_r2, clump_kb, threads, memory_flag, out_single_chr)    
-            else:
-                # clumping using P
-                script = """
-                {} \
-                    {}\
-                    --chr {} \
-                    --clump {} \
-                    --clump-field {} \
-                    --clump-snp-field SNPID \
-                    --clump-p1 {} \
-                    --clump-p2 {} \
-                    --clump-r2 {} \
-                    --clump-kb {} \
-                    --threads {} {}\
-                    --out {}
-                """.format(plink2,file_flag, chrom, clump, p, clump_p1, clump_p2, clump_r2, clump_kb, threads, memory_flag, out_single_chr)
-            
-            result = run_process(script)
-            plink_log += result.output + "\n"
-            if result.ok:
-                log.write(" -Saved results for CHR {} to : {}".format(i,"{}.clumps".format(out_single_chr)))
-            else:
-                log.write(" -Error during clumping for CHR {}: {}".format(i, result.output))
-            
-            # Try to read clumping results
-            try:
-                if os.path.exists(clump_result_file):
-                    clumped = read_delimited(clump_result_file, sep=r"\s+", converters={"ID": str, "SP2": str})
-                    results = pd.concat([results,clumped],ignore_index=True)
-                else:
-                    log.write(" -Clumping result file not found for CHR {}: {}".format(i, clump_result_file))
-            except (OSError, ValueError) as e:
-                log.write(" -Failed to read clumping results for CHR {}: {}".format(i, str(e)))
-            
+        results, plink_log = _run_plink_clumps(
+            chromosomes, temp_dir=temp_dir, out=out, bfile=bfile, filetype=filetype, plink2=plink2,
+            memory=memory, threads=threads, field=mlog10p if scaled else p, scaled=scaled,
+            thresholds=(clump_log10_p1, clump_log10_p2) if scaled else (clump_p1, clump_p2),
+            clump_r2=clump_r2, clump_kb=clump_kb, plink_log=plink_log, log=log)
     finally:
         # Clean up temporary directory
         if os.path.exists(temp_dir):
@@ -357,7 +271,7 @@ Examples
                 log.write(" -Cleaned up temporary directory: {}".format(temp_dir))
             except OSError as e:
                 log.write(" -Warning: Could not remove temporary directory {}: {}".format(temp_dir, str(e)))
-    
+
     if results.empty:
         return sumstats.iloc[:0], results, plink_log
     results = results.sort_values(by=["#CHROM","POS"]).rename(columns={"#CHROM":"CHR","ID":"SNPID"})
@@ -381,5 +295,60 @@ Examples
     return results_sumstats, results, plink_log
 
 
+_PLINK_CHR_LABELS = {23: "X", 24: "Y", 25: "MT"}
 
-       
+
+def _plink_chr_label(chrom) -> str:
+    """Return the PLINK ``--chr`` label for a GWASLab chromosome code.
+
+    GWASLab numbers X, Y and MT as 23, 24 and 25, but PLINK reads 25 as XY and 26 as MT,
+    so the non-autosomal codes are passed by name.
+    """
+    try:
+        return _PLINK_CHR_LABELS.get(int(chrom), str(chrom))
+    except (TypeError, ValueError):
+        return str(chrom)
+
+
+def _run_plink_clumps(chromosomes, *, temp_dir, out, bfile, filetype, plink2, memory, threads, field,
+                      scaled, thresholds, clump_r2, clump_kb, plink_log, log):
+    """Run ``plink2 --clump`` once per chromosome and concatenate the ``.clumps`` tables.
+
+    A chromosome on which PLINK fails is logged as a warning; OpError when every
+    chromosome that had input failed.
+    """
+    results, attempted, failed = [], 0, []
+    p_flags = "--clump-log10 --clump-log10-p1 {} --clump-log10-p2 {}" if scaled else "--clump-p1 {} --clump-p2 {}"
+    for chrom in chromosomes:
+        clump = os.path.join(temp_dir, "chr{}.SNPIDP".format(chrom))
+        out_single_chr = "{}.{}".format(out, chrom)
+        clump_result_file = "{}.clumps".format(out_single_chr)
+        if not os.path.exists(clump):
+            log.write(" -Skipping clumping for CHR {}: temp file not found: {}".format(chrom, clump))
+            continue
+        log.write(" -Performing clumping for CHR {}...".format(chrom))
+        require_tool(plink2, "PLINK2", log=log)
+        attempted += 1
+        file_flag = "--{} {}".format("bfile" if filetype == "bfile" else "pfile", bfile.replace("@", str(chrom)))
+        memory_flag = "--memory {}".format(memory) if memory is not None else ""
+        script = (f"{plink2} {file_flag} --chr {_plink_chr_label(chrom)} --clump {clump} "
+                  f"--clump-field {field} --clump-snp-field SNPID {p_flags.format(*thresholds)} "
+                  f"--clump-r2 {clump_r2} --clump-kb {clump_kb} --threads {threads} {memory_flag} "
+                  f"--out {out_single_chr}")
+        result = run_process(script)
+        plink_log += result.output + "\n"
+        if result.ok:
+            log.write(" -Saved results for CHR {} to : {}".format(chrom, clump_result_file))
+        else:
+            failed.append(chrom)
+            log.warning("PLINK2 clumping failed for CHR {}: {}".format(chrom, result.output.strip()[-500:]))
+        try:
+            if os.path.exists(clump_result_file):
+                results.append(read_delimited(clump_result_file, sep=r"\s+", converters={"ID": str, "SP2": str}))
+            elif result.ok:
+                log.write(" -Clumping result file not found for CHR {}: {}".format(chrom, clump_result_file))
+        except (OSError, ValueError) as e:
+            log.write(" -Failed to read clumping results for CHR {}: {}".format(chrom, str(e)))
+    if attempted and len(failed) == attempted:
+        raise OpError("PLINK2 clumping failed for every chromosome: {}".format(", ".join(map(str, failed))))
+    return (pd.concat(results, ignore_index=True) if results else pd.DataFrame()), plink_log

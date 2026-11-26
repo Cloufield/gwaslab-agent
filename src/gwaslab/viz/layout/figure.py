@@ -58,6 +58,18 @@ def figure_size(style: Style, aspect: Optional[float] = None) -> Tuple[float, fl
     return mm_to_inch(w), mm_to_inch(h)
 
 
+def check_ratios(name: str, ratios: Optional[Sequence[float]]) -> None:
+    """Raise :class:`UsageError` unless every value of ``ratios`` is a positive finite number."""
+    if ratios is None:
+        return
+    import math
+    from numbers import Real
+
+    bad = [r for r in ratios if isinstance(r, bool) or not isinstance(r, Real) or not math.isfinite(r) or r <= 0]
+    if bad:
+        raise UsageError(f"{name} must be positive numbers; got {list(ratios)!r}")
+
+
 def make_figure(
     style: Style,
     *,
@@ -103,6 +115,8 @@ def make_figure(
         raise UsageError(f"height_ratios has {len(height_ratios)} values for {nrows} rows")
     if width_ratios is not None and len(width_ratios) != ncols:
         raise UsageError(f"width_ratios has {len(width_ratios)} values for {ncols} columns")
+    check_ratios("height_ratios", height_ratios)
+    check_ratios("width_ratios", width_ratios)
     fig = Figure(figsize=figure_size(style, aspect=aspect))
     grid = fig.add_gridspec(nrows, ncols, height_ratios=height_ratios, width_ratios=width_ratios,
                             hspace=style["figure.panel_hspace"] if hspace is None else hspace,

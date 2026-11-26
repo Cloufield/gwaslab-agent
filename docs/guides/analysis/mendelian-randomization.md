@@ -19,6 +19,8 @@ population, exposure contrast, and outcome before interpreting the estimates.
 
 Pass an aligned `SumstatsMulti` and an [instrument table](../../concepts/intermediate-files.md#two-sample-mr) with a `SNPID` column. Use an explicit
 method list to match the analysis plan.
+Without a method list, the default methods run; when only one instrument remains, the
+Wald ratio runs instead, as with the TwoSampleMR default list.
 
 ```python
 results = multi.run_two_sample_mr(

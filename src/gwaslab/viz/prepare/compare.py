@@ -97,10 +97,11 @@ def heterogeneity(beta1: np.ndarray, se1: np.ndarray, beta2: np.ndarray, se2: np
 # --------------------------------------------------------------------------- effect table
 
 def _significant(df: pd.DataFrame, sig_level: float) -> pd.Series:
+    """P <= ``sig_level`` (MLOG10P >= -log10(sig_level)), the rule of ``ops.get_lead``."""
     if "MLOG10P" in df.columns:
-        return df["MLOG10P"] > -np.log10(sig_level)
+        return pd.to_numeric(df["MLOG10P"], errors="coerce").astype("float64") >= -np.log10(sig_level)
     if "P" in df.columns:
-        return df["P"] < sig_level
+        return pd.to_numeric(df["P"], errors="coerce").astype("float64") <= sig_level
     raise InputError("effect comparison needs MLOG10P or P in both studies")
 
 
@@ -186,6 +187,11 @@ def compare_effect_table(df1: pd.DataFrame, df2: pd.DataFrame, *, sig_level: flo
     bad = both & ~same & ~flip
     if bad.any():
         log.warning(f"Dropping {int(bad.sum())} variants whose alleles differ between the studies")
+        up1, upn1, up2, upn2 = (a.str.upper() for a in (ea1, nea1, ea2, nea2))
+        case_only = bad & (((up1 == up2) & (upn1 == upn2)) | ((up1 == upn2) & (upn1 == up2)))
+        if case_only.any():
+            log.warning(f" -{int(case_only.sum())} of them differ only in letter case (alleles are compared "
+                        f"case-sensitively; qc.fix_allele upper-cases them)")
         m = m.loc[~bad]
         flip = flip.loc[m.index]
     m["EA"] = first(ea1, ea2.where(~flip, nea2))

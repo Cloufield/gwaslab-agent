@@ -4,6 +4,7 @@ from gwaslab.io.formats.tabular import write_delimited
 from typing import Dict, Optional
 import os
 import pandas as pd
+from gwaslab.common.errors import OpError
 from gwaslab.common.log import Log
 from gwaslab.common.process import run_process
 from gwaslab.ops.filter import filter_variants
@@ -59,6 +60,11 @@ build : str
 log : Log
     Logger.
 
+Raises
+------
+OpError
+    A MAGMA step exits with a non-zero code.
+
 Returns
 -------
 dict
@@ -76,10 +82,12 @@ dict
     pval="{}.rsid.p.n.tsv".format(out)
 
     log.write(f" -writing temp file for --snp-loc:{snploc}")
-    write_delimited(sumstats.dropna()[[id_to_use,"CHR","POS"]].rename(columns={id_to_use:"SNP"}), snploc,index=None, sep="\t")
+    loc_cols = [id_to_use, "CHR", "POS"]
+    write_delimited(sumstats[loc_cols].dropna().rename(columns={id_to_use:"SNP"}), snploc,index=None, sep="\t")
 
     log.write(f" -writing temp file for --pval:{pval}")
-    write_delimited(sumstats.dropna()[[id_to_use,"P","N"]].rename(columns={id_to_use:"SNP"}), pval,index=None, sep="\t")
+    p_cols = [id_to_use, "P", "N"]
+    write_delimited(sumstats[p_cols].dropna().rename(columns={id_to_use:"SNP"}), pval,index=None, sep="\t")
 
     window = "{},{}".format(window_up_kb, window_down_kb)
     log.write(f" --annotate window: {window}")
@@ -88,6 +96,7 @@ dict
     log.write(f" Output prefix: {out}")
 
     bash_script=f'''#!/bin/bash
+set -e
 
 {magma} --annotate window={window}  --snp-loc {snploc} --gene-loc {gene_loc} --out {out}
 
@@ -103,12 +112,12 @@ dict
 
     log.write(" Running magma from command line...")
     result = run_process(bash_script)
-    if result.ok:
-        if delete == True:
-            os.remove(snploc)
-            os.remove(pval)
-    else:
-        log.warning("ERROR!")
+    if not result.ok:
         log.write(result.output)
+        raise OpError(f"MAGMA failed (exit code {result.returncode}); temp files kept: {snploc}, {pval}\n"
+                      f"{result.tail()}")
+    if delete == True:
+        os.remove(snploc)
+        os.remove(pval)
 
     return outputs

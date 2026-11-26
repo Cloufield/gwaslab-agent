@@ -12,7 +12,8 @@ import pandas as pd
 
 def trumpet_points(df: pd.DataFrame, *, sig_level: float, mlog10p: str = "MLOG10P", eaf: str = "EAF",
                    beta: str = "BETA") -> pd.DataFrame:
-    """Variants with P < ``sig_level``, with ``MAF`` and the effect of the minor allele.
+    """Variants with P <= ``sig_level`` (the rule of ``ops.get_lead``), with ``MAF`` and the
+    effect of the minor allele.
 
     Returns
     -------
@@ -25,7 +26,7 @@ def trumpet_points(df: pd.DataFrame, *, sig_level: float, mlog10p: str = "MLOG10
     if mlog10p not in df.columns:  # P only: -log10(P)
         from gwaslab.viz.prepare.variants import significance
         df = df.assign(**{mlog10p: significance(df, op_name="plot_trumpet")})
-    keep = df[mlog10p] > -np.log10(sig_level)
+    keep = pd.to_numeric(df[mlog10p], errors="coerce").astype("float64") >= -np.log10(sig_level)
     out = df.loc[keep].dropna(subset=[eaf, beta, mlog10p]).copy()
     e = out[eaf].astype(float)
     out["MAF"] = np.minimum(e, 1 - e)

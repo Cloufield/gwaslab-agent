@@ -100,7 +100,12 @@ alleles. Squared `r²` records the strength of correlation and discards
 its sign. For signed LD, declare the counted allele when importing the
 matrix. For example, use `allele_coding="ea"` if it counts `EA` from the
 ordered variant table. Include `CHR`, `POS`, `EA` and `NEA` in that table
-for downstream variant matching. Use `ld.subset(indices)` to change the
+for downstream variant matching. `CHR` follows GWASLab numbering when the
+bundle or a legacy LD map is matched: 1–22, `X`/`23`, `Y`/`24` and
+`MT`/`M`/`25`, so `25` means MT, not PLINK's XY. Rows whose `CHR` is not a
+chromosome of the species stay unmatched, and their count is logged as a
+warning. The counted allele is `EA` for `allele_coding="ea"`, `REF` for
+`"ref"` and `ALT` for `"alt"`. Use `ld.subset(indices)` to change the
 variant selection or order on both axes and in the table together.
 
 ```python

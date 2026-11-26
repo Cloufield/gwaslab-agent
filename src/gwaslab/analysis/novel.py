@@ -309,11 +309,11 @@ Notes
             if output_known is True:
                 return out, pd.DataFrame()
             return out
-        raise ValueError("Please input a dataframe of known loci or valid efo code")
+        raise InputError("Please input a dataframe of known loci or valid efo code")
     
     if group_key is not None:
         if (group_key not in allsig.columns) or (group_key not in knownsig.columns):
-            raise ValueError("Please check if group_key is in both sumstats and list of known associations.")
+            raise InputError("Please check if group_key is in both sumstats and list of known associations.")
 
     # create helper column TCHR+POS for knownsig and all sig
      ############################################################################################

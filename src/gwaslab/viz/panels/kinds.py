@@ -220,6 +220,21 @@ def _assign_ld_keys(entries: Sequence[dict[str, Any]]) -> None:
         entry["_legend_show_missing"] = has_missing_ld(window)
 
 
+#: Input each built-in kind cannot do without, and what it is.
+_REQUIRED = {
+    "association": ("data", "sumstats (a name in plot_panels(data=...))"),
+    "regional": ("data", "sumstats (a name in plot_panels(data=...))"),
+    "pip": ("pipcs", "a PIP / credible-set table (CHR, POS, PIP, CREDIBLE_SET_INDEX)"),
+}
+
+
+def _check_inputs(entry: Mapping[str, Any]) -> None:
+    """:class:`UsageError` when a kind entry lacks its required input (:data:`_REQUIRED`)."""
+    key, what = _REQUIRED.get(entry["kind"], (None, None))
+    if key is not None and entry.get(key) is None:
+        raise UsageError(f"layout: panel kind {entry['kind']!r} needs {key}: {what}")
+
+
 def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[float] = None,
                 extra_marks=None) -> Stack:
     """Panels of ``items`` (ready ``Panel`` objects or ``{kind: ...}`` entries) on one coordinate.
@@ -240,6 +255,7 @@ def build_stack(items: Sequence[Item], ctx: StackContext, *, aspect: Optional[fl
     entries = [i for i in items if not isinstance(i, Panel)]
     for e in entries:
         get_panel(e["kind"])
+        _check_inputs(e)
     if ctx.region is None:
         frames = []
         for e in entries:

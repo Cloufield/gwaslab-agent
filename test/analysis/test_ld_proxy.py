@@ -121,18 +121,17 @@ class TestGetProxyBasic(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertIsInstance(result, pd.DataFrame)
         
-        # If proxies found, check columns
-        if len(result) > 0:
-            expected_cols = ["SNPID", "CHR", "POS", "EA", "NEA", "RSQ", "LD_REF_VARIANT"]
-            for col in expected_cols:
-                self.assertIn(col, result.columns, f"Column {col} missing from result")
-            
-            # Check that RSQ values are above threshold
-            if "RSQ" in result.columns:
-                self.assertTrue(
-                    (result["RSQ"] > 0.8).all(),
-                    "All RSQ values should be above threshold"
-                )
+        # The first SNP of the region has proxies in the panel: check columns
+        self.assertGreater(len(result), 0)
+        expected_cols = ["SNPID", "CHR", "POS", "EA", "NEA", "RSQ", "LD_REF_VARIANT"]
+        for col in expected_cols:
+            self.assertIn(col, result.columns, f"Column {col} missing from result")
+
+        # Check that RSQ values are above threshold
+        self.assertTrue(
+            (result["RSQ"] > 0.8).all(),
+            "All RSQ values should be above threshold"
+        )
     
     def test_get_proxy_multiple_snps(self):
         """Test get_proxy with multiple SNPs in snplist."""
@@ -155,10 +154,10 @@ class TestGetProxyBasic(unittest.TestCase):
         self.assertIsInstance(result, pd.DataFrame)
         
         # If proxies found, check that LD_REF_VARIANT references the input SNPs
-        if len(result) > 0 and "LD_REF_VARIANT" in result.columns:
-            ref_variants = result["LD_REF_VARIANT"].unique()
-            for ref_var in ref_variants:
-                self.assertIn(ref_var, test_snps, f"LD_REF_VARIANT {ref_var} not in input snplist")
+        self.assertGreater(len(result), 0)
+        ref_variants = result["LD_REF_VARIANT"].unique()
+        for ref_var in ref_variants:
+            self.assertIn(ref_var, test_snps, f"LD_REF_VARIANT {ref_var} not in input snplist")
     
     def test_get_proxy_include_all(self):
         """Test get_proxy with include_all=True option."""
@@ -196,12 +195,12 @@ class TestGetProxyBasic(unittest.TestCase):
         
         # include_all should return at least as many proxies as default
         # (it includes variants not in sumstats)
-        if len(result_all) > 0:
-            self.assertGreaterEqual(
-                len(result_all),
-                len(result_default),
-                "include_all=True should return at least as many proxies as include_all=False"
-            )
+        self.assertGreater(len(result_all), 0)
+        self.assertGreaterEqual(
+            len(result_all),
+            len(result_default),
+            "include_all=True should return at least as many proxies as include_all=False"
+        )
     
     def test_get_proxy_empty_snplist(self):
         """Test get_proxy with empty snplist."""
@@ -260,12 +259,12 @@ class TestGetProxyBasic(unittest.TestCase):
         self.assertIsNotNone(result_low)
         
         # Lower threshold should return at least as many proxies
-        if len(result_low) > 0:
-            self.assertGreaterEqual(
-                len(result_low),
-                len(result_high),
-                "Lower LD threshold should return at least as many proxies"
-            )
+        self.assertGreater(len(result_low), 0)
+        self.assertGreaterEqual(
+            len(result_low),
+            len(result_high),
+            "Lower LD threshold should return at least as many proxies"
+        )
     
     def test_get_proxy_different_window_size(self):
         """Test get_proxy with different window sizes."""
@@ -296,12 +295,12 @@ class TestGetProxyBasic(unittest.TestCase):
         self.assertIsNotNone(result_large)
         
         # Larger window should return at least as many proxies
-        if len(result_large) > 0:
-            self.assertGreaterEqual(
-                len(result_large),
-                len(result_small),
-                "Larger window should return at least as many proxies"
-            )
+        self.assertGreater(len(result_large), 0)
+        self.assertGreaterEqual(
+            len(result_large),
+            len(result_small),
+            "Larger window should return at least as many proxies"
+        )
     
     def test_get_proxy_result_sorted_by_rsq(self):
         """Test that get_proxy results are sorted by RSQ in descending order."""
@@ -317,17 +316,94 @@ class TestGetProxyBasic(unittest.TestCase):
             verbose=False
         )
         
-        if len(result) > 1 and "RSQ" in result.columns:
-            # Check that RSQ values are sorted in descending order
-            rsq_values = result["RSQ"].values
-            is_sorted = all(rsq_values[i] >= rsq_values[i+1] for i in range(len(rsq_values)-1))
-            self.assertTrue(
-                is_sorted,
-                "RSQ values should be sorted in descending order"
-            )
+        self.assertGreater(len(result), 1)
+        # Check that RSQ values are sorted in descending order
+        rsq_values = result["RSQ"].values
+        is_sorted = all(rsq_values[i] >= rsq_values[i+1] for i in range(len(rsq_values)-1))
+        self.assertTrue(
+            is_sorted,
+            "RSQ values should be sorted in descending order"
+        )
+
+
+
+def _proxy_panel(tmp_path, n=60, m=8, seed=3):
+    """A tabix-indexed VCF of ``m`` correlated variants; returns its path and dosages."""
+    import pysam
+
+    rng = np.random.default_rng(seed)
+    base = rng.integers(0, 2, 2 * n)
+    haps = []
+    for j in range(m):
+        h = base.copy()
+        flip = rng.random(2 * n) < 0.04 * j
+        h[flip] = 1 - h[flip]
+        haps.append(h)
+    haps[3] = haps[0].copy()  # r2 = 1 with the lead
+    lines = ['##fileformat=VCFv4.2', '##contig=<ID=1,length=10000000>',
+             '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+             "\t".join(["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT",
+                        *[f"s{i}" for i in range(n)]])]
+    for j, h in enumerate(haps):
+        lines.append("\t".join(["1", str(5_000_000 + 100 * j), f"v{j}", "A", "G", ".", "PASS", ".", "GT",
+                                *[f"{h[2 * i]}|{h[2 * i + 1]}" for i in range(n)]]))
+    plain = tmp_path / "proxy.vcf"
+    plain.write_text("\n".join(lines) + "\n")
+    dosage = np.array([h[0::2] + h[1::2] for h in haps], dtype=float)
+    return pysam.tabix_index(str(plain), preset="vcf"), dosage
+
+
+def _proxy_study(ids, beta=None):
+    import gwaslab as gl
+
+    frame = pd.DataFrame({"SNPID": [f"v{j}" for j in ids], "CHR": 1, "POS": [5_000_000 + 100 * j for j in ids],
+                          "EA": "G", "NEA": "A", "BETA": 0.1, "SE": 0.01, "P": 1e-9})
+    if beta is not None:
+        frame["BETA"] = [beta.get(j, 0.1) for j in ids]
+    return gl.Sumstats(frame, fmt="gwaslab", build="19", verbose=False)
+
+
+def _best(dosage, lead, candidates):
+    r2 = {j: np.corrcoef(dosage[lead], dosage[j])[0, 1] ** 2 for j in candidates}
+    # Highest r2, then nearest, then lower position.
+    return min(candidates, key=lambda j: (-round(r2[j], 12), abs(j - lead), j)), r2
+
+
+@pytest.mark.extra("allel", "pysam")
+@pytest.mark.tool("tabix")
+def test_extract_with_ld_proxy_variant_absent_from_study2(tmp_path):
+    import gwaslab as gl
+
+    vcf, dosage = _proxy_panel(tmp_path)
+    m = len(dosage)
+    multi = gl.SumstatsMulti([_proxy_study(range(m)), _proxy_study(range(1, m))], keep_all_variants=False,
+                             verbose=False)
+    out = multi.extract_with_ld_proxy(variant_ids=["v0", "v2"], vcf=vcf, window_kb=100, ld_r2=0.3, verbose=False)
+    expected, r2 = _best(dosage, 0, list(range(1, m)))
+    assert expected == 3  # the perfect-LD copy
+    assert out["SNPID"].tolist() == ["v2", f"v{expected}"]
+    assert out["LD_REF_VARIANT"].iloc[1] == "v0"
+    assert out["RSQ"].iloc[1] == pytest.approx(r2[expected], abs=1e-6)
+
+
+@pytest.mark.extra("allel", "pysam")
+@pytest.mark.tool("tabix")
+def test_extract_with_ld_proxy_invalid_study2_stats(tmp_path):
+    import gwaslab as gl
+
+    vcf, dosage = _proxy_panel(tmp_path)
+    m = len(dosage)
+    # v0 is in study 2 but its study-2 BETA is missing; v3 (r2 = 1) is also invalid in study 2,
+    # so it may not serve as the proxy.
+    study2 = _proxy_study(range(m), beta={0: np.nan, 3: np.nan})
+    multi = gl.SumstatsMulti([_proxy_study(range(m)), study2], keep_all_variants=True, verbose=False)
+    out = multi.extract_with_ld_proxy(variant_ids=["v0"], vcf=vcf, window_kb=100, ld_r2=0.1, verbose=False)
+    expected, r2 = _best(dosage, 0, [j for j in range(1, m) if j != 3])
+    assert out["SNPID"].tolist() == [f"v{expected}"]
+    assert out["RSQ"].iloc[0] == pytest.approx(r2[expected], abs=1e-6)
+    assert np.isfinite(out[["BETA_1", "SE_1", "BETA_2", "SE_2"]].to_numpy(float)).all()
 
 
 if __name__ == "__main__":
     # Run tests
     unittest.main(verbosity=2)
-

@@ -168,7 +168,7 @@ def plot_trumpet(data: pd.DataFrame, *, binary: bool = False, sig_level: float =
     binary : bool
         Case-control trait (power from ``n_case``, ``n_control``, ``prevalence``).
     sig_level : float
-        Variants with P < ``sig_level`` are drawn; also the power-curve threshold.
+        Variants with P <= ``sig_level`` are drawn; also the power-curve threshold.
     power : sequence of float
         Power levels of the curves.
     n : float, optional

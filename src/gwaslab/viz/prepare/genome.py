@@ -44,6 +44,10 @@ def _cumulative_ends(frames: Frames, chrom: str = "CHR", pos: str = "POS", chrpa
     max_pos = None
     max_chr = None
     for df in frames:
+        # Chromosome numbers start at 1: rows with CHR 0 or negative never shift or pad chr1.
+        df = df.loc[(pd.to_numeric(df[chrom], errors="coerce") >= 1).fillna(False).to_numpy(dtype=bool)]
+        if df.empty:
+            continue
         p = _positions(df, chrom, pos, use_rank)
         for c, m in p.groupby(df[chrom]).max().items():
             per_chr[c] = max(per_chr.get(c, m), m)

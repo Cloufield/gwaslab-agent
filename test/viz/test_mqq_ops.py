@@ -103,11 +103,22 @@ class TestGenomeWidePlotOps(unittest.TestCase):
             self.sumstats.plot_manhattan(verbose=False, style_overrides={"ylim": [0, 5]})
 
     def test_save_formats(self):
+        """Each extension writes that format; PNG at save.dpi (600 by default, or the override)."""
+        from PIL import Image
+
+        magic = {"png": b"\x89PNG\r\n\x1a\n", "pdf": b"%PDF-", "svg": b"<?xml"}
         with tempfile.TemporaryDirectory() as d:
             for ext in ("png", "pdf", "svg"):
                 out = os.path.join(d, f"m.{ext}")
                 self.sumstats.plot_manhattan(out=out, verbose=False)
-                self.assertTrue(os.path.exists(out))
+                with open(out, "rb") as f:
+                    self.assertEqual(f.read(len(magic[ext])), magic[ext], ext)
+            for dpi, name in ((600, "m.png"), (150, "m150.png")):
+                out = os.path.join(d, name)
+                overrides = {} if dpi == 600 else {"save.dpi": dpi}
+                self.sumstats.plot_manhattan(out=out, verbose=False, style_overrides=overrides)
+                with Image.open(out) as im:
+                    self.assertEqual([round(v) for v in im.info["dpi"]], [dpi, dpi])
 
     def test_data_unchanged(self):
         before = self.sumstats.data.copy()

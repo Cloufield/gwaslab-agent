@@ -41,6 +41,10 @@ targets a single component; it is defined using that component's weights.
   draws the `kriging_rss` LD-consistency plot. The default backend is a
   built-in NumPy translation of `susieR::susie_rss` (susieR 0.14.2, PIPs
   within 10⁻⁷ of susieR); `backend="R"` calls susieR through Rscript.
+  Without `n`, the sample size is the floor of the mean non-missing N of the
+  locus file; a locus file without any N is an input error, as is a missing
+  or non-finite BETA, SE or Z. `calculate_ld_matrix` leaves such variants out
+  of the exported locus ($[x-w, x+w)$ around the lead) and its LD matrix.
 - `run_multisusie_rss` passes validated per-study signed LD, BETA, SE, sample
   sizes and prior correlation options to the separately installed MultiSuSiE Python package.
 - `run_mesusie` calls the R MESuSiE implementation using two studies.

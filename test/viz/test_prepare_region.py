@@ -84,7 +84,9 @@ def test_join_ld_sets_lead_and_missing():
                   dosage=np.array([[0, 1, 2, 0], [0, 1, 2, 1]], dtype=float))
     assert out["LEAD"].tolist() == [True, False, False]
     assert out["R2"].iloc[0] == 1.0
-    assert 0 < out["R2"].iloc[1] < 1
+    # corrcoef([0, 1, 2, 0], [0, 1, 2, 1])^2 = 2^2 / (2.75 * 2) = 8/11
+    assert out["R2"].iloc[1] == pytest.approx(8 / 11, rel=1e-12)
+    assert out["R2"].iloc[1] == pytest.approx(np.corrcoef([0, 1, 2, 0], [0, 1, 2, 1])[0, 1] ** 2, rel=1e-12)
     assert np.isnan(out["R2"].iloc[2])
     assert "R2" not in w.columns  # input untouched
     no_ref = join_ld(w, 10)
@@ -189,3 +191,23 @@ def test_ld_link_pairs_to_own_lead():
                                      "y2": [2.0, 5.0], "r2": [0.5, 0.9]}
     assert ld_link_pairs(w.drop(columns=["R2"]), 0.2).empty
     assert ld_link_pairs(w.assign(LEAD=False), 0.2).empty
+
+
+@pytest.mark.parametrize("swapped", [False, True])
+def test_region_panel_r2_with_vcf_ref_alt_swapped(tmp_path, swapped):
+    # b (100, EA C / NEA T) is the lead, a (300, EA A / NEA G); dosages of ALT
+    # [0, 1, 2, 0] and [0, 1, 2, 1] -> r2 = 8/11. Swapping REF/ALT inverts the dosages
+    # (2 - d) and must give the same r2.
+    from gwaslab.viz.prepare.region import region_panel
+
+    def gts(d, inv):
+        return [("1|1", "1|0", "0|0")[x] if inv else ("0|0", "0|1", "1|1")[x] for x in d]
+
+    rows = [(100, "C", "T", gts([0, 1, 2, 0], True)), (300, "G", "A", gts([0, 1, 2, 1], True))] if swapped \
+        else [(100, "T", "C", gts([0, 1, 2, 0], False)), (300, "A", "G", gts([0, 1, 2, 1], False))]
+    vcf = write_vcf(tmp_path / "p.vcf", rows)
+    out = region_panel(_sumstats(), (1, 1, 1000), lead=["b"], genotypes=read_vcf_region(vcf, (1, 1, 1000)))
+    r2 = dict(zip(out["SNPID"], out["R2"]))
+    assert r2["b"] == 1.0
+    assert r2["a"] == pytest.approx(8 / 11, rel=1e-12)
+    assert np.isnan(r2["e"])

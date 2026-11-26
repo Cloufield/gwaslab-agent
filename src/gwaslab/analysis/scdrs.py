@@ -2,8 +2,10 @@
 from typing import Dict, Optional
 import os
 import pandas as pd
+from gwaslab.common.errors import OpError
 from gwaslab.common.log import Log
 from gwaslab.common.process import run_process
+from gwaslab.io.formats.tabular import read_delimited
 
 
 def _run_scdrs(
@@ -63,12 +65,8 @@ flag_filter_data : bool
     Filter cells and genes.
 flag_raw_count : bool
     The single-cell data are raw counts.
-munge_gs : bool
-    Run ``munge-gs``.
-compute_score : bool
-    Run ``compute-score``.
-perform_downstream : bool
-    Run ``perform-downstream``.
+munge_gs, compute_score, perform_downstream : bool
+    Run ``munge-gs``, ``compute-score`` and ``perform-downstream``.
 out_dir : str
     Output directory.
 log : Log
@@ -78,21 +76,23 @@ Returns
 -------
 dict
     Paths of the outputs: ``gs_file`` and ``out_folder``.
+
+Raises
+------
+OpError
+    A scDRS step exits with a non-zero code.
 """
     log.write(" -Running scDRS from command line:")
 
     log.write(f" Output prefix: {out_dir}")
-    trait = study
-
     if out_file is None:
-        out_file = os.path.join(out_dir, f"./{trait}.gs")
+        out_file = os.path.join(out_dir, f"./{study}.gs")
     if out_folder is None:
         out_folder = out_dir
 
-    if conda_env is not None:
-        conda_env_string = f"conda init bash\n conda activate {conda_env}\n"
-    else:
-        conda_env_string=""
+    score_file = _score_file(out_folder, out_file, zscore_file, munge_gs, study)
+
+    conda_env_string = "" if conda_env is None else f'eval "$(conda shell.bash hook)"\nconda activate {conda_env}\n'
 
     analysis_string = ""
     if group_analysis is not None:
@@ -101,11 +101,11 @@ dict
         analysis_string += "--gene-analysis"
 
     bash_script=f'''#!/bin/bash
+set -e
 {conda_env_string}
 '''
 
     if munge_gs==True:
-
         bash_script+=f'''
 {python} {scdrs} munge-gs \
     --out-file {out_file} \
@@ -116,7 +116,6 @@ dict
 '''
 
     if compute_score==True:
-
         bash_script+=f'''
 {python} {scdrs} compute-score \
     --h5ad-file {h5ad_file} \
@@ -136,7 +135,7 @@ dict
         bash_script+=f'''
 {python} {scdrs} perform-downstream {analysis_string} \
     --h5ad-file {h5ad_file} \
-    --score-file ./{trait}.full_score.gz \
+    --score-file {score_file} \
     --out-folder {out_folder} \
     --min_genes 250 \
     --min_cells 50 \
@@ -149,8 +148,27 @@ dict
     log.write(f"Script: {bash_script}")
 
     log.write(" Running scDRS from command line...")
-    result = run_process(bash_script)
+    result = run_process(["bash", "-c", bash_script])
     if not result.ok:
-        log.warning("ERROR!")
         log.write(result.output)
+        raise OpError(f"scDRS failed (exit code {result.returncode}):\n{result.tail()}")
     return {"gs_file": out_file, "out_folder": out_folder}
+
+
+def _score_file(out_folder: str, gs_file: str, zscore_file: Optional[str], munge_gs: bool, study: str) -> str:
+    """``<out_folder>/<trait>.full_score.gz``, the file ``compute-score`` writes per gene-set trait.
+
+    The trait comes from the ``TRAIT`` column of an existing gene-set file, or from the z-score
+    file header when ``munge-gs`` writes the gene-set file in the same run; several traits use
+    scDRS's ``@`` wildcard. ``study`` is used when neither file can be read.
+    """
+    traits: list = []
+    if not munge_gs and gs_file is not None and os.path.exists(gs_file):
+        traits = read_delimited(gs_file, usecols=["TRAIT"])["TRAIT"].astype("string").unique().tolist()
+    elif zscore_file is not None and os.path.exists(zscore_file):
+        # munge-gs names each trait after a z-score column (the first column holds the genes)
+        traits = read_delimited(zscore_file, nrows=0).columns[1:].tolist()
+    if len(traits) == 0:
+        traits = [study]
+    trait = traits[0] if len(traits) == 1 else "@"
+    return os.path.join(out_folder, f"{trait}.full_score.gz")

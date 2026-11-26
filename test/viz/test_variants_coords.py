@@ -128,3 +128,18 @@ def test_coords_decorate():
     assert ax2.get_xlabel() == "Chromosome X (Mb)" and ax2.get_xlim() == (1e6, 2e6)
     assert RegionCoord(0, 0, 1).label() == "Position (Mb)"
     assert RegionCoord(29, 0, 1, species="chicken").label() == "Chromosome Z (Mb)"
+
+
+def test_chr_zero_negative_and_unknown_dropped():
+    # CHR 0 / negative / beyond the species map are not chromosomes: dropped with the CHR/POS note
+    res = plottable(_df(CHR=[0, -3, 1, 999]))
+    assert res.frame["SNPID"].tolist() == ["c"]
+    assert any("CHR/POS" in n and ": 3" in n for n in res.notes)
+
+
+def test_chr1_offset_zero_with_chr_zero_rows():
+    from gwaslab.viz.prepare.genome import chromosome_offsets
+
+    df = pd.DataFrame({"CHR": [0, 1, 1, 2], "POS": [5000, 100, 200, 80]})
+    # rows with CHR >= 1 only: max POS 200, pad 0.02 * 200 = 4 -> chr2 at 200 + 4
+    assert chromosome_offsets(df) == {1: 0, 2: 204.0}

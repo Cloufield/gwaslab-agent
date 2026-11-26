@@ -19,12 +19,21 @@ RASTER_FORMATS = ("png", "tiff", "jpg")
 _ALIASES = {"tif": "tiff", "jpeg": "jpg"}
 
 
-def output_format(out: Union[str, Path], style: Style) -> str:
-    """Format from ``save.format`` or the file extension."""
+def output_format(out: Union[str, Path], style: Style, log=None) -> str:
+    """Format from ``save.format`` or the file extension.
+
+    ``save.format`` wins over the extension; when they differ, a warning goes to ``log``
+    (a new :class:`~gwaslab.common.log.Log` when omitted) and the file keeps its name."""
     fmt = style["save.format"]
+    ext = Path(out).suffix.lower().lstrip(".")
+    ext = _ALIASES.get(ext, ext)
     if fmt is None:
-        ext = Path(out).suffix.lower().lstrip(".")
-        fmt = _ALIASES.get(ext, ext)
+        fmt = ext
+    elif ext and ext != fmt:
+        from gwaslab.common.log import Log
+
+        (log or Log()).warning(f"save.format {fmt!r} overrides the extension of {Path(out).name}: "
+                               f"the file is written as {fmt}")
     if fmt not in VECTOR_FORMATS + RASTER_FORMATS:
         raise UsageError(f"cannot save a figure as {fmt or 'a file without extension'!r} ({out}); "
                          f"use one of {', '.join(VECTOR_FORMATS + RASTER_FORMATS)}")
@@ -40,7 +49,7 @@ def _extra_artists(fig) -> list:
     ]
 
 
-def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = None) -> Path:
+def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = None, log=None) -> Path:
     """Save ``fig`` to ``out`` using the style's ``save.*`` keys.
 
     Parameters
@@ -50,6 +59,8 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
         Output file; the format comes from ``save.format`` or the extension.
     style : Style or str, optional
         Resolved style or theme name; ``gwaslab`` when omitted.
+    log : gwaslab.common.log.Log, optional
+        Receives the warning when ``save.format`` differs from the extension of ``out``.
 
     Returns
     -------
@@ -63,7 +74,7 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
     if not isinstance(style, Style):
         style = resolve_style(style if style is not None else "gwaslab")
     out = Path(out)
-    fmt = output_format(out, style)
+    fmt = output_format(out, style, log)
     out.parent.mkdir(parents=True, exist_ok=True)
     # the theme's rc params too: text keeps the generic family "sans-serif", resolved at
     # draw time, so saving outside the theme's context would fall back to DejaVu Sans

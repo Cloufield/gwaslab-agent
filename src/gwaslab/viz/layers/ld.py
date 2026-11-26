@@ -34,6 +34,7 @@ import pandas as pd
 
 from gwaslab.viz.layers import register_layer
 from gwaslab.viz.layers.labels import side_labels
+from gwaslab.viz.layers.legend import key_hidden, register_key
 from gwaslab.viz.prepare.region import ld_bin
 
 
@@ -139,6 +140,9 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
     ``markers`` draws the ``r2`` key (:func:`gwaslab.viz.layers.legend.draw_key`); ``colorbar``
     puts a colour bar with the bin edges above the axes, right-aligned (``inside``: inside
     the top right; the plot leaves headroom for it), with the lead name to its left.
+    Every mode is the key ``r2``: ``legend.hide: [r2]`` or ``legend.position: none`` drops
+    it, and :func:`gwaslab.viz.layers.legend.find_keys` finds it (the legend, or the
+    inset axes of the bars or colour bar).
 
     Parameters
     ----------
@@ -154,6 +158,8 @@ def ld_legend(ax, data, style_section: Mapping, *, lead_label: str = "Lead",
     """
     from matplotlib.lines import Line2D
 
+    if key_hidden("r2"):
+        return
     if leads is not None and len(leads) > 1:
         _lead_bars(ax, style_section, leads, show_missing=show_missing, inside=inside)
         return
@@ -230,6 +236,7 @@ def _ld_colorbar(ax, style_section: Mapping, bar: Mapping, *, lead_label: str, s
     left = 1.0 - w
     cax = ax.inset_axes((left, bottom, w, h))
     cax.set_gid("gl-key:r2")
+    register_key(ax, "r2", cax)
     for lo, hi, color in zip(edges[:-1], edges[1:], style_section["colors"]):
         cax.add_patch(Rectangle((lo, 0), hi - lo, 1, facecolor=color, edgecolor="none"))
     ticks, texts = list(edges), [f"{e:g}" for e in edges]
@@ -322,6 +329,8 @@ def _lead_bars(ax, style_section: Mapping, leads: Sequence[str], *, show_missing
     lead_cell = cell if n > 1 else 0.0
     box = (left - lead_cell, bottom, lead_cell + total, bar_h * span)
     cax = ax.inset_axes(box)
+    cax.set_gid("gl-key:r2")
+    register_key(ax, "r2", cax)
     m = cell / width  # marker cell in r² units
     x_na = 1.0 + NA_GAP * m
     start = -lead_cell / width

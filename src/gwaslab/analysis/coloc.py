@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.analysis.ld_validation import effect_vectors, read_ld_filelist, read_locus_ld
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
 _PP = ["PP.H0.abf", "PP.H1.abf", "PP.H2.abf", "PP.H3.abf", "PP.H4.abf"]
@@ -170,7 +171,9 @@ suffixes : tuple of str
 types : tuple of str
     Trait types (``cc`` or ``quant``).
 ns : tuple of float
-    Sample sizes (used only to estimate sdY of a ``quant`` trait from EAF).
+    Sample sizes (used only to estimate sdY of a ``quant`` trait from EAF). When sdY is
+    estimated, variants with a missing first-study EAF are dropped from the locus
+    (InputError when none remain).
 d_kwargs : tuple of dict
     Per-study dataset arguments; only ``sdY``.
 p1, p2, p12 : float
@@ -185,6 +188,7 @@ pandas.DataFrame
 """
     d_args = tuple(_dataset_args(d) for d in d_kwargs)
     need = [c + s for s in suffixes for c in ("BETA", "SE")]
+    need_maf = any(t == "quant" and d.get("sdY") is None for t, d in zip(types, d_args))
     rows = []
     for _, lead in loci.iterrows():
         in_locus = ((sumstats["CHR"] == lead["CHR"]) & (sumstats["POS"] >= lead["POS"] - window_kb * 1000)
@@ -194,13 +198,23 @@ pandas.DataFrame
         if len(locus) == 0:
             log.warning("  -No variant with both studies at {}".format(lead["SNPID"]))
             continue
+        if need_maf and "EAF" + suffixes[0] in locus:
+            finite = np.isfinite(pd.to_numeric(locus["EAF" + suffixes[0]], errors="coerce").to_numpy(dtype=float))
+            if not finite.all():
+                log.write("  -{}: dropped {} variant(s) with missing EAF{} (needed for sdY)".format(
+                    lead["SNPID"], int((~finite).sum()), suffixes[0]))
+                locus = locus.loc[finite]
+            if len(locus) == 0:
+                raise InputError("No variant with a finite EAF{} at {}; sdY of a quant trait is estimated "
+                                 "from EAF (or pass sdY)".format(suffixes[0], lead["SNPID"]))
         try:
             stats, res = _abf(locus, suffixes, types, ns, d_args, {"p1": p1, "p2": p2, "p12": p12})
         except ValueError as e:
             log.warning("  -coloc.abf failed for {}: {}".format(lead["SNPID"], e))
             continue
         row = {"LOCUS": lead["SNPID"], "CHR": lead["CHR"], "POS": lead["POS"], **stats}
-        row["SNP_PP_H4"] = locus["SNPID"].iloc[int(np.argmax(res.snp_pp_h4))]
+        snp_pp = np.asarray(res.snp_pp_h4, dtype=float)
+        row["SNP_PP_H4"] = locus["SNPID"].iloc[int(np.argmax(snp_pp))] if np.isfinite(snp_pp).all() else None
         rows.append(row)
         log.write("  -{}: {} SNPs, PP.H4 = {:.4g}".format(lead["SNPID"], res.nsnps, res.pp[4]))
     return pd.DataFrame(rows)

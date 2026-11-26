@@ -178,8 +178,7 @@ suggestive_level : float, optional
     Suggestive significance level (P scale), drawn as a second line.
 anno : str, optional
     Column whose value labels each lead variant (e.g. ``rsID``); ``GENENAME`` labels it
-    with the nearest gene.
-    ``CHR:POS`` labels with the position.
+    with the nearest gene, ``CHR:POS`` with the position.
 anno_set : list of str, optional
     Label these variants (SNPID or rsID) instead of the default ones.
 anno_alias : dict, optional
@@ -214,7 +213,7 @@ verbose : bool
 Returns
 -------
 matplotlib.figure.Figure
-    Manhattan panel (a) and QQ panel (b).
+    Manhattan panel (a) and QQ panel (b), whose lambda GC label is as in ``plot_qq``.
 """
         from gwaslab.viz.plots.manhattan_qq import plot_mqq
         from gwaslab.viz.themes import resolve_style
@@ -386,7 +385,8 @@ verbose : bool
 Returns
 -------
 matplotlib.figure.Figure
-    The QQ plot.
+    The QQ plot; lambda GC is ``get_gc(mode="MLOG10P", include_xymt=False)`` of the drawn
+    variants (duplicates once, invalid CHR/POS or P left out), expected ``-log10((i-0.5)/n)``.
 """
         from gwaslab.viz.plots.qqplot import plot_qq
         from gwaslab.viz.themes import resolve_style
@@ -550,10 +550,10 @@ matplotlib.figure.Figure
 Parameters
 ----------
 trait : {"quantitative", "binary"}
-    Trait type; power curves use ``n_samples`` (quantitative) or ``n_case``, ``n_control`` and
-    ``prevalence`` (binary).
+    Trait type; power curves use ``n_samples`` (quantitative; phenotype variance 1, so ``BETA``
+    in trait SD units) or ``n_case``, ``n_control`` and ``prevalence`` (binary).
 sig_level : float
-    Variants with P < ``sig_level`` are drawn; also the threshold of the power curves.
+    Variants with P <= ``sig_level`` (``MLOG10P``, or ``P`` alone) are drawn; power threshold.
 power : list of float, optional
     Power levels of the curves; default ``[0.2, 0.4, 0.6, 0.8]``.
 n_samples : int, optional

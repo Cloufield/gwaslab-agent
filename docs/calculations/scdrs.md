@@ -37,9 +37,11 @@ uses the requested cell-group annotation or gene analysis.
 The result lists the gene-set file and output folder. The upstream
 scoring outputs contain per-cell normalized scores and empirical P
 values. Interpret these within the dataset and supplied gene set.
-The downstream wrapper currently looks for `./<study>.full_score.gz`.
-When computing scores in a separate output folder, run downstream with
-the actual score-file path in scDRS.
+Downstream analysis reads `<out_folder>/<trait>.full_score.gz`, the file
+`compute-score` writes, with the trait from the gene-set file (or from the
+Z-score file header when `munge-gs` runs in the same call); several traits
+use the scDRS `@` wildcard. The steps run in one script that stops at the
+first failing step, and a failure raises an error.
 
 ## Interpretation example
 

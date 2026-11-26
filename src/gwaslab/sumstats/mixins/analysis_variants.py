@@ -187,7 +187,7 @@ snplist : list of str
 ref_path : Path
     Reference genotype VCF (bgzipped and indexed).
 window_kb : int
-    Half-width (kb) of the region searched around each variant.
+    Half-width ``w`` (kb): the inclusive region ``[POS - w, POS + w]``, start clipped at 1.
 ld_threshold : float
     Minimum r2 between a proxy and the variant.
 include_all : bool

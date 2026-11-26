@@ -2,6 +2,7 @@ from gwaslab.io.formats.tabular import write_delimited
 from typing import Optional, List, Dict
 import os
 import pandas as pd
+from gwaslab.common.errors import OpError, UsageError
 from gwaslab.common.log import Log
 from gwaslab.common.process import run_process
 from gwaslab.common.tools import require_tool
@@ -49,8 +50,8 @@ group : str
 studies : list of str
     Names of the two disorders (A and B).
 prevalences : list of float, optional
-    Population prevalence of each disorder; sets ``K_*`` (and their +/-10% bounds) when
-    those are not given.
+    Population prevalence ``K`` of each disorder; sets ``K_*`` when those are not given, with
+    bounds ``K_*_high = 1.1·K`` and ``K_*_low = K/1.1`` unless given.
 ldsc_h2 : list of pandas.DataFrame, optional
     LDSC heritability summaries of the two studies (``h2_liab``); used when ``h2l_*`` are
     not given.
@@ -78,6 +79,14 @@ Returns
 -------
 dict of str to str
     ``input_1``, ``input_2`` (CC-GWAS input tables) and ``prefix`` (CC-GWAS output prefix).
+
+Raises
+------
+UsageError
+    A prevalence, liability heritability, genetic correlation or intercept is neither given
+    nor derivable from ``prevalences`` / ``ldsc_h2`` / ``ldsc_rg``.
+OpError
+    The CC-GWAS R script exits with a non-zero code.
 """
     log.write(" -Running CCGWAS from command line:")
     log.write(" -Methods: : {}...".format("Peyrot, W. J., & Price, A. L. (2021). Identifying loci with different allele frequencies among cases of eight psychiatric disorders using CC-GWAS. Nature genetics, 53(4), 445-454."))
@@ -112,7 +121,7 @@ dict of str to str
                               "rg_A1A0_B1B0": rg_A1A0_B1B0, "intercept_A1A0_B1B0": intercept_A1A0_B1B0}.items()
                if v is None]
     if missing:
-        raise ValueError("CC-GWAS needs {} (give them, or the prevalences and LDSC results)".format(", ".join(missing)))
+        raise UsageError("CC-GWAS needs {} (give them, or the prevalences and LDSC results)".format(", ".join(missing)))
     out_dir = out.rstrip("/") + "/"
     os.makedirs(out_dir, exist_ok=True)
 
@@ -132,7 +141,6 @@ dict of str to str
         write_delimited(sumstats_pair[output_cols].rename(columns=dic), "{}{}_{}.txt.gz".format(out_dir, group, studies[i]),index=None,sep="\t")
     
     output_prefix = "{out_dir}{group}_ccgwas".format(out_dir=out_dir, group=group)
-    r_log=""
     require_tool(r, "R", log=log)
 
     rscript='''
@@ -165,40 +173,24 @@ CCGWAS( outcome_file = "{output_prefix}" ,
         N_B0 =  {N_B0} , 
         N_overlap_A0B0 =  {N_overlap_A0B0} )
         '''.format(
-            output_prefix=output_prefix,
-            out_dir=out_dir,
-            study1=studies[0],
-            study2=studies[1],
-            group=group,
-            K_A1A0 = K_A1A0 , 
-            K_A1A0_high = K_A1A0_high , 
-            K_A1A0_low = K_A1A0_low ,  
-            K_B1B0 =K_B1B0 , 
-            K_B1B0_high = K_B1B0_high , 
-            K_B1B0_low =K_B1B0_low , 
-            h2l_A1A0 = h2l_A1A0 , 
-            h2l_B1B0 = h2l_B1B0 , 
-            rg_A1A0_B1B0 = rg_A1A0_B1B0 , 
-            intercept_A1A0_B1B0 = intercept_A1A0_B1B0 , 
-            m = m,
-            N_A1 = N_A1,
-            N_B1 = N_B1,
-            N_A0 = N_A0 , 
-            N_B0 = N_B0 , 
-            N_overlap_A0B0 = N_overlap_A0B0,
+            output_prefix=output_prefix, out_dir=out_dir, study1=studies[0], study2=studies[1], group=group,
+            K_A1A0=K_A1A0, K_A1A0_high=K_A1A0_high, K_A1A0_low=K_A1A0_low,
+            K_B1B0=K_B1B0, K_B1B0_high=K_B1B0_high, K_B1B0_low=K_B1B0_low,
+            h2l_A1A0=h2l_A1A0, h2l_B1B0=h2l_B1B0, rg_A1A0_B1B0=rg_A1A0_B1B0,
+            intercept_A1A0_B1B0=intercept_A1A0_B1B0, m=m,
+            N_A1=N_A1, N_B1=N_B1, N_A0=N_A0, N_B0=N_B0, N_overlap_A0B0=N_overlap_A0B0,
         )
 
-    with open("_{}_gwaslab_ccgwas_temp.R".format( group),"w") as file:
+    script_path = "{}_{}_gwaslab_ccgwas_temp.R".format(out_dir, group)
+    with open(script_path, "w") as file:
             file.write(rscript)
 
-    script_run_r = "{} _{}_gwaslab_ccgwas_temp.R".format(r, group )
-    
     log.write(" -Running CCGWAS from command line...")
-    result = run_process(script_run_r)
-    if result.ok:
-        r_log += result.output + "\n"
-    else:
-        log.write(result.output)
+    result = run_process([r, script_path])
+    log.write(result.output)
+    if not result.ok:
+        raise OpError(f"CC-GWAS failed (exit code {result.returncode}); script kept: {script_path}\n{result.tail()}")
+    os.remove(script_path)
     log.write(" -Finishing CCGWAS for {}...".format(group))
     return {"input_1": "{}{}_{}.txt.gz".format(out_dir, group, studies[0]),
             "input_2": "{}{}_{}.txt.gz".format(out_dir, group, studies[1]),

@@ -30,15 +30,20 @@ uses the same calculation and shows **10.991**. Every route converts its input t
 chi-square first, so the result does not depend on the input scale.
 
 For two plotted variants, the expected QQ probabilities before the
-log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
+log transform are $(i-0.5)/n$ = 0.25 and 0.75, so the expected values are
+$-\log_{10}$ 0.25 ≈ 0.60206 and $-\log_{10}$ 0.75 ≈ 0.12494. The same
+$(i-0.5)/n$ is used for every $n$, small groups included (R's `ppoints` uses
+$(i-3/8)/(n+1/4)$ for $n \le 10$). Each MAF stratum uses its own $n$.
 
 ## Boundary behavior
 
 - `get_gc` automatically takes the first available column in the order
   `P`, `Z`, `CHISQ`, `MLOG10P`. It includes X, Y and MT by default.
-  QQ uses the plotted significance data, prefers `MLOG10P` if present,
-  and excludes X, Y and MT from its λGC label when chromosome and position
-  are available. Row preparation for QQ can affect which observations contribute.
+  The QQ λGC label equals `get_gc(mode="MLOG10P", include_xymt=False)` on the
+  variants the plot draws: it prefers `MLOG10P` (`-log10(P)` from `P` otherwise),
+  leaves out X, Y and MT, counts duplicated variants (same CHR, POS, EA, NEA) once,
+  and drops variants without a valid CHR/POS or P/MLOG10P. With duplicates or
+  sex-chromosome variants it differs from `get_gc` with its defaults.
 - `level` sets the quantile of both the observed and the null chi-square:
   `level=0.9` divides the 90th percentile of the observed chi-square by the null
   90th percentile, about 1 under the null. It must lie strictly between 0 and 1.

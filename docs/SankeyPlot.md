@@ -3,8 +3,9 @@
 `plot_sankey` shows how variants flow across ordered categorical stages, for example
 from frequency bins to significance bins. Each column of `columns` is a stage:
 
-- presets computed from standard columns: `MAF` (from `EAF`: rare, low-frequency,
-  common), `P` (significant, suggestive, non-significant), `BETA` (effect size bins),
+- presets computed from standard columns: `MAF` (from `EAF`, either allele: ultra rare
+  MAF ≤ 0.001, rare 0.001 < MAF ≤ 0.01, low-frequency 0.01 < MAF ≤ 0.05, common
+  MAF > 0.05; `EAF` 0.05 and 0.95 fall in the same bin), `P` (significant, suggestive, non-significant), `BETA` (effect size bins),
   `STATUS`;
 - any categorical column of the sumstats.
 

@@ -84,7 +84,8 @@ A panel's `title` is its y-axis title; `heading` adds a title at its top left (f
 `kind` that expands into several panels, on the first). A `chromatin` panel gets a legend
 of the states it shows (`chromatin.state_names`, the Roadmap 15-state model by default).
 
-The layout's `figure` sets `figure.*` style keys (`width`, `height`, `height_ratios`);
+The layout's `figure` sets the `figure.*` style keys `width`, `height` and `aspect`, and
+`height_ratios` (a layout field, not a style key: one positive number per panel);
 `style` and `style_overrides` work as in every plot, and the op's arguments win over the
 layout's. `variants` draws a dashed line at those positions on every track panel.
 

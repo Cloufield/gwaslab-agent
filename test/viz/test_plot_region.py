@@ -180,16 +180,48 @@ def test_plot_region_smoke(width):
     ax, gene_ax, rax = fig.axes
     assert ax.get_xlim() == (1, 41000)
     texts = [t for a in fig.axes for t in a.texts] + [t for leg in ax.findobj(matplotlib.legend.Legend) for t in leg.get_texts()]
-    # Text keeps the generic family; the theme's font list resolves it (inside the style's rc)
-    assert {t.get_fontfamily()[0] for t in texts} == {"sans-serif"}
-    with style_context(style):
-        assert {t.get_fontname() for t in texts} <= set(style["font.family"])
+    # Text carries the theme's families by name (sans-serif last), so it resolves outside the rc too
+    assert {tuple(t.get_fontfamily()) for t in texts} == {(*style["font.family"], "sans-serif")}
+    assert {t.get_fontname() for t in texts} <= set(style["font.family"])
     assert ax.yaxis.label.get_size() == style["font.label_size"]
     assert ax.get_yticklabels()[0].get_size() == style["font.size"]
     used = {_hex(c) for c in ax.collections[0].get_facecolors()}
     assert used <= {_hex(c) for c in style["ld.colors"] + [style["ld.missing_color"]]}
     assert len(used) > 1  # several r2 bins
     assert "Mb" in gene_ax.get_xlabel()
+
+
+@pytest.mark.parametrize("legend", ["colorbar", "bars", "markers"])
+def test_r2_key_found_and_hidden_in_every_mode(legend):
+    """Every ld.legend mode is the key r2: find_keys finds it; legend.hide and
+    legend.position none drop it (no inset bar, no legend, no r² texts)."""
+    from matplotlib.legend import Legend
+
+    from gwaslab.viz.layers.legend import find_keys
+
+    df = _sumstats()
+    df["MLOG10P"] = -np.log10(df["P"])
+
+    def draw(**extra):
+        st = resolve_style(overrides={"ld.legend": legend, **extra})
+        return plot_region(df, region=(1, 1, 41000), lead=[df["SNPID"].iloc[0]], genotypes=_genotypes(df),
+                           style=st)
+
+    fig = draw()
+    (ax,) = fig.axes
+    key = find_keys(fig)["r2"]
+    if legend == "markers":
+        assert isinstance(key, Legend) and not ax.child_axes
+    else:
+        assert ax.child_axes == [key] and key.get_gid() == "gl-key:r2"
+    for extra in ({"legend.hide": ["r2"]}, {"legend.position": "none"}):
+        fig = draw(**extra)
+        (ax,) = fig.axes
+        assert "r2" not in find_keys(fig), extra
+        assert not ax.child_axes and not ax.findobj(Legend), extra
+        assert not [t for t in ax.texts if t.get_gid() == "gl-key:r2"], extra
+    fig = draw(**{"legend.hide": ["maf"]})  # another key's name keeps r2
+    assert "r2" in find_keys(fig)
 
 
 def test_plot_region_no_ld_has_no_legend():

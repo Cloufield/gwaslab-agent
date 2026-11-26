@@ -52,6 +52,7 @@ import pandas as pd
 from gwaslab.io.formats.hdf import open_rsid_store, rsid_group_key
 import os
 import re
+from gwaslab.common.errors import DependencyError, InputError
 from gwaslab.common.log import Log
 from multiprocessing import Pool
 from gwaslab.common.process import stream_process
@@ -271,20 +272,23 @@ overwrite : bool, default False
     If True, overwrite existing HDF5 files. If False, skip processing if files exist.
 log : Log, optional
     Logging object
+
 Returns
 -------
 str
     Path to output HDF5 file
+
+Raises
+------
+DependencyError
+    bcftools is not on PATH.
+InputError
+    The VCF file has no ``.tbi`` or ``.csi`` index.
 """
-    
-    # Check if bcftools is available
     if not shutil.which("bcftools"):
-        raise RuntimeError("bcftools not found in PATH. Please install bcftools.")
-    
-    # Check if VCF file is indexed
+        raise DependencyError("bcftools not found in PATH. Please install bcftools.")
     if not (os.path.exists(vcf + ".tbi") or os.path.exists(vcf + ".csi")):
-        raise RuntimeError(f"VCF file {vcf} must be indexed. Please create .tbi or .csi index file.")
-    
+        raise InputError(f"VCF file {vcf} must be indexed. Please create .tbi or .csi index file.")
     log.write(" -Processing VCF file to HDF5 using bcftools:")
     log.write(" -Reference VCF path: {}".format(vcf))
     log.write(" -Grouping method: modulo 10 (creating 10 groups per chromosome)")
@@ -294,17 +298,8 @@ str
     log.write(" -Overwrite existing files: {}".format(overwrite))
     
     vcf_file_name = os.path.basename(vcf)
-    if vcf_file_name.endswith('.gz'):
-        vcf_file_name_base = vcf_file_name[:-3]
-    else:
-        vcf_file_name_base = vcf_file_name
-    vcf_dir_path = os.path.dirname(vcf)
-    
-    if directory is None:
-        directory = vcf_dir_path
-    elif directory[-1] == "/":
-        directory = directory.rstrip('/')
-    
+    vcf_file_name_base = vcf_file_name[:-3] if vcf_file_name.endswith('.gz') else vcf_file_name
+    directory = os.path.dirname(vcf) if directory is None else directory.rstrip('/')
     # Output directory for chromosome-specific HDF5 files
     h5_dir = directory
     log_path = "{}/{}.rsID_CHR_POS_mod10.log".format(directory, vcf_file_name_base)

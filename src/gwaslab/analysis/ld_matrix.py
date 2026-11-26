@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
+import numpy as np
 import pandas as pd
 
 from gwaslab.analysis.finemap_inputs import (
@@ -33,11 +34,26 @@ def _single_ld_loci(sumstats, *, loci, loci_chrpos, suffixes, lead_window_kb, si
     return filter_variants(leads, kind="hla", keep=False, log=log) if exclude_hla and not leads.empty else leads
 
 
-def _single_ld_inputs(sumstats, leads, *, prepare_source, window_kb, statistic, fillldna, options, log):
+def _finite_effects(variants, suffixes, log):
+    """Drop rows whose BETA or SE (per suffix, when both exist) is missing or infinite."""
+    for suffix in suffixes:
+        effects = [key + suffix for key in ("BETA", "SE")]
+        if all(key in variants for key in effects):
+            values = variants[effects].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+            finite = np.isfinite(values).all(axis=1)
+            if not finite.all():
+                log.write(f" -Dropped {int((~finite).sum())} variant(s) with missing or non-finite "
+                          f"{'/'.join(effects)}")
+                variants = variants.loc[finite]
+    return variants
+
+
+def _single_ld_inputs(sumstats, leads, *, prepare_source, window_kb, statistic, fillldna, options, log,
+                      suffixes=("",)):
     for _, lead in leads.iterrows():
         chrom, pos = lead["CHR"], lead["POS"]
         variants = extract_variants_in_locus(sumstats, window_kb, locus=(chrom, pos))
-        variants = variants.dropna(subset=VARIANT_COLUMNS)
+        variants = _finite_effects(variants.dropna(subset=VARIANT_COLUMNS), suffixes, log)
         if variants.empty:
             continue
         region = GenomicInterval.from_inclusive(chrom, int(variants["POS"].min()), int(variants["POS"].max()))
@@ -123,6 +139,7 @@ def _to_finemapping(
     options = {"plink": plink, "plink2": plink2, "threads": threads, "memory": memory,
                "extra_plink_option": extra_plink_option}
     inputs = _single_ld_inputs(sumstats, leads, prepare_source=prepare_source, window_kb=window_kb,
-                               statistic=statistic, fillldna=fillldna, options=options, log=log)
+                               statistic=statistic, fillldna=fillldna, options=options, log=log,
+                               suffixes=suffixes)
     return _write_single_ld(inputs, out=out, study=study, window_kb=window_kb, statistic=statistic,
                             suffixes=suffixes, log=log)

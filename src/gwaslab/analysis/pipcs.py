@@ -2,6 +2,7 @@ from gwaslab.io.formats.tabular import read_delimited
 from typing import List, Optional
 
 import pandas as pd
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.schema.dtypes import check_datatype
 from gwaslab.schema.dtypes import check_dataframe_memory_usage
@@ -31,7 +32,8 @@ study : str, optional
 group : str, optional
     Value of the GROUP column (multi-study fine-mapping).
 studie_names : list of str, optional
-    Study columns holding the PIP of each study (with ``group``).
+    Unused; kept for call compatibility. With ``group``, the files must have a PIP
+    (or ``variable_prob``) column; InputError otherwise.
 sep : str
     Field separator of the result files.
 log : Log
@@ -110,8 +112,5 @@ def _merge_chrpos(data,pipcs):
 
 def _process_pip(pipcs, group, studie_names):
     if group is not None and "PIP" not in pipcs.columns:
-        pipcs["PIP"] = pipcs[studie_names]
-
-        for i in pipcs["CS_CATEGORY"].dropna().unique():
-            pipcs.loc[pipcs["CS_CATEGORY"]==i,"PIP"] = pipcs.loc[pipcs["CS_CATEGORY"]==i,i]
+        raise InputError(f"Fine-mapping result of group {group} has no PIP or variable_prob column")
     return pipcs

@@ -350,6 +350,11 @@ def check_layout(spec: Mapping[str, Any]) -> None:
     extra = sorted(set(spec.get("figure") or {}) - set(FIGURE_KEYS))
     if extra:
         raise UsageError(f"layout: figure: unknown key(s) {', '.join(extra)}; allowed: {', '.join(FIGURE_KEYS)}")
+    from gwaslab.viz.themes import validate_value
+
+    for key, value in (spec.get("figure") or {}).items():
+        if key != "height_ratios":
+            validate_value(f"figure.{key}", value, where="layout figure")
 
 
 def figure_overrides(spec: Mapping[str, Any]) -> Dict[str, Any]:
@@ -398,6 +403,8 @@ def _kind_entry(pspec: Mapping[str, Any], ctx: LayoutContext, ratio: Optional[fl
                                       verbose=ctx.verbose, species=ctx.species())
         if entry["genes"] is None:
             raise UsageError("layout: panel kind 'genes' needs gtf: or a known genome build")
+    if kind == "pip" and entry.get("pipcs") is None:
+        raise UsageError("layout: panel kind 'pip' needs pipcs: a PIP / credible-set table")
     if kind == "pip" and not isinstance(entry.get("pipcs"), pd.DataFrame):
         value = entry["pipcs"]
         entry["pipcs"] = (ctx.resolve_data(value, kind) if isinstance(value, str) and value in ctx.data

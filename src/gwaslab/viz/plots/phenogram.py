@@ -26,7 +26,9 @@ import numpy as np
 import pandas as pd
 
 from gwaslab.viz.layers.ideogram import LINE_PITCH, ideogram, phenogram_marks
-from gwaslab.viz.layout.figure import make_figure
+from gwaslab.viz.layout.compose import Column, Grid, compose_grid
+from gwaslab.viz.layout.keys import Key
+from gwaslab.viz.layout.panel import Panel
 from gwaslab.viz.prepare.phenogram import (
     block_table,
     choose_ncols,
@@ -165,38 +167,52 @@ def plot_phenogram(
     aspect = ASPECT_PER_ROW * sum(ratios) / gmax
     fixed_height = st["figure.height"] is not None or st["figure.aspect"] is not None
     block_gap = float(st["phenogram.block_gap"])
+    heights = blocks["height"].to_numpy(float)
+    for attempt in range(3):
+        uy = _mb_per_pt(sum(ratios), aspect, st)
+        over = stack_overflow(blocks, heights * uy, block_gap * uy, ylims)
+        if over <= 1 or fixed_height or attempt == 2:
+            break
+        aspect *= over * 1.05
+    if len(blocks):
+        blocks["yb"] = stack_blocks(blocks, heights * uy, block_gap * uy, ylims)
+        x_left = hits["chrom"].map(grid.set_index("chrom")["x"]).to_numpy(float)
+        hits["x0"], hits["x1"] = x_left, x_left + chrom_w
+        hits["xb"] = hits["x1"] + leader
+        info = blocks.set_index("block")
+        hits["yb"] = hits["block"].map(info["yb"])
+        hits["label"] = hits["block"].map(info["label"])
+        hits["groups"] = hits["block"].map(info["groups"])
+
+    legend = None
+    if encoded and len(hits):
+        legend = lambda ax, style: _marker_legend(ax, hits, style, shape_col, color_col)  # noqa: E731
+    rows = [[_row_panel(r, ratio, grid=grid, hits=hits if len(blocks) else None, cytobands=cytobands,
+                        species=species, available=available, ylim=ylims[r], legend=legend if r == 0 else None)]
+            for r, ratio in enumerate(ratios)]
+    layout = Grid(rows=rows, columns=[Column(shared=False)],
+                  aspect=aspect, hspace=0.0, margins=(MARGIN, 1 - MARGIN, 0.0, 1.0))
     with style_context(st):
-        for _ in range(3):
-            fig, axes = make_figure(st, height_ratios=ratios, aspect=aspect, hspace=0.0)
-            fig.subplots_adjust(left=MARGIN, right=1 - MARGIN, top=1, bottom=0)
-            uy = _mb_per_pt(axes[0], ylims[0])
-            heights = blocks["height"].to_numpy(float) * uy
-            over = stack_overflow(blocks, heights, block_gap * uy, ylims)
-            if over <= 1 or fixed_height:
-                break
-            aspect *= over * 1.05
-        sec_ideo, sec_marks = st.section("ideogram"), st.section("phenogram")
-        if len(blocks):
-            blocks["yb"] = stack_blocks(blocks, heights, block_gap * uy, ylims)
-            x_left = hits["chrom"].map(grid.set_index("chrom")["x"]).to_numpy(float)
-            hits["x0"], hits["x1"] = x_left, x_left + chrom_w
-            hits["xb"] = hits["x1"] + leader
-            info = blocks.set_index("block")
-            hits["yb"] = hits["block"].map(info["yb"])
-            hits["label"] = hits["block"].map(info["label"])
-            hits["groups"] = hits["block"].map(info["groups"])
-        for row, ax in enumerate(axes):
-            ax.set_xlim(0, available)
-            ax.set_ylim(*ylims[row])
-            ax.set_axis_off()
-            for c in grid.loc[grid["row"] == row].itertuples():
-                ideogram(ax, chromosome_bands(cytobands, c.chrom, species), sec_ideo, x=c.x, size=c.size,
-                         centromere=(c.cen_start, c.cen_end), name=c.chrom)
-            if len(blocks):
-                phenogram_marks(ax, hits.loc[hits["row"] == row], sec_marks)
-        if encoded and len(hits):
-            _marker_legend(axes[0], hits, st, shape_col, color_col)
+        fig, _ = compose_grid(layout, st)
     return fig
+
+
+def _row_panel(row: int, ratio: float, *, grid: pd.DataFrame, hits: Optional[pd.DataFrame], cytobands: pd.DataFrame,
+               species: Optional[str], available: float, ylim: Tuple[float, float], legend=None) -> Panel:
+    """Panel of one grid row: its ideograms (x in points, ``0..available``; y in Mb) and the
+    marks of ``hits`` on them; ``legend(ax, style)`` is the marker key above the first row."""
+    def draw(ax, style):
+        ax.set_xlim(0, available)
+        ax.set_ylim(*ylim)
+        ax.set_axis_off()
+        for c in grid.loc[grid["row"] == row].itertuples():
+            ideogram(ax, chromosome_bands(cytobands, c.chrom, species), style.section("ideogram"), x=c.x,
+                     size=c.size, centromere=(c.cen_start, c.cen_end), name=c.chrom)
+        if hits is not None:
+            phenogram_marks(ax, hits.loc[hits["row"] == row], style.section("phenogram"))
+
+    keys = [Key(lambda fig, ax, style, slot: legend(ax, style), slot="above")] if legend is not None else []
+    return Panel(draw=draw, height_ratio=ratio, marks=False, keys=keys)
 
 
 def _encoded_columns(group_col: Optional[str], shape_col: Optional[str],
@@ -218,10 +234,12 @@ def st_width_pt(st: Style) -> float:
     return figure_size(st)[0] * 72
 
 
-def _mb_per_pt(ax, ylim) -> float:
-    """y data units (Mb) per point of an axes spanning ``ylim``."""
-    h_pt = ax.get_position().height * ax.figure.get_size_inches()[1] * 72
-    return (ylim[1] - ylim[0]) / h_pt
+def _mb_per_pt(total_mb: float, aspect: float, st: Style) -> float:
+    """y data units (Mb) per point: the rows (``total_mb`` high in all) fill the figure
+    height (no margins or gaps between rows)."""
+    from gwaslab.viz.layout.figure import figure_size
+
+    return total_mb / (figure_size(st, aspect=aspect)[1] * 72)
 
 
 def _marker_legend(ax, hits: pd.DataFrame, st: Style, shape_col: Optional[str],

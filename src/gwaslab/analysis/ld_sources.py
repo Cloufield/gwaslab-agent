@@ -37,8 +37,24 @@ class LDSource:
     correlation: VariantCorrelation | None = None
 
 
-def _coded_variants(matrix: VariantCorrelation, *, species, build) -> pd.DataFrame:
-    """Use the bundle's declared coding to resolve the counted allele of each row."""
+def _contig_numbers(chrom: pd.Series, species, build, log, what) -> pd.Series:
+    """GWASLab chromosome numbers (X, Y, MT = 23, 24, 25; numeric labels kept as written).
+
+    Rows whose label is not a chromosome of the species get a missing CHR and can never
+    match; their count is logged as a warning.
+    """
+    numbers = chrom.map(lambda label: contig_number(str(label), species, build))
+    unknown = int(numbers.isna().sum())
+    if unknown and log is not None:
+        log.warning(f"{what}: {unknown} row(s) with an unrecognised CHR are left unmatched")
+    return numbers
+
+
+def _coded_variants(matrix: VariantCorrelation, *, species, build, log=None) -> pd.DataFrame:
+    """Use the bundle's declared coding to resolve the counted allele of each row.
+
+    CHR uses GWASLab numbering: 1-22, X/23, Y/24 and MT/M/25 (25 is MT, not PLINK's XY).
+    """
     variants = matrix.variants.copy()
     coding = matrix.allele_coding
     if coding == "ea":
@@ -60,7 +76,7 @@ def _coded_variants(matrix: VariantCorrelation, *, species, build) -> pd.DataFra
     declared = matrix.metadata.build.code if matrix.metadata and matrix.metadata.build else None
     if declared and build not in (None, "99", declared):
         raise InputError(f"LD bundle build {declared} disagrees with sumstats build {build}")
-    return variants.assign(CHR=variants["CHR"].map(lambda chrom: contig_number(str(chrom), species, declared or build)),
+    return variants.assign(CHR=_contig_numbers(variants["CHR"], species, declared or build, log, "LD bundle"),
                            **{_COUNTED: variants[used[0]], _OTHER: variants[used[1]]})
 
 
@@ -68,12 +84,12 @@ def open_precomputed(path, *, species, build, statistic, map_path=None, fmt="npz
                      map_options=None, square=False, add_transpose=False, log) -> LDSource:
     if map_path is None:
         matrix = read_ld(path, format="bundle")
-        variants = _coded_variants(matrix, species=species, build=build)
+        variants = _coded_variants(matrix, species=species, build=build, log=log)
     else:
         # The legacy API's map declares the ordered effect and non-effect alleles.
         variants = _load_ld_map(map_path, ld_map_rename_dic=map_columns, **(map_options or {}))
         variants = variants.rename(columns={"EA_bim": _COUNTED, "NEA_bim": _OTHER})
-        variants["CHR"] = variants["CHR"].map(lambda chrom: contig_number(str(chrom), species, build))
+        variants["CHR"] = _contig_numbers(variants["CHR"], species, build, log, "LD map")
         values = _load_ld_matrix(path, fmt=fmt, if_square=square, log=log)
         if add_transpose:
             if issparse(values):

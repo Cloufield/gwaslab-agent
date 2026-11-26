@@ -47,9 +47,14 @@ def bar(ax, data, style_section, *, position, value, width=None, horizontal=Fals
 
 
 @register_layer("boxplot")
-def boxplot(ax, data, style_section, *, positions, width, label=None):
-    """Draw prepared quartiles, whiskers and fliers at the group's positions."""
+def boxplot(ax, data, style_section, *, positions, width=None, label=None):
+    """Draw prepared quartiles, whiskers and fliers at the group's positions.
+
+    ``width`` (data units) defaults to ``distribution.box_fraction`` of the group slot
+    (``distribution.group_width`` of one category)."""
     style_section = {**series_style(active_style()), **style_section}
+    if width is None:
+        width = style_section["group_width"] * style_section["box_fraction"]
     line = {"color": style_section["label_color"], "linewidth": style_section["linewidth"]}
     box = {"facecolor": style_section["color"], "edgecolor": line["color"], "linewidth": line["linewidth"]}
     artists = ax.bxp(data.to_dict("records"), positions=positions, widths=width,

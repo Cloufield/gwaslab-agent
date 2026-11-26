@@ -9,6 +9,8 @@
 #   choices   allowed values for `enum`
 #   min/max   bounds for number/int (inclusive)
 #   length    exact length for list types
+#   min_length  shortest allowed list
+#   increasing  true when a list[number] must be strictly increasing
 #
 # Units: font sizes and line widths in points; marker sizes are diameters in points;
 # figure dimensions in millimetres.
@@ -37,7 +39,7 @@ axes.tick_length:       {type: number, min: 0, doc: "major tick length (pt)"}
 axes.grid:              {type: bool, doc: "draw a grid"}
 axes.facecolor:         {type: color, doc: "axes background; none = no fill"}
 axes.label_color:       {type: color, doc: "axis label, tick label and spine colour"}
-axes.ylim:              {type: "list[number]", nullable: true, length: 2, doc: "y-axis limits [low, high] of the data panels (Manhattan, QQ, Miami: -log10(P) range); null = from the data"}
+axes.ylim:              {type: "list[number]", nullable: true, length: 2, increasing: true, doc: "y-axis limits [low, high] of the data panels (Manhattan, QQ, Miami: -log10(P) range); null = from the data"}
 axes.cut:               {type: number, nullable: true, min: 0, doc: "-log10(P) above which the y axis is compressed so one extreme peak does not flatten the rest (Manhattan, QQ, Miami, stacked); null = linear axis"}
 axes.cut_share:         {type: number, min: 0.05, max: 0.9, doc: "fraction of the y axis above axes.cut (the compression follows from the highest point)"}
 axes.cut_line_color:    {type: color, doc: "dashed line at axes.cut"}
@@ -52,11 +54,11 @@ legend.handle_length:   {type: number, min: 0, doc: "length of line handles, in 
 legend.spacing:         {type: number, min: 0, doc: "space between entries of a row, in font sizes"}
 legend.key_gap:         {type: number, min: 0, doc: "space between keys side by side (pt)"}
 
-colorbar.position:      {type: enum, choices: [above, inside, none], doc: "region r² colour bar: above the axes (right-aligned) or inside the top right; none = no bar. Track panels in a stack keep theirs inside"}
-colorbar.length:        {type: number, min: 1, doc: "length of a horizontal colour bar (mm)"}
-colorbar.thickness:     {type: number, min: 0.5, doc: "thickness of a horizontal colour bar (mm)"}
+colorbar.position:      {type: enum, choices: [above, inside, none], doc: "region r² colour bar: above the axes (right-aligned) or inside the top right; none = no bar (also the arc-score, LD-triangle and contact-map bars of track panels, which keep their own place)"}
+colorbar.length:        {type: number, min: 1, doc: "length of a horizontal colour bar (mm): the region r² bar and the arc-score, LD-triangle and contact-map bars of track panels, each capped by the room in its panel"}
+colorbar.thickness:     {type: number, min: 0.5, doc: "thickness of a horizontal colour bar (mm): the region r² bar and the track-panel colour bars"}
 
-palette:                {type: "list[color]", doc: "categorical palette (GWASLab v4), used in this order"}
+palette:                {type: "list[color]", min_length: 1, doc: "categorical palette (GWASLab v4), used in this order"}
 
 distribution.group_width:   {type: number, min: 0.01, max: 1, doc: "fraction of one category occupied by its bars or boxes"}
 distribution.box_fraction:  {type: number, min: 0.01, max: 1, doc: "box width as a fraction of its group slot"}
@@ -104,7 +106,7 @@ highlight.lead_marker:  {type: str, doc: "marker of lead variants"}
 highlight.lead_size:    {type: number, min: 0, doc: "lead marker diameter (pt)"}
 highlight.lead_color:   {type: color, doc: "lead variant colour"}
 
-ld.bins:                {type: "list[number]", length: 5, doc: "upper edges of the 5 r2 bins"}
+ld.bins:                {type: "list[number]", length: 5, increasing: true, doc: "upper edges of the 5 r2 bins"}
 ld.colors:              {type: "list[color]", length: 5, doc: "colours of the 5 r2 bins (one sequential scale)"}
 ld.missing_color:       {type: color, doc: "variants without r2 (regional) or outside every credible set (PIP panel)"}
 ld.links:               {type: bool, doc: "regional panels: a line from each variant to the lead it is in highest LD with (v4 ld_link)"}

@@ -5,7 +5,8 @@ Manhattan, Miami, MQQ, QQ, SNP density, regional and stacked panels all start fr
 
 - ``CHR`` becomes a chromosome number through the species map of
   ``gwaslab.schema.chromosomes.Chromosomes`` (``chr`` prefix and case ignored; human:
-  X/Y/MT -> 23/24/25), ``POS`` a number; rows where either fails are dropped.
+  X/Y/MT -> 23/24/25), ``POS`` a number; rows where either fails, or whose number is not
+  a chromosome of the species (``CHR`` 0, negative or beyond the map), are dropped.
 - ``y`` is ``MLOG10P``, or ``-log10(P)`` when only ``P`` exists (a transformation, not
   QC: the sumstats are not modified). Missing and negative values (P > 1) are dropped.
 - ``P = 0`` (``y = inf``) is not dropped: such variants are drawn at the largest finite
@@ -159,7 +160,9 @@ def plottable(df: pd.DataFrame, *, y: Optional[pd.Series] = None, species: Optio
         chrom = chrom_numbers(df["CHR"], species)
         pos = pd.to_numeric(df["POS"], errors="coerce")
         out["CHR"], out["POS"] = chrom, pos
-        bad = (chrom.isna() | pos.isna()).to_numpy()
+        _, to_name = _maps((species or DEFAULT_SPECIES).lower())
+        known = chrom.isin(list(to_name)).fillna(False).to_numpy(dtype=bool)
+        bad = (chrom.isna() | pos.isna()).to_numpy() | ~known
         if bad.any():
             notes.append(f"Variants without a valid CHR/POS, not plotted: {int(bad.sum())}")
         ok &= ~bad

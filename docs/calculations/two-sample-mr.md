@@ -13,6 +13,10 @@ effects and instruments without finite exposure F greater than `f_check`
 phenotypic variance. The first eligible row for each normalized SNP ID is retained.
 Binary-trait BETA values use the log-odds scale.
 
+Without a method list, the default methods run. When one instrument remains,
+the Wald ratio $b_Y/b_X$ with SE $\mathrm{se}_Y/|b_X|$ runs instead, as
+with the TwoSampleMR default method list.
+
 ## Formulas
 
 <div class="calc-card calc-card--method" markdown="block">

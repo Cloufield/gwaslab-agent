@@ -58,12 +58,54 @@ def test_unknown_key_names_closest():
     ("scatter.size", "big"), ("scatter.size", True), ("save.dpi", 300.5), ("axes.grid", "no"),
     ("figure.width", "triple"), ("figure.width", -5), ("ld.colors", ["#000000"] * 4),
     ("thresholds.color", "notacolour"), ("save.format", "bmp"), ("scatter.alpha", 2),
-    ("font.size", None),
+    ("font.size", None), ("palette", []), ("ld.bins", [0.2, 0.4, 0.3, 0.8, 1.0]),
+    ("ld.bins", [0.2, 0.2, 0.6, 0.8, 1.0]), ("axes.ylim", [10, 0]), ("axes.ylim", [5, 5]),
 ])
 def test_wrong_type_raises(key, value):
     with pytest.raises(UsageError) as e:
         resolve_style(overrides={key: value})
     assert key in str(e.value)
+
+
+@pytest.mark.parametrize("overrides", [["scatter.size", 4], "scatter.size=4", 4])
+def test_overrides_not_a_mapping_raise(overrides):
+    with pytest.raises(UsageError, match="style_overrides must be a mapping"):
+        resolve_style(overrides=overrides)
+
+
+def test_style_none_is_the_gwaslab_theme_and_where_names_the_source():
+    assert resolve_style(None).as_dict() == resolve_style("gwaslab").as_dict()
+    assert resolve_style(None, {"scatter.size": 4})["scatter.size"] == 4
+    with pytest.raises(UsageError, match="style must be a theme name"):
+        resolve_style(3)
+    with pytest.raises(UsageError, match="'figure.width' in layout figure"):
+        resolve_style(overrides={"figure.width": "huge"}, where="layout figure")
+
+
+@pytest.mark.parametrize("ratios", [[1, -1], [1, 0], [1, float("nan")], [1, "2"]])
+def test_make_figure_rejects_non_positive_ratios(ratios):
+    with pytest.raises(UsageError, match="height_ratios must be positive numbers"):
+        make_figure(resolve_style(), height_ratios=ratios)
+    st = resolve_style()
+    with pytest.raises(UsageError, match="panel height ratios must be positive numbers"):
+        compose(Stack([Panel(height_ratio=r) for r in ratios], RegionCoord(1, 0, 100)), st)
+
+
+def test_save_format_overriding_the_extension_warns(tmp_path):
+    from gwaslab.common.log import Log
+
+    st = resolve_style(overrides={"save.format": "pdf"})
+    with style_context(st):
+        fig, _ = make_figure(st)
+    log = Log(verbose=False, sink=__import__("io").StringIO())
+    out = save_figure(fig, tmp_path / "f.png", st, log=log)
+    assert out.read_bytes()[:5] == b"%PDF-"
+    assert [r["level"] for r in log.records] == ["warning"]
+    assert "save.format 'pdf' overrides the extension of f.png" in log.records[0]["message"]
+    log2 = Log(verbose=False, sink=__import__("io").StringIO())
+    save_figure(fig, tmp_path / "g.pdf", st, log=log2)  # same format: no warning
+    save_figure(fig, tmp_path / "h.png", resolve_style(), log=log2)  # from the extension
+    assert log2.records == []
 
 
 def test_nullable_and_tuple_lists():
@@ -242,6 +284,52 @@ def test_save_figure_outside_style_context_keeps_theme_font(tmp_path):
     # svg.fonttype none: text keeps "font: <size> '<first family>', ..." per element
     first = set(re.findall(r"font: [\d.]+px '([^']+)'", out.read_text()))
     assert first == {"Arial"}, first
+
+
+def test_theme_font_survives_the_style_context():
+    """Text names the theme families (sans-serif last), so a figure drawn after the context
+    exits (Jupyter display, fig.savefig) keeps the theme font."""
+    st = resolve_style(overrides={"font.family": ["DejaVu Serif"]})
+    assert st.rc_params()["font.family"] == ["DejaVu Serif", "sans-serif"]
+    with style_context(st):
+        fig, (ax,) = make_figure(st)
+        ax.set_xticks([0, 1])
+    tick = ax.get_xticklabels()[0]
+    assert tick.get_fontfamily() == ["DejaVu Serif", "sans-serif"]
+    assert matplotlib.rcParams["font.family"] != ["DejaVu Serif", "sans-serif"]  # nothing leaked
+    assert tick.get_fontname() == "DejaVu Serif"  # resolved outside the context
+
+
+#: Style keys read only through a composed name (reason), not as a quoted key or leaf.
+_INDIRECT_KEYS = {
+    "density.mean_line": "plots/snp_density.py reads dn[f\"{name}_line\"] for name in (mean, median)",
+    "density.median_line": "plots/snp_density.py reads dn[f\"{name}_line\"] for name in (mean, median)",
+}
+
+
+def test_every_style_key_is_read_by_gwaslab_code():
+    """Reverse of test_style_keys_read_by_viz_code_exist: each schema key is read somewhere
+    (quoted as ``"a.b"``, or its leaf ``"b"`` in a module that names its section ``"a"``);
+    a dead key in the schema is an option that does nothing."""
+    from pathlib import Path
+
+    import gwaslab
+
+    texts = [p.read_text() for p in Path(gwaslab.__file__).parent.rglob("*.py")]
+
+    def quoted(text, word):
+        return f'"{word}"' in text or f"'{word}'" in text
+
+    dead = []
+    for key in style_keys():
+        section, _, leaf = key.rpartition(".")
+        if key in _INDIRECT_KEYS or any(quoted(t, key) for t in texts):
+            continue
+        if section and any(quoted(t, leaf) and (quoted(t, section) or f'"{section}.' in t) for t in texts):
+            continue
+        dead.append(key)
+    assert not dead, f"style keys no code reads: {dead}"
+    assert set(_INDIRECT_KEYS) <= set(style_keys())
 
 
 def test_save_figure_tight_keeps_labels_wider_than_axes(tmp_path):

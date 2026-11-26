@@ -28,6 +28,10 @@ Supply case proportions strictly inside $(0,1)$. When both prevalences are
 NaN, the core function returns the observed estimate as a scalar even if an SE
 was supplied. The transform applies a multiplier and does not clamp the result.
 
+The LDSC heritability operations convert to the liability scale only when
+both the sample and the population prevalence are given; giving one alone
+is a usage error. See [LD Score regression](ld-score-regression.md).
+
 ## Related operations
 
 <!-- entry-points -->

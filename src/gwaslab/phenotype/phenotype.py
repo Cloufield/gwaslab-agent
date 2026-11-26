@@ -265,9 +265,18 @@ class Phenotype:
         }
         return write_sample_tables(tables, out)
 
-    def plot_ancestry_pcs(self, *, x="PC1", y="PC2", group=None, analysis=None, style="gwaslab"):
-        """Compare keyed ancestry PC coordinates in the cohort and an optional analysis sample."""
-        from gwaslab.viz.plots.phenotype import pc_scatter
+    def plot_ancestry_pcs(self, *, x="PC1", y="PC2", group=None, analysis=None, style="gwaslab",
+                          style_overrides=None, out=None, title=None, xlabel=None, ylabel=None):
+        """Compare keyed ancestry PC coordinates in the cohort and an optional analysis sample.
+
+        ``style`` / ``style_overrides`` set the theme; ``title``, ``xlabel`` and ``ylabel``
+        replace the figure and axis titles; ``out`` saves the figure with the theme's
+        ``save.*`` settings. Returns the figure.
+        """
+        from gwaslab.viz.plots.phenotype import finish_figure, pc_scatter
+        from gwaslab.viz.themes import resolve_style
+
+        style = resolve_style(style, style_overrides)
 
         for name in (x, y):
             if self.covariates.get(name) != "quantitative":
@@ -281,15 +290,23 @@ class Phenotype:
             if len(subset) != len(right):
                 raise InputError("Analysis sample includes keys outside the cohort")
             panels.append(("Analysis", subset))
-        return pc_scatter(panels, x, y, group, style)
+        fig = pc_scatter(panels, x, y, group, style)
+        return finish_figure(fig, style, out=out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    def plot_pcs(self, pca, *, x="PC1", y="PC2", group=None, style="gwaslab"):
+    def plot_pcs(self, pca, *, x="PC1", y="PC2", group=None, style="gwaslab", style_overrides=None, out=None,
+                 title=None, xlabel=None, ylabel=None):
         """Plot phenotype scores from a pca() result or exported PCA directory.
 
         Color points by a cohort annotation matched on sample keys. Axis labels
         report the fraction of total standardized trait variance explained.
+        ``style`` / ``style_overrides`` set the theme; ``title``, ``xlabel`` and ``ylabel``
+        replace the figure and axis titles; ``out`` saves the figure with the theme's
+        ``save.*`` settings. Returns the figure.
         """
-        from gwaslab.viz.plots.phenotype import pc_scatter
+        from gwaslab.viz.plots.phenotype import finish_figure, pc_scatter
+        from gwaslab.viz.themes import resolve_style
+
+        style = resolve_style(style, style_overrides)
 
         if isinstance(pca, PhenotypePCA):
             scores, variance = pca.scores, pca.variance
@@ -318,23 +335,38 @@ class Phenotype:
         if frame[x].count() != len(coords):
             raise InputError("PCA scores include sample keys outside the cohort")
         labels = [f"{pc} ({explained[pc]:.2%})" for pc in (x, y)]
-        return pc_scatter([("Phenotype PCA", frame)], x, y, group, style, axis_labels=labels)
+        fig = pc_scatter([("Phenotype PCA", frame)], x, y, group, style, axis_labels=labels)
+        return finish_figure(fig, style, out=out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    def plot_covariates(self, fields, *, group=None, proportions=False, style="gwaslab"):
-        """Draw continuous distributions and categorical counts for the current sample."""
-        from gwaslab.viz.plots.phenotype import covariate_distributions
+    def plot_covariates(self, fields, *, group=None, proportions=False, style="gwaslab", style_overrides=None,
+                        out=None, title=None, xlabel=None, ylabel=None):
+        """Draw continuous distributions and categorical counts for the current sample.
+
+        ``style`` / ``style_overrides`` set the theme; ``title``, ``xlabel`` and ``ylabel``
+        replace the figure and axis titles; ``out`` saves the figure with the theme's
+        ``save.*`` settings. Returns the figure.
+        """
+        from gwaslab.viz.plots.phenotype import covariate_distributions, finish_figure
+        from gwaslab.viz.themes import resolve_style
 
         fields = list(fields)
         if not fields or set(fields) - self.covariates.keys():
             raise InputError("Select declared covariates to plot")
-        return covariate_distributions(
-            self.data, {f: self.covariates[f] for f in fields}, group, style, proportions
-        )
+        style = resolve_style(style, style_overrides)
+        fig = covariate_distributions(self.data, {f: self.covariates[f] for f in fields}, group, style, proportions)
+        return finish_figure(fig, style, out=out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    def plot_missingness(self, fields, *, group=None, style="gwaslab"):
-        """Plot missing fractions with missing and total counts in each group."""
+    def plot_missingness(self, fields, *, group=None, style="gwaslab", style_overrides=None, out=None, title=None,
+                         xlabel=None, ylabel=None):
+        """Plot missing fractions with missing and total counts in each group.
+
+        ``style`` / ``style_overrides`` set the theme; ``title``, ``xlabel`` and ``ylabel``
+        replace the figure and axis titles; ``out`` saves the figure with the theme's
+        ``save.*`` settings. Returns the figure.
+        """
         from gwaslab.qc.phenotype import missing_by_group
-        from gwaslab.viz.plots.phenotype import covariate_heatmap
+        from gwaslab.viz.plots.phenotype import covariate_heatmap, finish_figure
+        from gwaslab.viz.themes import resolve_style
 
         fields = list(fields)
         if not fields or set(fields) - (self.traits.keys() | self.covariates.keys()):
@@ -343,14 +375,23 @@ class Phenotype:
             raise InputError(f"Unknown grouping field {group}")
         missing, totals = missing_by_group(self.data, fields, group)
         annotations = missing.astype(str).add("/").add(totals.astype(str), axis=0)
-        return covariate_heatmap(
+        style = resolve_style(style, style_overrides)
+        fig = covariate_heatmap(
             missing.div(totals, axis=0), annotations, scale=(0, 1), label="Missing fraction", style=style
         )
+        return finish_figure(fig, style, out=out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    def plot_correlation(self, fields, *, style="gwaslab"):
-        """Plot Pearson correlation and the pairwise complete count for quantitative fields."""
+    def plot_correlation(self, fields, *, style="gwaslab", style_overrides=None, out=None, title=None, xlabel=None,
+                         ylabel=None):
+        """Plot Pearson correlation and the pairwise complete count for quantitative fields.
+
+        ``style`` / ``style_overrides`` set the theme; ``title``, ``xlabel`` and ``ylabel``
+        replace the figure and axis titles; ``out`` saves the figure with the theme's
+        ``save.*`` settings. Returns the figure.
+        """
         from gwaslab.qc.phenotype import pairwise_correlation
-        from gwaslab.viz.plots.phenotype import covariate_heatmap
+        from gwaslab.viz.plots.phenotype import covariate_heatmap, finish_figure
+        from gwaslab.viz.themes import resolve_style
 
         fields = list(fields)
         declared = {**self.traits, **self.covariates}
@@ -359,4 +400,6 @@ class Phenotype:
         correlations, counts = pairwise_correlation(self.data, fields)
         annotations = correlations.map(lambda r: "NA" if pd.isna(r) else f"{r:.2f}")
         annotations = annotations + "\nN=" + counts.astype(str)
-        return covariate_heatmap(correlations, annotations, scale=(-1, 1), label="Pearson r", style=style)
+        style = resolve_style(style, style_overrides)
+        fig = covariate_heatmap(correlations, annotations, scale=(-1, 1), label="Pearson r", style=style)
+        return finish_figure(fig, style, out=out, title=title, xlabel=xlabel, ylabel=ylabel)

@@ -229,6 +229,10 @@ def validate_value(key: str, value: Any, where: str = "style_overrides") -> Any:
         ok = isinstance(value, list) and all(_check_scalar(inner, v) for v in value)
         if ok and "length" in spec and len(value) != spec["length"]:
             ok = False
+        if ok and len(value) < spec.get("min_length", 0):
+            ok = False
+        if ok and spec.get("increasing") and any(b <= a for a, b in zip(value, value[1:])):
+            ok = False
     else:
         ok = _check_scalar(kind, value)
     if ok and kind in ("number", "int"):
@@ -242,6 +246,10 @@ def validate_value(key: str, value: Any, where: str = "style_overrides") -> Any:
             detail = "single, onehalf, double or a positive number (mm)"
         if "length" in spec:
             detail += f" of length {spec['length']}"
+        if "min_length" in spec:
+            detail += f" of at least {spec['min_length']} value(s)"
+        if spec.get("increasing"):
+            detail += ", strictly increasing"
         if "min" in spec or "max" in spec:
             detail += f" in [{spec.get('min', '-inf')}, {spec.get('max', 'inf')}]"
         raise UsageError(f"style key {key!r} in {where} must be {detail}; got {value!r}")
@@ -292,14 +300,20 @@ class Style(Mapping[str, Any]):
         n = len(prefix) + 1
         return {k[n:]: v for k, v in self._values.items() if k.startswith(prefix + ".")}
 
-    def with_overrides(self, overrides: Optional[Mapping[str, Any]]) -> "Style":
-        """New style with validated overrides (dotted or nested keys)."""
+    def with_overrides(self, overrides: Optional[Mapping[str, Any]], where: str = "style_overrides") -> "Style":
+        """New style with validated overrides (dotted or nested keys); ``where`` names
+        their source in error messages."""
+        if overrides is None:
+            return self
+        if not isinstance(overrides, Mapping):
+            raise UsageError(f"{where} must be a mapping of style keys to values, e.g. {{'scatter.size': 4}}; "
+                             f"got {type(overrides).__name__} {overrides!r}")
         if not overrides:
             return self
         values = dict(self._values)
         flat = flatten(overrides)
         for key, value in flat.items():
-            values[key] = validate_value(key, value)
+            values[key] = validate_value(key, value, where=where)
         return Style(self.name, values, self.explicit | set(flat))
 
     def as_dict(self) -> Dict[str, Any]:
@@ -312,7 +326,9 @@ class Style(Mapping[str, Any]):
         v = self._values
         spines = set(v["axes.spines"])
         rc: Dict[str, Any] = {
-            "font.family": "sans-serif",
+            # the theme families by name, so a figure drawn after the context exits
+            # (Jupyter display, fig.savefig) keeps them; sans-serif as the fallback
+            "font.family": [*v["font.family"], "sans-serif"],
             "font.sans-serif": list(v["font.family"]),
             "font.size": v["font.size"],
             "axes.labelsize": v["font.label_size"],
@@ -353,26 +369,33 @@ class Style(Mapping[str, Any]):
         return rc
 
 
-def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
-                  overrides: Optional[Mapping[str, Any]] = None) -> Style:
+def resolve_style(style: Union[str, Path, Style, None] = BASE_THEME,
+                  overrides: Optional[Mapping[str, Any]] = None, where: str = "style_overrides") -> Style:
     """Resolve a theme name (or ``.yaml`` path) plus overrides into a validated :class:`Style`.
 
     Parameters
     ----------
-    style : str or Path or Style
-        ``"gwaslab"`` (the theme), a theme YAML file (a sparse override of
+    style : str or Path or Style, optional
+        ``"gwaslab"`` (the theme; also for None), a theme YAML file (a sparse override of
         ``gwaslab.yaml``), or an already resolved Style.
     overrides : dict, optional
         Dotted keys from ``style_schema.yaml`` (``{"scatter.size": 4}``); nested
         mappings (``{"scatter": {"size": 4}}``) are accepted too.
+    where : str
+        Source of ``overrides`` named in error messages (``"layout figure"``).
 
     Raises
     ------
     UsageError
-        Unknown theme, unknown key or wrong type.
+        Unknown theme, unknown key, wrong type, or ``overrides`` not a mapping.
     """
+    if style is None:
+        style = BASE_THEME
     if isinstance(style, Style):
-        return style.with_overrides(overrides)
+        return style.with_overrides(overrides, where=where)
+    if not isinstance(style, (str, Path)):
+        raise UsageError(f"style must be a theme name, a theme .yaml file or a resolved Style; got {style!r}",
+                         hint_command="gwaslab list styles")
     base = _base_values()
     values = dict(base)
     name = str(style)
@@ -381,7 +404,7 @@ def resolve_style(style: Union[str, Path, Style] = BASE_THEME,
         theme = _theme_values(style)
         for key, value in theme.items():
             values[key] = validate_value(key, value, where=f"theme {name!r}")
-    return Style(name, values, theme).with_overrides(overrides)
+    return Style(name, values, theme).with_overrides(overrides, where=where)
 
 
 def ordered_colors(style: Style, n: int) -> List[str]:

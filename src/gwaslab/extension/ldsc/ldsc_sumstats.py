@@ -275,6 +275,11 @@ def _read_ld_sumstats(sumstats, args, log, fh, alleles=False, dropna=True):
     if dropna:
         _need = [c for c in ("SNP", "Z", "N", "A1", "A2") if c in sumstats.columns]
         sumstats = sumstats.dropna(subset=_need) if _need else sumstats.dropna()
+    # as upstream _read_sumstats: keep the first row of each SNP ID
+    m = len(sumstats)
+    sumstats = sumstats.drop_duplicates(subset='SNP')
+    if m > len(sumstats):
+        log.write('  -Dropped {M} SNPs with duplicated rs numbers.'.format(M=m - len(sumstats)))
     ref_ld = _read_ref_ld(args, log)
     n_annot = len(ref_ld.columns) - 1
     M_annot = _read_M(args, log, n_annot)
@@ -437,10 +442,9 @@ def estimate_rg(sumstats, other_sumstats, args, log):
     args.pop_prev = list(args.pop_prev)
     ################################################
 
-    map(lambda x: _check_arg_len(x, n_pheno), ((args.intercept_h2, '--intercept-h2'),
-                                               (args.intercept_gencov, '--intercept-gencov'),
-                                               (args.samp_prev, '--samp-prev'),
-                                               (args.pop_prev, '--pop-prev')))
+    for x in ((args.intercept_h2, '--intercept-h2'), (args.intercept_gencov, '--intercept-gencov'),
+              (args.samp_prev, '--samp-prev'), (args.pop_prev, '--pop-prev')):
+        _check_arg_len(x, n_pheno)
     
     if args.no_intercept:
         args.intercept_h2 = [1 for _ in xrange(n_pheno)]
@@ -532,8 +536,9 @@ def _get_rg_table(rg_paths, RG, args):
         #x['h2_liab'] = map(lambda x, y: x * y, c, map(t('tot'), map(t('hsq2'), RG)))
         #x['h2_liab_se'] = map(lambda x, y: x * y, c, map(t('tot_se'), map(t('hsq2'), RG)))
         
-        x['h2_liab'] = [getattr(getattr(i, 'hsq2', 'NA'), 'tot', 'NA') * c[index]  for index,i in enumerate(RG)]
-        x['h2_liab_se'] =[getattr(getattr(i, 'hsq2', 'NA'), 'tot_se', 'NA') *  c[index] for index,i in enumerate(RG)]
+        # a phenotype whose regression failed (None in RG) gets NA, as in the other columns
+        x['h2_liab'] = [i.hsq2.tot * c[index] if i is not None else 'NA' for index, i in enumerate(RG)]
+        x['h2_liab_se'] = [i.hsq2.tot_se * c[index] if i is not None else 'NA' for index, i in enumerate(RG)]
     else:
         #x['h2_obs'] = map(t('tot'), map(t('hsq2'), RG))
         #x['h2_obs_se'] = map(t('tot_se'), map(t('hsq2'), RG))

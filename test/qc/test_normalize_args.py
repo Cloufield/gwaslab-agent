@@ -342,10 +342,6 @@ class TestNormalizeRegionWithSumstats(unittest.TestCase):
         self.assertEqual(result, (1, 500, 1500))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def test_unparseable_region_numbers_raise_usage_error():
     """A non-numeric start/end or flanking is a UsageError, not a bare ValueError."""
     import pytest
@@ -354,3 +350,12 @@ def test_unparseable_region_numbers_raise_usage_error():
         with pytest.raises(UsageError):
             _normalize_region(region, sumstats=pd.DataFrame({"rsID": ["rs1"], "CHR": [1], "POS": [10]}), log=Log())
 
+
+class TestBadFlankingMessage(unittest.TestCase):
+    def test_non_numeric_flanking_names_the_formats(self):
+        with self.assertRaisesRegex(UsageError, "must be in one of these formats"):
+            _normalize_region("chr1:abc", log=Log())
+
+
+if __name__ == "__main__":
+    unittest.main()
