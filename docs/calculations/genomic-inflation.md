@@ -108,7 +108,9 @@ log transform are 0.25 and 0.75. Each MAF stratum uses its own $n$.
   are available. Row preparation for QQ can affect which observations contribute.
 - `level` sets the quantile of both the observed and the null chi-square:
   `level=0.9` divides the 90th percentile of the observed chi-square by the null
-  90th percentile, about 1 under the null.
+  90th percentile, about 1 under the null. It must lie strictly between 0 and 1.
+- An unknown `mode`, or a `level` outside (0, 1), raises `UsageError`. A `mode` whose
+  column is absent, or `include_xymt=False` without `CHR`, raises `InputError`.
 - Calculation routes drop nonfinite values in the input scale. `P=0` is kept as an
   infinite chi-square. `MLOG10P` is converted from the log tail, so `MLOG10P=400`
   gives the finite chi-square 1834.10 instead of underflowing to P=0.

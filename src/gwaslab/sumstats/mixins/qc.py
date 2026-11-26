@@ -302,7 +302,9 @@ mode : str
 keep : {'first', 'last', 'none'}
     Which record of a duplicated group to keep; 'none' removes all of them.
 keep_col : str, optional
-    Column to sort by before removing duplicates (P by default); none keeps the order.
+    Column to sort by before removing duplicates (P by default); none keeps the order. With
+    P and two or more P = 0, rows are ranked by -log10(P) (MLOG10P, or a temporary value
+    from Z, BETA/SE or P); no column is written.
 remove_na : bool
     Remove rows with NA in the columns used for deduplication.
 keep_ascend : bool
@@ -339,7 +341,8 @@ cols : list of str, optional
     N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS.
 ranges : dict of str to list of float, optional
     Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns
-    use the ranges of the reserved-header table.
+    use the ranges of the reserved-header table. A range of another length raises
+    ``UsageError``; a column without a range check (e.g. HWE_P) is named in the log.
 float_tolerance : float
     Tolerance added to both ends of the ranges of floating-point columns.
 remove : bool
@@ -488,23 +491,27 @@ Sumstats
     ) -> "Sumstats":
         """Derive missing statistics columns (BETA, SE, Z, P, MLOG10P, OR, CHISQ, MAF, EAF, ...) from those present.
 
-        Fills in several rounds, so that a newly filled column can feed the next one.
-        CHISQ-to-P can use the DOF column. P-to-CHISQ uses one degree of freedom.
+        Fills in several rounds, so that a newly filled column can feed the next one. Only the
+        requested columns are added (``SIG`` adds ``SIGNIFICANT``; P_MANTISSA and P_EXPONENT
+        come as a pair); intermediates such as Z or P are not kept, and columns not requested
+        are never changed. CHISQ-to-P and CHISQ-to-MLOG10P use the DOF column as given (a
+        missing DOF gives a missing P). P-to-CHISQ uses one degree of freedom.
         EAF is inferred from MAF with a reference VCF given in ``ref_path``.
 
 Parameters
 ----------
 cols : list of str
     Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG,
-    P_MANTISSA, P_EXPONENT, EAF.
+    P_MANTISSA, P_EXPONENT, EAF. EAF without ``ref_path`` raises ``UsageError``.
 ref_path : Path, optional
     Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF.
 ref_alt_freq : str
     INFO field of ``ref_path`` holding the ALT allele frequency.
 overwrite : bool
-    Recompute columns that already exist.
+    Recompute requested columns that already exist (float32 columns stay float32).
 only_sig : bool
-    When P is recomputed from CHISQ with ``overwrite``, only update significant variants.
+    With ``overwrite`` and an existing P, recompute P only for rows with P < ``sig_level``
+    (STATUS ``filled`` = ``p`` on those rows).
 sig_level : float
     Significance threshold on the P scale (for SIG and ``only_sig``).
 verbose : bool

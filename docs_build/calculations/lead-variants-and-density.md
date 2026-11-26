@@ -37,6 +37,11 @@ $$
 The fixed window includes both boundaries. The default counts rows and
 excludes the focal row, so another row at the same coordinate can count.
 The lower-level signal-centered route counts supplied signals instead.
+Positions are compared as numbers, so text positions sort and count by value,
+and chromosomes of the signals are matched as numbers (`"chr1"` equals `1`).
+A row with a missing chromosome or a missing or non-numeric position is
+never counted; its own density is missing by default and 0 on the
+signal-centered route.
 <!-- /external-method -->
 
 ## Worked example

@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple, Union
 import numpy as np
 
 from gwaslab.algorithm.core.conversions import z_to_mlog10p as _z_to_mlog10p
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.ops.simulate_vcf import _read_vcf_variants
@@ -109,7 +110,7 @@ def _filter_variants(
         log.write(f" -After filtering: {m_filtered} variants remaining ({n_filtered} excluded)")
     
     if m_filtered == 0:
-        raise ValueError("No variants remaining after applying filters. Please adjust filter criteria.")
+        raise InputError("No variants remaining after applying filters. Please adjust filter criteria.")
     
     return df
 
@@ -137,7 +138,7 @@ tuple
     # Step 1: Set baseline N and N_eff based on trait type
     if trait == "binary":
         if n_case is None or n_ctrl is None:
-            raise ValueError("For trait='binary', you must provide n_case and n_ctrl.")
+            raise UsageError("For trait='binary', you must provide n_case and n_ctrl.")
         # For binary traits:
         # - Total N = n_case + n_ctrl
         # - Effective N accounts for unequal case/control sizes: N_eff ≈ 4 / (1/N_case + 1/N_ctrl)
@@ -147,7 +148,7 @@ tuple
         N_eff = np.full(m, neff_base, dtype=float)
     else:
         if n is None:
-            raise ValueError("For trait='quant', you must provide n.")
+            raise UsageError("For trait='quant', you must provide n_samples.")
         # For quantitative traits:
         # - N = n (user-specified sample size)
         # - N_eff = N (no adjustment needed for quantitative traits)
@@ -166,10 +167,9 @@ tuple
         if n_dropped > 0:
             # Multiply N by a random factor in [n_drop_min, 1.0]
             mult = rng.uniform(n_drop_min, 1.0, size=n_dropped)
+            # Cases and controls drop in proportion, so N_eff scales with N for both traits.
             N[drop] *= mult
-            # For quantitative traits, N_eff follows N; for binary we keep neff_base constant
-            if trait == "quant":
-                N_eff[drop] *= mult
+            N_eff[drop] *= mult
     
     return N, N_eff
 
@@ -273,7 +273,7 @@ tuple
     n_candidates = len(causal_candidate_indices)
     
     if n_candidates == 0:
-        raise ValueError("No variants eligible for causal selection after applying causal filters. Please adjust filter criteria.")
+        raise InputError("No variants eligible for causal selection after applying causal filters. Please adjust filter criteria.")
     
     # Step 3: Select causal variants and assign effect sizes
     if causal_idx is not None and causal_beta is not None:
@@ -282,9 +282,9 @@ tuple
         causal_idx = np.asarray(causal_idx, dtype=int)
         causal_beta = np.asarray(causal_beta, dtype=float)
         if causal_idx.ndim != 1 or causal_beta.ndim != 1 or len(causal_idx) != len(causal_beta):
-            raise ValueError("causal_idx and causal_beta must be 1D and same length.")
+            raise UsageError("causal_idx and causal_beta must be 1D and same length.")
         if np.any((causal_idx < 0) | (causal_idx >= m)):
-            raise ValueError("causal_idx contains indices outside the variant range.")
+            raise UsageError("causal_idx contains indices outside the variant range.")
         
         # Check if explicit causal indices pass the causal filters (warn if not)
         if not np.all(causal_candidate_mask[causal_idx]):
@@ -317,7 +317,7 @@ tuple
                     " -Polygenic draw yielded 0 causals; forced 1 causal variant",
                 )
         else:
-            raise ValueError("mode must be 'polygenic' or 'sparse'")
+            raise UsageError("mode must be 'polygenic' or 'sparse'")
         
         # Step 4: Sample causal effect sizes with MAF-dependent architecture
         if len(idx) > 0:
@@ -462,7 +462,7 @@ def _thin_variants_df(
 ) -> pl.DataFrame:
     """Randomly keep a fraction of variants."""
     if thin <= 0.0 or thin >= 1.0:
-        raise ValueError(f"thin must be between 0 and 1 (exclusive), got {thin}")
+        raise UsageError(f"thin must be between 0 and 1 (exclusive), got {thin}")
 
     m = df.height
     n_keep = max(1, int(m * thin))
@@ -508,7 +508,7 @@ def _load_global_variants_streaming(
                     mapper=mapper,
                     log=log,
                 )
-        except ValueError:
+        except InputError:
             continue
         if df_chr.height == 0:
             continue
@@ -536,10 +536,38 @@ def _load_global_variants_streaming(
         log.write(f"     -Kept {df_chr.height} variants from chromosome {chr_val}")
 
     if len(all_dfs) == 0:
-        raise ValueError(f"No variants found for chromosomes: {chromosomes}")
+        raise InputError(f"No variants found for chromosomes: {chromosomes}")
 
     df = pl.concat(all_dfs).sort(["CHR", "POS"])
     log.write(f" -Loaded variants from {len(chromosomes)} chromosomes")
     log.write(f" -Total variants loaded: {df.height}")
     return df
 
+
+def _assemble_output(
+    df: pl.DataFrame,
+    columns: dict,
+    *,
+    trait: str,
+    n_case: Optional[int],
+    n_ctrl: Optional[int],
+):
+    """Variant table plus simulated columns as pandas; binary traits get N_CASE and N_CONTROL.
+
+    ``columns`` maps INFO, N, N_EFF, IS_CAUSAL, BETA_TRUE, Z, SE, BETA, P and MLOG10P to arrays.
+    N is rounded to integers; for a binary trait the cases are ``round(n_case * N / (n_case + n_ctrl))``
+    and the controls the rest, so ``N == N_CASE + N_CONTROL`` on every row.
+    """
+    import polars as pl
+
+    from gwaslab.common.frames import to_pandas
+
+    dtypes = {"N": pl.Int64, "IS_CAUSAL": pl.Boolean}
+    n_total = np.round(np.asarray(columns["N"], dtype=float)).astype(np.int64)
+    series = [pl.Series(name, n_total if name == "N" else values, dtype=dtypes.get(name, pl.Float64))
+              for name, values in columns.items()]
+    if trait == "binary":
+        cases = np.round(float(n_case) * n_total / float(n_case + n_ctrl)).astype(np.int64)
+        series += [pl.Series("N_CASE", cases, dtype=pl.Int64),
+                   pl.Series("N_CONTROL", n_total - cases, dtype=pl.Int64)]
+    return to_pandas(df.with_columns(series))

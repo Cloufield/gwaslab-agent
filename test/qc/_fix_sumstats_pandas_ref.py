@@ -28,7 +28,25 @@ from gwaslab.schema.dtypes import categorical_str_upper
 from gwaslab.schema.dtypes import categorical_str_contains
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, CHR_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, CHR_PREFIX_PATTERN, SNPID_PATTERN_STRIP
 from gwaslab.schema.headers import order as header_order
-from gwaslab.qc.fill import fill_extreme_mlog10p
+
+
+def fill_extreme_mlog10p(sumstats, df, log, filled_count=0):
+    """Frozen copy of the pre-L2-review fill (Z, then BETA/SE, then P), as this reference used it.
+
+    It writes MLOG10P (and Z, P_MANTISSA, P_EXPONENT); the current ``remove_dup`` writes no column.
+    """
+    from gwaslab.qc.fill import _convert_betase_to_z, _convert_p_to_mlog10p, _convert_z_to_mlog10p, _assign_mantissa_exponent
+    if "Z" not in sumstats.columns and {"BETA", "SE"} <= set(sumstats.columns):
+        sumstats["Z"] = _convert_betase_to_z(sumstats["BETA"], sumstats["SE"])
+    if "Z" in sumstats.columns:
+        mlog10p = _convert_z_to_mlog10p(sumstats["Z"])
+        _assign_mantissa_exponent(sumstats, -mlog10p)
+        sumstats["MLOG10P"] = mlog10p
+        return 1, filled_count + 1
+    if "P" in sumstats.columns:
+        sumstats["MLOG10P"] = _convert_p_to_mlog10p(sumstats["P"])
+        return 1, filled_count + 1
+    return 0, filled_count
 
 # Public functions in this module:
 # - fix_id: Fix SNPID/rsID format, extract CHR/POS/EA/NEA from IDs

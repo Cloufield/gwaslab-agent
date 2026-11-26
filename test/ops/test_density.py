@@ -273,25 +273,42 @@ class TestGetSignalDensity2(unittest.TestCase):
             log=self.log
         )
         
-        # Variants with missing CHR or POS should have NA density
-        # Note: After sort_values with ignore_index=True, indices are reset
-        # So we need to check by position in the result
-        result_sorted = result.sort_values(["CHR", "POS"], na_position="last")
-        
-        # Find rows with missing values
-        missing_chr_idx = result_sorted[result_sorted["CHR"].isna()].index
-        missing_pos_idx = result_sorted[result_sorted["POS"].isna()].index
-        
-        if len(missing_chr_idx) > 0:
-            self.assertTrue(pd.isna(result_sorted.loc[missing_chr_idx[0], "DENSITY"]))
-        if len(missing_pos_idx) > 0:
-            self.assertTrue(pd.isna(result_sorted.loc[missing_pos_idx[0], "DENSITY"]))
-        
-        # Valid variants should have numeric density
-        valid_mask = result_sorted["CHR"].notna() & result_sorted["POS"].notna()
-        valid_densities = result_sorted.loc[valid_mask, "DENSITY"]
-        self.assertTrue(all(not pd.isna(d) for d in valid_densities))
-    
+        # Sorted by CHR then POS with missing values last: (1,100000), (1,200000), (1,NaN), (NaN,150000).
+        # The two placed variants are 100 kb apart (bounds included): one neighbour each.
+        self.assertEqual(result["SNPID"].tolist(),
+                         ["1:100000_A_G", "1:300000_A_G", "1:200000_A_G", "1:150000_A_G"])
+        self.assertEqual(result["DENSITY"].iloc[:2].tolist(), [1, 1])
+        self.assertTrue(result["DENSITY"].iloc[2:].isna().all())
+        # signal mode: an unplaced variant has no signal near it (0), never NA
+        signals = pd.DataFrame({"CHR": [1], "POS": [100000]})
+        sig = get_density(df, window_kb=100, sig_sumstats=signals, log=self.log)
+        self.assertEqual(sig["DENSITY"].tolist(), [1, 1, 0, 0])
+
+    def test_string_positions_are_sorted_as_numbers(self):
+        """POS given as text is converted before sorting (otherwise "200000" < "50000")."""
+        df = pd.DataFrame({"SNPID": list("abcd"), "CHR": [1] * 4, "POS": ["1000", "200000", "50000", "9000"]})
+        result = get_density(df, window_kb=100, log=self.log)
+        # numeric order 1000, 9000, 50000, 200000; neighbours within 100 kb: a{c,d}, d{a,c}, c{a,d}, b{}
+        self.assertEqual(result["SNPID"].tolist(), ["a", "d", "c", "b"])
+        self.assertEqual(result["POS"].tolist(), [1000, 9000, 50000, 200000])
+        by_id = dict(zip(result["SNPID"], result["DENSITY"]))
+        self.assertEqual([by_id[k] for k in "abcd"], [2, 0, 2, 2])
+        self.assertEqual(str(result["DENSITY"].dtype), "Int32")
+
+    def test_non_numeric_position(self):
+        """A non-numeric POS is missing: NA by default, 0 with signals, never a neighbour."""
+        df = pd.DataFrame({"SNPID": list("xyz"), "CHR": [1, 1, 1], "POS": [100, "bad", 200]})
+        self.assertEqual(get_density(df, log=self.log)["DENSITY"].tolist(), [1, 1, pd.NA])
+        signals = pd.DataFrame({"CHR": [1], "POS": [100]})
+        self.assertEqual(get_density(df, sig_sumstats=signals, log=self.log)["DENSITY"].tolist(), [1, 1, 0])
+
+    def test_signal_chromosomes_are_matched_as_numbers(self):
+        """Text signal CHR ("1", "chrX") matches integer CHR of the sumstats."""
+        df = pd.DataFrame({"SNPID": list("abc"), "CHR": [1, 1, 23], "POS": [1000, 500000, 1000]})
+        signals = pd.DataFrame({"CHR": ["1", "chrX"], "POS": [2000, 50000]})
+        result = get_density(df, window_kb=100, sig_sumstats=signals, log=self.log)
+        self.assertEqual(result["DENSITY"].tolist(), [1, 0, 1])
+
     def test_boundary_conditions_exact_window(self):
         """Test density calculation at exact window boundaries."""
         df = pd.DataFrame({

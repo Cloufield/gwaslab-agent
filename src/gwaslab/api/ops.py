@@ -218,6 +218,7 @@ def simulate_sumstats_region(
     n_samples: int | None = 300_000,
     n_case: int | None = None,
     n_ctrl: int | None = None,
+    prevalence: float | None = None,
     mode: Literal["sparse", "polygenic"] = "sparse",
     pi: float = 2e-3,
     n_causal: int = 1,
@@ -270,6 +271,8 @@ n_case : int, optional
     Number of cases (required for ``trait="binary"``).
 n_ctrl : int, optional
     Number of controls (required for ``trait="binary"``).
+prevalence : float, optional
+    Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction.
 mode : {"sparse", "polygenic"}
     ``sparse``: exactly ``n_causal`` causal variants; ``polygenic``: each variant causal with probability ``pi``.
 pi : float
@@ -349,22 +352,19 @@ Sumstats
 """
     from gwaslab.common.log import Log
     from gwaslab.ops.simulate import simulate_sumstats_region as _simulate_sumstats_region
-
     log = Log()
     data, causal_ids = _simulate_sumstats_region(
         vcf_path, region=region, trait=trait, n_samples=n_samples, n_case=n_case, n_ctrl=n_ctrl,
-        mode=mode, pi=pi, n_causal=n_causal, effect_sd=effect_sd, alpha=alpha, h2=h2,
+        prevalence=prevalence, mode=mode, pi=pi, n_causal=n_causal, effect_sd=effect_sd, alpha=alpha, h2=h2,
         trait_model=trait_model, maf_min=maf_min, maf_max=maf_max, eaf_min=eaf_min, eaf_max=eaf_max,
-        exclude_rare=exclude_rare, rare_maf_threshold=rare_maf_threshold, thin=thin,
-        causal_maf_min=causal_maf_min, causal_maf_max=causal_maf_max,
-        causal_eaf_min=causal_eaf_min, causal_eaf_max=causal_eaf_max,
-        n_drop_rate=n_drop_rate, n_drop_min=n_drop_min, use_info=use_info, info_mean=info_mean,
-        info_sd=info_sd, info_min=info_min, info_max=info_max, lambda_gc=lambda_gc,
-        sigma_strat=sigma_strat, seed=seed, causal_idx=causal_idx, causal_beta=causal_beta,
-        tabix=tabix, log=log,
+        exclude_rare=exclude_rare, rare_maf_threshold=rare_maf_threshold, thin=thin, causal_maf_min=causal_maf_min,
+        causal_maf_max=causal_maf_max, causal_eaf_min=causal_eaf_min, causal_eaf_max=causal_eaf_max,
+        n_drop_rate=n_drop_rate, n_drop_min=n_drop_min, use_info=use_info, info_mean=info_mean, info_sd=info_sd,
+        info_min=info_min, info_max=info_max, lambda_gc=lambda_gc, sigma_strat=sigma_strat, seed=seed,
+        causal_idx=causal_idx, causal_beta=causal_beta, tabix=tabix, log=log,
     )
-    settings = {"function": "simulate_sumstats_region", "region": region, "trait": trait, "mode": mode,
-                "n_causal": n_causal, "pi": pi, "h2": h2, "alpha": alpha, "seed": seed}
+    settings = {"function": "simulate_sumstats_region", "region": region, "trait": trait, "mode": mode, "n_causal":
+                n_causal, "pi": pi, "prevalence": prevalence, "h2": h2, "alpha": alpha, "seed": seed}
     return _simulated_sumstats(data, causal_ids, settings, log=log, study=study, trait_name=trait_name,
                                build=build, verbose=verbose)
 
@@ -378,6 +378,7 @@ def simulate_sumstats_global(
     n_samples: int | None = 300_000,
     n_case: int | None = None,
     n_ctrl: int | None = None,
+    prevalence: float | None = None,
     mode: Literal["polygenic", "sparse"] = "polygenic",
     pi: float = 2e-3,
     n_causal: int | None = None,
@@ -430,6 +431,8 @@ n_case : int, optional
     Number of cases (required for ``trait="binary"``).
 n_ctrl : int, optional
     Number of controls (required for ``trait="binary"``).
+prevalence : float, optional
+    Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction.
 mode : {"polygenic", "sparse"}
     ``polygenic``: each variant causal with probability ``pi``; ``sparse``: exactly ``n_causal`` causals.
 pi : float
@@ -510,22 +513,19 @@ Sumstats
 """
     from gwaslab.common.log import Log
     from gwaslab.ops.simulate import simulate_sumstats_global as _simulate_sumstats_global
-
     log = Log()
     data, causal_ids = _simulate_sumstats_global(
-        vcf_path, chromosomes=chromosomes, trait=trait, n_samples=n_samples, n_case=n_case,
-        n_ctrl=n_ctrl, mode=mode, pi=pi, n_causal=n_causal, h2=h2, alpha=alpha,
-        trait_model=trait_model, maf_min=maf_min, maf_max=maf_max, eaf_min=eaf_min, eaf_max=eaf_max,
-        exclude_rare=exclude_rare, rare_maf_threshold=rare_maf_threshold, thin=thin,
-        causal_maf_min=causal_maf_min, causal_maf_max=causal_maf_max,
-        causal_eaf_min=causal_eaf_min, causal_eaf_max=causal_eaf_max,
-        window_bp=window_bp, null_mode=null_mode, ld_window_bp=ld_window_bp,
-        n_drop_rate=n_drop_rate, n_drop_min=n_drop_min, use_info=use_info, info_mean=info_mean,
-        info_sd=info_sd, info_min=info_min, info_max=info_max, lambda_gc=lambda_gc,
-        sigma_strat=sigma_strat, seed=seed, tabix=tabix, log=log,
+        vcf_path, chromosomes=chromosomes, trait=trait, n_samples=n_samples, n_case=n_case, n_ctrl=n_ctrl,
+        prevalence=prevalence, mode=mode, pi=pi, n_causal=n_causal, h2=h2, alpha=alpha, trait_model=trait_model,
+        maf_min=maf_min, maf_max=maf_max, eaf_min=eaf_min, eaf_max=eaf_max, exclude_rare=exclude_rare,
+        rare_maf_threshold=rare_maf_threshold, thin=thin, causal_maf_min=causal_maf_min,
+        causal_maf_max=causal_maf_max, causal_eaf_min=causal_eaf_min, causal_eaf_max=causal_eaf_max,
+        window_bp=window_bp, null_mode=null_mode, ld_window_bp=ld_window_bp, n_drop_rate=n_drop_rate,
+        n_drop_min=n_drop_min, use_info=use_info, info_mean=info_mean, info_sd=info_sd, info_min=info_min,
+        info_max=info_max, lambda_gc=lambda_gc, sigma_strat=sigma_strat, seed=seed, tabix=tabix, log=log,
     )
-    settings = {"function": "simulate_sumstats_global", "chromosomes": chromosomes, "trait": trait,
-                "mode": mode, "n_causal": n_causal, "pi": pi, "h2": h2, "alpha": alpha, "seed": seed}
+    settings = {"function": "simulate_sumstats_global", "chromosomes": chromosomes, "trait": trait, "mode": mode,
+                "n_causal": n_causal, "pi": pi, "prevalence": prevalence, "h2": h2, "alpha": alpha, "seed": seed}
     return _simulated_sumstats(data, causal_ids, settings, log=log, study=study, trait_name=trait_name,
                                build=build, verbose=verbose)
 

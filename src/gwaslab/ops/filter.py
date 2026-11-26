@@ -354,7 +354,9 @@ def filter_flanking(
     Raises
     ------
     InputError
-        When a variant id is not in the sumstats.
+        When a variant id is not in the sumstats, or a centre variant has a missing CHR
+        or POS. Chromosomes are compared as numbers (``chr`` prefix dropped, X/Y/MT ->
+        23/24/25), so ``"1"``, ``"chr1"`` and ``1`` are the same chromosome.
     """
     if isinstance(variant_ids, str):
         variant_ids = [variant_ids]
@@ -369,8 +371,12 @@ def filter_flanking(
     if missing:
         raise InputError(f"variant id(s) not found in {'/'.join(cols)}: {', '.join(missing)}")
     log.write(f" -Centre variants: {', '.join(variant_ids)}; window: ±{window_kb} kb")
-    chrom = sumstats["CHR"]
+    chrom = chrom_as_number(sumstats["CHR"])
     pos = pd.to_numeric(sumstats["POS"], errors="coerce")
+    unplaced = is_centre & (chrom.isna() | pos.isna()).to_numpy(dtype=bool)
+    if unplaced.any():
+        ids = sorted({str(v) for col in cols for v in sumstats.loc[unplaced, col].dropna().tolist()} & set(variant_ids))
+        raise InputError(f"centre variant(s) without a valid CHR and POS: {', '.join(ids)}", hint_op="qc.fix_chr")
     window = int(window_kb) * 1000
     keep = pd.Series(False, index=sumstats.index)
     for c, p in zip(chrom[is_centre].tolist(), pos[is_centre].tolist()):

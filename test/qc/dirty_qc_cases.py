@@ -33,6 +33,8 @@ BASE: dict[str, str] = {
     "P": "5.733031e-07", "MLOG10P": "6.241638",
     "OR": "1.105171", "OR_95L": "1.062580", "OR_95U": "1.149470",
     "N": "1000", "N_CASE": "400", "N_CONTROL": "600", "INFO": "0.95",
+    # less common statistics: MAF from EAF, T and HR from the same effect, F = Z^2
+    "MAF": "0.3", "T": "5", "F": "25", "HR": "1.105171", "DOF": "1",
 }
 COLUMNS: tuple[str, ...] = ("CASE", "SNPID", "rsID", "CHR", "POS") + tuple(k for k in BASE if k != "CHR")
 
@@ -185,6 +187,14 @@ CASES: list[Case] = [
     _c("n-control-negative", "N_CONTROL -1", {"N_CONTROL": "-1"}, "always"),
     _c("info-above-2", "INFO 2.5", {"INFO": "2.5"}, "always"),
     _c("info-above-1", "INFO 1.01 (inside [0, 2])", {"INFO": "1.01"}, INFO=1.01),
+    _c("f-negative", "F -1", {"F": "-1"}, "always"),
+    _c("hr-huge", "HR 101", {"HR": "101"}, "always"),
+    _c("hr-negative", "HR -0.5", {"HR": "-0.5"}, "always"),
+    # columns check_sanity does not check by default (cols= lists them). HWE_P is not loaded by
+    # fmt='gwaslab' without other=[...]; its check_sanity behaviour is in test_sanity_hwe_p.
+    _c("t-huge", "T 1e6 (T is not checked by default)", {"T": "1000000"}, T=1e6),
+    _c("maf-above-half", "MAF 0.7 (MAF is not checked by default)", {"MAF": "0.7"}, MAF=0.7),
+    _c("dof-two", "DOF 2", {"DOF": "2"}, DOF=2),
 ]
 
 
@@ -215,6 +225,10 @@ DEDUP_GROUPS: list[DedupGroup] = [
                [{"CASE": "a", "SNPID": "x", "EA": "A", "NEA": "G", "P": "0.01"},
                 {"CASE": "b", "SNPID": "y", "EA": "C", "NEA": "G", "P": "0.001"}],
                {"b": "multiallelic"}),
+    DedupGroup("dup-p-zero", "Same SNPID twice with P 0: the larger MLOG10P is kept, MLOG10P unchanged",
+               [{"CASE": "a", "SNPID": "v1", "P": "0", "MLOG10P": "400"},
+                {"CASE": "b", "SNPID": "v1", "P": "0", "MLOG10P": "900"}],
+               {"b": "duplicate_kept"}),
     DedupGroup("dup-unique", "Two sites, nothing shared",
                [{"CASE": "a", "SNPID": "x", "P": "0.01"}, {"CASE": "b", "SNPID": "y", "POS": "200", "P": "0.01"}],
                {"a": "unique", "b": "unique"}),

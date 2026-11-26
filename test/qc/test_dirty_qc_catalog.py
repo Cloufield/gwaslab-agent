@@ -126,3 +126,12 @@ def test_dedup_group(tmp_path, group):
     for case_id, dup in group.survivors.items():
         observed = _status_names(_rows(data, case_id), "dup").iloc[0]
         assert observed == dup, f"[{group.basis}] {group.note}: row {case_id} dup={observed!r}, expected {dup!r}"
+
+
+def test_dedup_repeated_p_zero_writes_no_column(tmp_path):
+    """Two rows with P = 0: the larger MLOG10P (900) is kept as given; no Z/P_MANTISSA/P_EXPONENT is added."""
+    group = next(g for g in DEDUP_GROUPS if g.id == "dup-p-zero")
+    data = _run(_write(tmp_path / "pzero.tsv", dedup_rows(group)), remove=True, remove_dup=True)
+    assert data["MLOG10P"].tolist() == [900.0]
+    assert not {"P_MANTISSA", "P_EXPONENT"} & set(data.columns)
+

@@ -14,7 +14,8 @@ import gwaslab.extension.ldsc.ldsc_jackknife as jk
 from gwaslab.extension.ldsc.ldsc_irwls import IRWLS
 from scipy.stats import t as tdist
 from collections import namedtuple
-np.seterr(divide='raise', invalid='raise')
+# LDSC raises on division by zero / invalid values; upstream sets this globally with
+# np.seterr at import. Here it is scoped to the entry points (ldsc_sumstats._ldsc_errstate).
 
 log_prefix = '                       -'
 log_prefix_short = '  -'

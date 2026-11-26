@@ -45,6 +45,26 @@ def _achieved_h2_from_betas(beta_true, X, matched_indices, n_samples):
     return _compute_V_g_block(X, beta_m, n_samples)
 
 
+def _independent_standardized_genotypes(vcf_path, rows):
+    """Standardized EA dosages of ``rows`` read with scikit-allel (match on POS, REF=NEA, ALT=EA)."""
+    import allel
+
+    chrom = str(rows["CHR"].iloc[0])
+    data = allel.read_vcf(vcf_path, region=f"{chrom}:{rows['POS'].min()}-{rows['POS'].max()}",
+                          fields=["variants/POS", "variants/REF", "variants/ALT", "calldata/GT"])
+    cols = []
+    for pos, nea, ea in rows[["POS", "NEA", "EA"]].itertuples(index=False):
+        hit = [(i, list(alts).index(ea) + 1) for i, (p, ref, alts) in
+               enumerate(zip(data["variants/POS"], data["variants/REF"], data["variants/ALT"]))
+               if p == pos and ref == nea and ea in list(alts)]
+        row, k = hit[0]
+        gt = data["calldata/GT"][row]
+        dose = np.where((gt < 0).any(axis=1), np.nan, (gt == k).sum(axis=1)).astype(float)
+        dose = np.where(np.isnan(dose), np.nanmean(dose), dose)
+        cols.append((dose - dose.mean()) / dose.std())
+    return np.column_stack(cols)
+
+
 class TestSimulateSumstats(unittest.TestCase):
     """Test cases for simulate_sumstats_region and simulate_sumstats_global"""
     
@@ -348,7 +368,7 @@ class TestSimulateSumstats(unittest.TestCase):
         np.testing.assert_array_almost_equal(z1, z2, decimal=10)
 
     def test_global_h2_near_target(self):
-        """Achieved genetic variance should approximate target h2 after calibration."""
+        """(1/n)||X_c beta_c||^2 over the causal panel genotypes equals the target h2."""
         target_h2 = 0.05
         sumstats_obj, _ = simulate_sumstats_global(
             vcf_path=self.vcf_path,
@@ -360,13 +380,11 @@ class TestSimulateSumstats(unittest.TestCase):
             seed=42,
             log=self.log,
         )
-        beta = sumstats_obj["BETA_TRUE"].values
-        # Proxy: variance of genetic component on standardized scale via beta at causals
-        causal_beta = beta[sumstats_obj["IS_CAUSAL"].values]
-        self.assertGreater(np.var(causal_beta), 0.0)
-        # BETA_TRUE are scaled to hit h2 globally; spot-check non-trivial signal
-        z_causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"], "Z"].values
-        self.assertGreater(np.mean(np.abs(z_causal)), 0.5)
+        causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"]]
+        self.assertEqual(len(causal), 5)
+        X = _independent_standardized_genotypes(self.vcf_path, causal)
+        achieved = float(np.sum((X @ causal["BETA_TRUE"].to_numpy()) ** 2) / X.shape[0])
+        self.assertAlmostEqual(achieved, target_h2, delta=1e-6)
 
     def test_region_lambda_gc_null(self):
         """Null simulation with lambda_gc=1 should not inflate strongly."""
@@ -399,8 +417,8 @@ class TestSimulateSumstats(unittest.TestCase):
         inf_obj, _ = simulate_sumstats_region(**kwargs, lambda_gc=1.1)
         lam_null = _empirical_lambda_gc(null_obj["Z"].values)
         lam_inf = _empirical_lambda_gc(inf_obj["Z"].values)
-        self.assertGreater(lam_inf, lam_null)
-        self.assertGreater(lam_inf, 1.05)
+        # lambda_gc scales the null Z, so the genomic-control ratio is lambda_gc^2 = 1.21
+        self.assertAlmostEqual(lam_inf / lam_null, 1.21, places=9)
 
     def test_n_scaling_at_causals(self):
         """Causal |Z| should scale roughly with sqrt(N)."""
@@ -441,7 +459,7 @@ class TestSimulateSumstats(unittest.TestCase):
         self.assertGreater(np.mean(counts), 5)
 
     def test_region_h2_calibration(self):
-        """Optional region h2 target rescales effects."""
+        """Region h2: (1/n)||X_c beta_c||^2 over the matched causal genotypes equals h2."""
         sumstats_obj, _ = simulate_sumstats_region(
             vcf_path=self.vcf_path,
             region=self.region,
@@ -451,8 +469,10 @@ class TestSimulateSumstats(unittest.TestCase):
             seed=42,
             log=self.log,
         )
-        z_causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"], "Z"].values
-        self.assertGreater(np.mean(np.abs(z_causal)), 0.1)
+        causal = sumstats_obj.loc[sumstats_obj["IS_CAUSAL"]]
+        X = _independent_standardized_genotypes(self.vcf_path, causal)
+        achieved = float(np.sum((X @ causal["BETA_TRUE"].to_numpy()) ** 2) / X.shape[0])
+        self.assertAlmostEqual(achieved, 0.01, delta=1e-6)
 
     def test_binary_liability_trait_model(self):
         """Liability trait_model runs for binary traits."""

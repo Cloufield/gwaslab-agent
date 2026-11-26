@@ -55,7 +55,7 @@ def get_lead(
 ) -> pd.DataFrame:
     """Extract lead variants: the most significant variant of each cluster of significant variants.
 
-    Significant variants closer than ``window_kb`` are clustered; the variant with the
+    Significant variants at most ``window_kb`` apart are clustered; the variant with the
     largest MLOG10P (or smallest P) of each cluster is its lead. With a ``TRAIT`` column
     (QTL tables: one molecular phenotype per row) clusters are formed per TRAIT.
 
@@ -64,7 +64,10 @@ def get_lead(
     sumstats : pd.DataFrame
         Summary statistics with CHR, POS and MLOG10P or P.
     sig_level : float
-        Significance threshold on the P scale.
+        Significance threshold on the P scale (``P <= sig_level``). On the MLOG10P path a
+        variant with MLOG10P and a finite, non-zero P is significant when its P passes, so a
+        Float32 MLOG10P near the threshold gives the same leads as P; MLOG10P (in float64)
+        decides when P is absent, missing or underflowed to 0.
     window_kb : int
         Two significant variants more than this distance (kb) apart, with no significant
         variant between them, are in different loci; a locus can be longer than ``window_kb``.
@@ -73,7 +76,8 @@ def get_lead(
     anno : bool
         Add the nearest gene (columns LOCATION and GENE).
     wc_correction : bool
-        Add winner's-curse-corrected effects as BETA_WC.
+        Add winner's-curse-corrected effects as BETA_WC; NaN, with a warning, for a lead
+        whose BETA or SE is missing, SE is not positive, or the correction has no solution.
     build : str, optional
         Genome build (``19`` or ``38``); needed only with ``anno``.
     source : {"ensembl", "refseq"}
@@ -90,8 +94,9 @@ def get_lead(
     Returns
     -------
     pd.DataFrame
-        Lead variants with the input columns (CHR and POS as integers); empty when no
-        variant reaches ``sig_level``.
+        Lead variants with the input columns (CHR and POS as integers, plus LOCATION and
+        GENE with ``anno`` and BETA_WC with ``wc_correction``); the same columns and
+        dtypes with no rows when no variant reaches ``sig_level``.
     """
     if not 0 < sig_level <= 1:
         raise InputError(f"get_lead: sig_level must be in (0, 1], got {sig_level}")
@@ -99,15 +104,18 @@ def get_lead(
         raise InputError(f"get_lead: window_kb must be >= 0, got {window_kb}")
     if wc_correction and not {"BETA", "SE"} <= set(sumstats.columns):
         raise InputError("get_lead with wc_correction needs columns BETA and SE", hint_op="qc.fill_data")
+    if wc_correction and 1.0 - sig_level == 1.0:
+        raise InputError(f"get_lead: sig_level {sig_level} is too small for the winner's curse correction "
+                         "(the selection threshold is not finite in float64)")
     log.write(f" -Processing {len(sumstats)} variants...")
     log.write(f" -Significance threshold : {sig_level}")
     data = _numeric_coordinates(sumstats)
     data = data.assign(__ID=np.arange(len(data)))
     if not use_p and mlog10p_col in data.columns:
         log.write(f" -Using {mlog10p_col} for extracting lead variants...")
-        score = pd.to_numeric(data[mlog10p_col], errors="coerce")
+        score = pd.to_numeric(data[mlog10p_col], errors="coerce").astype("float64")
         data = data.assign(__SCORE=-score)
-        sig = data.loc[score >= -np.log10(sig_level)]
+        sig = data.loc[_mlog10p_significant(data, score, sig_level, p_col)]
     elif p_col in data.columns:
         log.write(f" -Using {p_col} for extracting lead variants...")
         score = pd.to_numeric(data[p_col], errors="coerce")
@@ -123,7 +131,10 @@ def get_lead(
     sig = sig.sort_values(["CHR", "POS"])
     if len(sig) == 0:
         log.write(" -No lead snps at given significance threshold!")
-        return sumstats.iloc[0:0]
+        empty = sig.drop(columns=["__SCORE", "__ID"])
+        if anno:
+            empty = empty.assign(LOCATION=pd.Series(dtype="int64"), GENE=pd.Series(dtype="object"))
+        return empty.assign(BETA_WC=pd.Series(dtype="float64")) if wc_correction else empty
     log.write(f" -Grouping into loci: a new locus starts where significant variants are more than "
               f"{window_kb} kb apart" + (" (per TRAIT)" if "TRAIT" in sig.columns else ""))
     groups = sig.groupby("TRAIT", sort=False, dropna=False) if "TRAIT" in sig.columns else [(None, sig)]
@@ -136,10 +147,44 @@ def get_lead(
     if wc_correction:
         log.write(" -Conducting Winner's Curse correction for BETA...")
         log.write(" -Reference: Zhong, H., & Prentice, R. L. (2008). Biostatistics, 9(4), 621-634.")
-        output = output.assign(BETA_WC=[
-            winners_curse_correct(b, s, sig_level=sig_level) for b, s in zip(output["BETA"], output["SE"])
-        ])
+        output = output.assign(BETA_WC=_correct_winners_curse_rows(output["BETA"], output["SE"],
+                                                                  sig_level=sig_level, log=log))
     return output
+
+
+def _mlog10p_significant(data: pd.DataFrame, score: pd.Series, sig_level: float, p_col: str) -> pd.Series:
+    """MLOG10P >= -log10(sig_level) in float64; where MLOG10P is present, a finite non-zero P decides.
+
+    A Float32 MLOG10P cannot separate P = 5e-8 from P = 5.0000001e-8 (both round to the same
+    value), so the P column, when there is one, keeps the threshold identical to the P path.
+    """
+    sig = score >= -np.log10(sig_level)
+    if p_col in data.columns:
+        p = pd.to_numeric(data[p_col], errors="coerce").astype("float64")
+        usable = score.notna() & p.notna() & np.isfinite(p) & (p > 0)
+        sig = sig.where(~usable, p <= sig_level)
+    return sig.fillna(False).astype(bool)
+
+
+def _correct_winners_curse_rows(beta: pd.Series, se: pd.Series, *, sig_level: float, log: Log) -> np.ndarray:
+    """Winner's-curse-corrected BETA per row; NaN with a warning where the correction is undefined.
+
+    A row gets NaN when BETA or SE is missing, SE is not positive, or the bias equation has
+    no root in its search interval; the other rows are corrected as usual.
+    """
+    b = pd.to_numeric(beta, errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
+    s = pd.to_numeric(se, errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
+    out = np.full(len(b), np.nan)
+    for i in np.flatnonzero(np.isfinite(b) & np.isfinite(s) & (s > 0)):
+        try:
+            out[i] = winners_curse_correct(b[i], s[i], sig_level=sig_level)
+        except (ValueError, RuntimeError, ZeroDivisionError):
+            continue
+    n_missing = int(np.isnan(out).sum())
+    if n_missing:
+        log.warning(f" -Winner's curse correction undefined for {n_missing} variant(s) "
+                    "(missing BETA/SE, SE <= 0 or no solution); BETA_WC set to NaN")
+    return out
 
 
 def get_top(
@@ -533,6 +578,9 @@ Returns
 
 Genome = SimpleGenome
 
+# LOCATION of a variant with no gene within the search distance (1 Mb).
+_NO_GENE_DISTANCE = 1_000_000
+
 
 def annotate_genes(
     sumstats: pd.DataFrame,
@@ -560,8 +608,13 @@ def annotate_genes(
     Returns
     -------
     pd.DataFrame
-        The input with LOCATION (distance to the gene; 0 inside it) and GENE (``Unknown``
-        when none) added.
+        The input with LOCATION and GENE added. LOCATION is the distance in bp to the
+        nearest gene: 0 inside it, negative when the variant lies at a smaller genomic
+        coordinate than the gene (before its start), positive after its end; the sign follows
+        genomic coordinates, not the gene's strand. Equidistant genes are joined with commas.
+        When no gene lies within 1 Mb on the
+        chromosome, or CHR or POS is missing, LOCATION is the sentinel 1000000 and GENE is
+        ``Unknown``.
     """
     build = None if build is None else _process_build(build, log=log)
     if build in (None, "99", "Unknown"):
@@ -577,15 +630,18 @@ def annotate_genes(
         log.write(f" -Using user-provided gtf: {gtf_path}")
         gtf = gtf_to_all_gene(str(gtf_path), log=log)
     if len(sumstats) == 0:
-        return sumstats.assign(LOCATION="", GENE="")
+        return sumstats.assign(LOCATION=pd.Series(dtype="int64"), GENE=pd.Series(dtype="object"))
     genome = Genome(reference_name=reference_name, annotation_name=source.capitalize(), gtf_path_or_url=gtf)
     log.write(" -Loading and indexing GTF file...")
     genome.index()
-    location = pd.Series(0, index=sumstats.index, dtype="int64")
+    location = pd.Series(_NO_GENE_DISTANCE, index=sumstats.index, dtype="int64")
     gene = pd.Series("Unknown", index=sumstats.index, dtype="object")
-    chroms = sumstats["CHR"].unique()
+    located = (sumstats["CHR"].notna() & sumstats["POS"].notna()).to_numpy(dtype=bool)
+    if not located.all():
+        log.warning(f" -Skipped {int((~located).sum())} variants without CHR or POS (GENE=Unknown)")
+    chroms = sumstats.loc[located, "CHR"].unique()
     for chrom in chroms:
-        on_chr = (sumstats["CHR"] == chrom).to_numpy(dtype=bool)
+        on_chr = located & (sumstats["CHR"] == chrom).to_numpy(dtype=bool, na_value=False)
         if not on_chr.any():
             continue
         if source == "refseq":
@@ -608,7 +664,7 @@ def _read_known(known: Path | pd.DataFrame) -> pd.DataFrame:
     path = Path(known)
     if not path.is_file():
         raise InputError(f"known table not found: {path}")
-    return read_delimited(path, sep=r"\s+", dtype={"CHR": "Int64", "POS": "Int64"})
+    return read_delimited(path, sep=r"\s+", dtype={"CHR": "string", "POS": "Int64"})
 
 
 def check_cis(
@@ -626,7 +682,8 @@ def check_cis(
     sumstats : pd.DataFrame
         Variants (usually lead variants) with CHR, POS and the ``group_key`` column.
     known : Path or pd.DataFrame
-        Table with ``group_key``, CHR, START and END (one region per group).
+        Table with ``group_key``, CHR, START and END (one region per group). CHR may be a
+        number or text (``X``, ``chr1``); both tables are compared as chromosome numbers.
     group_key : str
         Column present in both tables that links a variant to its gene (e.g. GENE).
     window_kb : int
@@ -637,15 +694,16 @@ def check_cis(
     Returns
     -------
     pd.DataFrame
-        The input with CIS/TRANS (``Cis``, ``Trans`` or ``NoReference``), REF_CHR, REF_START
-        and REF_END.
+        The input with CIS/TRANS (``Cis``, ``Trans`` or ``NoReference``), REF_CHR (chromosome
+        number), REF_START and REF_END.
     """
     reference = _read_known(known)
     if len(reference) < 1:
         raise InputError("known must list GENE, CHR, START and END")
     if group_key not in reference.columns or group_key not in sumstats.columns:
         raise InputError(f"group_key {group_key!r} must be a column of both the sumstats and the known table")
-    reference = reference.astype({"CHR": "Int64", "START": "Int64", "END": "Int64"}).drop_duplicates(subset=group_key)
+    reference = reference.assign(CHR=chrom_as_number(reference["CHR"])).astype(
+        {"START": "Int64", "END": "Int64"}).drop_duplicates(subset=group_key)
     log.write(f" -Number of groups in sumstats: {sumstats[group_key].nunique()}")
     log.write(f" -Number of groups in reference: {reference[group_key].nunique()}")
     log.write(f" -Window size in kb adding to start and end: {window_kb}...")
@@ -659,7 +717,7 @@ def check_cis(
     window = window_kb * 1000
     pos = pd.to_numeric(sumstats["POS"], errors="coerce")
     is_cis = (
-        (joined["CHR"].astype("string") == sumstats["CHR"].astype("string"))
+        (joined["CHR"] == chrom_as_number(sumstats["CHR"]))
         & (joined["START"] - window <= pos)
         & (joined["END"] + window >= pos)
     ).fillna(False).to_numpy(dtype=bool)
@@ -688,7 +746,9 @@ def check_novel_set(
     known : Path or pd.DataFrame
         Table with SNPID (or rsID), ``group_key`` and ``set_key``.
     group_key : str
-        Column present in both tables that groups sets (e.g. a trait or gene).
+        Column present in both tables that groups sets (e.g. a trait or gene). Variant ids
+        and group keys are compared as text, so integer keys in one table match the same
+        keys read as text in the other.
     set_key : str
         Column naming the variant set within a group.
     log : Log
@@ -715,13 +775,16 @@ def check_novel_set(
     known_sets: dict[Any, dict[Any, set]] = {}
     for g, s, v in reference[[group_key, set_key, id_col]].itertuples(index=False):
         known_sets.setdefault(g, {}).setdefault(s, set()).add(v)
-    missing = sumstats.loc[~sumstats[group_key].isin(list(known_sets)), group_key].unique()
+    keys = sumstats[[id_col, group_key]].astype("string")
+    missing = sumstats.loc[~keys[group_key].isin(list(known_sets)).to_numpy(dtype=bool), group_key].unique()
     if len(missing) > 0:
         log.write(f" -Groups not in reference: {','.join(map(str, missing))}")
     log.write(" -Checking if variants are in reference variant sets...")
     rows = []
-    for v, g, s in sumstats[[id_col, group_key, set_key]].itertuples(index=False):
-        matched = [(v, g, s, key, v, members) for key, members in known_sets.get(g, {}).items() if v in members]
+    rows_in = zip(sumstats[id_col], sumstats[group_key], sumstats[set_key], keys[id_col], keys[group_key])
+    for v, g, s, v_key, g_key in rows_in:
+        matched = [(v, g, s, key, v_key, members) for key, members in known_sets.get(g_key, {}).items()
+                   if v_key in members]
         rows.extend(matched or [(v, g, s, pd.NA, pd.NA, pd.NA)])
     overlap = pd.DataFrame(rows, columns=[id_col, group_key, set_key, "KNOWN_SET", "OVERLAP_VARIANT",
                                           "KNOWN_SET_VARIANT"])

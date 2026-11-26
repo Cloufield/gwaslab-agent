@@ -100,7 +100,7 @@ input `sumstats`; output `sumstats`.
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `cols` | `--cols` | list[str] | `null` | Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE, N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS. |
-| `ranges` | `--ranges` | dict | `null` | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. |
+| `ranges` | `--ranges` | dict | `null` | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. A range of another length raises ``UsageError``; a column without a range check (e.g. HWE_P) is named in the log. |
 | `float_tolerance` | `--float-tolerance` | float | `1e-07` | Tolerance added to both ends of the ranges of floating-point columns. |
 | `remove` | `--remove` | bool | `true` | Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -127,11 +127,11 @@ input `sumstats`; output `sumstats`; produces `OR`, `OR_95L`, `OR_95U`, `BETA`, 
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `cols` | `--cols` | list[str] | required | Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. |
+| `cols` | `--cols` | list[str] | required | Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. EAF without ``ref_path`` raises ``UsageError``. |
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF. |
 | `ref_alt_freq` | `--ref-alt-freq` | str | `"AF"` | INFO field of ``ref_path`` holding the ALT allele frequency. |
-| `overwrite` | `--overwrite` | bool | `false` | Recompute columns that already exist. |
-| `only_sig` | `--only-sig` | bool | `false` | When P is recomputed from CHISQ with ``overwrite``, only update significant variants. |
+| `overwrite` | `--overwrite` | bool | `false` | Recompute requested columns that already exist (float32 columns stay float32). |
+| `only_sig` | `--only-sig` | bool | `false` | With ``overwrite`` and an existing P, recompute P only for rows with P < ``sig_level`` (STATUS ``filled`` = ``p`` on those rows). |
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold on the P scale (for SIG and ``only_sig``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
@@ -363,7 +363,7 @@ input `sumstats`; output `sumstats`.
 |---|---|---|---|---|
 | `mode` | `--mode` | str | `"dm"` | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). |
 | `keep` | `--keep` | str ['first', 'last', 'none'] | `"first"` | Which record of a duplicated group to keep; 'none' removes all of them. |
-| `keep_col` | `--keep-col` | str | `"P"` | Column to sort by before removing duplicates (P by default); none keeps the order. |
+| `keep_col` | `--keep-col` | str | `"P"` | Column to sort by before removing duplicates (P by default); none keeps the order. With P and two or more P = 0, rows are ranked by -log10(P) (MLOG10P, or a temporary value from Z, BETA/SE or P); no column is written. |
 | `remove_na` | `--remove-na` | bool | `false` | Remove rows with NA in the columns used for deduplication. |
 | `keep_ascend` | `--keep-ascend` | bool | `true` | Sort ``keep_col`` in ascending order. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |

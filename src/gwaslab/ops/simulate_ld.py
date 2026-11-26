@@ -4,7 +4,9 @@ from __future__ import annotations
 from typing import List, Literal, Optional, Tuple, Union
 
 import numpy as np
+import pandas as pd
 
+from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.ops.simulate_vcf import (
@@ -27,17 +29,40 @@ def _compute_V_g_block(X: np.ndarray, beta_block: np.ndarray, n_samples: int) ->
     return float(np.dot(X_beta, X_beta) / float(n_samples))
 
 
-def _binary_liability_mu_scale(n_case: int, n_ctrl: int) -> float:
-    """Simplified probit liability attenuation on the linear predictor scale."""
+def _binary_liability_mu_scale(n_case: int, n_ctrl: int, prevalence: Optional[float] = None) -> float:
+    r"""Factor from a liability-scale effect to the mean case-control Z on the sqrt(N_eff) scale.
+
+    Parameters
+    ----------
+    n_case, n_ctrl : int
+        Numbers of cases and controls.
+    prevalence : float, optional
+        Population prevalence ``K`` in (0, 1); the sample case fraction when None.
+
+    Returns
+    -------
+    float
+        :math:`\phi(t_K) / (2K(1-K))` with :math:`t_K = \Phi^{-1}(1-K)`.
+
+    Notes
+    -----
+    Under the liability threshold model with standardized genotype ``x``, per-variant
+    liability effect ``b`` and case status ``y = 1[l > t_K]``, ``Cov(x, y) = \phi(t_K) b``.
+    Cases and controls ascertained at sample case fraction ``P`` shift the genotype means
+    by ``\phi(t_K) b / K`` and ``-\phi(t_K) b / (1-K)``, so the regression (Armitage trend)
+    statistic has mean
+    :math:`\sqrt{N P(1-P)}\,\phi(t_K) b/(K(1-K)) = \sqrt{N_{eff}}\,b\,\phi(t_K)/(2K(1-K))`
+    with ``N_eff = 4/(1/n_case + 1/n_ctrl)``. Valid for small ``b``.
+    """
     from scipy.stats import norm
 
-    K = float(n_case) / float(n_case + n_ctrl)
-    K = np.clip(K, 1e-6, 1.0 - 1e-6)
-    z_p = norm.ppf(K)
-    denom = norm.pdf(z_p)
-    if denom <= 0:
-        return 1.0
-    return float(np.sqrt((K * (1.0 - K)) / denom))
+    if prevalence is None:
+        K = float(n_case) / float(n_case + n_ctrl)
+    else:
+        K = float(prevalence)
+    if not 0.0 < K < 1.0:
+        raise UsageError(f"prevalence must be in (0, 1), got {K}")
+    return float(norm.pdf(norm.isf(K)) / (2.0 * K * (1.0 - K)))
 
 
 def _simulate_z_from_panel(
@@ -71,27 +96,6 @@ def _simulate_z_from_panel(
 
     z = mu_causal + b_strat + epsilon
     return np.where(np.isfinite(z), z, 0.0).astype(np.float64)
-
-
-def _calibrate_beta_to_h2(
-    beta: np.ndarray,
-    X: np.ndarray,
-    matched_indices: np.ndarray,
-    h2: float,
-    *,
-    log: Log,
-) -> Tuple[np.ndarray, float, float]:
-    """Rescale beta so (1/n)||X beta||^2 matches target h2 on matched variants."""
-    n_samples = X.shape[0]
-    beta_m = beta[matched_indices]
-    V_g_raw = _compute_V_g_block(X, beta_m, n_samples)
-    if V_g_raw <= 0:
-        log.warning(" -Non-positive genetic variance; skipping h2 calibration")
-        return beta, V_g_raw, 1.0
-    scale = np.sqrt(h2 / V_g_raw)
-    beta_scaled = beta.copy()  # numpy array written in place below
-    beta_scaled[matched_indices] = beta_m * scale
-    return beta_scaled, V_g_raw, float(scale)
 
 
 def _accumulate_V_g_from_causal_snps(
@@ -228,7 +232,10 @@ def _simulate_z_iid_far(
     *,
     log: Log,
 ) -> np.ndarray:
-    """Sparse fast path: i.i.d. null Z genome-wide, LD panel near causals only."""
+    """Sparse fast path: i.i.d. null Z genome-wide, LD panel near causals only.
+
+    Panel-window variants without a VCF match (CHR, POS, REF, ALT) keep Z = 0.
+    """
     import polars as pl
 
     m = df.height
@@ -317,7 +324,10 @@ def _simulate_z_ld_panel_per_chromosome(
     *,
     log: Log,
 ) -> np.ndarray:
-    """Generate Z-scores with one genotype load per chromosome (ld_panel path)."""
+    """Generate Z-scores with one genotype load per chromosome (ld_panel path).
+
+    Variants without a VCF match (CHR, POS, REF, ALT) or monomorphic in the panel keep Z = 0.
+    """
 
     m = df.height
     z = np.zeros(m, dtype=float)
@@ -413,6 +423,64 @@ def _accumulate_V_g_ld_panel_per_chromosome(
         n_chr_processed += 1
 
     return V_g_raw_total, n_chr_processed
+
+
+def _simulate_z_region_per_chromosome(
+    df: pl.DataFrame,
+    beta_true: np.ndarray,
+    N_eff: np.ndarray,
+    *,
+    h2: Optional[float],
+    mu_scale: float,
+    lambda_gc: float,
+    sigma_strat: float,
+    vcf_path: str,
+    tabix: Optional[bool],
+    mapper: ChromosomeMapper,
+    rng: np.random.Generator,
+    log: Log,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Z-scores of a region table, one panel load and one independent draw per chromosome.
+
+    With ``h2``, effects are rescaled once so that ``sum_c (1/n)||X_c beta_c||^2 = h2`` over
+    the matched variants. Unmatched or monomorphic variants keep Z = 0.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        (Z, possibly rescaled ``beta_true``).
+    """
+    chrom = np.asarray(df["CHR"].to_numpy(), dtype=str)
+    panels = []
+    for chr_val in pd.unique(chrom):
+        rows = np.flatnonzero(chrom == chr_val)
+        X, _, local = _get_standardized_genotypes_for_block(
+            vcf_path=vcf_path, variant_df=df[rows], start_idx=0, end_idx=len(rows),
+            tabix=tabix, mapper=mapper, log=log,
+        )
+        if X.shape[0] > 0 and X.shape[1] > 0:
+            panels.append((rows[local], X))
+    z = np.zeros(df.height, dtype=np.float64)
+    if not panels:
+        log.warning(" -No variants matched the reference panel; all Z are 0")
+        return z, beta_true
+    n_matched = sum(len(idx) for idx, _ in panels)
+    log.write(f" -Reference panel samples (n_ref): {panels[0][1].shape[0]}")
+    log.write(f" -Matched variants in panel: {n_matched}/{df.height}")
+    if h2 is not None:
+        V_g_raw = sum(_compute_V_g_block(X, beta_true[idx], X.shape[0]) for idx, X in panels)
+        if V_g_raw <= 0:
+            log.warning(" -Non-positive genetic variance; skipping h2 calibration")
+        else:
+            scale = float(np.sqrt(h2 / V_g_raw))
+            beta_true = beta_true.copy()
+            for idx, _ in panels:
+                beta_true[idx] = beta_true[idx] * scale
+            log.write(f" -Region h2 calibration: V_g_raw={V_g_raw:.6f}, scale={scale:.6f}, target h2={h2:.4f}")
+    for idx, X in panels:
+        z[idx] = _simulate_z_from_panel(X, beta_true[idx], N_eff[idx], lambda_gc=lambda_gc,
+                                        sigma_strat=sigma_strat, rng=rng, log=log, mu_scale=mu_scale)
+    return z, beta_true
 
 
 def _resolve_null_mode(

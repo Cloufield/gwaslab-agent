@@ -26,6 +26,36 @@ from gwaslab.common.log import Log
 from gwaslab.schema.chromosomes import get_NC_to_number
 
 
+def _vcf_rsid_lookup(vcf_path, chr_dict):
+    """rsID -> (CHR, POS) read straight from the VCF text (independent of the HDF5 path)."""
+    v = pd.read_csv(vcf_path, sep="\t", comment="#", header=None, usecols=[0, 1, 2], names=["c", "p", "id"])
+    v["chr"] = v["c"].map(chr_dict)
+    v = v[v["chr"].notna()]
+    return {rid: (int(c), int(p)) for rid, c, p in zip(v["id"], v["chr"], v["p"])}
+
+
+def _expected_chrpos(before, lookup):
+    """Expected rsid_to_chrpos result: fill only missing CHR/POS; never drop rows.
+
+    A row with CHR is looked up on that chromosome only (kept unchanged when the reference has
+    no such chromosome); a row without CHR is looked up on every chromosome.
+    """
+    available = {c for c, _ in lookup.values()}
+    rows = []
+    for rsid, chrom, pos in before[["rsID", "CHR", "POS"]].itertuples(index=False):
+        hit = lookup.get(rsid)
+        if hit is not None and pd.isna(chrom):
+            chrom = hit[0]
+        if hit is not None and not pd.isna(chrom) and chrom in available and hit[0] == chrom and pd.isna(pos):
+            pos = hit[1]
+        rows.append((rsid, chrom, pos))
+    out = pd.DataFrame(rows, columns=["rsID", "CHR", "POS"])
+    out["CHR"] = out["CHR"].astype("Int64")
+    out["POS"] = out["POS"].astype("Int64")
+    return out
+
+
+
 @unittest.skipIf(not PYTABLES_AVAILABLE, "pytables (tables) is required for HDF5 operations")
 class TestProcessVCFToHDF5(unittest.TestCase):
     """Test VCF to HDF5 conversion."""
@@ -488,131 +518,43 @@ class TestRsidToChrposHDF5(unittest.TestCase):
                 "Matched POS values should be positive integers"
             )
     
+    def _load_sample_with_reference_hits(self):
+        """Head of the rsID rows plus every row whose rsID is in the reference VCF."""
+        gl = Sumstats(sumstats=self.sumstats_path, tab_fmt="tsv", chrom="CHR", pos="POS", ea="EA",
+                      nea="NEA", p="P", snpid="SNPID", rsid="rsID", verbose=False)
+        lookup = _vcf_rsid_lookup(self.vcf_path, get_NC_to_number(build="19"))
+        rs = gl.data[gl.data["rsID"].str.startswith("rs", na=False)]
+        sample = pd.concat([rs.head(200), rs[rs["rsID"].isin(list(lookup))]])
+        gl.data = sample.drop_duplicates("rsID").reset_index(drop=True)
+        gl.fix_chr(verbose=False)  # the file mixes numeric and X labels: make CHR Int64
+        self.assertGreater(gl.data["rsID"].isin(list(lookup)).sum(), 0)
+        return gl, lookup
+
     @pytest.mark.manual_io
     def test_rsid_to_chrpos_preserves_existing_data(self):
-        """Test that rsid_to_chrpos doesn't overwrite existing CHR/POS unnecessarily."""
-        # Load sumstats
-        gl = Sumstats(
-            sumstats=self.sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            rsid="rsID",
-            verbose=False
-        )
-        # Use only 1/10 of variants to speed up tests
-        # Prioritize variants with rsIDs to ensure matches in HDF5
-        if len(gl.data) > 0:
-            if "rsID" in gl.data.columns:
-                rsid_variants = gl.data[gl.data["rsID"].notna() & gl.data["rsID"].str.startswith("rs", na=False)]
-                if len(rsid_variants) > 0:
-                    sample_size = max(10, len(rsid_variants) // 10)
-                    gl.data = rsid_variants.head(sample_size).copy()
-                else:
-                    gl.data = gl.data.iloc[::10].copy()
-            else:
-                gl.data = gl.data.iloc[::10].copy()
-        
-        # Store original values
-        original_chr = gl.data["CHR"].copy()
-        original_pos = gl.data["POS"].copy()
-        
-        # Run rsid_to_chrpos (should not change existing values)
-        gl.rsid_to_chrpos(
-            ref_path=self.temp_dir,
-            threads=1,
-            verbose=False
-        )
-        
-        # Existing CHR/POS should be preserved
-        # Note: The function should only fill in missing values, not overwrite existing ones
-        existing_chr_mask = original_chr.notna()
-        existing_pos_mask = original_pos.notna()
-        
-        if existing_chr_mask.sum() > 0:
-            # For variants that had CHR, check that they still have CHR (may be different value if HDF5 has different data)
-            # But the key is that they shouldn't become NA
-            final_chr = gl.data.loc[existing_chr_mask, "CHR"]
-            # Most should still be non-NA (allowing for some edge cases where HDF5 might not have the variant)
-            non_na_count = final_chr.notna().sum()
-            self.assertGreater(
-                non_na_count, existing_chr_mask.sum() * 0.8,
-                "Most existing CHR values should remain non-NA"
-            )
-        
-        if existing_pos_mask.sum() > 0:
-            # For variants that had POS, check that they still have POS
-            final_pos = gl.data.loc[existing_pos_mask, "POS"]
-            non_na_count = final_pos.notna().sum()
-            self.assertGreater(
-                non_na_count, existing_pos_mask.sum() * 0.8,
-                "Most existing POS values should remain non-NA"
-            )
-    
+        """Existing CHR/POS are never overwritten; every row is kept."""
+        gl, lookup = self._load_sample_with_reference_hits()
+        before = gl.data[["rsID", "CHR", "POS"]].copy()
+        gl.rsid_to_chrpos(ref_path=self.temp_dir, threads=1, verbose=False)
+        expected = _expected_chrpos(before, lookup)
+        pd.testing.assert_frame_equal(gl.data[["rsID", "CHR", "POS"]].reset_index(drop=True), expected,
+                                      check_dtype=False)
+
     @pytest.mark.manual_io
     def test_rsid_to_chrpos_with_chr_column_available(self):
-        """Test that rsid_to_chrpos uses 'by chromosome' strategy when CHR is available."""
-        # Load sumstats
-        gl = Sumstats(
-            sumstats=self.sumstats_path,
-            tab_fmt="tsv",
-            chrom="CHR",
-            pos="POS",
-            ea="EA",
-            nea="NEA",
-            p="P",
-            snpid="SNPID",
-            rsid="rsID",
-            verbose=False
-        )
-        # Use only 1/10 of variants to speed up tests
-        # Prioritize variants with rsIDs to ensure matches in HDF5
-        if len(gl.data) > 0:
-            if "rsID" in gl.data.columns:
-                rsid_variants = gl.data[gl.data["rsID"].notna() & gl.data["rsID"].str.startswith("rs", na=False)]
-                if len(rsid_variants) > 0:
-                    sample_size = max(10, len(rsid_variants) // 10)
-                    gl.data = rsid_variants.head(sample_size).copy()
-                else:
-                    gl.data = gl.data.iloc[::10].copy()
-            else:
-                gl.data = gl.data.iloc[::10].copy()
-        
-        # Ensure CHR column has some values
-        # Keep only rows with valid CHR for this test
-        gl.data = gl.data[gl.data["CHR"].notna()].copy()
-        
-        # Store some CHR values, clear POS to test assignment
-        original_chr = gl.data["CHR"].copy()
-        gl.data["POS"] = pd.NA
-        
-        # Run rsid_to_chrpos (should use "by chromosome" strategy)
-        gl.rsid_to_chrpos(
-            ref_path=self.temp_dir,
-            threads=1,
-            verbose=False
-        )
-        
-        # CHR should be preserved (not set to NA, though values may differ if HDF5 has different data)
-        # The key is that existing CHR values should not become NA
-        final_chr = gl.data["CHR"]
-        non_na_count = final_chr.notna().sum()
-        original_non_na_count = original_chr.notna().sum()
-        self.assertGreaterEqual(
-            non_na_count, original_non_na_count * 0.8,
-            "Most existing CHR values should remain non-NA when CHR column is available"
-        )
-        
-        # POS values may be assigned if rsIDs exist in HDF5 reference
-        # (This depends on whether the test data rsIDs exist in the HDF5 file)
-        assigned_pos = gl.data["POS"].notna().sum()
-        # Just verify the function ran without error - POS assignment depends on HDF5 content
-        self.assertGreaterEqual(assigned_pos, 0, "POS assignment depends on whether rsIDs exist in HDF5 reference")
-    
+        """With CHR given, POS comes from that chromosome's file only; CHR is unchanged."""
+        gl, lookup = self._load_sample_with_reference_hits()
+        gl.data["POS"] = pd.array([pd.NA] * len(gl.data), dtype="Int64")
+        before = gl.data[["rsID", "CHR", "POS"]].copy()
+        gl.rsid_to_chrpos(ref_path=self.temp_dir, threads=1, verbose=False)
+        expected = _expected_chrpos(before, lookup)
+        out = gl.data[["rsID", "CHR", "POS"]].reset_index(drop=True)
+        pd.testing.assert_frame_equal(out, expected, check_dtype=False)
+        # The reference hits on their own chromosome get the VCF position.
+        hits = out["rsID"].isin(list(lookup))
+        self.assertGreater(out.loc[hits, "POS"].notna().sum(), 0)
+        self.assertEqual(out["CHR"].tolist(), before["CHR"].tolist())
+
     @pytest.mark.manual_io
     def test_rsid_to_chrpos_without_chr_column(self):
         """Test that rsid_to_chrpos uses 'search all chromosomes' strategy when CHR is missing."""
@@ -797,6 +739,48 @@ class TestRsidToChrposWorkflow(unittest.TestCase):
             final_pos_count, initial_pos_count,
             "POS assignment count should not decrease"
         )
+
+
+@unittest.skipIf(not PYTABLES_AVAILABLE, "pytables (tables) is required for HDF5 operations")
+@pytest.mark.tool("bcftools", "bgzip", "tabix")
+def test_rsid_to_chrpos_keeps_rows_without_chr_or_reference_file(tmp_path):
+    """Rows without CHR are searched in every chromosome file; rows on a chromosome without a
+    file, and rows whose rsID is not found, are kept with their CHR/POS; no row is dropped."""
+    import subprocess
+
+    from gwaslab.harmonize.rsid_to_chrpos import _parallelize_rsid_to_chrpos
+    from gwaslab.schema.status import get as status_get
+    from gwaslab.schema.status import new as status_new
+
+    vcf = tmp_path / "db.vcf"
+    lines = ["##fileformat=VCFv4.2", "##contig=<ID=1,length=5000>", "##contig=<ID=2,length=5000>",
+             "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO"]
+    records = [("1", 100, "rs11"), ("1", 200, "rs22"), ("2", 300, "rs33"), ("2", 400, "rs55")]
+    lines += [f"{c}\t{p}\t{i}\tA\tG\t.\tPASS\t." for c, p, i in records]
+    vcf.write_text("\n".join(lines) + "\n")
+    subprocess.run(["bgzip", "-f", str(vcf)], check=True)
+    subprocess.run(["tabix", "-f", "-p", "vcf", f"{vcf}.gz"], check=True)
+    process_vcf_to_hfd5(vcf=f"{vcf}.gz", log=Log(verbose=False), directory=str(tmp_path),
+                        chr_dict={"1": 1, "2": 2}, complevel=1, threads=1)
+
+    df = pd.DataFrame({
+        "rsID": ["rs11", "rs22", "rs33", "rs44", "bad", "rs22", "rs55"],
+        "CHR": pd.array([1, pd.NA, pd.NA, 23, pd.NA, pd.NA, 1], dtype="Int64"),
+        "POS": pd.array([pd.NA, pd.NA, pd.NA, pd.NA, pd.NA, 999, pd.NA], dtype="Int64"),
+        "EA": ["G"] * 7, "NEA": ["A"] * 7})
+    df["STATUS"] = status_new(len(df))
+    before = df.copy(deep=True)
+    out = _parallelize_rsid_to_chrpos(df, path=str(tmp_path), build="19", threads=1, log=Log(verbose=False))
+
+    pd.testing.assert_frame_equal(df, before)
+    assert list(out.columns) == list(df.columns)
+    assert out["rsID"].tolist() == ["rs11", "rs22", "rs33", "rs44", "bad", "rs22", "rs55"]
+    # rs44: chromosome 23 has no file -> unchanged; rs22 repeated with a POS keeps that POS;
+    # rs55 is on chromosome 2 in the reference but the row says 1 -> not found, kept.
+    assert out["CHR"].tolist() == [1, 1, 2, 23, pd.NA, 1, 1]
+    assert out["POS"].tolist() == [100, 200, 300, pd.NA, pd.NA, 999, pd.NA]
+    assert status_get(out["STATUS"], "fixed").tolist() == [
+        "from_rsid", "from_rsid", "from_rsid", "none", "none", "none", "none"]
 
 
 if __name__ == "__main__":

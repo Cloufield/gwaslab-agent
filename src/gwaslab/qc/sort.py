@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 
 from gwaslab.common.log import Log
+from gwaslab.qc.fix_helpers import _whole_numbers_int64
 
 
 from gwaslab.schema.headers import order as header_order
@@ -14,6 +15,9 @@ from gwaslab.schema.headers import order as header_order
 # 20220426
 def sort_coordinate(sumstats: pd.DataFrame, *, reindex: bool = True, log: Log) -> pd.DataFrame:
     """Sort variants by genomic coordinates (CHR, then POS).
+
+    POS that is not Int64 is converted first; a non-integer POS (13.5) becomes missing, as in
+    ``fix_pos``, and sorts last.
 
 Parameters
 ----------
@@ -33,7 +37,8 @@ pd.DataFrame
     if sumstats[pos].dtype != "Int64":
         try:
             log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt")
-            sumstats = sumstats.assign(**{pos: np.floor(pd.to_numeric(sumstats[pos], errors='coerce')).astype('Int64')})
+            # As in fix_pos: a fractional, infinite or out-of-range POS (13.5, inf, 1e20) is missing
+            sumstats = sumstats.assign(**{pos: _whole_numbers_int64(sumstats[pos])})
         except (TypeError, ValueError):
             pass
     order = _row_order(sumstats[[chrom, pos]])

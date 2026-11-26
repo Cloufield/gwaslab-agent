@@ -9,6 +9,8 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
+from scipy.stats import chi2, norm
+
 from gwaslab.qc.fill import fill_data
 from gwaslab.common.log import Log
 
@@ -42,17 +44,9 @@ class TestFillData(unittest.TestCase):
         
         result = fill_data(sumstats, cols=["P"], log=self.log)
         
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input MLOG10P (first 5): {mlog10p[:5]}")
-        print(f"Output P (first 5): {result['P'].head().tolist()}")
-        print(f"Expected P (first 5): {(10**(-mlog10p))[:5]}")
-        print(f"P column created: {'P' in result.columns}")
         
         self.assertIn("P", result.columns)
         np.testing.assert_allclose(result["P"], 10**(-mlog10p), rtol=1e-10)
-        print("✓ Test PASSED")
 
     def test_fill_p_mantissa_exponent_from_mlog10p(self):
         """Test filling P_MANTISSA/P_EXPONENT from MLOG10P."""
@@ -101,37 +95,16 @@ class TestFillData(unittest.TestCase):
         self.assertAlmostEqual(result["P_EXPONENT"].iloc[0], -8.0, places=10)
     
     def test_fill_p_from_z(self):
-        """Test filling P from Z."""
+        """P from Z is the two-sided normal tail, 2 * Phi(-|Z|)."""
         z = np.random.normal(0, 2, self.n_variants)
-        sumstats = self._create_base_sumstats(Z=z)
-        
-        result = fill_data(sumstats, cols=["P"], log=self.log)
-        
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input Z (first 5): {z[:5]}")
-        print(f"Output P (first 5): {result['P'].head().tolist()}")
-        print(f"P range: [{result['P'].min():.2e}, {result['P'].max():.2e}]")
-        print(f"P column created: {'P' in result.columns}")
-        print(f"P values valid (0<=P<=1): {(result['P'] >= 0).all() and (result['P'] <= 1).all()}")
-        
-        self.assertIn("P", result.columns)
-        # Check that P values are reasonable (between 0 and 1)
-        self.assertTrue((result["P"] >= 0).all())
-        self.assertTrue((result["P"] <= 1).all())
-        print("✓ Test PASSED")
+        result = fill_data(self._create_base_sumstats(Z=z), cols=["P"], log=self.log)
+        np.testing.assert_allclose(result["P"], 2 * norm.sf(np.abs(z)), rtol=1e-12)
     
     def test_fill_p_from_chisq(self):
-        """Test filling P from CHISQ."""
+        """P from CHISQ (no DOF column) is the chi-square(1) upper tail."""
         chisq = np.random.chisquare(1, self.n_variants)
-        sumstats = self._create_base_sumstats(CHISQ=chisq)
-        
-        result = fill_data(sumstats, cols=["P"], log=self.log)
-        
-        self.assertIn("P", result.columns)
-        self.assertTrue((result["P"] >= 0).all())
-        self.assertTrue((result["P"] <= 1).all())
+        result = fill_data(self._create_base_sumstats(CHISQ=chisq), cols=["P"], log=self.log)
+        np.testing.assert_allclose(result["P"], chi2.sf(chisq, 1), rtol=1e-12)
     
     def test_fill_z_from_beta_se(self):
         """Test filling Z from BETA/SE."""
@@ -141,18 +114,9 @@ class TestFillData(unittest.TestCase):
         
         result = fill_data(sumstats, cols=["Z"], log=self.log)
         
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input BETA (first 5): {beta[:5]}")
-        print(f"Input SE (first 5): {se[:5]}")
-        print(f"Output Z (first 5): {result['Z'].head().tolist()}")
-        print(f"Expected Z (first 5): {(beta / se)[:5]}")
-        print(f"Z column created: {'Z' in result.columns}")
         
         self.assertIn("Z", result.columns)
         np.testing.assert_allclose(result["Z"], beta / se, rtol=1e-10)
-        print("✓ Test PASSED")
     
     def test_fill_chisq_from_z(self):
         """Test filling CHISQ from Z."""
@@ -165,14 +129,10 @@ class TestFillData(unittest.TestCase):
         np.testing.assert_allclose(result["CHISQ"], z**2, rtol=1e-10)
     
     def test_fill_chisq_from_p(self):
-        """Test filling CHISQ from P."""
+        """CHISQ from P inverts the chi-square(1) tail: CHISQ = Phi^-1(1 - P/2)^2."""
         p = np.random.uniform(1e-10, 1, self.n_variants)
-        sumstats = self._create_base_sumstats(P=p)
-        
-        result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
-        
-        self.assertIn("CHISQ", result.columns)
-        self.assertTrue((result["CHISQ"] >= 0).all())
+        result = fill_data(self._create_base_sumstats(P=p), cols=["CHISQ"], log=self.log)
+        np.testing.assert_allclose(result["CHISQ"], norm.isf(p / 2) ** 2, rtol=1e-9)
     
     def test_fill_beta_from_or(self):
         """Test filling BETA from OR."""
@@ -181,17 +141,9 @@ class TestFillData(unittest.TestCase):
         
         result = fill_data(sumstats, cols=["BETA"], log=self.log)
         
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input OR (first 5): {or_val[:5]}")
-        print(f"Output BETA (first 5): {result['BETA'].head().tolist()}")
-        print(f"Expected BETA (first 5): {np.log(or_val)[:5]}")
-        print(f"BETA column created: {'BETA' in result.columns}")
         
         self.assertIn("BETA", result.columns)
         np.testing.assert_allclose(result["BETA"], np.log(or_val), rtol=1e-10)
-        print("✓ Test PASSED")
     
     def test_fill_or_from_beta(self):
         """Test filling OR from BETA."""
@@ -200,69 +152,42 @@ class TestFillData(unittest.TestCase):
         
         result = fill_data(sumstats, cols=["OR"], log=self.log)
         
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input BETA (first 5): {beta[:5]}")
-        print(f"Output OR (first 5): {result['OR'].head().tolist()}")
-        print(f"Expected OR (first 5): {np.exp(beta)[:5]}")
-        print(f"OR column created: {'OR' in result.columns}")
-        if "OR_95L" in result.columns:
-            print(f"OR_95L column created: True (first 5): {result['OR_95L'].head().tolist()}")
-        if "OR_95U" in result.columns:
-            print(f"OR_95U column created: True (first 5): {result['OR_95U'].head().tolist()}")
-        
         self.assertIn("OR", result.columns)
+        self.assertNotIn("OR_95L", result.columns)  # only requested columns are written
+        self.assertNotIn("OR_95U", result.columns)
         np.testing.assert_allclose(result["OR"], np.exp(beta), rtol=1e-10)
-        print("✓ Test PASSED")
     
     def test_fill_or_confidence_intervals(self):
-        """Test filling OR_95L and OR_95U from BETA/SE."""
+        """OR = exp(BETA), OR_95L/U = exp(BETA -/+ Phi^-1(0.975) * SE), each a requested target."""
         beta = np.random.normal(0, 0.1, self.n_variants)
         se = np.random.uniform(0.01, 0.1, self.n_variants)
-        sumstats = self._create_base_sumstats(BETA=beta, SE=se)
-        
-        result = fill_data(sumstats, cols=["OR"], log=self.log)
-        
-        self.assertIn("OR", result.columns)
-        self.assertIn("OR_95L", result.columns)
-        self.assertIn("OR_95U", result.columns)
-        # Check that confidence intervals are reasonable
-        self.assertTrue((result["OR_95L"] < result["OR"]).all())
-        self.assertTrue((result["OR_95U"] > result["OR"]).all())
+        result = fill_data(self._create_base_sumstats(BETA=beta, SE=se), cols=["OR", "OR_95L", "OR_95U"],
+                           log=self.log)
+        z975 = norm.ppf(0.975)
+        np.testing.assert_allclose(result["OR"], np.exp(beta), rtol=1e-12)
+        np.testing.assert_allclose(result["OR_95L"], np.exp(beta - z975 * se), rtol=1e-12)
+        np.testing.assert_allclose(result["OR_95U"], np.exp(beta + z975 * se), rtol=1e-12)
     
     def test_fill_se_from_beta_p(self):
-        """Test filling SE from BETA/P."""
+        """SE = |BETA| / Phi^-1(1 - P/2)."""
         beta = np.random.normal(0, 0.1, self.n_variants)
         p = np.random.uniform(1e-6, 0.1, self.n_variants)
-        sumstats = self._create_base_sumstats(BETA=beta, P=p)
-        
-        result = fill_data(sumstats, cols=["SE"], log=self.log)
-        
-        self.assertIn("SE", result.columns)
-        self.assertTrue((result["SE"] > 0).all())
+        result = fill_data(self._create_base_sumstats(BETA=beta, P=p), cols=["SE"], log=self.log)
+        np.testing.assert_allclose(result["SE"], np.abs(beta) / norm.isf(p / 2), rtol=1e-9)
     
     def test_fill_se_from_or_or95u(self):
-        """Test filling SE from OR/OR_95U."""
+        """SE = log(OR_95U / OR) / Phi^-1(0.975)."""
         or_val = np.random.uniform(0.5, 2.0, self.n_variants)
         or_95u = or_val * np.random.uniform(1.01, 1.5, self.n_variants)
-        sumstats = self._create_base_sumstats(OR=or_val, OR_95U=or_95u)
-        
-        result = fill_data(sumstats, cols=["SE"], log=self.log)
-        
-        self.assertIn("SE", result.columns)
-        self.assertTrue((result["SE"] > 0).all())
+        result = fill_data(self._create_base_sumstats(OR=or_val, OR_95U=or_95u), cols=["SE"], log=self.log)
+        np.testing.assert_allclose(result["SE"], np.log(or_95u / or_val) / norm.ppf(0.975), rtol=1e-12)
     
     def test_fill_se_from_or_or95l(self):
-        """Test filling SE from OR/OR_95L."""
+        """SE = log(OR / OR_95L) / Phi^-1(0.975)."""
         or_val = np.random.uniform(0.5, 2.0, self.n_variants)
         or_95l = or_val * np.random.uniform(0.5, 0.99, self.n_variants)
-        sumstats = self._create_base_sumstats(OR=or_val, OR_95L=or_95l)
-        
-        result = fill_data(sumstats, cols=["SE"], log=self.log)
-        
-        self.assertIn("SE", result.columns)
-        self.assertTrue((result["SE"] > 0).all())
+        result = fill_data(self._create_base_sumstats(OR=or_val, OR_95L=or_95l), cols=["SE"], log=self.log)
+        np.testing.assert_allclose(result["SE"], np.log(or_val / or_95l) / norm.ppf(0.975), rtol=1e-12)
     
     def test_fill_mlog10p_from_p(self):
         """Test filling MLOG10P from P."""
@@ -271,17 +196,9 @@ class TestFillData(unittest.TestCase):
         
         result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
         
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input P (first 5): {p[:5]}")
-        print(f"Output MLOG10P (first 5): {result['MLOG10P'].head().tolist()}")
-        print(f"Expected MLOG10P (first 5): {(-np.log10(p))[:5]}")
-        print(f"MLOG10P column created: {'MLOG10P' in result.columns}")
         
         self.assertIn("MLOG10P", result.columns)
         np.testing.assert_allclose(result["MLOG10P"], -np.log10(p), rtol=1e-10)
-        print("✓ Test PASSED")
     
     def test_fill_maf_from_eaf(self):
         """Test filling MAF from EAF."""
@@ -290,18 +207,10 @@ class TestFillData(unittest.TestCase):
         
         result = fill_data(sumstats, cols=["MAF"], log=self.log)
         
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input EAF (first 5): {eaf[:5]}")
-        print(f"Output MAF (first 5): {result['MAF'].head().tolist()}")
         expected_maf = np.minimum(eaf, 1 - eaf)
-        print(f"Expected MAF (first 5): {expected_maf[:5]}")
-        print(f"MAF column created: {'MAF' in result.columns}")
         
         self.assertIn("MAF", result.columns)
         np.testing.assert_allclose(result["MAF"], expected_maf, rtol=1e-10)
-        print("✓ Test PASSED")
     
     def test_fill_sig_from_p(self):
         """Test filling SIGNIFICANT from P."""
@@ -329,60 +238,32 @@ class TestFillData(unittest.TestCase):
     # ========== Multi-Round Conversions ==========
     
     def test_multi_round_or_to_p(self):
-        """Test multi-round conversion: OR -> BETA -> Z -> P."""
+        """OR -> BETA -> Z -> P over several rounds."""
         or_val = np.random.uniform(0.5, 2.0, self.n_variants)
         se = np.random.uniform(0.01, 0.1, self.n_variants)
-        sumstats = self._create_base_sumstats(OR=or_val, SE=se)
-        
-        # Fill BETA, Z, and P - the iterative process should fill them in order
-        result = fill_data(sumstats, cols=["BETA", "Z", "P"], log=self.log)
-        
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Input OR (first 5): {or_val[:5]}")
-        print(f"Input SE (first 5): {se[:5]}")
-        print(f"Output BETA (first 5): {result['BETA'].head().tolist()}")
-        print(f"Output Z (first 5): {result['Z'].head().tolist()}")
-        print(f"Output P (first 5): {result['P'].head().tolist()}")
-        print(f"Columns created: BETA={'BETA' in result.columns}, Z={'Z' in result.columns}, P={'P' in result.columns}")
-        
-        self.assertIn("P", result.columns)
-        # Should have created BETA and Z as intermediate steps
-        self.assertIn("BETA", result.columns)
-        self.assertIn("Z", result.columns)
-        self.assertTrue((result["P"] >= 0).all())
-        self.assertTrue((result["P"] <= 1).all())
-        print("✓ Test PASSED")
+        result = fill_data(self._create_base_sumstats(OR=or_val, SE=se), cols=["BETA", "Z", "P"], log=self.log)
+        z = np.log(or_val) / se
+        np.testing.assert_allclose(result["BETA"], np.log(or_val), rtol=1e-12)
+        np.testing.assert_allclose(result["Z"], z, rtol=1e-12)
+        np.testing.assert_allclose(result["P"], 2 * norm.sf(np.abs(z)), rtol=1e-10)
     
     def test_multi_round_mlog10p_from_beta_se(self):
-        """Test multi-round conversion: BETA/SE -> Z -> P -> MLOG10P."""
+        """Z, P and MLOG10P from BETA/SE; MLOG10P = -log10(2 * Phi(-|BETA/SE|)) via logsf."""
         beta = np.random.normal(0, 0.1, self.n_variants)
         se = np.random.uniform(0.01, 0.1, self.n_variants)
-        sumstats = self._create_base_sumstats(BETA=beta, SE=se)
-        
-        # Request all intermediate steps - the iterative process will fill them in order
-        result = fill_data(sumstats, cols=["Z", "P", "MLOG10P"], log=self.log)
-        
-        self.assertIn("MLOG10P", result.columns)
-        self.assertIn("Z", result.columns)
-        self.assertIn("P", result.columns)
-        # P_MANTISSA and P_EXPONENT should be dropped after filling MLOG10P
+        result = fill_data(self._create_base_sumstats(BETA=beta, SE=se), cols=["Z", "P", "MLOG10P"], log=self.log)
+        z = beta / se
+        expected = -(np.log(2) + norm.logsf(np.abs(z))) / np.log(10)
+        np.testing.assert_allclose(result["MLOG10P"], expected, rtol=1e-10)
+        np.testing.assert_allclose(result["P"], 2 * norm.sf(np.abs(z)), rtol=1e-10)
         self.assertNotIn("P_MANTISSA", result.columns)
         self.assertNotIn("P_EXPONENT", result.columns)
-        # Check that MLOG10P is reasonable
-        self.assertTrue((result["MLOG10P"] >= 0).all())
     
     def test_multi_round_p_to_chisq(self):
-        """Test multi-round conversion: P -> CHISQ."""
+        """CHISQ from P only."""
         p = np.random.uniform(1e-10, 1, self.n_variants)
-        sumstats = self._create_base_sumstats(P=p)
-        
-        result = fill_data(sumstats, cols=["CHISQ"], log=self.log)
-        
-        # P -> CHISQ should work
-        self.assertIn("CHISQ", result.columns)
-        self.assertTrue((result["CHISQ"] >= 0).all())
+        result = fill_data(self._create_base_sumstats(P=p), cols=["CHISQ"], log=self.log)
+        np.testing.assert_allclose(result["CHISQ"], chi2.isf(p, 1), rtol=1e-9)
     
     # ========== Edge Cases ==========
     
@@ -431,39 +312,33 @@ class TestFillData(unittest.TestCase):
         )
     
     def test_fill_extreme_mlog10p(self):
-        """Test filling MLOG10P with extreme=True for very small P-values."""
-        z = np.random.normal(0, 5, self.n_variants)  # Large Z scores
-        sumstats = self._create_base_sumstats(Z=z)
-        
+        """MLOG10P from Z uses the log tail, so |Z| = 40 (P ~ 1e-350, below float64) is finite."""
+        z = np.array([40.0, -40.0, 1.0])
+        sumstats = pd.DataFrame({"Z": z})
         result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
-        
-        self.assertIn("MLOG10P", result.columns)
-        # P_MANTISSA and P_EXPONENT are created by extreme methods but then dropped
-        self.assertNotIn("P_MANTISSA", result.columns)
-        self.assertNotIn("P_EXPONENT", result.columns)
+        expected = -(np.log(2) + norm.logsf(np.abs(z))) / np.log(10)
+        np.testing.assert_allclose(result["MLOG10P"], expected, rtol=1e-12)
+        self.assertGreater(result["MLOG10P"].iloc[0], 300)
+        self.assertEqual(list(result.columns), ["Z", "MLOG10P"])  # no P_MANTISSA/P_EXPONENT left
     
     def test_fill_extreme_mlog10p_from_beta_se(self):
-        """Test extreme MLOG10P calculation from BETA/SE."""
-        beta = np.random.normal(0, 0.1, self.n_variants)
-        se = np.random.uniform(0.001, 0.01, self.n_variants)  # Small SE for large Z
-        sumstats = self._create_base_sumstats(BETA=beta, SE=se)
-        
-        result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
-        
-        self.assertIn("MLOG10P", result.columns)
-        self.assertIn("Z", result.columns)
+        """MLOG10P from BETA/SE goes through Z in a temporary: no Z column is left."""
+        beta = np.array([0.4, -0.1])
+        se = np.array([0.01, 0.05])
+        result = fill_data(pd.DataFrame({"BETA": beta, "SE": se}), cols=["MLOG10P"], log=self.log)
+        expected = -(np.log(2) + norm.logsf(np.abs(beta / se))) / np.log(10)
+        np.testing.assert_allclose(result["MLOG10P"], expected, rtol=1e-12)
+        self.assertEqual(list(result.columns), ["BETA", "SE", "MLOG10P"])
     
     def test_fill_multiple_columns(self):
-        """Test filling multiple columns at once."""
+        """Z, P and CHISQ together from BETA/SE."""
         beta = np.random.normal(0, 0.1, self.n_variants)
         se = np.random.uniform(0.01, 0.1, self.n_variants)
-        sumstats = self._create_base_sumstats(BETA=beta, SE=se)
-        
-        result = fill_data(sumstats, cols=["Z", "P", "CHISQ"], log=self.log)
-        
-        self.assertIn("Z", result.columns)
-        self.assertIn("P", result.columns)
-        self.assertIn("CHISQ", result.columns)
+        result = fill_data(self._create_base_sumstats(BETA=beta, SE=se), cols=["Z", "P", "CHISQ"], log=self.log)
+        z = beta / se
+        np.testing.assert_allclose(result["Z"], z, rtol=1e-12)
+        np.testing.assert_allclose(result["P"], 2 * norm.sf(np.abs(z)), rtol=1e-10)
+        np.testing.assert_allclose(result["CHISQ"], z ** 2, rtol=1e-10)
     
     def test_fill_with_invalid_column(self):
         """Unsupported column names raise UsageError and leave the input as it was."""
@@ -485,36 +360,30 @@ class TestFillData(unittest.TestCase):
         self.assertNotIn("P", result.columns)
     
     def test_fill_only_sig_variants(self):
-        """Test filling only significant variants."""
-        chisq = np.random.chisquare(1, self.n_variants)
-        # Create some significant variants
-        chisq[0:20] = np.random.chisquare(1, 20) * 10  # Large CHISQ for significance
-        sumstats = self._create_base_sumstats(CHISQ=chisq, P=np.ones(self.n_variants) * 0.5)
-        
-        result = fill_data(
-            sumstats, 
-            cols=["P"], 
-            only_sig=True, 
-            sig_level=5e-8,
-            overwrite=True,
-            log=self.log
-        )
-        
-        self.assertIn("P", result.columns)
+        """only_sig with overwrite: only rows with P < sig_level are recomputed from CHISQ."""
+        from gwaslab.schema import status
+
+        sumstats = pd.DataFrame({"CHISQ": [40.0, 1.0], "P": [1e-9, 0.5], "STATUS": status.new(2)})
+        result = fill_data(sumstats, cols=["P"], overwrite=True, only_sig=True, sig_level=5e-8, log=self.log)
+        self.assertAlmostEqual(result["P"].iloc[0] / chi2.sf(40.0, 1), 1.0, places=12)
+        self.assertEqual(result["P"].iloc[1], 0.5)  # not significant: kept
+        self.assertEqual(status.get(result["STATUS"], "filled").tolist(), ["p", "none"])
+        everything = fill_data(sumstats, cols=["P"], overwrite=True, only_sig=False, log=self.log)
+        np.testing.assert_allclose(everything["P"], chi2.sf([40.0, 1.0], 1), rtol=1e-12)
         # Check that only significant variants were updated
         # (This is a simplified check - actual implementation may vary)
     
     def test_fill_with_chisq_and_df(self):
-        """Test filling P from CHISQ with degrees of freedom column."""
-        chisq = np.random.chisquare(1, self.n_variants)
-        df = np.ones(self.n_variants, dtype=int)  # All df=1
-        sumstats = self._create_base_sumstats(CHISQ=chisq, DOF=df)
-        
-        result = fill_data(sumstats, cols=["P"], log=self.log)
-        
-        self.assertIn("P", result.columns)
-        self.assertTrue((result["P"] >= 0).all())
-        self.assertTrue((result["P"] <= 1).all())
+        """CHISQ with a DOF column uses each row's DOF as given (1.5 is not truncated); missing DOF gives missing P."""
+        sumstats = pd.DataFrame({"CHISQ": [10.0, 10.0, 10.0, 10.0],
+                                 "DOF": pd.array([1, 2, None, 3], dtype="Int64")})
+        result = fill_data(sumstats, cols=["P", "MLOG10P"], log=self.log)
+        expected = chi2.sf(10.0, [1, 2, np.nan, 3])
+        np.testing.assert_allclose(result["P"], expected, rtol=1e-12)
+        np.testing.assert_allclose(result["MLOG10P"], -np.log10(expected), rtol=1e-12)
+        half = fill_data(pd.DataFrame({"CHISQ": [10.0], "DOF": [1.5]}), cols=["P", "MLOG10P"], log=self.log)
+        self.assertAlmostEqual(half["P"].iloc[0], 0.0035260957873471705, places=15)  # chi2.sf(10, 1.5)
+        self.assertAlmostEqual(half["MLOG10P"].iloc[0], -np.log10(0.0035260957873471705), places=12)
     
     # ========== Round-trip Conversions ==========
     
@@ -530,16 +399,8 @@ class TestFillData(unittest.TestCase):
         # Then fill P back (should match original)
         result2 = fill_data(result1, cols=["P"], overwrite=True, log=self.log)
         
-        print(f"\n{'='*60}")
-        print(f"TEST: {self._testMethodName}")
-        print(f"{'='*60}")
-        print(f"Original P (first 5): {p[:5]}")
-        print(f"After round-trip P (first 5): {result2['P'].head().tolist()}")
-        print(f"Max absolute difference: {np.abs(result2['P'] - p).max():.2e}")
-        print(f"Max relative difference: {np.abs((result2['P'] - p) / p).max():.2e}")
         
         np.testing.assert_allclose(result2["P"], p, rtol=1e-10)
-        print("✓ Test PASSED")
     
     def test_round_trip_beta_or(self):
         """Test round-trip conversion: BETA -> OR -> BETA."""
@@ -556,26 +417,16 @@ class TestFillData(unittest.TestCase):
         np.testing.assert_allclose(result2["BETA"], beta, rtol=1e-10)
     
     def test_round_trip_beta_se_z(self):
-        """Test round-trip conversion: BETA/SE -> Z -> BETA/SE (via P)."""
+        """BETA/SE -> Z -> P -> SE recovers SE (P below 1, so |Z| is invertible)."""
         beta = np.random.normal(0, 0.1, self.n_variants)
+        beta[np.abs(beta) < 1e-3] = 0.05
         se = np.random.uniform(0.01, 0.1, self.n_variants)
         sumstats = self._create_base_sumstats(BETA=beta, SE=se)
-        
-        # Fill Z
         result1 = fill_data(sumstats, cols=["Z"], log=self.log)
-        self.assertIn("Z", result1.columns)
-        np.testing.assert_allclose(result1["Z"], beta / se, rtol=1e-10)
-        
-        # Fill P from Z
-        result2 = fill_data(result1, cols=["P"], log=self.log)
-        self.assertIn("P", result2.columns)
-        
-        # Fill SE back from BETA/P
-        result2 = result2.drop(columns=["SE"])
+        np.testing.assert_allclose(result1["Z"], beta / se, rtol=1e-12)
+        result2 = fill_data(result1, cols=["P"], log=self.log).drop(columns=["SE"])
         result3 = fill_data(result2, cols=["SE"], log=self.log)
-        self.assertIn("SE", result3.columns)
-        # SE should be approximately recovered (within reasonable tolerance)
-        np.testing.assert_allclose(result3["SE"], se, rtol=0.1)
+        np.testing.assert_allclose(result3["SE"], se, rtol=1e-6)
     
     # ========== NA Handling Tests ==========
     
@@ -824,23 +675,12 @@ class TestFillData(unittest.TestCase):
         )
     
     def test_fill_se_from_beta_p_with_zero_p(self):
-        """Test filling SE from BETA/P when P is zero."""
+        """P = 0 gives missing SE; other rows SE = |BETA| / Phi^-1(1 - P/2)."""
         beta = np.array([0.1, 0.2, 0.3])
-        p = np.array([0.0, 1e-10, 0.5])  # One zero P
-        self.n_variants = 3
-        sumstats = self._create_base_sumstats()
-        sumstats["BETA"] = beta
-        sumstats["P"] = p
-        
-        result = fill_data(sumstats, cols=["SE"], log=self.log)
-        
-        self.assertIn("SE", result.columns)
-        # SE calculation involves erfcinv which may produce inf for P=0
-        # Check that other values are calculated correctly
-        valid_mask = p > 0
-        if valid_mask.sum() > 0:
-            # For valid P values, verify SE is positive
-            self.assertTrue((result["SE"][valid_mask] > 0).all())
+        p = np.array([0.0, 1e-10, 0.5])
+        result = fill_data(pd.DataFrame({"BETA": beta, "P": p}), cols=["SE"], log=self.log)
+        self.assertTrue(np.isnan(result["SE"].iloc[0]))
+        np.testing.assert_allclose(result["SE"].iloc[1:], beta[1:] / norm.isf(p[1:] / 2), rtol=1e-10)
     
     # ========== Floating Point Accuracy Tests ==========
     
@@ -1123,49 +963,18 @@ class TestFillData(unittest.TestCase):
             )
     
     def test_extreme_z_scores(self):
-        """Test filling P and MLOG10P from extreme Z scores."""
-        # Test with very large Z scores (corresponding to very small P values)
+        """P from large Z equals 2 * Phi(-|Z|) in float64 (0 once it underflows)."""
         extreme_z = np.array([0.0, 1.0, 5.0, 10.0, 20.0, 30.0, 50.0])
-        self.n_variants = len(extreme_z)
-        sumstats = self._create_base_sumstats()
-        sumstats["Z"] = extreme_z
-        
-        # Fill P from Z
-        result = fill_data(sumstats, cols=["P"], log=self.log)
-        
-        self.assertIn("P", result.columns)
-        # Check that P values are very small for large Z scores
-        self.assertTrue((result["P"] >= 0).all())
-        self.assertTrue((result["P"] <= 1).all())
-        # For Z=30 (index 5), P should be extremely small (~1e-197) or 0 (underflow)
-        z_30_idx = np.where(extreme_z == 30.0)[0]
-        if len(z_30_idx) > 0:
-            idx = z_30_idx[0]
-            self.assertTrue(result["P"][idx] < 1e-100 or result["P"][idx] == 0.0)
-        # For Z=50 (index 6), P should be even smaller or 0 (underflow)
-        z_50_idx = np.where(extreme_z == 50.0)[0]
-        if len(z_50_idx) > 0:
-            idx = z_50_idx[0]
-            self.assertTrue(result["P"][idx] < 1e-500 or result["P"][idx] == 0.0)
+        result = fill_data(pd.DataFrame({"Z": extreme_z}), cols=["P"], log=self.log)
+        np.testing.assert_allclose(result["P"], 2 * norm.sf(extreme_z), rtol=1e-12, atol=0)
     
     def test_extreme_z_scores_to_mlog10p(self):
-        """Test filling MLOG10P from extreme Z scores using extreme methods."""
-        # Test with very large Z scores
+        """MLOG10P from Z = -(log 2 + log Phi(-|Z|)) / log 10, finite beyond float64 P."""
         extreme_z = np.array([10.0, 20.0, 30.0, 40.0, 50.0])
-        self.n_variants = len(extreme_z)
-        sumstats = self._create_base_sumstats()
-        sumstats["Z"] = extreme_z
-        
-        # Fill MLOG10P from Z (should use extreme methods)
-        result = fill_data(sumstats, cols=["MLOG10P"], log=self.log)
-        
-        self.assertIn("MLOG10P", result.columns)
-        # Check that MLOG10P values are very large for large Z scores
-        self.assertTrue((result["MLOG10P"] >= 0).all())
-        # For Z=30, MLOG10P should be around 197
-        self.assertTrue(result["MLOG10P"][2] > 100)
-        # For Z=50, MLOG10P should be around 542
-        self.assertTrue(result["MLOG10P"][4] > 500)
+        result = fill_data(pd.DataFrame({"Z": extreme_z}), cols=["MLOG10P"], log=self.log)
+        expected = -(np.log(2) + norm.logsf(extreme_z)) / np.log(10)
+        np.testing.assert_allclose(result["MLOG10P"], expected, rtol=1e-12)
+        self.assertGreater(result["MLOG10P"].iloc[4], 500)
     
     def test_extreme_beta_se_ratios(self):
         """Test filling Z from extreme BETA/SE ratios."""
@@ -1249,29 +1058,10 @@ class TestFillData(unittest.TestCase):
             )
     
     def test_extreme_chisq_values(self):
-        """Test filling P from extreme CHISQ values."""
-        # Test with very large CHISQ values (corresponding to very small P values)
+        """P from large CHISQ equals the chi-square(1) upper tail (0 once it underflows)."""
         extreme_chisq = np.array([1.0, 10.0, 100.0, 1000.0, 10000.0])
-        self.n_variants = len(extreme_chisq)
-        sumstats = self._create_base_sumstats()
-        sumstats["CHISQ"] = extreme_chisq
-        
-        result = fill_data(sumstats, cols=["P"], log=self.log)
-        
-        self.assertIn("P", result.columns)
-        # Check that P values are very small for large CHISQ
-        self.assertTrue((result["P"] >= 0).all())
-        self.assertTrue((result["P"] <= 1).all())
-        # For CHISQ=100 (index 2), P should be extremely small or 0 (underflow)
-        chisq_100_idx = np.where(extreme_chisq == 100.0)[0]
-        if len(chisq_100_idx) > 0:
-            idx = chisq_100_idx[0]
-            self.assertTrue(result["P"][idx] < 1e-20 or result["P"][idx] == 0.0)
-        # For CHISQ=10000 (index 4), P should be even smaller or 0 (underflow)
-        chisq_10000_idx = np.where(extreme_chisq == 10000.0)[0]
-        if len(chisq_10000_idx) > 0:
-            idx = chisq_10000_idx[0]
-            self.assertTrue(result["P"][idx] < 1e-2000 or result["P"][idx] == 0.0)
+        result = fill_data(pd.DataFrame({"CHISQ": extreme_chisq}), cols=["P"], log=self.log)
+        np.testing.assert_allclose(result["P"], chi2.sf(extreme_chisq, 1), rtol=1e-12, atol=0)
     
     def test_extreme_round_trip_p_mlog10p(self):
         """Test round-trip accuracy with extreme P values."""
@@ -1573,7 +1363,74 @@ class TestFillData(unittest.TestCase):
                 self.assertTrue(np.isinf(or_val) or or_val > 1e100)
 
 
+    def test_fill_sig_target(self):
+        """SIG writes SIGNIFICANT, is not reported as unfilled and is skipped when present."""
+        log = Log(verbose=False)
+        out = fill_data(pd.DataFrame({"P": [1e-9, 0.1, np.nan]}), cols=["SIG"], log=log)
+        self.assertEqual(out["SIGNIFICANT"].tolist(), [True, False, False])
+        self.assertNotIn("Could not fill", log.log_text)
+        again = fill_data(out.assign(P=[0.5, 0.5, 0.5]), cols=["SIG"], log=self.log)
+        self.assertEqual(again["SIGNIFICANT"].tolist(), [True, False, False])  # existing column kept
+
+    def test_fill_writes_only_requested_columns(self):
+        """No leftover intermediates; existing columns are kept when overwrite=False."""
+        base = pd.DataFrame({"BETA": [0.1], "SE": [0.02]})
+        self.assertEqual(list(fill_data(base, cols=["MLOG10P"], log=self.log).columns), ["BETA", "SE", "MLOG10P"])
+        self.assertEqual(list(fill_data(base, cols=["OR"], log=self.log).columns), ["BETA", "SE", "OR"])
+        with_ci = base.assign(OR_95L=[9.99], OR_95U=[9.99])
+        out = fill_data(with_ci, cols=["OR", "OR_95L"], log=self.log)
+        self.assertEqual(out[["OR_95L", "OR_95U"]].values.tolist(), [[9.99, 9.99]])
+        # existing P_MANTISSA/P_EXPONENT survive filling MLOG10P
+        decomposed = pd.DataFrame({"Z": [5.0], "P_MANTISSA": [5.7], "P_EXPONENT": pd.array([-7], dtype="Int64")})
+        out = fill_data(decomposed, cols=["MLOG10P"], log=self.log)
+        self.assertEqual(list(out.columns), ["Z", "P_MANTISSA", "P_EXPONENT", "MLOG10P"])
+        self.assertEqual(out["P_MANTISSA"].iloc[0], 5.7)
+        # MLOG10P from CHISQ without DOF goes through an intermediate P, which is dropped
+        out = fill_data(pd.DataFrame({"CHISQ": [10.0]}), cols=["MLOG10P"], log=self.log)
+        self.assertEqual(list(out.columns), ["CHISQ", "MLOG10P"])
+        self.assertAlmostEqual(out["MLOG10P"].iloc[0], -np.log10(chi2.sf(10.0, 1)), places=12)
+
+    def test_overwrite_keeps_float32(self):
+        """Overwriting a float32 column keeps its dtype."""
+        df = pd.DataFrame({"Z": [2.0], "P": np.array([0.9], dtype="float32"),
+                           "BETA": pd.array([0.1], dtype="Float32")})
+        out = fill_data(df, cols=["P"], overwrite=True, log=self.log)
+        self.assertEqual(out["P"].dtype, np.float32)
+        self.assertAlmostEqual(float(out["P"].iloc[0]), 2 * norm.sf(2.0), places=6)
+
+
+
+
 if __name__ == "__main__":
     # Run tests with verbose output
     unittest.main(verbosity=2)
 
+
+
+def test_fill_eaf_orientation_with_multiallelic_reference(tmp_path):
+    """EAF from MAF: EAF = 1 - MAF where the reference frequency of EA is >= 0.5, else MAF.
+
+    Reference (ALT AF): 1:100 A>G 0.8; 1:200 A>G,T 0.1,0.6; 1:300 C>T 0.3. Expected by hand:
+    EA=G at 100 has ref EA freq 0.8 -> 1 - 0.2 = 0.8; EA=A (REF) at 100 has 0.2 -> 0.2;
+    EA=T (second ALT) at 200 has 0.6 -> 1 - 0.4 = 0.6; EA=T at 300 has 0.3 -> 0.3;
+    400 is not in the reference -> missing (and STATUS filled stays none there).
+    """
+    import pysam
+
+    from gwaslab.schema import status
+
+    vcf = tmp_path / "ref.vcf"
+    vcf.write_text(
+        "##fileformat=VCFv4.2\n##contig=<ID=1,length=1000>\n"
+        '##INFO=<ID=AF,Number=A,Type=Float,Description="AF">\n'
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+        "1\t100\t.\tA\tG\t.\t.\tAF=0.8\n1\t200\t.\tA\tG,T\t.\t.\tAF=0.1,0.6\n1\t300\t.\tC\tT\t.\t.\tAF=0.3\n")
+    pysam.tabix_index(str(vcf), preset="vcf", force=True)
+    df = pd.DataFrame({"CHR": [1] * 5, "POS": [100, 100, 200, 300, 400], "EA": ["G", "A", "T", "T", "A"],
+                       "NEA": ["A", "G", "A", "C", "C"], "MAF": [0.2, 0.2, 0.4, 0.3, 0.1]})
+    df["STATUS"] = status.set(status.set(status.new(5), chr="valid"), pos="valid")
+    out = fill_data(df, cols=["EAF"], ref_path=str(vcf) + ".gz", log=Log(verbose=False))
+    np.testing.assert_allclose(out["EAF"].iloc[:4], [0.8, 0.2, 0.6, 0.3], rtol=1e-12)
+    assert np.isnan(out["EAF"].iloc[4])
+    assert status.get(out["STATUS"], "filled").tolist() == ["eaf"] * 4 + ["none"]
+    assert "EAF" not in df.columns

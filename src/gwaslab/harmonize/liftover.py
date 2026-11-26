@@ -9,6 +9,7 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 
+from gwaslab.algorithm.allele.complement import _COMPLEMENT
 from gwaslab.algorithm.core.liftover import index_blocks, lift_points
 from gwaslab.common.errors import DependencyError, UsageError
 from gwaslab.common.log import Log
@@ -78,7 +79,7 @@ def _load_index(path, *, source_mapper, target_mapper, log):
     return indices, source_sizes
 
 
-def _map_positions(indices, chromosomes, positions, *, eligible, lifted, multiple):
+def _map_positions(indices, chromosomes, positions, *, eligible, lifted, multiple, reverse_strand):
     wrong_chromosome = 0
     for chromosome, (values, index) in indices.items():
         rows = np.flatnonzero(eligible & (chromosomes == chromosome))
@@ -93,6 +94,7 @@ def _map_positions(indices, chromosomes, positions, *, eligible, lifted, multipl
         same_chromosome = target_chromosomes[blocks] == chromosome
         wrong_chromosome += int((~same_chromosome).sum())
         lifted[rows[same_chromosome]] = targets[same_chromosome] + 1
+        reverse_strand[rows[same_chromosome]] = reverse[blocks][same_chromosome].astype(bool)
         multiple[rows[multi_hit]] = True
     return wrong_chromosome
 
@@ -122,7 +124,46 @@ def _lifted_column(values, codes, eligible):
     return merged
 
 
-def _lifted_status(values, *, mapped, unmapped, target_build):
+_SNP_BASES = frozenset("ACGT")
+
+
+def _reverse_strand_alleles(sumstats, reverse_strand):
+    """Rows lifted through a reverse-strand block whose alleles can be complemented in place
+    (single A/C/G/T bases, or missing), and the other reverse-strand rows (indels, multi-base and
+    non-ACGT alleles), whose VCF-style left anchor on the target needs the target FASTA."""
+    if not reverse_strand.any() or not {"EA", "NEA"} <= set(sumstats.columns):
+        return reverse_strand, np.zeros(len(sumstats), dtype=bool)
+    simple = np.ones(len(sumstats), dtype=bool)
+    for col in ("EA", "NEA"):
+        alleles = sumstats[col].astype("string").str.upper()
+        simple &= (alleles.isna() | alleles.isin(_SNP_BASES)).to_numpy(dtype=bool, na_value=True)
+    return reverse_strand & simple, reverse_strand & ~simple
+
+
+def _resolve_reverse_strand(sumstats, reverse_strand, lifted, log):
+    """Unmap (``lifted`` 0) reverse-strand rows that cannot be complemented in place; return the
+    rows whose alleles are to be complemented."""
+    complemented, not_anchored = _reverse_strand_alleles(sumstats, reverse_strand & (lifted > 0))
+    if not_anchored.any():
+        lifted[not_anchored] = 0
+        log.write(f" -Unmapped {int(not_anchored.sum()):,} indel or multi-base variants on reverse-strand chain "
+                  "blocks: their left-anchored position needs the target FASTA")
+    if complemented.any():
+        log.write(f" -Complemented the alleles of {int(complemented.sum()):,} variants on reverse-strand chain blocks")
+    return complemented
+
+
+def _complement_alleles(column, rows):
+    """Complement single-base alleles on ``rows``, keeping the column's dtype family."""
+    values = column.astype("string")
+    values[rows] = values[rows].str.translate(_COMPLEMENT)
+    if isinstance(column.dtype, pd.CategoricalDtype):
+        new = [c for c in values[rows].dropna().unique() if c not in column.cat.categories]
+        return pd.Categorical(values, categories=[*column.cat.categories, *new])
+    return values if column.dtype != object else values.astype(object)
+
+
+def _lifted_status(values, *, mapped, unmapped, target_build, complemented=None):
     # STATUS field changes allocate working arrays. Bound those arrays even for large studies.
     result = values.array.copy()
     build = build_value(target_build)
@@ -132,11 +173,38 @@ def _lifted_status(values, *, mapped, unmapped, target_build):
         if mapped[batch].any():
             codes = set_status(codes, mapped[batch], data_changed=True, build=build,
                                chr="valid", pos="valid", fixed="lifted")
+        if complemented is not None and complemented[batch].any():
+            codes = set_status(codes, complemented[batch], resets=False, fixed="rc")
         if unmapped is not None and unmapped[batch].any():
             codes = set_status(codes, unmapped[batch], data_changed=True, build="unmapped",
                                chr="missing", pos="missing")
         result[batch] = codes.array
     return result
+
+
+def _bridge_pass(chromosomes, positions, valid, lifted, multiple, reverse_strand, *, source_sizes, source_mapper,
+                 target_mapper, indexed_chromosomes, log):
+    """Retry unmapped rows inside the primary chain's source sequences with the bridge chain."""
+    rejected, seconds = 0, 0.0
+    pending = valid & (lifted == 0)
+    pending_rows = np.flatnonzero(pending)
+    pending_chromosomes = chromosomes[pending_rows]
+    known_chromosomes = {int(chrom) for chrom in source_mapper.autosomes} | set(source_mapper.xymt_num)
+    for chromosome in np.unique(pending_chromosomes):
+        rows = pending_rows[pending_chromosomes == chromosome]
+        if chromosome in source_sizes:
+            pending[rows] = positions[rows] <= source_sizes[chromosome]
+        elif chromosome not in known_chromosomes:
+            pending[rows] = False
+    if pending.any():
+        bridge = get_bridge_chain(log=log)
+        index, _ = _load_index(bridge, source_mapper=source_mapper, target_mapper=target_mapper, log=log)
+        indexed_chromosomes.update(index)
+        started = perf_counter()
+        rejected += _map_positions(index, chromosomes, positions, eligible=pending, lifted=lifted,
+                                   multiple=multiple, reverse_strand=reverse_strand)
+        seconds += perf_counter() - started
+    return rejected, seconds
 
 
 def _liftover_variant(
@@ -151,7 +219,12 @@ def _liftover_variant(
     mapper: ChromosomeMapper | None = None,
     log: Log,
 ) -> LiftoverResult:
-    """Lift coordinates and report the resulting build for the calling object."""
+    """Lift coordinates and report the resulting build for the calling object.
+
+    SNP alleles lifted through a reverse-strand chain block are complemented (STATUS ``fixed``
+    ``rc``). Indels and multi-base alleles on such blocks are left unmapped: their left-anchored
+    target position needs the target FASTA.
+    """
     species = mapper.species if mapper is not None else "homo sapiens"
     source_build = _process_build(from_build, log=log, species=species)
     target_build = _process_build(to_build, log=log, species=species)
@@ -183,32 +256,23 @@ def _liftover_variant(
     valid = eligible & (chromosomes > 0) & (positions > 0)
     lifted = np.zeros(len(sumstats), dtype=np.int64)
     multiple = np.zeros(len(sumstats), dtype=bool)
+    reverse_strand = np.zeros(len(sumstats), dtype=bool)
     indexed_chromosomes = set(index)
-    rejected = _map_positions(index, chromosomes, positions, eligible=valid, lifted=lifted, multiple=multiple)
+    rejected = _map_positions(index, chromosomes, positions, eligible=valid, lifted=lifted, multiple=multiple,
+                              reverse_strand=reverse_strand)
     primary_count = int(np.count_nonzero(lifted))
     conversion_seconds = perf_counter() - started
 
     if bridge_chain:
-        pending = valid & (lifted == 0)
-        pending_rows = np.flatnonzero(pending)
-        pending_chromosomes = chromosomes[pending_rows]
-        known_chromosomes = {int(chrom) for chrom in source_mapper.autosomes} | set(source_mapper.xymt_num)
-        for chromosome in np.unique(pending_chromosomes):
-            rows = pending_rows[pending_chromosomes == chromosome]
-            if chromosome in source_sizes:
-                pending[rows] = positions[rows] <= source_sizes[chromosome]
-            elif chromosome not in known_chromosomes:
-                pending[rows] = False
-        if pending.any():
-            bridge = get_bridge_chain(log=log)
-            index, _ = _load_index(bridge, source_mapper=source_mapper, target_mapper=target_mapper, log=log)
-            indexed_chromosomes.update(index)
-            started = perf_counter()
-            rejected += _map_positions(index, chromosomes, positions, eligible=pending, lifted=lifted, multiple=multiple)
-            conversion_seconds += perf_counter() - started
+        bridged, seconds = _bridge_pass(chromosomes, positions, valid, lifted, multiple, reverse_strand,
+                                        source_sizes=source_sizes, source_mapper=source_mapper,
+                                        target_mapper=target_mapper, indexed_chromosomes=indexed_chromosomes, log=log)
+        rejected += bridged
+        conversion_seconds += seconds
     log.write(f" -Converted coordinates in {conversion_seconds:.3f}s")
 
     started = perf_counter()
+    complemented = _resolve_reverse_strand(sumstats, reverse_strand, lifted, log)
     mapped = lifted > 0
     unmapped = eligible & ~mapped
     n_mapped = int(mapped.sum())
@@ -232,6 +296,7 @@ def _liftover_variant(
         if not pd.api.types.is_integer_dtype(out["CHR"].dtype):
             chromosomes = chromosomes[kept]
         lifted = lifted[kept]
+        complemented = complemented[kept]
         eligible = mapped = mapped[kept]
         unmapped = None
     else:
@@ -239,8 +304,12 @@ def _liftover_variant(
     out["POS"] = _lifted_column(out["POS"], lifted, eligible)
     if not pd.api.types.is_integer_dtype(out["CHR"].dtype) or (unmapped is not None and unmapped.any()):
         out["CHR"] = _lifted_column(out["CHR"], np.where(mapped, chromosomes, 0), eligible)
+    if complemented.any():
+        for col in ("EA", "NEA"):
+            out[col] = _complement_alleles(out[col], complemented)
     if "STATUS" in out:
-        out["STATUS"] = _lifted_status(out["STATUS"], mapped=mapped, unmapped=unmapped, target_build=target_build)
+        out["STATUS"] = _lifted_status(out["STATUS"], mapped=mapped, unmapped=unmapped, target_build=target_build,
+                                       complemented=complemented)
     resulting_build = target_build
     if skipped_with_coords:
         log.write(f" -Retained {skipped_with_coords:,} source variants with unchanged coordinates")

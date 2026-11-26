@@ -11,6 +11,7 @@ SRC = os.path.join(ROOT, "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
+import numpy as np
 import pandas as pd
 
 from gwaslab.sumstats.sumstats import Sumstats
@@ -105,10 +106,21 @@ class TestSumstatsObject(unittest.TestCase):
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 
-    def test_get_gc_lambda_value(self):
-        # 测试λGC
-        lam = self.gl.get_gc(verbose=False)
-        self.assertIsInstance(lam, (int, float))
+    def _gc_study(self):
+        frame = pd.DataFrame({"SNPID": ["a", "b", "c"], "CHR": [1, 1, 23], "POS": [100, 200, 300],
+                              "EA": ["A", "A", "A"], "NEA": ["G", "G", "G"], "P": [0.5, 0.1, 0.01]})
+        return Sumstats(frame, fmt="gwaslab", verbose=False)
+
+    def test_get_gc_lambda_value_all_chromosomes(self):
+        from scipy import stats
+
+        # independent: median of the 1-df chi-square of P over the null median
+        want = float(np.median(stats.chi2.isf([0.5, 0.1, 0.01], 1)) / stats.chi2.ppf(0.5, 1))
+        self.assertAlmostEqual(want, 5.94708, places=5)
+        study = self._gc_study()
+        lam = study.get_gc(verbose=False)
+        self.assertAlmostEqual(lam, want, places=12)
+        self.assertEqual(study.meta["Genomic inflation factor"], lam)
 
     def test_get_ess_and_per_snp_r2(self):
         # 测试ESS与每SNP R2派生量
@@ -117,7 +129,8 @@ class TestSumstatsObject(unittest.TestCase):
         gl.data["N_CASE"] = 1000
         gl.data["N_CONTROL"] = 9000
         gl.get_ess()
-        self.assertIn("N_EFF", gl.data.columns)
+        # 4 * 1000 * 9000 / 10000 = 3600
+        self.assertEqual(gl.data["N_EFF"].unique().tolist(), [3600.0])
         gl.data["N"] = 10000
         # 添加EAF与BETA以满足R2计算所需列
         if "EAF" not in gl.data.columns:
@@ -127,10 +140,14 @@ class TestSumstatsObject(unittest.TestCase):
         gl.get_per_snp_r2()
         self.assertIn("SNPR2", gl.data.columns)
 
-    def test_get_gc_lambda_value(self):
-        # 测试get_gc：返回数值型的基因组膨胀因子
-        lam = self.gl.get_gc(verbose=False)
-        self.assertIsInstance(lam, (int, float))
+    def test_get_gc_lambda_value_without_sex_chromosomes(self):
+        from scipy import stats
+
+        # CHR 23 (X) is left out: the median of the two autosomal chi-squares
+        want = float(np.median(stats.chi2.isf([0.5, 0.1], 1)) / stats.chi2.ppf(0.5, 1))
+        self.assertAlmostEqual(want, 3.47354, places=5)
+        lam = self._gc_study().get_gc(include_xymt=False, verbose=False)
+        self.assertAlmostEqual(lam, want, places=12)
 
     def test_liftover_updates_build_after_conversion(self):
         from gwaslab.schema import status

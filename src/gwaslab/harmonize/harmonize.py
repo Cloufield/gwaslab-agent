@@ -20,7 +20,8 @@ from gwaslab.schema import status
 FREQ_COMPARISON_EPSILON = 1e-6
 
 # Temporary column: ALT AF of the allele-swapped VCF record (REF=EA, ALT=NEA).
-# Filled only during infer_strand when both records exist; dropped before return.
+# Filled during infer_strand whenever a swapped record exists (with or without a direct
+# record); dropped before return.
 INDEL_SWAPPED_AF_COL = "_INDEL_SWAPPED_AF"
 
 
@@ -31,10 +32,10 @@ def _indel_outcome_from_two_records_vec(
     daf_tolerance: float,
     ref_maf_threshold: float,
 ) -> np.ndarray:
-    """Indel outcome code (``infer_af._INDEL_V5``) when both a direct and a swapped-allele VCF
-    record exist.
+    """Indel outcome code (``infer_af._INDEL_V5``) from the direct and swapped-allele VCF records.
 
-    Independent DAFs (not 1-AF of the other record). Tie keeps alleles (3).
+    Independent DAFs (not 1-AF of the other record). Tie keeps alleles (3). A missing
+    ``af_direct`` (only the swapped record exists) fails the direct candidate.
     Returns 3 (direct), 6 (rewrite to swapped record), 7 (DAF too large), or 8 (both fail MAF).
     """
     af_direct = np.asarray(af_direct, dtype=float)

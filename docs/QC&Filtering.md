@@ -1,548 +1,199 @@
 # QC and Filtering
 
-GWASLab provides comprehensive quality control (QC) and filtering functions for summary statistics. These tools help you identify and remove problematic variants, check data consistency, and filter variants based on various criteria.
+GWASLab checks the statistics of a study, removes duplicated variants and filters variants by
+value, region, kind or STATUS. Every op below changes `ss` in place and returns it, so calls can
+be chained. The ops record a step; the log shows what each one removed.
 
-## Overview
+| Op | Main options | What it does |
+|---|---|---|
+| `basic_check()` | `remove=False`, `remove_dup=False`, `normalize=True`, `threads=1` | Runs the standard QC steps in order ([table below](#all-in-one-qc-basic_check)). |
+| `check_sanity()` | `cols`, `ranges`, `float_tolerance=1e-7`, `remove=True` | Removes (or flags) variants whose statistics are out of range. |
+| `check_data_consistency()` | `rtol=1e-3`, `atol=1e-3`, `equal_nan=True` | Logs disagreements between related statistics; the table is not changed. |
+| `remove_dup()` | `mode="dm"`, `keep="first"`, `keep_col="P"`, `remove_na=False`, `keep_ascend=True` | Removes duplicated and multiallelic variants. |
+| `fill_data()` | `cols`, `overwrite=False`, `only_sig=False`, `sig_level=5e-8`, `ref_path` | Derives missing statistics ([Z, P and χ²](calculations/z-p-chi-square.md)). |
+| `filter_value()` | `expr` | Keeps rows where a SQL expression is true. |
+| `filter_flanking()` | `variant_ids`, `window_kb=500` | Keeps variants near the given variants. |
+| `filter_region()` | `region` or `bed`, `keep=True` | Keeps (or drops) variants in a region or BED intervals. |
+| `filter_variants()` | `kind`, `keep=True`, `build` | Keeps (or drops) SNPs, indels, palindromic SNPs, the HLA region or HapMap3 variants. |
+| `filter_status()` | `preset`, `fields`, `keep=True` | Keeps (or drops) variants by their [STATUS](StatusCode.md). |
 
-GWASLab's QC and filtering capabilities include:
-
-- **Quality checks**: Sanity checks for statistics, data consistency validation
-- **Duplicate removal**: Remove duplicated and multiallelic variants
-- **Variant filtering**: Filter by value, region, variant type, and more
-- **All-in-one QC**: `basic_check()` performs multiple QC steps in one call
-
-## Methods Summary
-
-### Quality Control Methods
-
-| Method | Options | Description |
-|--------|---------|-------------|
-| `.basic_check()` | `remove=False`, `remove_dup=False`, `normalize=True`, `threads=1`, ... | All-in-one QC function that performs multiple checks and fixes |
-| `.check_sanity()` | `n`, `ncase`, `ncontrol`, `beta`, `se`, `eaf`, `p`, `mlog10p`, ... | Sanity check for statistics including **BETA**, **SE**, **Z**, **CHISQ**, **EAF**, **OR**, **N**... |
-| `.check_data_consistency()` | | Check if `**BETA**/**SE**-derived **P**/**MLOG10P** = original **P**/**MLOG10P**`, `**N** = **N_CASE** + **N_CONTROL**`... |
-| `.remove_dup()` | `mode="md"`, `keep='first'`, `keep_col="P"`, `remove=False` | Remove duplicated, multiallelic or NA variants |
-
-### Filtering Methods
-
-| Method | Options | Description |
-|--------|---------|-------------|
-| `.filter_value()` | `expr`, `inplace=False` | Filter variants based on expression (pandas query syntax) |
-| `.filter_flanking_by_id()` | `snpid`, `windowsizekb=500`, `inplace=False` | Filter variants in flanking regions around specified SNPID/rsID |
-| `.filter_flanking_by_chrpos()` | `chrpos`, `windowsizekb=500`, `inplace=False` | Filter variants in flanking regions around specified **CHR**:**POS** coordinates |
-| `.filter_region_in()` | `path`, `high_ld=False`, `build="19"`, `inplace=False` | Filter in variants in regions defined by BED file |
-| `.filter_region_out()` | `path`, `high_ld=False`, `build="19"`, `inplace=False` | Filter out variants in regions defined by BED file |
-| `.filter_palindromic()` | `mode="out"`, `inplace=False` | Filter palindromic variants (keep or remove) |
-| `.filter_snp()` | `mode="in"`, `inplace=False` | Filter SNPs (keep or remove) |
-| `.filter_indel()` | `mode="out"`, `inplace=False` | Filter indels (keep or remove) |
-| `.filter_hapmap3()` | `inplace=False` | Filter to HapMap3 variants only |
-| `.exclude_hla()` | `inplace=False` | Exclude variants in HLA region (chr6:25-35 Mb) |
-
-## Statistics Sanity Check
-
-`.check_sanity()` performs basic sanity checks on statistics to identify `extreme values` or `values out of expected ranges`.
-
-Comparison is performed with `float_tolerance = 1e-7` for any float type statistics. For example, `eaf=(0, 1)` will be converted to `eaf=(-1e-7, 1 + 1e-7)` to account for floating-point precision.
-
-**Default Parameter Ranges:**
-
-| Parameter | DataType | Default Range | Description |
-|-----------|------|--------------|-------------|
-| `float_tolerance` | `float` | `1e-7` | Tolerance for floating-point comparisons |
-| `n` | `tuple` | `(0, 2**31-1)` | Sample size: 0 < **N** < 2³¹-1 |
-| `ncase` | `tuple` | `(0, 2**31-1)` | Number of cases: 0 < **N_CASE** < 2³¹-1 |
-| `ncontrol` | `tuple` | `(0, 2**31-1)` | Number of controls: 0 < **N_CONTROL** < 2³¹-1 |
-| `mac` | `tuple` | `(0, 2**31-1)` | Minor allele count: MAC ≥ 0 |
-| `eaf` | `tuple` | `(0, 1)` | Effect allele frequency: 0 < **EAF** < 1 |
-| `maf` | `tuple` | `(0, 0.5)` | Minor allele frequency: 0 < **MAF** < 0.5 |
-| `chisq` | `tuple` | `(0, float("Inf"))` | Chi-square statistic: **CHISQ** > 0 |
-| `z` | `tuple` | `(-9999, 9999)` | Z-score: -9999 < **Z** < 9999 |
-| `t` | `tuple` | `(-99999, 99999)` | T-statistic: -99999 < **T** < 99999 |
-| `f` | `tuple` | `(0, float("Inf"))` | F-statistic: **F** > 0 |
-| `p` | `tuple` | `(0, 1)` | P-value: 0 < **P** < 1 (**P**=0 will cause a warning) |
-| `mlog10p` | `tuple` | `(0, 99999)` | Negative log10 p-value: 0 < **MLOG10P** < 99999 |
-| `beta` | `tuple` | `(-100, 100)` | Effect size: -100 < **BETA** < 100 |
-| `se` | `tuple` | `(0, float("Inf"))` | Standard error: **SE** > 0 |
-| `OR` | `tuple` | `(0, 100)` | Odds ratio: 0 < **OR** < 100 |
-| `OR_95L` | `tuple` | `(0, float("Inf"))` | **OR** 95% CI lower bound: **OR_95L** > 0 |
-| `OR_95U` | `tuple` | `(0, float("Inf"))` | **OR** 95% CI upper bound: **OR_95U** > 0 |
-| `HR` | `tuple` | `(0, 100)` | Hazard ratio: 0 < **HR** < 100 |
-| `HR_95L` | `tuple` | `(0, float("Inf"))` | **HR** 95% CI lower bound: **HR_95L** > 0 |
-| `HR_95U` | `tuple` | `(0, float("Inf"))` | **HR** 95% CI upper bound: **HR_95U** > 0 |
-| `info` | `tuple` | `(0, 2)` | Imputation info score: 0 < **INFO** < 2 |
-
-**Usage:**
+## Statistics sanity check: `check_sanity()`
 
 ```python
-# Use default ranges
-mysumstats.check_sanity()
-
-# Customize ranges
-mysumstats.check_sanity(
-    p=(1e-300, 1),           # Allow very small p-values
-    beta=(-50, 50),          # Tighter beta range
-    info=(0.8, 2),           # Require INFO > 0.8
-    float_tolerance=1e-6     # Stricter tolerance
-)
+ss.check_sanity()                                        # default columns and ranges
+ss.check_sanity(ranges={"P": [1e-300, 1], "INFO": [0.8, 2]})
+ss.check_sanity(cols=["P", "MAF", "T"], remove=False)    # flag instead of removing
 ```
 
-**Notes:**
+Each checked column is converted to its canonical type and every variant outside the range is
+**removed**. With `remove=False` the variants are kept and the STATUS `stats` field gets the
+bit of the column (`p_range`, `effect_range`, `eaf_range`, `n_range`). A missing or
+unparseable value is out of range. A checked column whose values are all missing or all out
+of range is dropped instead. Columns that are not in the table are skipped.
 
-- Columns not present in the sumstats are automatically skipped
-- Invalid values are flagged but not automatically removed (use with `basic_check(remove=True)` to remove)
-- The `direction` column is checked to ensure it only contains `"+"`, `"-"`, `"0"`, or `"?"`
+- `cols` lists the columns to check. By default: P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ,
+  F, N, N_CASE, N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U. MAF and T have ranges but
+  are checked only when listed. A listed column without a range check, such as HWE_P, is
+  named in the log and left unchecked.
+- `ranges` replaces the default range of a column as `[low, high]`. A range that is not two
+  numbers raises `UsageError`.
+- Float columns use open bounds widened by `float_tolerance` on both sides, so EAF uses
+  −1e-7 < EAF < 1 + 1e-7. N, N_CASE, N_CONTROL and T use closed bounds without tolerance;
+  N values are rounded down to integers first (N = 1000.7 becomes 1000).
 
-## Remove duplicated or multiallelic variants
+Default ranges, from the [reserved columns](reference/columns.md):
 
-After standardizing and normalizing the sumstats, you can also remove duplicated or multiallelic variants using:
+| Column | Type | Range |
+|---|---|---|
+| N, N_CASE, N_CONTROL | Int64 | 0 ≤ value ≤ 2³¹−1 |
+| EAF | float64 | 0 < EAF < 1 (with tolerance, so 0 and 1 pass) |
+| MAF (only when listed) | float64 | 0 < MAF < 0.5 |
+| INFO | float64 | 0 < INFO < 2; INFO > 1 also gives a warning |
+| P | float64 | 0 < P < 1 (with tolerance, so 0 and 1 pass); P = 0 gives a warning |
+| MLOG10P | float64 | 0 < MLOG10P < 99999 |
+| BETA | float64 | −100 < BETA < 100 |
+| SE | float64 | 0 < SE < ∞ (with tolerance, so SE = 0 passes) |
+| Z | float64 | −9999 < Z < 9999 |
+| T (only when listed) | float64 | −99999 ≤ T ≤ 99999 |
+| CHISQ, F | float64 | 0 < value < ∞ |
+| OR, HR | float64 | 0 < value < 100 |
+| OR_95L, OR_95U, HR_95L, HR_95U | float64 | 0 < value < ∞ |
+
+When more than 1% of the variants, and at least 10, share the smallest P (or the largest
+MLOG10P), a warning says the values may be capped by the source.
+
+`check_sanity` does not check the DIRECTION column.
+
+## Consistency of related statistics: `check_data_consistency()`
 
 ```python
-mysumstats.remove_dup(mode="md")
+ss.check_data_consistency()
 ```
 
-- `mode=d` , remove duplicate variants.
-    - remove duplicate SNPs based on  1. **SNPID**, 
-    - remove duplicate SNPs based on  2. **CHR**, **POS**, **EA**, and **NEA**
-    - remove duplicate SNPs based on  3. rsID
-- `mode=s` ,remove duplicate variants.
-    - remove duplicate SNPs based on  1. SNPID
-- `mode=c` ,remove duplicate variants.
-    - remove duplicate SNPs based on  2. CHR, POS, EA, and NEA
-- `mode=r` ,remove duplicate variants.
-    - remove duplicate SNPs based on  3. rsID
-- `mode=m`, remove multiallelic variants.
-    - remove multiallelic SNPs based on  4. CHR, POS
-- `remove=True` : remove NAs 
-- `keep_col` : use which column to sort the values (`keep_ascend=True`: ascending order)
-- `keep`: keep 'first' or 'last'.
+Compares, where the columns exist: MLOG10P with −log10 P from BETA/SE, P with P from BETA/SE,
+P with 10^−MLOG10P, and N with N_CASE + N_CONTROL. P pairs pass when the fold change is at
+most 1 + `rtol` or the values are close within `rtol`/`atol`; MLOG10P pairs use `rtol`/`atol`.
+A pair with one missing value is not counted. The log gives the number of inconsistent
+variants and the one with the largest difference, named by SNPID or rsID (by row label when
+neither exists). Small differences usually come from rounding. Nothing is removed.
 
-!!! example
-    ```python
-    mysumstats.remove_dup(mode="md",keep='first',keep_col="P",remove=False)
-        
-    Fri Jan 13 17:34:38 2023 Start to sort the sumstats using P...
-    Fri Jan 13 17:34:38 2023 Start to remove duplicated variants based on snpid...
-    Fri Jan 13 17:34:38 2023  -Current Dataframe shape : 9  x  11
-    Fri Jan 13 17:34:38 2023  -Which variant to keep:  first
-    Fri Jan 13 17:34:38 2023  -Removed  1  based on SNPID...
-    Fri Jan 13 17:34:38 2023 Start to remove duplicated variants based on rsID...
-    Fri Jan 13 17:34:38 2023  -Removed  1  based on rsID...
-    Fri Jan 13 17:34:38 2023 Start to remove duplicated variants based on CHR,POS,EA and NEA...
-    Fri Jan 13 17:34:38 2023  -Current Dataframe shape : 7  x  11
-    Fri Jan 13 17:34:38 2023  -Which variant to keep:  first
-    Fri Jan 13 17:34:38 2023  -Removed  1  based on CHR,POS,EA and NEA...
-    Fri Jan 13 17:34:38 2023 Start to remove multiallelic variants based on chr:pos...
-    Fri Jan 13 17:34:38 2023  -Which variant to keep:  first
-    Fri Jan 13 17:34:38 2023  -Removed  0  multiallelic variants...
-    Fri Jan 13 17:34:38 2023  -Removed  3  variants in total.
-    Fri Jan 13 17:34:38 2023  -Sort the coordinates...
-    Fri Jan 13 17:34:38 2023 Finished removing successfully!
-    ```
-    
-    This will remove duplicated and multiallelic variants and keep the one with the lowest P.
-    
-    Before:
-    
-    <img width="525" alt="image" src="https://user-images.githubusercontent.com/40289485/212273929-330531bc-ed85-4e65-8eeb-0263b9250204.png">
-    
-    After
-    
-    <img width="525" alt="image" src="https://user-images.githubusercontent.com/40289485/212274043-fe37a99e-1fed-4340-944a-e731126e51f3.png">
-
-## Check_data consistency
+## Remove duplicated or multiallelic variants: `remove_dup()`
 
 ```python
-mysumstats.check_data_consistency()
+ss.remove_dup()                                  # mode="dm", keep the smallest P
+ss.remove_dup(mode="c", keep="last")
+ss.remove_dup(keep_col="INFO", keep_ascend=False)
 ```
 
-GWASLab checks if `BETA/SE-derived P/MLOG10P = original P/MLOG10P` or `N = N_CASE + N_CONTROL`.
+The table is first sorted by `keep_col` (stable sort, missing values last) so that the record
+to keep comes first; `keep_col=None` keeps the current order. With `keep_col="P"` and two or
+more rows with P = 0, rows are ordered by −log10(P) descending instead: MLOG10P when present,
+otherwise a temporary value from Z, BETA/SE or P. No column is added or changed.
 
-## Filtering Variants by Expression: `filter_value()`
+`mode` combines these letters; the rules run in this order:
 
-Filter variants using pandas query syntax. This is the most flexible filtering method and allows complex conditional filtering.
+| Letter | Rule |
+|---|---|
+| `d` | all duplicate rules: `s`, `r` and `c` |
+| `s` | same SNPID |
+| `r` | same rsID |
+| `c` | same CHR, POS, EA and NEA |
+| `m` | multiallelic: same CHR and POS |
+| `n` | afterwards, also remove rows with a missing value in the key columns (as `remove_na=True`) |
+
+Rows with a missing key value are never grouped by that rule. With a TRAIT column (QTL
+tables) the groups are formed within each trait. `keep` chooses `"first"`, `"last"` or
+`"none"` (remove the whole group). Kept rows get the STATUS `dup` field: `unique`,
+`duplicate_kept` or `multiallelic`. When `keep_col` is set, the table is sorted by CHR and
+POS afterwards.
+
+## Filter by expression: `filter_value()`
 
 ```python
-mysumstats.filter_value(expr, inplace=False)
+ss.filter_value(expr="P < 5e-8 AND BETA > 0")
+ss.filter_value(expr="INFO > 0.8 AND EAF BETWEEN 0.01 AND 0.99")
+ss.filter_value(expr="NOT (CHR = 6 AND POS BETWEEN 25000000 AND 34000000)")
+ss.filter_value(expr="status_align = 'match'")
 ```
 
-**Parameters:**
+`expr` is a SQL `WHERE` expression over column names. Rows where it is NULL are dropped.
+`status_<field>` reads a STATUS field by its value names.
 
-| Parameter | DataType | Description | Default |
-|-----------|------|-------------|---------|
-| `expr` | `str` | Query string using pandas syntax. For example: `'BETA > 0 & N > 10000'` | Required |
-| `inplace` | `bool` | If `False`, return a new Sumstats object. If `True`, filter in place. | `False` |
-
-**Features:**
-
-- Supports method chaining (returns new object by default)
-- Uses pandas `DataFrame.query()` syntax
-- Can combine multiple conditions with `&` (and), `|` (or), `~` (not)
-
-!!! quote "pandas.DataFrame.query()"
-    For detailed query syntax, see: https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html
-
-!!! example "Filter by p-value and effect size"
-    ```python
-    # Keep only significant variants with positive effect
-    significant = mysumstats.filter_value('P < 5e-8 & BETA > 0')
-    
-    # Filter and plot in one chain
-    mysumstats.filter_value('BETA < 0 & CHR == 1').plot_mqq()
-    ```
-
-!!! example "Complex filtering"
-    ```python
-    # Multiple conditions
-    filtered = mysumstats.filter_value(
-        'P < 1e-5 & INFO > 0.8 & N > 5000 & EAF > 0.01 & EAF < 0.99'
-    )
-    
-    # Filter by chromosome
-    chr1_variants = mysumstats.filter_value('CHR == 1')
-    
-    # Filter by range
-    beta_range = mysumstats.filter_value('-1 < BETA < 1')
-    ```
- 
-## Filtering Variants in Flanking Regions
-
-Extract variants within a specified window around target variants. Useful for regional association plots and fine-mapping.
-
-!!! info "Available since v3.4.37"
-
-### `.filter_flanking_by_id()`
-
-Filter variants in flanking regions around specified SNPID or rsID.
+## Filter by position: `filter_flanking()` and `filter_region()`
 
 ```python
-mysumstats.filter_flanking_by_id(
-    snpid=["rs123", "rs456", "1:12345:A:G"],
-    windowsizekb=500,
-    inplace=False
-)
+ss.filter_flanking(variant_ids=["rs123456", "1:12345:A:G"], window_kb=500)
+ss.filter_region(region="7:126253550-128253550")     # 1-based, inclusive
+ss.filter_region(bed="exclude.bed", keep=False)      # BED: 0-based, half-open
 ```
 
-**Parameters:**
+`filter_flanking` keeps variants within `window_kb` of each listed variant (SNPID or rsID); an
+id that is not in the table is an error. `filter_region` takes exactly one of `region` and
+`bed`.
 
-| Parameter | DataType | Description | Default |
-|-----------|------|-------------|---------|
-| `snpid` | `list` | List of SNPID or rsID. Examples: `["rs123"]`, `["1:12345:A:G"]`, `["rs123", "rs456"]` | Required |
-| `windowsizekb` | `int` | Flanking window size in kilobases (kb) on each side | `500` |
-| `inplace` | `bool` | If `False`, return a new Sumstats object. If `True`, filter in place. | `False` |
-
-### `.filter_flanking_by_chrpos()`
-
-Filter variants in flanking regions around specified chromosome and position coordinates.
+## Filter by variant kind or STATUS: `filter_variants()` and `filter_status()`
 
 ```python
-mysumstats.filter_flanking_by_chrpos(
-    chrpos=[(1, 12345), (2, 67891)],
-    windowsizekb=500,
-    inplace=False
-)
+ss.filter_variants(kind="palindromic", keep=False)  # drop A/T and C/G SNPs
+ss.filter_variants(kind="indel", keep=False)
+ss.filter_variants(kind="hla", keep=False)          # chr6:25,000,000-34,000,000
+ss.filter_variants(kind="hapmap3")                  # by rsID (CHR:POS when missing) and alleles
+ss.filter_status(preset="harmonised")
+ss.filter_status(fields={"align": "match|flip"})
 ```
 
-**Parameters:**
-
-| Parameter | DataType | Description | Default |
-|-----------|------|-------------|---------|
-| `chrpos` | `list` | List of (CHR, POS) tuples. Example: `[(1, 12345), (2, 67891)]` | Required |
-| `windowsizekb` | `int` | Flanking window size in kilobases (kb) on each side | `500` |
-| `inplace` | `bool` | If `False`, return a new Sumstats object. If `True`, filter in place. | `False` |
-
-!!! example "Extract variants around lead SNPs"
-    ```python
-    # Extract variants ±500kb around a lead SNP
-    regional = mysumstats.filter_flanking_by_id(
-        snpid=["rs123456"],
-        windowsizekb=500
-    )
-    
-    # Extract variants around multiple positions
-    multiple_regions = mysumstats.filter_flanking_by_chrpos(
-        chrpos=[(1, 12345678), (2, 87654321)],
-        windowsizekb=200  # ±200kb window
-    )
-    ```
-
-## Filtering Variants in Regions Using BED Files
-
-Filter variants based on genomic regions defined in BED (Browser Extensible Data) format files or built-in regions.
-
-### `.filter_region_in()`
-
-Keep only variants within specified regions.
+## All-in-one QC: `basic_check()`
 
 ```python
-mysumstats.filter_region_in(
-    path="regions.bed",
-    high_ld=False,
-    build="19",
-    inplace=False
-)
+ss.basic_check(remove=False, remove_dup=False, normalize=True, threads=1)
 ```
 
-### `.filter_region_out()`
+`basic_check` runs these ops with their defaults. For other settings, run the single ops
+([recipe](guides/qc/basic-check.md#run-the-steps-yourself)); there are no `*_kwargs`
+parameters.
 
-Remove variants within specified regions.
+| Step | Op | What it does |
+|---|---|---|
+| 1 | `fix_id` | Classifies SNPID and rsID in STATUS (`snpid`, `rsid`). With its defaults nothing is extracted or rebuilt; `fix_id(fixchrpos=True, fixeanea=True, fixid=True, ...)` does that. |
+| 2 | `fix_chr` | Converts CHR labels (`chr1`, `01`, `1.0`, `X`, `MT`/`M`) to integers (X 23, Y 24, MT 25 for human). CHR below the species minimum (0) is always removed. With `remove=True` every label that is not a chromosome of the species is removed, numeric ones such as 26 included. |
+| 3 | `fix_pos` | Removes `,` and `_` separators and converts POS to Int64. A fractional (13.5), infinite or too-large (1e20) POS becomes missing (STATUS `pos` invalid). POS ≤ 0 or ≥ 250,000,000 is always removed; with `remove=True` missing POS is removed too. |
+| 4 | `fix_allele` | Upper-cases EA and NEA and classifies the variant in STATUS `allele`. With `remove=True` missing, non-ACGT or equal alleles are removed. |
+| 5 | `check_sanity` | Default columns and ranges (above). Out-of-range rows are removed even with `remove=False`. |
+| 6 | `check_data_consistency` | Logs disagreements; nothing is removed. |
+| 7 | `normalize_allele` | With `normalize=True`, trims and left-aligns MNPs and long indels. |
+| 8 | `remove_dup` | With `remove_dup=True`, default `mode="dm"`, keeping the smallest P. |
+| 9 | `sort_coordinate`, `sort_column` | Sorts rows by CHR and POS and columns into the standard order. |
 
-```python
-mysumstats.filter_region_out(
-    path="regions.bed",
-    high_ld=False,
-    build="19",
-    inplace=False
-)
-```
+`remove` applies only to the CHR, POS and allele checks. See the
+[QC decision tree](QCDecisionTree.md) for every branch and the STATUS it writes, and
+[Basic check](guides/qc/basic-check.md) for a worked example.
 
-**Parameters:**
-
-| Parameter | DataType | Description | Default |
-|-----------|------|-------------|---------|
-| `path` | `str` | Path to BED file. BED format: `chr\tstart\tend` (0-based, half-open) | `None` |
-| `high_ld` | `bool` | If `True`, use built-in high-LD regions (commonly excluded regions) | `False` |
-| `build` | `str` | Genome build for high-LD regions (`"19"` for hg19, `"38"` for hg38) | `"19"` |
-| `inplace` | `bool` | If `False`, return a new Sumstats object. If `True`, filter in place. | `False` |
-
-**BED File Format:**
-```python
-chr1    1000000    2000000
-chr2    5000000    6000000
-chr3    10000000   11000000
-```
-
-!!! example "Filter by BED file"
-    ```python
-    # Keep variants in regions defined by BED file
-    in_regions = mysumstats.filter_region_in(path="my_regions.bed")
-    
-    # Remove variants in high-LD regions (built-in)
-    no_high_ld = mysumstats.filter_region_out(high_ld=True, build="38")
-    
-    # Remove variants in custom regions
-    filtered = mysumstats.filter_region_out(path="exclude_regions.bed")
-    ```
-
-!!! example "Common use cases"
-    ```python
-    # Exclude high-LD regions (often done before LDSC)
-    mysumstats.filter_region_out(high_ld=True, build="38")
-    
-    # Keep only variants in gene regions
-    gene_regions = mysumstats.filter_region_in(path="genes.bed")
-    ```
-
-## Quick Reference: Common QC Workflows
-
-### Standard QC Pipeline
+## Typical workflows
 
 ```python
 import gwaslab as gl
 
-# Load sumstats
-mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
-
-# Comprehensive QC
-mysumstats.basic_check(remove=True, remove_dup=True, normalize=True)
-
-# Additional filtering
-mysumstats.filter_palindromic(mode="out")  # Remove palindromic variants
-mysumstats.exclude_hla()                    # Exclude HLA region
-mysumstats.filter_value('INFO > 0.8 & EAF > 0.01 & EAF < 0.99')  # Quality filters
-
-# Check results
-mysumstats.summary()
+ss = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
+ss.basic_check(remove=True, remove_dup=True)
+ss.filter_variants(kind="palindromic", keep=False)
+ss.filter_variants(kind="hla", keep=False)
+ss.filter_value(expr="INFO > 0.8 AND EAF > 0.01 AND EAF < 0.99")
 ```
 
-### Pre-LDSC Filtering
+Before LDSC:
 
 ```python
-# Standard filtering for LDSC
-mysumstats.filter_hapmap3()                 # HapMap3 variants only
-mysumstats.filter_palindromic(mode="out")   # Remove palindromic
-mysumstats.exclude_hla()                    # Exclude HLA
-mysumstats.filter_region_out(high_ld=True, build="38")  # Exclude high-LD regions
-mysumstats.filter_value('INFO > 0.9 & MAF > 0.01')      # Quality filters
+ss.filter_variants(kind="hapmap3")
+ss.filter_variants(kind="hla", keep=False)
+ss.filter_value(expr="INFO > 0.9 AND MAF > 0.01")
 ```
 
-### Regional Analysis
-
-```python
-# Extract variants around lead SNPs for regional plots
-regional = mysumstats.filter_flanking_by_id(
-    snpid=["rs123456", "rs789012"],
-    windowsizekb=500
-)
-
-# Plot regional association
-regional.plot_regional()
-```
-
-## Notes
-
-- **Inplace vs New Object**: Most filtering methods return a new Sumstats object by default (`inplace=False`), allowing method chaining. Set `inplace=True` to modify the current object.
-- **Method Chaining**: You can chain multiple filtering operations: `mysumstats.filter_value('P < 1e-5').filter_palindromic(mode="out").plot_mqq()`
-- **Performance**: For large datasets, consider using `inplace=True` to avoid creating multiple copies of the data.
-- **Status Codes**: Filtering operations may update the STATUS column. Check status codes after filtering to understand variant quality.
-- **Logging**: All QC and filtering operations are logged. Use `mysumstats.log.show()` to review the operations performed.
-
-
-## All-in-One QC: `basic_check()`
-
-The `basic_check()` method is a comprehensive QC function that performs multiple quality control steps in a single call. It's recommended for initial QC of your sumstats.
-
-```python
-mysumstats.basic_check(
-    remove=False,           # Remove bad quality variants
-    remove_dup=False,       # Remove duplicated variants
-    normalize=True,         # Normalize indels
-    threads=1,              # Number of threads
-    verbose=True
-)
-```
-
-**What it does:**
-
-The function performs the following checks in sequence:
-
-| Check Step | Function | Description |
-|------------|----------|-------------|
-| **1. ID Check** | `fix_id` | - Validates and fixes **SNPID** format (**CHR**:**POS**:**NEA**:**EA** pattern)<br>- Extracts **CHR** and **POS** from **SNPID** if available<br>- Reconstructs **SNPID** from **CHR**, **POS**, **EA**, and **NEA** if missing<br>- Standardizes **SNPID** delimiters (converts "_" and "-" to ":")<br>- Validates **rsID** format (rs[numbers] pattern)<br>- Removes 'chr' prefix from **SNPID** if present<br>- Extracts **EA** and **NEA** from **SNPID** if needed |
-| **2. Chromosome Check** | `fix_chr` | - Standardizes chromosome notation (converts to integer type)<br>- Extracts chromosome numbers from various formats (e.g., "chr1", "1", "chrX")<br>- Maps special chromosomes: X→23, Y→24, MT→25<br>- Validates chromosome values (removes invalid or out-of-range values if remove=True)<br>- Checks for missing chromosome values |
-| **3. Position Check** | `fix_pos` | - Validates basepair positions fall within valid chromosomal bounds<br>- Removes thousands separators ("," or "_") from position strings<br>- Converts positions to Int64 type<br>- Filters out positions outside valid range (default: 0 to 250,000,000)<br>- Removes invalid or missing positions if remove=True |
-| **4. Allele Check** | `fix_allele` | - Validates allele fields contain valid nucleotide characters (A, T, C, G)<br>- Converts all alleles to uppercase<br>- Standardizes allele format using categorical data types<br>- Checks for missing **EA** or **NEA** values<br>- Identifies variants where **EA** == **NEA** (non-variant)<br>- Classifies variants as SNPs, indels, normalized, or not normalized<br>- Removes invalid alleles if remove=True |
-| **5. Statistics Sanity Check** | `check_sanity` | - Validates numerical summary statistics fall within valid ranges:<br>  * Sample sizes (**N**, **N_CASE**, **N_CONTROL**): 0 to 2,147,483,647<br>  * Allele frequencies (**EAF**, **MAF**): **EAF** in (0, 1), **MAF** in (0, 0.5)<br>  * Effect sizes (**BETA**): -100 to 100<br>  * Standard errors (**SE**): > 0<br>  * P-values (**P**): 0 to 1<br>  * Negative log10 p-values (**MLOG10P**): 0 to 99,999<br>  * Z-scores (**Z**): -9,999 to 9,999<br>  * Chi-square (**CHISQ**): ≥ 0<br>  * Odds ratios (**OR**, **HR**): exp(-100) to exp(100)<br>  * Imputation info (**INFO**): 0 to 2<br>- Checks and fixes data types for all statistical columns<br>- Removes variants with invalid statistics |
-| **6. Data Consistency** | `check_data_consistency` | - Checks consistency between **BETA**/**SE** and **Z**-score (if **Z** = **BETA**/**SE**)<br>- Checks consistency between **BETA**/**SE** and **P**-value (if **P** derived from **BETA**/**SE**)<br>- Checks consistency between **MLOG10P** and **P**-value (if **P** = 10^(-**MLOG10P**))<br>- Checks consistency between **N** and **N_CASE** + **N_CONTROL** (if all present)<br>- Reports inconsistencies (likely due to rounding) but does not remove variants |
-| **7. Indel Normalization** (if normalize=True) | `normalize_allele` | - Normalizes indels using left-alignment and parsimony principles (VCF standard)<br>- Left-aligns variants by removing common sequence context<br>- Adjusts positions to reflect normalized representation<br>- Only processes variants that need normalization (indels)<br>- Updates status codes to indicate normalization state |
-| **8. Duplicate Removal** (if remove_dup=True) | `remove_dup` | - Removes duplicate variants based on **SNPID** (if mode includes 'd' or 's')<br>- Removes duplicate variants based on **rsID** (if mode includes 'd' or 'r')<br>- Removes duplicate variants based on **CHR**:**POS**:**EA**:**NEA** (if mode includes 'd' or 'c')<br>- Removes multi-allelic variants (same **CHR**:**POS**, if mode includes 'm')<br>- Keeps best variant based on specified column (default: **P**-value) |
-| **9. Coordinate Sorting** | `sort_coordinate` | - Sorts variants by genomic coordinates (**CHR**, then **POS**) |
-| **10. Column Sorting** | `sort_column` | - Sorts columns to GWASLab default order |
-
-**Parameters:**
-
-- `remove` (bool): Remove bad quality variants detected during fixing
-- `remove_dup` (bool): Remove duplicated or multiallelic variants
-- `normalize` (bool): Perform indel normalization
-- `threads` (int): Number of threads for parallel processing
-- `fix_id_kwargs`, `fix_chr_kwargs`, etc.: Keyword arguments passed to individual functions
-
-!!! example "Basic QC workflow"
-    ```python
-    import gwaslab as gl
-    
-    # Load sumstats
-    mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
-    
-    # Run comprehensive QC
-    mysumstats.basic_check(remove=True, remove_dup=True)
-    
-    # Check results
-    mysumstats.summary()
-    ```
-
-## Additional Filtering Methods
-
-### Filter by Variant Type
-
-#### `.filter_palindromic()`
-
-Filter palindromic variants (e.g., A/T, C/G SNPs that are ambiguous on the reverse strand).
-
-```python
-# Remove palindromic variants (recommended for most analyses)
-mysumstats.filter_palindromic(mode="out", inplace=False)
-
-# Keep only palindromic variants
-mysumstats.filter_palindromic(mode="in", inplace=False)
-```
-
-**Parameters:**
-- `mode` (str): `"in"` to keep palindromic variants, `"out"` to remove them (default: `"out"`)
-- `inplace` (bool): If `False`, return a new Sumstats object. If `True`, filter in place.
-
-#### `.filter_snp()` and `.filter_indel()`
-
-Filter variants by type (SNPs vs indels).
-
-```python
-# Keep only SNPs (remove indels)
-mysumstats.filter_snp(mode="in", inplace=False)
-
-# Remove indels
-mysumstats.filter_indel(mode="out", inplace=False)
-```
-
-**Parameters:**
-- `mode` (str): `"in"` to keep the variant type, `"out"` to remove it
-- `inplace` (bool): If `False`, return a new Sumstats object. If `True`, filter in place.
-
-### Filter by Reference Panel
-
-#### `.filter_hapmap3()`
-
-Filter to variants present in HapMap3 reference panel (commonly used for LDSC and other analyses).
-
-```python
-mysumstats.filter_hapmap3(inplace=False)
-```
-
-**Parameters:**
-- `inplace` (bool): If `False`, return a new Sumstats object. If `True`, filter in place.
-
-### Exclude Specific Regions
-
-#### `.exclude_hla()`
-
-Exclude variants in the HLA (Human Leukocyte Antigen) region on chromosome 6 (chr6:25-35 Mb). This region has complex LD structure and is often excluded from certain analyses.
-
-```python
-mysumstats.exclude_hla(inplace=False)
-```
-
-**Parameters:**
-- `inplace` (bool): If `False`, return a new Sumstats object. If `True`, filter in place.
-
-!!! example "Common filtering workflow"
-    ```python
-    # Remove palindromic variants
-    mysumstats.filter_palindromic(mode="out")
-    
-    # Remove indels
-    mysumstats.filter_indel(mode="out")
-    
-    # Exclude HLA region
-    mysumstats.exclude_hla()
-    
-    # Filter to HapMap3 variants (for LDSC)
-    mysumstats.filter_hapmap3()
-    ```
-
-## Filtering with Thresholds: `filter_in()` and `filter_out()`
-
-These methods provide a convenient way to filter variants based on threshold values.
-
-```python
-# Filter in variants (keep variants meeting criteria)
-mysumstats.filter_in(
-    gt={"INFO": 0.9, "N": 10000},      # Keep variants with INFO > 0.9 and N > 10000
-    lt={"P": 1e-5},                     # Keep variants with P < 1e-5
-    eq={"CHR": 1},                      # Keep variants on chromosome 1
-    inplace=False
-)
-
-# Filter out variants (remove variants meeting criteria)
-mysumstats.filter_out(
-    gt={"P": 0.05},                     # Remove variants with P > 0.05
-    lt={"INFO": 0.3},                   # Remove variants with INFO < 0.3
-    eq={"CHR": "X"},                    # Remove variants on chromosome X
-    inplace=False
-)
-```
-
-**Parameters:**
-- `gt` (dict): Dictionary of `{column: threshold}` for "greater than" filtering
-- `lt` (dict): Dictionary of `{column: threshold}` for "less than" filtering
-- `eq` (dict): Dictionary of `{column: value}` for "equal to" filtering
-- `inplace` (bool): If `False`, return a new Sumstats object. If `True`, filter in place.
-
-!!! note "Note on deprecated methods"
-    The `filter_in()` and `filter_out()` methods are still available and functional, but `filter_value()` with pandas query syntax is generally more flexible and recommended for complex filtering.
+??? note "Changes from v4"
+    `check_sanity(n=..., p=..., beta=...)` became `check_sanity(cols=..., ranges=...)`, and
+    out-of-range variants are removed unless `remove=False`. `remove_dup(remove=True)` became
+    `remove_na=True`. `filter_value` uses SQL instead of pandas query syntax. The filters
+    `filter_flanking_by_id`, `filter_flanking_by_chrpos`, `filter_region_in`/`_out`,
+    `filter_palindromic`, `filter_snp`, `filter_indel`, `filter_hapmap3`, `exclude_hla`,
+    `filter_in` and `filter_out` became `filter_flanking`, `filter_region`,
+    `filter_variants` and `filter_value`, all in place without `inplace`. The `mac` range and
+    the DIRECTION check are gone.

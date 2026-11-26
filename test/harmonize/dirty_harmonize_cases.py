@@ -99,6 +99,12 @@ CASES: list[Case] = [
     _c("pal-fasta-swap-then-forward", "A/T with EA on the reference: FASTA swap, then panel agrees", "A", "T", 0.2,
        ref="A", panel=[("A", "T", 0.8, "rs208")], flipped=True,
        EA="T", NEA="A", EAF=0.8, status_align="match", status_fixed="swapped", status_strand="forward"),
+    _c("pal-swapped-only-forward", "A/T, only a swapped-order record (REF=EA): its AF is the NEA frequency, "
+       "1-AF agrees with EAF", "T", "A", 0.8, ref="A", panel=[("T", "A", 0.2, "rs210")],
+       EA="T", NEA="A", EAF=0.8, status_align="match", status_strand="forward", status_fixed="none"),
+    _c("pal-swapped-only-reverse", "A/T, only a swapped-order record: EAF agrees with the NEA frequency",
+       "T", "A", 0.2, ref="A", panel=[("T", "A", 0.2, "rs211")], flipped=True,
+       EA="T", NEA="A", EAF=0.8, status_align="match", status_strand="reverse", status_fixed="strand_flipped"),
 
     # ------------------------------------------------------------ indels
     _c("indel-fasta-match", "Insertion; only NEA matches the FASTA", "AT", "A", 0.3, ref="AG",

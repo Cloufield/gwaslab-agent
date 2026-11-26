@@ -62,6 +62,14 @@ def get_per_snp_r2(
     pd.DataFrame
         The input with SNPR2 and, when N is present, F (and ADJUSTED_SNPR2).
 
+    Raises
+    ------
+    InputError
+        BETA or EAF is missing; SE or N is missing with ``estimate_var_y``; N is missing
+        with ``adjusted``.
+    UsageError
+        Unknown ``mode``, or ``mode="b"`` without complete case/control counts and prevalence.
+
     Notes
     -----
     $$
@@ -87,6 +95,10 @@ def get_per_snp_r2(
     missing = [c for c in ("BETA", "EAF") if c not in sumstats.columns]
     if missing:
         raise InputError(f"get_per_snp_r2 needs {', '.join(missing)}", hint_op="qc.fill_data")
+    needs = [c for c in (["SE", "N"] if mode == "q" and estimate_var_y else []) + (["N"] if adjusted else [])
+             if c not in sumstats.columns]
+    if needs:
+        raise InputError(f"get_per_snp_r2 with estimate_var_y/adjusted needs {', '.join(dict.fromkeys(needs))}")
     beta = sumstats["BETA"].to_numpy(dtype=float)
     eaf = sumstats["EAF"].to_numpy(dtype=float)
     if mode == "q":

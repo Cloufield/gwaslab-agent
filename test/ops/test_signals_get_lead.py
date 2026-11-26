@@ -18,6 +18,7 @@ import sys
 import unittest
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
 SRC = os.path.join(ROOT, "src")
@@ -64,9 +65,9 @@ class TestGetLeadCornerCases(unittest.TestCase):
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
         result = gl.get_lead(sig_level=1e-7, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
-        # Should cluster variants within window and select leads
-        self.assertGreater(len(result), 0)
-        self.assertLessEqual(len(result), len(df))
+        # chr1: 1.000 and 1.001 Mb form one locus, 2 Mb is 999 kb away; chr2: 1 Mb apart
+        self.assertEqual(result["SNPID"].tolist(),
+                         ["1:1000000_A_G", "1:2000000_A_G", "2:500000_A_G", "2:1500000_A_G"])
     
     def test_duplicated_positions(self):
         """Test get_lead with duplicated positions."""
@@ -83,13 +84,9 @@ class TestGetLeadCornerCases(unittest.TestCase):
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
         result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
-        # Should handle duplicates and select the most significant one at each position
-        self.assertGreater(len(result), 0)
-        # The most significant at 1000000 should be included
-        pos_1m_results = result[result["POS"] == 1000000]
-        if len(pos_1m_results) > 0:
-            # Should have the most significant P value
-            self.assertEqual(pos_1m_results.iloc[0]["P"], 1e-10)
+        # the three variants at 1 Mb form one locus led by the smallest P
+        self.assertEqual(result["SNPID"].tolist(), ["1:1000000_A_G", "1:2000000_A_G"])
+        self.assertEqual(result.iloc[0]["P"], 1e-10)
     
     def test_no_significant_variants(self):
         """Test get_lead when no variants are significant."""
@@ -124,8 +121,8 @@ class TestGetLeadCornerCases(unittest.TestCase):
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
         result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
-        # Should still select leads even with identical P values
-        self.assertGreater(len(result), 0)
+        # a tie goes to the smaller POS
+        self.assertEqual(result["SNPID"].tolist(), ["1:1000000_A_G", "1:2000000_A_G"])
     
     def test_nan_values(self):
         """Test get_lead with NaN values in P and MLOG10P."""
@@ -142,9 +139,8 @@ class TestGetLeadCornerCases(unittest.TestCase):
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
         result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
-        # Should only include variants with valid P values
-        self.assertGreater(len(result), 0)
-        # Should not include NaN values
+        # the NaN row is not significant; the other three are 1 Mb apart
+        self.assertEqual(result["POS"].tolist(), [1000000, 3000000, 4000000])
         self.assertFalse(result["P"].isna().any())
     
     def test_multiple_chromosomes(self):
@@ -163,10 +159,9 @@ class TestGetLeadCornerCases(unittest.TestCase):
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
         result = gl.get_lead(sig_level=5e-8, window_kb=500, verbose=False)
         self.assertIsNotNone(result)
-        # Should handle multiple chromosomes correctly
-        self.assertGreater(len(result), 0)
-        unique_chrs = result["CHR"].unique()
-        self.assertGreater(len(unique_chrs), 0)
+        # every significant variant is more than 500 kb from its neighbour
+        self.assertEqual(len(result), 5)
+        self.assertEqual(result["CHR"].tolist(), [1, 1, 2, 2, 3])
     
     def test_empty_dataframe(self):
         """Test get_lead with empty DataFrame."""
@@ -193,7 +188,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
                      snpid="SNPID", ea="EA", nea="NEA", verbose=False)
         result = gl.get_lead(sig_level=5e-8, window_kb=500, use_p=True, verbose=False)
         self.assertIsNotNone(result)
-        self.assertGreater(len(result), 0)
+        self.assertEqual(result["SNPID"].tolist(), ["1:1000000_A_G", "1:2000000_A_G"])
     
     def test_small_window_size(self):
         """Test get_lead with very small window size."""
@@ -211,7 +206,7 @@ class TestGetLeadCornerCases(unittest.TestCase):
         result = gl.get_lead(sig_level=5e-8, window_kb=1, verbose=False)
         self.assertIsNotNone(result)
         # With 1kb window, first two should be in same cluster
-        self.assertGreater(len(result), 0)
+        self.assertEqual(result["SNPID"].tolist(), ["1:1000000_A_G", "1:2000000_A_G"])
 
 
 class TestGetTopCornerCases(unittest.TestCase):
@@ -407,3 +402,70 @@ def test_get_top_clusters_per_trait():
     out = get_top(df, by="SCORE", min_value=0, log=Log(verbose=False))
     assert sorted(zip(out["TRAIT"], out["SNPID"])) == [("G1", "a"), ("G2", "b")]
     assert len(get_top(df.drop(columns="TRAIT"), by="SCORE", min_value=0, log=Log(verbose=False))) == 1
+
+
+def _lead_table(rows):
+    return pd.DataFrame(rows, columns=["SNPID", "CHR", "POS", "P"])
+
+
+def test_get_lead_window_boundary_is_inclusive():
+    """Two significant variants exactly window_kb apart stay one locus; one bp more splits them."""
+    from gwaslab.common.log import Log
+    from gwaslab.ops.signals import get_lead
+
+    log = Log(verbose=False)
+    for gap, expected in ((500_000, ["a"]), (500_001, ["a", "b"])):
+        df = _lead_table([["a", 1, 1_000_000, 1e-10], ["b", 1, 1_000_000 + gap, 1e-9]])
+        assert get_lead(df, window_kb=500, log=log)["SNPID"].tolist() == expected
+
+
+def test_get_lead_float32_mlog10p_matches_p_path():
+    """Float32 MLOG10P rounds P=5.0000001e-8 onto the threshold; the leads still match the P path."""
+    from gwaslab.common.log import Log
+    from gwaslab.ops.signals import get_lead
+
+    log = Log(verbose=False)
+    df = _lead_table([["a", 1, 100, 5e-8], ["b", 2, 100, 5.0000001e-8]])
+    assert np.float32(-np.log10(5e-8)) == np.float32(-np.log10(5.0000001e-8))
+    p_path = get_lead(df, use_p=True, log=log)["SNPID"].tolist()
+    assert p_path == ["a"]
+    for dtype in ("float64", "float32"):
+        with_m = df.assign(MLOG10P=(-np.log10(df["P"])).astype(dtype))
+        assert get_lead(with_m, log=log)["SNPID"].tolist() == p_path
+    # without P, MLOG10P decides (float64 comparison)
+    only_m = df.drop(columns="P").assign(MLOG10P=[-np.log10(5e-8), -np.log10(5.0000001e-8)])
+    assert get_lead(only_m, log=log)["SNPID"].tolist() == ["a"]
+
+
+def test_get_lead_empty_result_keeps_schema():
+    from gwaslab.common.log import Log
+    from gwaslab.ops.signals import get_lead
+
+    log = Log(verbose=False)
+    df = _lead_table([["a", "chr1", 100, 1e-3]]).assign(BETA=0.1, SE=0.01)
+    hit = get_lead(df.assign(P=1e-10), wc_correction=True, log=log)
+    empty = get_lead(df, wc_correction=True, anno=True, log=log)
+    assert len(empty) == 0
+    assert list(empty.columns) == ["SNPID", "CHR", "POS", "P", "BETA", "SE", "LOCATION", "GENE", "BETA_WC"]
+    assert str(empty["CHR"].dtype) == str(hit["CHR"].dtype) == "Int64"
+    assert str(empty["BETA_WC"].dtype) == "float64" and str(empty["LOCATION"].dtype) == "int64"
+
+
+def test_get_lead_winners_curse_per_lead_guard():
+    """A lead with NaN SE or SE=0 gets NaN BETA_WC and a warning; the others are corrected."""
+    from gwaslab.algorithm.finemapping.winners_curse import winners_curse_correct
+    from gwaslab.common.errors import InputError
+    from gwaslab.common.log import Log
+    from gwaslab.ops.signals import get_lead
+
+    log = Log(verbose=False)
+    df = _lead_table([["a", 1, 100, 1e-10], ["b", 2, 100, 1e-10], ["c", 3, 100, 1e-10]]).assign(
+        BETA=[0.30, 0.2, 0.2], SE=[0.05, np.nan, 0.0])
+    out = get_lead(df, wc_correction=True, log=log)
+    assert out["SNPID"].tolist() == ["a", "b", "c"]
+    assert out["BETA_WC"].iloc[0] == pytest.approx(winners_curse_correct(0.30, 0.05), rel=1e-12)
+    assert out["BETA_WC"].iloc[0] == pytest.approx(0.228284, abs=1e-6)
+    assert out["BETA_WC"].iloc[1:].isna().all()
+    assert "Winner's curse correction undefined for 2 variant" in log.log_text
+    with pytest.raises(InputError):
+        get_lead(df, wc_correction=True, sig_level=1e-20, log=log)

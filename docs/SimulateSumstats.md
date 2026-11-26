@@ -23,18 +23,19 @@ GWASLab can generate **simulated GWAS summary statistics** (BETA, SE, Z, P) from
 | [`simulate_sumstats_region`](#simulate_sumstats_region) | One genomic region | Quick demos, regional plots, method tests |
 | [`simulate_sumstats_global`](#simulate_sumstats_global) | One or more chromosomes | Genome-wide workflows; applies global heritability (`h2`) calibration |
 
-Both return `(Sumstats, causal_snp_ids)`:
+Both return a `Sumstats`; the causal variant IDs and the main settings are in `sumstats.meta["gwaslab"]["simulation"]`:
 
 ```python
 from gwaslab import simulate_sumstats_region, simulate_sumstats_global
 
-sumstats, causals = simulate_sumstats_region(
+sumstats = simulate_sumstats_region(
     vcf_path="path/to/panel.vcf.gz",
-    region=("7", 126753550, 127753550),
-    n=10_000,
+    region="7:126753550-127753550",
+    n_samples=10_000,
     n_causal=3,
     seed=42,
 )
+causals = sumstats.meta["gwaslab"]["simulation"]["causal_variant_ids"]
 ```
 
 The `Sumstats` object behaves like any other GWASLab sumstats object (`basic_check`, `plot_mqq`, export, etc.).
@@ -45,7 +46,7 @@ The `Sumstats` object behaves like any other GWASLab sumstats object (`basic_che
 |-------------|-------|
 | Reference VCF/BCF | Genotypes in `FORMAT/GT`; allele frequency in INFO (e.g. `AF`) |
 | Tabix index | `.tbi` beside the VCF for region queries |
-| Region tuple | `(chrom, start, end)` with 1-based coordinates for region mode |
+| Region string | Optional `"CHR:START-END"` (1-based, inclusive) for region mode; all VCF variants when omitted |
 
 Bundled demo panel (also used in tests and the [v5 tutorial](tutorial/index.md#0-data)):
 
@@ -85,7 +86,9 @@ Effect sizes are drawn on a standardized scale; summary columns are derived from
 
 When `verbose=True`, simulations log `n_ref`, variant counts, `n_matched`, causal count, and (global) `V_g_raw`, `scale_factor`, and achieved `h2`.
 
-**Binary traits:** default `trait_model="linear"` uses case–control `N_eff` with linear Z. `trait_model="liability"` applies a simplified probit threshold scale to `μ_causal` (documented limitation; not a full logistic GWAS).
+**Panel matching:** each simulated variant is a VCF record (CHR, POS, REF = NEA, ALT = EA; the first ALT of an unsplit multi-allelic record). Genotypes are matched on POS, REF and ALT, so split multi-allelic records keep their own genotypes and the dosage of an unsplit record counts only the matched ALT. With `region` omitted, each chromosome is read and simulated separately. Missing calls are mean-imputed before standardizing (`diag(R) = 1`). Variants without a panel match, or monomorphic in the panel, get `Z = 0`, `BETA = 0` and `P = 1`.
+
+**Binary traits:** `N_EFF = 4/(1/N_CASE + 1/N_CONTROL)` (times INFO), `SE = 1/√N_EFF` and `BETA = Z·SE`, so `BETA` is on the standardized-genotype scale, not a log odds ratio. Default `trait_model="linear"` uses `β` on this scale directly. `trait_model="liability"` treats `β` as liability-scale effects and multiplies `μ_causal` by `φ(t_K)/(2K(1−K))`, where `K` is the population prevalence (`prevalence=`, default the sample case fraction) and `t_K` its liability threshold (small-effect approximation; not a full logistic GWAS). `n_drop_rate` lowers `N_CASE` and `N_CONTROL` in proportion, so `N = N_CASE + N_CONTROL` and `N_EFF` drops with `N`.
 
 **Global blocks:** LD noise is simulated independently within each `window_bp` block; block boundaries are not smoothed unless you use a smaller window or future overlap options.
 
@@ -108,11 +111,12 @@ Simulate all variants in a region (optionally thinned).
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `region` | `tuple` | required | `(chr, start, end)` |
+| `region` | `str` or `None` | `None` | `"CHR:START-END"`; all variants in the VCF when `None` |
 | `trait` | `str` | `"quant"` | `"quant"` or `"binary"` |
-| `n` | `int` | `300_000` | Sample size (quantitative) |
+| `n_samples` | `int` | `300_000` | Sample size (quantitative) |
 | `n_case` | `int` | `None` | Cases (binary) |
 | `n_ctrl` | `int` | `None` | Controls (binary) |
+| `prevalence` | `float` | `None` | Population prevalence for `trait_model="liability"`; sample case fraction when `None` |
 
 ### Genetic architecture
 
@@ -136,7 +140,7 @@ Neutral defaults (no artificial inflation). For demo-style plots, pass explicit 
 | `thin` | `float` or `None` | `None` | Fraction of variants to keep after filtering; `None` = all |
 | `lambda_gc` | `float` | `1.0` | Noise amplitude. Its square scales the null variance when `sigma_strat=0`. |
 | `sigma_strat` | `float` | `0.0` | Stratification bias |
-| `n_drop_rate` | `float` | `0.0` | Fraction of SNPs with reduced `N` |
+| `n_drop_rate` | `float` | `0.0` | Fraction of SNPs with reduced `N` (and `N_EFF`; cases and controls in proportion) |
 | `use_info` | `bool` | `True` | Attenuate `N_EFF` by INFO |
 | `seed` | `int` | `1` | Random seed |
 
@@ -195,25 +199,25 @@ Runnable examples with figures: [Simulate sumstats workflow](utility_simulate_su
     import gwaslab as gl
 
     vcf = "test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz"
-    sumstats, causals = gl.simulate_sumstats_region(
+    sumstats = gl.simulate_sumstats_region(
         vcf_path=vcf,
-        region=("7", 126753550, 127753550),
-        n=10_000,
+        region="7:126753550-127753550",
+        n_samples=10_000,
         n_causal=3,
         mode="sparse",
         seed=42,
         build="19",
         verbose=False,
     )
-    print(len(sumstats.data), causals)
+    print(len(sumstats.data), sumstats.meta["gwaslab"]["simulation"]["causal_variant_ids"])
     ```
 
 !!! example "Global, full genome"
     ```python
     vcf_gw = gl.get_path("1kg_eas_hg19")
-    sumstats, causals = gl.simulate_sumstats_global(
+    sumstats = gl.simulate_sumstats_global(
         vcf_path=vcf_gw,
-        n=10_000,
+        n_samples=10_000,
         mode="sparse",
         n_causal=3,
         h2=0.01,

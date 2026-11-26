@@ -139,6 +139,20 @@ def test_panel_aligned_alleles_follow_the_panel_record(base):
     assert not problems, "; ".join(problems)
 
 
+def test_inference_columns_have_typed_dtypes(base):
+    """RAF is float64, STRAND a string column; lookup temporaries are not left behind."""
+    _, ref = base
+    d = ref.data
+    assert d["RAF"].dtype == np.float64
+    assert d["STRAND"].dtype == pd.StringDtype()
+    assert set(d["STRAND"].dropna()) <= {"+", "-", "?"}
+    assert not {"ALLELE_FLIPPED", "_INDEL_SWAPPED_AF"} & set(d.columns)
+    # A swapped-order record (REF=EA, ALT=NEA, AF 0.2) gives RAF = 1 - 0.2 for EA.
+    raf = d.set_index(d["CASE"].astype(str))["RAF"]
+    assert raf["pal-swapped-only-forward"] == pytest.approx(0.8)
+    assert raf["pal-forward"] == pytest.approx(0.2)
+
+
 def _close(a, b):
     return math.isclose(float(a), float(b), rel_tol=1e-6)
 

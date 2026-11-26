@@ -246,38 +246,28 @@ pd.DataFrame
         del results
         gc.collect()
     ###############################################################################################################
-    try:
-        # Performance optimization: changed_index may not align with sumstats index, use it directly
-        changed_num = len(changed_index)
-        if changed_num>0:
-            # Get example variants from the changed_index (which are indices from variants_subset)
-            # Map back to original sumstats indices
-            if hasattr(changed_index, '__len__') and len(changed_index) > 0:
-                variant_indices = variants_subset.index[changed_index]
-                if len(variant_indices) > 0:
-                    example_sumstats = sumstats.loc[variant_indices[:5], :]  # Get first 5 examples
-                    if snpid in example_sumstats.columns:
-                        before_normalize_id = example_sumstats[snpid]
-                    elif rsid in example_sumstats.columns:
-                        before_normalize_id = example_sumstats[rsid]
-                    else:
-                        before_normalize_id = example_sumstats.index
-                    
-                    log.write(" -Not normalized allele IDs:",end="")
-                    for i in before_normalize_id.values:
-                        log.write(i,end=" ",show_time=False)
-                    log.write("... \n",end="",show_time=False) 
-                
-                    log.write(" -Not normalized allele:",end="")
-                    for i in example_sumstats[[ea,nea]].values:
-                        log.write(i,end="",show_time=False)
-                    log.write("... \n",end="",show_time=False)     
-            log.write(" -Modified "+str(changed_num) +" variants according to parsimony and left alignment principal.")
+    changed_num = len(changed_index)
+    if changed_num > 0:
+        # changed_index holds row labels of sumstats (from variants_subset); show the first 5 before normalization
+        example_sumstats = sumstats.loc[pd.Index(changed_index[:5])]
+        if snpid in example_sumstats.columns:
+            before_normalize_id = example_sumstats[snpid].to_numpy()
+        elif rsid in example_sumstats.columns:
+            before_normalize_id = example_sumstats[rsid].to_numpy()
         else:
-            log.write(" -All variants are already normalized..")
-    except (KeyError, IndexError, TypeError):
-        pass
-    
+            before_normalize_id = example_sumstats.index.to_numpy()
+        log.write(" -Not normalized allele IDs:", end="")
+        for i in before_normalize_id:
+            log.write(i, end=" ", show_time=False)
+        log.write("... \n", end="", show_time=False)
+        log.write(" -Not normalized allele:", end="")
+        for i in example_sumstats[[ea, nea]].values:
+            log.write(i, end="", show_time=False)
+        log.write("... \n", end="", show_time=False)
+        log.write(" -Modified "+str(changed_num) +" variants according to parsimony and left alignment principal.")
+    else:
+        log.write(" -All variants are already normalized..")
+
     # Performance optimization: Compute categories more efficiently by combining sets in one operation
     categories = set(sumstats[ea]) | set(sumstats[nea]) | set(normalized_pd[ea]) | set(normalized_pd[nea])
     categories = {x for x in categories if pd.notna(x)}

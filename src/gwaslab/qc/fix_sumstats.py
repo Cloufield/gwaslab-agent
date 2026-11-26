@@ -19,7 +19,7 @@ from gwaslab.reference.common_data import NA_STRINGS
 from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.dtypes import is_valid_dtype
 from gwaslab.common.patterns import RSID_PATTERN, SNPID_PATTERN_EXTRACT, FLAGS, SNPID_SEP_PATTERN, SNPID_PATTERN_STRIP
-from gwaslab.qc.fill import fill_extreme_mlog10p
+from gwaslab.qc.fill import _derive_mlog10p
 from gwaslab.qc.fix_helpers import _arrow_strings_back
 from gwaslab.qc.sort import sort_coordinate
 
@@ -527,7 +527,9 @@ def remove_dup(
 ) -> pd.DataFrame:
     """Remove duplicated or multiallelic variants.
 
-    Variants are sorted by ``keep_col`` first, so that the best record of each group is kept,
+    Variants are sorted by ``keep_col`` first, so that the best record of each group is kept
+    (with ``keep_col="P"`` and two or more P = 0, by -log10(P) descending, from MLOG10P or a
+    temporary value from Z, BETA/SE or P; no column is added or changed),
     then duplicates are identified by SNPID, rsID or CHR/POS/EA/NEA, and multiallelic sites
     by CHR/POS, according to ``mode``; with a ``TRAIT`` column (QTL tables) only within a TRAIT.
 
@@ -560,22 +562,7 @@ pd.DataFrame
     keep = False if keep == "none" else keep
 
     log.write(" -Removing mode:{}".format(mode))
-    if keep_col == "P" and ("P" in sumstats.columns):
-        zero_count = (sumstats["P"] == 0).sum()
-        if zero_count > 1:
-            log.write(" -Detected {} variants with P=0; converting to MLOG10P and sorting descending".format(zero_count))
-            sumstats = sumstats.copy(deep=False)  # MLOG10P is added in place below
-            status, _ = fill_extreme_mlog10p(sumstats, None, log, filled_count=0)
-            if status == 1 and ("MLOG10P" in sumstats.columns):
-                keep_col = "MLOG10P"
-                keep_ascend = False
-    # sort the variants using the specified column before removing
-    if keep_col is not None : 
-        if keep_col in sumstats.columns:
-            log.write(" -Sorting the sumstats using {}".format(keep_col))
-            sumstats = sumstats.sort_values(by=keep_col, ascending=keep_ascend, kind="mergesort")
-        else:
-            log.write("Column" + keep_col +" was not detected... skipping... ")
+    sumstats = _sort_for_keep(sumstats, keep_col=keep_col, keep_ascend=keep_ascend, log=log)
     total_number = len(sumstats)
     cols = set(sumstats.columns)
     # (key columns, log text, log the kept record, reason, multiallelic); rows with NA keys are kept
@@ -645,3 +632,27 @@ pd.DataFrame
         log.log_variants_removed(pre_number - after_number, reason="with NA values in {}".format(specified_columns))  
 
     return sumstats
+
+
+def _sort_for_keep(sumstats: pd.DataFrame, *, keep_col: Optional[str], keep_ascend: bool, log: Log) -> pd.DataFrame:
+    """Sort by ``keep_col`` so that the record to keep comes first; no column is written.
+
+    With ``keep_col="P"`` and two or more rows of P = 0, rows are ordered by -log10(P)
+    descending instead: MLOG10P when present, otherwise a temporary value derived from Z,
+    BETA/SE or P (``qc.fill._derive_mlog10p``). Missing sort values come last.
+"""
+    if keep_col is None:
+        return sumstats
+    if keep_col not in sumstats.columns:
+        log.write("Column" + keep_col +" was not detected... skipping... ")
+        return sumstats
+    n_zero = int((sumstats[keep_col] == 0).sum()) if keep_col == "P" else 0
+    if n_zero > 1:
+        key, source = ((sumstats["MLOG10P"], "MLOG10P") if "MLOG10P" in sumstats.columns
+                       else _derive_mlog10p(sumstats))
+        log.write(" -Detected {} variants with P=0; sorting by -log10(P) from {}, descending".format(n_zero, source))
+        order = pd.Series(np.asarray(key, dtype="float64")).sort_values(
+            ascending=False, kind="mergesort", na_position="last").index
+        return sumstats.iloc[order.to_numpy()]
+    log.write(" -Sorting the sumstats using {}".format(keep_col))
+    return sumstats.sort_values(by=keep_col, ascending=keep_ascend, kind="mergesort")

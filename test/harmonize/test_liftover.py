@@ -59,6 +59,34 @@ def test_chain_boundaries_orientation_and_diagnostics(primary, capsys):
         assert line in log
 
 
+@pytest.mark.parametrize("remove", [False, True])
+def test_reverse_strand_block_complements_snps_and_unmaps_indels(tmp_path, remove, capsys):
+    """A reverse-strand block (target strand -, qSize 1000) maps 1-based p to 1001 - p and the
+    alleles to their complements. An indel's left-anchored target position needs the base next to
+    the variant on the target genome, so indels and multi-base alleles are left unmapped."""
+    chain = tmp_path / "reverse.chain"
+    chain.write_text("chain 100 chr2 1000 + 0 100 chr2 1000 - 0 100 9\n100\n")
+    frame = pd.DataFrame({"CHR": 2, "POS": [1, 50, 10, 20],
+                          "EA": ["G", "T", "AT", "GC"], "NEA": ["A", "A", "A", "AT"]})
+    study = Sumstats(frame, fmt="gwaslab", build="19", verbose=False)
+    study["STATUS"] = status.set(status.new(study.data.index), build="hg19", chr="valid", pos="valid",
+                                 align="match")
+    study.liftover(chain_path=chain, to_build="38", remove=remove)
+    out = study.data
+    kept = [0, 1] if remove else [0, 1, 2, 3]
+    assert out["POS"].tolist() == [1000, 951, pd.NA, pd.NA][:len(kept)]
+    assert out["EA"].astype(str).tolist() == ["C", "A", "AT", "GC"][:len(kept)]
+    assert out["NEA"].astype(str).tolist() == ["T", "T", "A", "AT"][:len(kept)]
+    codes = out["STATUS"]
+    assert status.get(codes, "fixed").astype(str).tolist()[:2] == ["rc|lifted", "rc|lifted"]
+    assert status.is_(codes.iloc[:2], build="hg38", chr="valid", pos="valid").all()
+    if not remove:
+        assert status.is_(codes.iloc[2:], build="unmapped", chr="missing", pos="missing").all()
+        assert status.get(codes, "fixed").astype(str).tolist()[2:] == ["none", "none"]
+    log = capsys.readouterr().out
+    assert "Unmapped 2 indel or multi-base variants on reverse-strand chain blocks" in log
+
+
 def test_bridge_preserves_primary_and_only_retries_eligible_rows(primary, tmp_path, monkeypatch, capsys):
     fallback = tmp_path / "bridge.chain"
     fallback.write_text("chain 200 chr1 100 + 0 4 chr1 100 + 60 64 1\n4\n")

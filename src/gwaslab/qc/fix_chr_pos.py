@@ -2,7 +2,6 @@
 
 from typing import Optional
 import pandas as pd
-import numpy as np
 
 from gwaslab.common.log import Log
 
@@ -10,6 +9,7 @@ from gwaslab.schema.chromosomes import get_chr_list
 from gwaslab.schema.chromosomes import Chromosomes
 
 from gwaslab.qc.fix_helpers import (
+    _whole_numbers_int64,
     write_valid,
 )
 
@@ -169,14 +169,14 @@ pd.DataFrame
             mapped = xcol
         chr_text = pl.when(pl.col("_fixed")).then(c).otherwise(mapped)
 
-        # Step 8: labels not in the species list
-        if remove:
-            chrom_list_with_numeric = _build_chrom_list_with_numeric(chrom_list, chromosomes_obj)
-            frame = frame.with_columns(chr_text.alias(chrom)).drop("_fixed", "_x")
-            chr_text = c
-            frame = frame.with_columns(c.is_in(chrom_list_with_numeric).fill_null(False).alias("_good"))
-            _log_unrecognized_chromosomes(frame, chrom, chrom_list_with_numeric, log)
-            keep_good = pl.col("_good")
+    # Step 8: labels not in the species list (numeric ones such as 26 included)
+    if remove:
+        chrom_list_with_numeric = _build_chrom_list_with_numeric(chrom_list, chromosomes_obj)
+        frame = frame.with_columns(chr_text.alias(chrom)).drop([n for n in ("_fixed", "_x") if n in frame.columns])
+        chr_text = c
+        frame = frame.with_columns(c.is_in(chrom_list_with_numeric).fill_null(False).alias("_good"))
+        _log_unrecognized_chromosomes(frame, chrom, chrom_list_with_numeric, log)
+        keep_good = pl.col("_good")
 
     # Step 7: STATUS chr: valid when the label is a chromosome of the species
     out = [chr_text.cast(pl.Int64, strict=False).alias(chrom)]
@@ -247,8 +247,8 @@ def fix_pos(
     """Standardize and validate genomic base-pair positions.
 
     Removes thousands separators from string positions, converts POS to Int64 (a position
-    with a fractional part, such as 13.5, cannot be converted), records the
-    result in STATUS and removes positions outside (``lower_limit``, ``upper_limit``).
+    with a fractional part, such as 13.5, an infinite one or one beyond the Int64 range
+    becomes missing), records the result in STATUS and removes positions outside (``lower_limit``, ``upper_limit``).
 
 Parameters
 ----------
@@ -290,11 +290,11 @@ pd.DataFrame
     try:
         log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt")
         sumstats[pos] = sumstats[pos].astype('Int64')
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, ArithmeticError):  # ArithmeticError: inf/1e20 overflow, or np.seterr(invalid="raise")
         log.log_datatype_change("POS", str(sumstats[pos].dtype), "Int64", status="attempt")
-        # Text such as "1.5e+06" or "13.0" is a whole number; "13.5" is not a position.
-        numeric = pd.to_numeric(sumstats[pos], errors='coerce')
-        sumstats[pos] = numeric.where(np.isfinite(numeric) & (numeric == np.floor(numeric))).astype('Int64')
+        # Text such as "1.5e+06" or "13.0" is a whole number; "13.5", inf and values beyond
+        # the Int64 range (1e20) are not positions and become missing (STATUS pos invalid).
+        sumstats[pos] = _whole_numbers_int64(sumstats[pos])
     
     # Identify fixed and invalid positions
     # Performance optimization: Compute is_pos_na once after conversion and reuse
@@ -318,7 +318,7 @@ pd.DataFrame
     sumstats = sumstats.loc[~is_outlier, :]
     
     # Optionally remove remaining NA positions
-    if remove is True:
+    if remove:
         # Performance optimization: Recompute is_pos_na only after outlier filtering
         is_pos_na_final = sumstats[pos].isna()
         sumstats = sumstats.loc[~is_pos_na_final, :]

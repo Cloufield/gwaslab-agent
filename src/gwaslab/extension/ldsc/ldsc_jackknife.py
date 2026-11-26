@@ -13,7 +13,8 @@ of the data.
 from __future__ import division
 import numpy as np
 from scipy.optimize import nnls
-np.seterr(divide='raise', invalid='raise')
+# LDSC raises on division by zero / invalid values; upstream sets this globally with
+# np.seterr at import. Here it is scoped to the entry points (ldsc_sumstats._ldsc_errstate).
 
 
 def _check_shape(x, y):

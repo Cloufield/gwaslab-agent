@@ -10,6 +10,7 @@ from gwaslab.common.frames import to_polars
 from gwaslab.common.log import Log
 
 if TYPE_CHECKING:
+    import numpy as np
     import polars as pl
 
 _META_BATCH_ROWS = 200_000
@@ -46,7 +47,7 @@ Returns
 -------
 pd.DataFrame
     One row per variant with BETA, SE, Z, P, N, EAF, DOF, DIRECTION, Q_HET, I2_HET, P_HET and, with
-    ``random_effects``, the random-effects columns.
+    ``random_effects``, the random-effects columns. N is ``Int64``, or float64 if an input N is fractional.
 
 Notes
 -----
@@ -134,13 +135,22 @@ DerSimonian, R., & Laird, N. (1986). [Meta-analysis in clinical trials](https://
             if start == 0:
                 output[series.name] = np.empty(count, dtype=values.dtype)
             output[series.name][start:stop] = values
-    for col in ("N", "DOF"):
-        output[col] = pd.array(output[col], dtype="Int64", copy=False)
+    output["DOF"] = pd.array(output["DOF"], dtype="Int64", copy=False)
+    output["N"] = _sample_size(output["N"])
     stats = pd.DataFrame(output, copy=False)
     identifiers = sumstats_multi.loc[:, identity]
     if rows is not None:
         identifiers = identifiers.iloc[rows.to_numpy()]
     return pd.concat([identifiers.reset_index(drop=True), stats], axis=1)
+
+
+def _sample_size(n_sum: np.ndarray) -> pd.api.extensions.ExtensionArray | np.ndarray:
+    """N as a count (Int64), or float64 when an input N is fractional (e.g. an effective N)."""
+    import numpy as np
+
+    with np.errstate(invalid="ignore"):
+        whole = bool(np.all(np.isnan(n_sum) | (n_sum == np.round(n_sum))))
+    return pd.array(n_sum, dtype="Int64", copy=False) if whole else n_sum
 
 
 def _as_float64(frame: pl.DataFrame) -> pl.DataFrame:

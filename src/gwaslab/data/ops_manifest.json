@@ -18040,7 +18040,7 @@
       "hla",
       "hapmap3"
      ],
-     "description": "Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID or CHR:POS and alleles."
+     "description": "Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID (CHR:POS for a missing rsID) and alleles."
     },
     {
      "name": "keep",
@@ -18125,7 +18125,7 @@
        "hla",
        "hapmap3"
       ],
-      "description": "Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID or CHR:POS and alleles.",
+      "description": "Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID (CHR:POS for a missing rsID) and alleles.",
       "kind": "keyword_only"
      },
      {
@@ -18473,7 +18473,7 @@
    "id": "ops.get_density",
    "command": "gwaslab stats get-density",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.get_density",
-   "summary": "Add DENSITY: the number of significant variants within ``window_kb`` of each variant.",
+   "summary": "Add DENSITY: the number of other variants within ``window_kb`` of each variant.",
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
@@ -18575,7 +18575,7 @@
     "example": "reference/ops/#opsget_density"
    },
    "search_names": "ops get density gwaslab stats get density gwaslab ops get density gwaslab sumstats get density",
-   "search_text": "ops get density gwaslab stats get density gwaslab ops get density gwaslab sumstats get density add density: the number of significant variants within ``window kb`` of each variant stats statistics, power and simulation"
+   "search_text": "ops get density gwaslab stats get density gwaslab ops get density gwaslab sumstats get density add density: the number of other variants within ``window kb`` of each variant stats statistics, power and simulation"
   },
   {
    "name": "get_ess",
@@ -18603,7 +18603,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given."
+     "description": "Fixed N_EFF (> 0) for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given."
     },
     {
      "name": "verbose",
@@ -18664,7 +18664,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given.",
+      "description": "Fixed N_EFF (> 0) for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given.",
       "kind": "keyword_only"
      },
      {
@@ -18725,7 +18725,7 @@
      "default": 0.5,
      "required": false,
      "choices": null,
-     "description": "Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed."
+     "description": "Quantile of the observed and of the null chi-square distribution (0.5 = median), in (0, 1)."
     },
     {
      "name": "include_xymt",
@@ -18809,7 +18809,7 @@
       "default": 0.5,
       "required": false,
       "choices": null,
-      "description": "Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed.",
+      "description": "Quantile of the observed and of the null chi-square distribution (0.5 = median), in (0, 1).",
       "kind": "keyword_only"
      },
      {
@@ -19030,7 +19030,7 @@
      "default": 5e-08,
      "required": false,
      "choices": null,
-     "description": "Genome-wide significance threshold on P."
+     "description": "Genome-wide significance threshold on P. A row is significant when P ≤ ``sig_level``; MLOG10P decides only where P is missing or 0 (underflow). No significant variant gives an empty table with the same columns."
     },
     {
      "name": "window_kb",
@@ -19066,7 +19066,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "Add winner's-curse-corrected effects (BETA_WC)."
+     "description": "Add winner's-curse-corrected effects (BETA_WC). A lead with missing BETA or SE ≤ 0 gets a missing BETA_WC with a warning; ``sig_level`` below about 1e-16 raises ``InputError``."
     },
     {
      "name": "build",
@@ -19166,7 +19166,7 @@
       "default": 5e-08,
       "required": false,
       "choices": null,
-      "description": "Genome-wide significance threshold on P.",
+      "description": "Genome-wide significance threshold on P. A row is significant when P ≤ ``sig_level``; MLOG10P decides only where P is missing or 0 (underflow). No significant variant gives an empty table with the same columns.",
       "kind": "keyword_only"
      },
      {
@@ -19202,7 +19202,7 @@
       "default": false,
       "required": false,
       "choices": null,
-      "description": "Add winner's-curse-corrected effects (BETA_WC).",
+      "description": "Add winner's-curse-corrected effects (BETA_WC). A lead with missing BETA or SE ≤ 0 gets a missing BETA_WC with a warning; ``sig_level`` below about 1e-16 raises ``InputError``.",
       "kind": "keyword_only"
      },
      {
@@ -20761,7 +20761,7 @@
      "default": 0.2,
      "required": false,
      "choices": null,
-     "description": "Prior standard deviation W of the effect size."
+     "description": "Prior standard deviation W of the effect size (> 0). Variants with a missing BETA or an SE that is not finite and > 0 are left out with a warning (PIP NaN)."
     },
     {
      "name": "coverage",
@@ -20867,7 +20867,7 @@
       "default": 0.2,
       "required": false,
       "choices": null,
-      "description": "Prior standard deviation W of the effect size.",
+      "description": "Prior standard deviation W of the effect size (> 0). Variants with a missing BETA or an SE that is not finite and > 0 are left out with a warning (PIP NaN).",
       "kind": "keyword_only"
      },
      {
@@ -21170,6 +21170,15 @@
      "required": false,
      "choices": null,
      "description": "Number of controls (required for ``trait=\"binary\"``)."
+    },
+    {
+     "name": "prevalence",
+     "flag": "--prevalence",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction."
     },
     {
      "name": "mode",
@@ -21565,6 +21574,15 @@
       "required": false,
       "choices": null,
       "description": "Number of controls (required for ``trait=\"binary\"``).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "prevalence",
+      "type": "float",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction.",
       "kind": "keyword_only"
      },
      {
@@ -21977,6 +21995,15 @@
      "description": "Number of controls (required for ``trait=\"binary\"``)."
     },
     {
+     "name": "prevalence",
+     "flag": "--prevalence",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction."
+    },
+    {
      "name": "mode",
      "flag": "--mode",
      "type": "str",
@@ -22367,6 +22394,15 @@
       "required": false,
       "choices": null,
       "description": "Number of controls (required for ``trait=\"binary\"``).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "prevalence",
+      "type": "float",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction.",
       "kind": "keyword_only"
      },
      {
@@ -24467,7 +24503,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Valid range per column as ``[low, high]``, e.g. ``{\"P\": [1e-300, 1]}``; other columns use the ranges of the reserved-header table."
+     "description": "Valid range per column as ``[low, high]``, e.g. ``{\"P\": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. A range of another length raises ``UsageError``; a column without a range check (e.g. HWE_P) is named in the log."
     },
     {
      "name": "float_tolerance",
@@ -24553,7 +24589,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "Valid range per column as ``[low, high]``, e.g. ``{\"P\": [1e-300, 1]}``; other columns use the ranges of the reserved-header table.",
+      "description": "Valid range per column as ``[low, high]``, e.g. ``{\"P\": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. A range of another length raises ``UsageError``; a column without a range check (e.g. HWE_P) is named in the log.",
       "kind": "keyword_only"
      },
      {
@@ -24632,7 +24668,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF."
+     "description": "Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. EAF without ``ref_path`` raises ``UsageError``."
     },
     {
      "name": "ref_path",
@@ -24659,7 +24695,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "Recompute columns that already exist."
+     "description": "Recompute requested columns that already exist (float32 columns stay float32)."
     },
     {
      "name": "only_sig",
@@ -24668,7 +24704,7 @@
      "default": false,
      "required": false,
      "choices": null,
-     "description": "When P is recomputed from CHISQ with ``overwrite``, only update significant variants."
+     "description": "With ``overwrite`` and an existing P, recompute P only for rows with P < ``sig_level`` (STATUS ``filled`` = ``p`` on those rows)."
     },
     {
      "name": "sig_level",
@@ -24736,7 +24772,7 @@
       "default": null,
       "required": true,
       "choices": null,
-      "description": "Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF.",
+      "description": "Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. EAF without ``ref_path`` raises ``UsageError``.",
       "kind": "keyword_only"
      },
      {
@@ -24763,7 +24799,7 @@
       "default": false,
       "required": false,
       "choices": null,
-      "description": "Recompute columns that already exist.",
+      "description": "Recompute requested columns that already exist (float32 columns stay float32).",
       "kind": "keyword_only"
      },
      {
@@ -24772,7 +24808,7 @@
       "default": false,
       "required": false,
       "choices": null,
-      "description": "When P is recomputed from CHISQ with ``overwrite``, only update significant variants.",
+      "description": "With ``overwrite`` and an existing P, recompute P only for rows with P < ``sig_level`` (STATUS ``filled`` = ``p`` on those rows).",
       "kind": "keyword_only"
      },
      {
@@ -25857,7 +25893,7 @@
      "default": "P",
      "required": false,
      "choices": null,
-     "description": "Column to sort by before removing duplicates (P by default); none keeps the order."
+     "description": "Column to sort by before removing duplicates (P by default); none keeps the order. With P and two or more P = 0, rows are ranked by -log10(P) (MLOG10P, or a temporary value from Z, BETA/SE or P); no column is written."
     },
     {
      "name": "remove_na",
@@ -25956,7 +25992,7 @@
       "default": "P",
       "required": false,
       "choices": null,
-      "description": "Column to sort by before removing duplicates (P by default); none keeps the order.",
+      "description": "Column to sort by before removing duplicates (P by default); none keeps the order. With P and two or more P = 0, rows are ranked by -log10(P) (MLOG10P, or a temporary value from Z, BETA/SE or P); no column is written.",
       "kind": "keyword_only"
      },
      {

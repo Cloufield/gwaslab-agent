@@ -165,7 +165,7 @@ gwaslab/  [L5] 390 modules, 167 ops
 │   ├── __init__.py                        rsID assignment, strand, allele frequency, liftover
 │   ├── assign_lookup.py                   match sumstats against a lookup table (allele-aware, mul…
 │   ├── assign_rsid.py                     assign rsIDs and annotate sumstats from reference VCF/BC…
-│   ├── casting.py                         Prepare a study for merging, including STATUS from legac…
+│   ├── casting.py                         Text chromosomes as numbers: chr prefix dropped, human X…
 │   ├── check_af.py                        allele-frequency check and inference against a reference…
 │   ├── check_ref.py                       check alleles against the reference sequence (FASTA) and…
 │   ├── harmonize.py                       shared helpers: rsID eligibility by STATUS preset, indel…
@@ -260,7 +260,7 @@ gwaslab/  [L5] 390 modules, 167 ops
 │   └── spec.py                            Pipeline YAML: loading, ${var} substitution and validati…
 ├── qc/                                    [L2] 13 modules — standardisation, fixing and sanity che…
 │   ├── __init__.py                        standardisation, fixing and sanity checks
-│   ├── build.py                           write the genome build into STATUS and check a table's b…
+│   ├── build.py                           write the genome build into STATUS
 │   ├── fill.py                            derive missing statistics columns from present ones (fil…
 │   ├── fix_allele.py                      validate alleles (EA/NEA) and left-align/trim indels
 │   ├── fix_chr_pos.py                     standardise chromosome notation (CHR) and validate posit…
@@ -964,7 +964,7 @@ rsID assignment, strand, allele frequency, liftover.
 - **`gwaslab.harmonize` (package)**
 - **`gwaslab.harmonize.assign_lookup`** — match sumstats against a lookup table (allele-aware, multiallelic expansion) and assign its fields
 - **`gwaslab.harmonize.assign_rsid`** — assign rsIDs and annotate sumstats from reference VCF/BCF/TSV/parquet files
-- **`gwaslab.harmonize.casting`** — Prepare a study for merging, including STATUS from legacy tables
+- **`gwaslab.harmonize.casting`** — Text chromosomes as numbers: ``chr`` prefix dropped, human X/Y/MT/M -> 23/24/25
     - functions: `study_to_polars`
 - **`gwaslab.harmonize.check_af`** — allele-frequency check and inference against a reference VCF (sweep lookup)
 - **`gwaslab.harmonize.check_ref`** — check alleles against the reference sequence (FASTA) and set the STATUS ``align`` field
@@ -1148,7 +1148,7 @@ DataFrame operations (filter, signals, merge, meta, simulate).
 - **`gwaslab.ops.infer_build`** — infer the genome build (hg19 or hg38) from the overlap of CHR:POS with HapMap3
     - functions: `match_build_from_hapmap3`, `infer_build`
 - **`gwaslab.ops.ld`** — VCF LD for regional plots and precomputed LD input readers
-    - functions: `process_vcf`, `prepare_vcf_context`, `get_ld_matrix_from_vcf`
+    - functions: `get_ld_matrix_from_vcf`
 - **`gwaslab.ops.merge`** — N-way merge of studies into one wide table, and its long form (ARCHITECTURE.md §3)
     - functions: `align_study_to_template`, `merge_studies`, `study_column`, `n_studies`, `split_study`, `to_long`, `select_variants`
 - **`gwaslab.ops.meta`** — inverse-variance fixed- and random-effects meta-analysis of a wide multi-study table
@@ -1203,10 +1203,10 @@ YAML pipelines, runner and provenance.
 standardisation, fixing and sanity checks.
 
 - **`gwaslab.qc` (package)**
-- **`gwaslab.qc.build`** — write the genome build into STATUS and check a table's build against a target build
+- **`gwaslab.qc.build`** — write the genome build into STATUS
     - functions: `set_build`
 - **`gwaslab.qc.fill`** — derive missing statistics columns from present ones (fill_data) and the conversions behind it
-    - functions: `fill_data`, `fill_eaf`, `fill_p`, `fill_p_mantissa_exponent`, `fill_z`, `fill_chisq`, `fill_or`, `fill_or_95l`, `fill_or_95u`, `fill_beta`, `fill_se`, `fill_mlog10p`, `fill_extreme_mlog10p`, `fill_maf`, `fill_sig`, `fill_extreme_mlog10`, `fill_extreme_mlog10_chisq`, `fill_iteratively`, `rank_based_int`
+    - functions: `fill_data`, `fill_eaf`, `fill_p`, `fill_p_mantissa_exponent`, `fill_z`, `fill_chisq`, `fill_or`, `fill_or_95l`, `fill_or_95u`, `fill_beta`, `fill_se`, `fill_mlog10p`, `fill_maf`, `fill_sig`, `fill_iteratively`, `rank_based_int`
 - **`gwaslab.qc.fix_allele`** — validate alleles (EA/NEA) and left-align/trim indels
     - functions: `fix_allele`, `normalize_allele`, `fastnormalizeallele`, `normalizae_chunk`
 - **`gwaslab.qc.fix_chr_pos`** — standardise chromosome notation (CHR) and validate positions (POS)
@@ -1401,7 +1401,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - op `ops.random_variants` (`OpsMixin.random_variants`) — Keep a random sample of variants
     - op `ops.get_lead` (`OpsMixin.get_lead`) — Return the lead variants of the significant loci
     - op `ops.get_top` (`OpsMixin.get_top`) — Return the top variant of each locus ranked by a numeric score (signal density by default)
-    - op `ops.get_density` (`OpsMixin.get_density`) — Add DENSITY: the number of significant variants within ``window_kb`` of each variant
+    - op `ops.get_density` (`OpsMixin.get_density`) — Add DENSITY: the number of other variants within ``window_kb`` of each variant
     - op `ops.check_cis` (`OpsMixin.check_cis`) — Label variants as cis or trans relative to the gene region of their group
     - op `ops.check_novel_set` (`OpsMixin.check_novel_set`) — Mark whether each variant set overlaps a known variant set of the same group
     - op `ops.check_cs_overlap` (`OpsMixin.check_cs_overlap`) — Mark whether each credible set (``self.pipcs``) overlaps a known variant set

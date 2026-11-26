@@ -8,7 +8,7 @@ from typing import List, Literal, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from gwaslab.common.frames import to_pandas
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
@@ -16,13 +16,13 @@ from gwaslab.ops.simulate_ld import (
     _accumulate_V_g_from_causal_snps,
     _accumulate_V_g_ld_panel_per_chromosome,
     _binary_liability_mu_scale,
-    _calibrate_beta_to_h2,
     _resolve_null_mode,
-    _simulate_z_from_panel,
     _simulate_z_iid_far,
     _simulate_z_ld_panel_per_chromosome,
+    _simulate_z_region_per_chromosome,
 )
 from gwaslab.ops.simulate_variants import (
+    _assemble_output,
     _convert_z_to_sumstats,
     _extract_causal_snp_ids,
     _filter_variants,
@@ -33,10 +33,32 @@ from gwaslab.ops.simulate_variants import (
 )
 from gwaslab.ops.simulate_vcf import (
     _autodetect_chromosomes_from_vcf,
-    _get_standardized_genotypes_for_block,
     _read_vcf_variants,
 )
 from gwaslab.schema.region import parse_region
+
+
+def _resolve_mu_scale(
+    trait: str,
+    trait_model: str,
+    n_case: Optional[int],
+    n_ctrl: Optional[int],
+    prevalence: Optional[float],
+    *,
+    log: Log,
+) -> float:
+    """Causal-mean factor: liability-to-Z factor for binary liability models, else 1."""
+    if trait != "binary" or trait_model != "liability":
+        if trait == "binary":
+            log.write(" -Binary trait uses linear Z with case-control N_eff (trait_model='linear')")
+        if prevalence is not None:
+            log.warning(" -prevalence is used only with trait='binary' and trait_model='liability'")
+        return 1.0
+    if n_case is None or n_ctrl is None:
+        raise UsageError("trait_model='liability' with trait='binary' requires n_case and n_ctrl.")
+    mu_scale = _binary_liability_mu_scale(int(n_case), int(n_ctrl), prevalence)
+    log.write(f" -Binary liability mu_scale phi(t_K)/(2K(1-K)): {mu_scale:.4f}")
+    return mu_scale
 
 
 def simulate_sumstats_region(
@@ -48,6 +70,7 @@ def simulate_sumstats_region(
     n_samples: Optional[int] = 300_000,      # required if trait="quant"
     n_case: Optional[int] = None,            # required if trait="binary"
     n_ctrl: Optional[int] = None,            # required if trait="binary"
+    prevalence: Optional[float] = None,      # population prevalence for trait_model="liability"
     # genetic architecture
     mode: Literal["sparse", "polygenic"] = "sparse",
     pi: float = 2e-3,                        # causal fraction if polygenic
@@ -104,7 +127,7 @@ vcf_path : str or Path
     field is used for imputation quality when present.
 region : str, optional
     Region ``CHR:START-END`` (1-based, inclusive), e.g. ``"7:126253550-128253550"``.
-    If None, all variants in the VCF are used.
+    If None, all variants in the VCF are used and each chromosome is read separately.
 trait : {"quant", "binary"}, default "quant"
     Quantitative trait or case-control trait.
 n_samples : int, optional, default 300000
@@ -113,6 +136,9 @@ n_case : int, optional
     Number of cases (required if ``trait="binary"``).
 n_ctrl : int, optional
     Number of controls (required if ``trait="binary"``).
+prevalence : float, optional
+    Population prevalence ``K`` in (0, 1) for ``trait_model="liability"``; the sample case
+    fraction ``n_case / (n_case + n_ctrl)`` when None.
 mode : {"sparse", "polygenic"}, default "sparse"
     ``"sparse"`` selects exactly ``n_causal`` causal variants; ``"polygenic"`` makes each
     variant causal with probability ``pi``.
@@ -127,7 +153,9 @@ alpha : float, default 0
 h2 : float, optional
     Target regional heritability; effects are rescaled so ``(1/n)||X beta||^2 = h2``.
 trait_model : {"linear", "liability"}, default "linear"
-    For binary traits, ``"liability"`` attenuates the causal mean with a probit liability factor.
+    For binary traits, ``"liability"`` treats ``beta`` as liability-scale effects and multiplies
+    the causal mean by ``phi(t_K) / (2K(1-K))`` (``K`` = ``prevalence``); ``"linear"`` uses
+    ``beta`` on the case-control Z scale directly.
 maf_min : float, default 0.01
     Minimum MAF of simulated variants.
 maf_max : float, default 0.5
@@ -191,10 +219,14 @@ tuple of (pandas.DataFrame, list of str)
 
 Notes
 -----
-    SE = 1/sqrt(N_eff), BETA = Z * SE and MLOG10P is computed from Z in log space.
-    Genotypes are standardized with sample mean and SD so that diag(R) = 1.
+    SE = 1/sqrt(N_eff), BETA = Z * SE and MLOG10P is computed from Z in log space. For a
+    binary trait N_eff = 4/(1/N_CASE + 1/N_CONTROL) (times INFO), so BETA is on the
+    standardized-genotype Z/sqrt(N_eff) scale, not a log odds ratio.
+    Variants are matched to panel records on CHR, POS, REF (= NEA) and ALT (= EA); the EA
+    dosage counts only the matched ALT of a multi-allelic record. Missing calls are
+    mean-imputed and genotypes are standardized with sample mean and SD so that diag(R) = 1.
+    Variants without a panel match (or monomorphic in the panel) get Z = 0, BETA = 0 and P = 1.
 """
-    import polars as pl
     vcf_path = str(vcf_path)
     region_tuple = parse_region(region) if region is not None else None
     n = n_samples
@@ -229,13 +261,13 @@ Notes
     # Validate that required columns are present
     for col in ("CHR", "POS", "EA", "NEA", "EAF"):
         if col not in df.columns:
-            raise ValueError(f"VCF must provide column '{col}'")
+            raise InputError(f"VCF must provide column '{col}'")
     
     # Count variants
     m = df.height
     
     if m == 0:
-        raise ValueError("No variants returned for the requested region.")
+        raise InputError("No variants returned for the requested region.")
     
     log.write(f" -Loaded {m} variants")
     
@@ -264,7 +296,7 @@ Notes
     # to simulate this incomplete coverage.
     if thin is not None:
         if thin <= 0.0 or thin >= 1.0:
-            raise ValueError(f"thin must be between 0 and 1 (exclusive), got {thin}")
+            raise UsageError(f"thin must be between 0 and 1 (exclusive), got {thin}")
         n_keep = max(1, int(m * thin))  # Keep at least 1 variant
         log.write(f" -Thinning variants: keeping {n_keep} out of {m} variants (thin={thin:.4f})")
         # Randomly sample indices without replacement
@@ -351,79 +383,12 @@ Notes
     #   - ε = λ * (1/sqrt(n)) X^T u, u ~ N(0, I_n)  [noise term: scaled by λ for cryptic relatedness]
     #   - b_strat = σ_strat * (1/sqrt(n)) X^T v, v ~ N(0, I_n)  [bias term: population stratification]
     # This is mathematically equivalent but much more efficient for large k.
-    z = np.empty(m, dtype=np.float64)
-    
-    log.write(" -Simulating Z-scores using X^T X method")
-    
-    # Load genotypes from VCF and standardize them
-    # Standardization: X_ij = (G_ij - μ_j) / σ_j where μ_j and σ_j are sample mean and SD
-    # This ensures each variant has mean=0 and var=1 in the sample
-    X, p_block, matched_indices = _get_standardized_genotypes_for_block(
-        vcf_path=vcf_path,
-        variant_df=df,
-        start_idx=0,
-        end_idx=m,
-        region=region_tuple,
-        vcf_chr_dict=vcf_chr_dict,
-        tabix=tabix,
-        mapper=mapper,
-        log=log
+    # Each chromosome is loaded and simulated separately (independent noise per chromosome).
+    mu_scale = _resolve_mu_scale(trait, trait_model, n_case, n_ctrl, prevalence, log=log)
+    z, beta_true = _simulate_z_region_per_chromosome(
+        df, beta_true, N_eff, h2=h2, mu_scale=mu_scale, lambda_gc=lambda_gc, sigma_strat=sigma_strat,
+        vcf_path=vcf_path, tabix=tabix, mapper=mapper, rng=rng, log=log,
     )
-    
-    if X.shape[0] == 0 or X.shape[1] == 0:
-        # No matched variants found in VCF, set all Z-scores to 0
-        z[:] = 0.0
-        n_ref = 0
-        n_matched = 0
-    else:
-        n_ref = X.shape[0]  # reference panel sample size
-        n_matched = X.shape[1]
-        log.write(f" -Reference panel samples (n_ref): {n_ref}")
-        log.write(f" -Matched variants in panel: {n_matched}/{m}")
-
-        beta_matched = beta_true[matched_indices]
-        N_eff_matched = N_eff[matched_indices]
-        V_g_raw = None
-        scale_factor = 1.0
-
-        if h2 is not None:
-            beta_true, V_g_raw, scale_factor = _calibrate_beta_to_h2(
-                beta_true, X, matched_indices, h2, log=log
-            )
-            beta_matched = beta_true[matched_indices]
-            log.write(
-                f" -Region h2 calibration: V_g_raw={V_g_raw:.6f}, scale={scale_factor:.6f}, target h2={h2:.4f}",
-            )
-
-        mu_scale = 1.0
-        if trait == "binary" and trait_model == "liability":
-            if n_case is None or n_ctrl is None:
-                raise ValueError("trait_model='liability' with trait='binary' requires n_case and n_ctrl.")
-            mu_scale = _binary_liability_mu_scale(int(n_case), int(n_ctrl))
-            log.write(f" -Binary liability mu_scale: {mu_scale:.4f}")
-        elif trait == "binary" and trait_model == "linear":
-            log.write(
-                " -Binary trait uses linear Z with case-control N_eff (trait_model='linear')",
-            )
-
-        log.write(" -Simulating Z-scores using X^T X method")
-        z_matched = _simulate_z_from_panel(
-            X,
-            beta_matched,
-            N_eff_matched,
-            lambda_gc=lambda_gc,
-            sigma_strat=sigma_strat,
-            rng=rng,
-            log=log,
-            mu_scale=mu_scale,
-        )
-
-        z[matched_indices] = z_matched
-
-        all_indices = np.arange(m)
-        unmatched = np.setdiff1d(all_indices, matched_indices)
-        if len(unmatched) > 0:
-            z[unmatched] = 0.0
 
     log.write(
         f" -Simulation summary: n_variants={m}, n_causal={int(is_causal.sum())}",
@@ -449,27 +414,9 @@ Notes
     # Combine all variant metadata with simulated summary statistics
     # Use Polars for fast DataFrame operations, then convert to pandas through common.frames
     # Create Series first with explicit types to ensure proper dtypes
-    out = df.with_columns([
-        pl.Series("INFO", info, dtype=pl.Float64),
-        pl.Series("N", np.round(N).astype(int), dtype=pl.Int64),
-        pl.Series("N_EFF", N_eff, dtype=pl.Float64),
-        pl.Series("IS_CAUSAL", is_causal, dtype=pl.Boolean),
-        pl.Series("BETA_TRUE", beta_true, dtype=pl.Float64),
-        pl.Series("Z", z, dtype=pl.Float64),
-        pl.Series("SE", se, dtype=pl.Float64),
-        pl.Series("BETA", beta_hat, dtype=pl.Float64),
-        pl.Series("P", p, dtype=pl.Float64),
-        pl.Series("MLOG10P", mlog10p, dtype=pl.Float64),
-    ])
-    
-    # Add binary trait specific columns (N_CASE and N_CONTROL)
-    if trait == "binary":
-        out = out.with_columns([
-            pl.Series("N_CASE", np.full(m, int(n_case), dtype=int), dtype=pl.Int64),
-            pl.Series("N_CONTROL", np.full(m, int(n_ctrl), dtype=int), dtype=pl.Int64),
-        ])
-    
-    out = to_pandas(out)
+    out = _assemble_output(df, {"INFO": info, "N": N, "N_EFF": N_eff, "IS_CAUSAL": is_causal,
+                                "BETA_TRUE": beta_true, "Z": z, "SE": se, "BETA": beta_hat, "P": p,
+                                "MLOG10P": mlog10p}, trait=trait, n_case=n_case, n_ctrl=n_ctrl)
     log.write("Simulation completed successfully!")
 
     # Causal IDs: VCF ID field if available, otherwise "CHR:POS:EA:NEA"
@@ -490,6 +437,7 @@ def simulate_sumstats_global(
     n_samples: Optional[int] = 300_000,      # required if trait="quant"
     n_case: Optional[int] = None,            # required if trait="binary"
     n_ctrl: Optional[int] = None,            # required if trait="binary"
+    prevalence: Optional[float] = None,      # population prevalence for trait_model="liability"
     # genetic architecture
     mode: Literal["polygenic", "sparse"] = "polygenic",
     pi: float = 2e-3,
@@ -550,6 +498,9 @@ n_case : int, optional
     Number of cases (required if ``trait="binary"``).
 n_ctrl : int, optional
     Number of controls (required if ``trait="binary"``).
+prevalence : float, optional
+    Population prevalence ``K`` in (0, 1) for ``trait_model="liability"``; the sample case
+    fraction ``n_case / (n_case + n_ctrl)`` when None.
 mode : {"polygenic", "sparse"}, default "polygenic"
     ``"polygenic"``: each variant causal with probability ``pi``; ``"sparse"``: exactly ``n_causal`` causals.
 pi : float, default 2e-3
@@ -561,7 +512,9 @@ h2 : float, default 0.1
 alpha : float, default 0.2
     MAF dependence: effect variance scales as ``[2p(1-p)]^(-alpha)``.
 trait_model : {"linear", "liability"}, default "linear"
-    For binary traits, ``"liability"`` attenuates the causal mean with a probit liability factor.
+    For binary traits, ``"liability"`` treats ``beta`` as liability-scale effects and multiplies
+    the causal mean by ``phi(t_K) / (2K(1-K))`` (``K`` = ``prevalence``); ``"linear"`` uses
+    ``beta`` on the case-control Z scale directly.
 maf_min : float, default 0.01
     Minimum MAF of simulated variants.
 maf_max : float, default 0.5
@@ -629,9 +582,9 @@ Notes
 -----
     Raw genetic variance ``V_g = (1/n)||X beta||^2`` is accumulated over all blocks and
     effects are rescaled by ``sqrt(h2 / V_g)``. Noise scales with ``1/sqrt(n)`` so that
-    ``Var(eps) = R``.
+    ``Var(eps) = R``. Panel matching, missing calls, the binary BETA scale and unmatched
+    variants (Z = 0, BETA = 0, P = 1) follow :func:`simulate_sumstats_region`.
 """
-    import polars as pl
     vcf_path = str(vcf_path)
     n = n_samples
     if chromosomes is not None:
@@ -781,7 +734,7 @@ Notes
         log.write(f" -Processed {n_blocks_processed} chromosomes for h2 calibration")
     
     if n_blocks_processed == 0:
-        raise ValueError("No variants could be processed for genetic variance calculation")
+        raise InputError("No variants could be processed for genetic variance calculation")
     
     log.write(f" -Raw genetic variance: {V_g_raw_total:.6f}")
     
@@ -800,16 +753,7 @@ Notes
     # Rescale effects
     beta_true = beta_raw * scale_factor
 
-    mu_scale = 1.0
-    if trait == "binary" and trait_model == "liability":
-        if n_case is None or n_ctrl is None:
-            raise ValueError("trait_model='liability' with trait='binary' requires n_case and n_ctrl.")
-        mu_scale = _binary_liability_mu_scale(int(n_case), int(n_ctrl))
-        log.write(f" -Binary liability mu_scale: {mu_scale:.4f}")
-    elif trait == "binary" and trait_model == "linear":
-        log.write(
-            " -Binary trait uses linear Z with case-control N_eff (trait_model='linear')",
-        )
+    mu_scale = _resolve_mu_scale(trait, trait_model, n_case, n_ctrl, prevalence, log=log)
 
     if block_overlap_bp > 0:
         log.warning(
@@ -876,28 +820,9 @@ Notes
     # -------------------------------------------------------------------------
     log.write("Phase 5: Assembling output...")
     
-    # Add all columns using Polars (much faster)
-    # Create Series with explicit dtype to avoid casting issues
-    out = df.with_columns([
-        pl.Series("INFO", info, dtype=pl.Float64),
-        pl.Series("N", np.round(N).astype(int), dtype=pl.Int64),
-        pl.Series("N_EFF", N_eff, dtype=pl.Float64),
-        pl.Series("IS_CAUSAL", is_causal, dtype=pl.Boolean),
-        pl.Series("BETA_TRUE", beta_true, dtype=pl.Float64),
-        pl.Series("Z", z, dtype=pl.Float64),
-        pl.Series("SE", se, dtype=pl.Float64),
-        pl.Series("BETA", beta_hat, dtype=pl.Float64),
-        pl.Series("P", p, dtype=pl.Float64),
-        pl.Series("MLOG10P", mlog10p, dtype=pl.Float64),
-    ])
-    
-    if trait == "binary":
-        out = out.with_columns([
-            pl.Series("N_CASE", np.full(m, int(n_case), dtype=int), dtype=pl.Int64),
-            pl.Series("N_CONTROL", np.full(m, int(n_ctrl), dtype=int), dtype=pl.Int64),
-        ])
-    
-    out = to_pandas(out)
+    out = _assemble_output(df, {"INFO": info, "N": N, "N_EFF": N_eff, "IS_CAUSAL": is_causal,
+                                "BETA_TRUE": beta_true, "Z": z, "SE": se, "BETA": beta_hat, "P": p,
+                                "MLOG10P": mlog10p}, trait=trait, n_case=n_case, n_ctrl=n_ctrl)
 
     causal_snp_ids = _extract_causal_snp_ids(
         df=df,

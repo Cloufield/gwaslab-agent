@@ -96,7 +96,7 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
                     min_p_count = is_min_p.sum()
                     min_p_proportion = min_p_count / len(non_na_p)
                     # Warn if more than 1% of values are at the minimum (excluding the P=0 case already handled above)
-                    if min_p_proportion > 0.01 and min_p > 0:
+                    if min_p_proportion > 0.01 and min_p_count >= _BOUNDED_MIN_COUNT and min_p > 0:
                         log.warning("Bounded P values detected: {} ({:.2%}) variants have P = {} (minimum value)".format(
                             min_p_count, min_p_proportion, min_p))
                         log.warning("This suggests P values may be truncated/capped at a lower limit.")
@@ -111,7 +111,7 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
                     max_mlog10p_count = is_max_mlog10p.sum()
                     max_mlog10p_proportion = max_mlog10p_count / len(non_na_mlog10p)
                     # Warn if more than 1% of values are at the maximum
-                    if max_mlog10p_proportion > 0.01:
+                    if max_mlog10p_proportion > 0.01 and max_mlog10p_count >= _BOUNDED_MIN_COUNT:
                         log.warning("Bounded MLOG10P values detected: {} ({:.2%}) variants have MLOG10P = {} (maximum value)".format(
                             max_mlog10p_count, max_mlog10p_proportion, max_mlog10p))
                         log.warning("This suggests MLOG10P values may be truncated/capped at an upper limit.")
@@ -153,6 +153,10 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
                                      message=" -Checking if {} : removed {} variants.".format(range_str, removed_count))
     return sumstats
 
+#: Variants that must share the minimum P (maximum MLOG10P), besides more than 1%, for the
+#: "bounded values" warning; a small table has a few such variants by chance.
+_BOUNDED_MIN_COUNT = 10
+
 #: STATUS ``stats`` bit of each checked column (docs/StatusCode.md).
 _STATS_BIT: Dict[str, str] = {
     **dict.fromkeys(("P", "MLOG10P"), "p_range"),
@@ -185,8 +189,10 @@ def check_sanity(
     Columns that are entirely NA are dropped. Each checked column is converted to its
     canonical dtype and variants outside its range are removed, or with ``remove=False`` kept
     and flagged in STATUS ``stats`` (a column whose values are all out of range is dropped
-    instead). STATUS is converted to Int64. Columns not present
-    are ignored.
+    instead). STATUS is converted to Int64. Columns not present are ignored; requested columns
+    without a range check (e.g. HWE_P) are listed in the log and not checked. More than 1% (and
+    at least 10) variants sharing the minimum P or maximum MLOG10P give a "bounded values"
+    warning.
 
 Parameters
 ----------
@@ -197,7 +203,8 @@ cols : list of str, optional
     N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS.
 ranges : dict of str to list of float, optional
     Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; overrides the
-    defaults from the reserved-header table for those columns.
+    defaults from the reserved-header table for those columns. A range of another length
+    raises ``UsageError``.
 float_tolerance : float
     Tolerance added to both ends of the ranges of floating-point columns.
 remove : bool
@@ -214,7 +221,9 @@ pd.DataFrame
     ranges = {k.upper(): tuple(v) for k, v in (ranges or {}).items()}
     for name, bounds in ranges.items():
         if len(bounds) != 2:
-            raise ValueError(f"check_sanity: range for {name} must be [low, high], got {list(bounds)}")
+            from gwaslab.common.errors import UsageError
+
+            raise UsageError(f"check_sanity: range for {name} must be [low, high], got {list(bounds)}")
     log.write(" -Comparison tolerance for floats: {}".format(float_tolerance))
 
     def _range(header: str) -> Tuple[float, float]:
@@ -231,6 +240,9 @@ pd.DataFrame
     cols_to_check=[]
     original_number=len(sumstats)
     sumstats = check_na_columns(sumstats, coltocheck=coltocheck, log=log)
+    unchecked = sorted({c for c in [*coltocheck, *ranges] if c not in _SANITY_COLUMNS and c != "STATUS"})
+    if unchecked:
+        log.write(" -Not checked (no range check defined for these columns): {}".format(unchecked))
 
     for header, dtype in _SANITY_COLUMNS.items():
         sumstats = check_range(sumstats, var_range=_range(header), header=header, coltocheck=coltocheck, cols_to_check=cols_to_check, log=log, dtype=dtype, remove=remove)
@@ -258,13 +270,13 @@ def check_data_consistency(
     """Check consistency between related statistics and log the differences.
 
     Compares MLOG10P and P with values derived from BETA/SE, P with MLOG10P, and N with
-    N_CASE + N_CONTROL. Minor inconsistencies are usually due to rounding. The table is not
-    changed.
+    N_CASE + N_CONTROL. A pair with one missing value is not counted as inconsistent.
+    Minor inconsistencies are usually due to rounding. The table is not changed.
 
 Parameters
 ----------
 sumstats : pd.DataFrame
-    Summary statistics with SNPID or rsID.
+    Summary statistics; variants are named by SNPID or rsID in the log, by row label without either.
 rtol : float
     Relative tolerance; for P values, the accepted fold change is 1 + rtol.
 atol : float
@@ -275,205 +287,72 @@ log : Log
     Logger.
 """
     log.write(" -Tolerance: {} (Relative) and {} (Absolute)".format(rtol, atol))
-    check_status = 0
-    
-    try:
-        id_to_use = _get_id_column(sumstats)
-    except (KeyError, AttributeError):
-        log.write(" -SNPID/rsID not available...SKipping")
-        return None
-    
-    # Performance optimization: Cache column existence checks
-    has_beta = "BETA" in sumstats.columns
-    has_se = "SE" in sumstats.columns
-    has_mlog10p = "MLOG10P" in sumstats.columns
-    has_p = "P" in sumstats.columns
-    has_n = "N" in sumstats.columns
-    has_n_case = "N_CASE" in sumstats.columns
-    has_n_control = "N_CONTROL" in sumstats.columns
-    
-    if has_beta and has_se:
-        if has_mlog10p:
-            log.write(" -Checking if BETA/SE-derived-MLOG10P is consistent with MLOG10P...")
-            betase_derived_mlog10p =  _convert_betase_to_mlog10p(sumstats["BETA"], sumstats["SE"])
-            is_close = np.isclose(betase_derived_mlog10p, sumstats["MLOG10P"], rtol=rtol, atol=atol, equal_nan=equal_nan)
-            # Performance optimization: Use .any() instead of sum() > 0 for boolean check
-            inconsistent = ~is_close
-            if inconsistent.any():
-                inconsistent_num = inconsistent.sum()
-                diff = betase_derived_mlog10p - sumstats["MLOG10P"]
-                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
-                log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[diff.idxmax(),id_to_use], diff.max()))
-            else:
-                log.write("  -Variants with inconsistent values were not detected.")
-            check_status=1
-        
-        if has_p:
-            log.write(" -Checking if BETA/SE-derived-P is consistent with P...")
-            betase_derived_p =  _convert_betase_to_p(sumstats["BETA"], sumstats["SE"])
-
-            # For P-values, use fold change as the primary consistency metric
-            # since P-values span many orders of magnitude (e.g., 1e-300 to 1)
-            p_values = sumstats["P"].copy()
-            # Ensure derived_p_values is a pandas Series with same index
-            if isinstance(betase_derived_p, pd.Series):
-                derived_p_values = betase_derived_p.copy()
-            else:
-                derived_p_values = pd.Series(betase_derived_p, index=sumstats.index)
-            
-            # Handle NaN values - treat as consistent if both are NaN
-            both_na = p_values.isna() & derived_p_values.isna()
-            one_na = p_values.isna() | derived_p_values.isna()
-            valid_mask = ~one_na & (p_values > 0) & (derived_p_values > 0)
-            
-            # Initialize consistency check with explicit bool dtype for pandas compatibility.
-            is_close = pd.Series(both_na, index=sumstats.index, dtype=bool)
-            
-            # Initialize fold_change Series for all indices
-            fold_change = pd.Series(index=sumstats.index, dtype=float)
-            
-            if valid_mask.any():
-                # Calculate fold change: max(derived_p/p, p/derived_p) for symmetric measure
-                # 1.0 = identical, >1.0 = different
-                valid_p = p_values[valid_mask]
-                valid_derived_p = derived_p_values[valid_mask]
-                fold_change[valid_mask] = np.maximum(valid_derived_p / valid_p, valid_p / valid_derived_p)
-                
-                # Convert rtol to fold change threshold (e.g., rtol=0.001 → 1.001x acceptable)
-                fold_threshold = 1.0 + rtol
-                
-                # Check consistency based on fold change and assign plain numpy bools
-                # to avoid future pandas dtype-assignment warnings.
-                close_mask = fold_change.loc[valid_mask].le(fold_threshold).to_numpy(dtype=bool)
-                is_close.loc[valid_mask] = close_mask
-                
-                # For variants where fold change check fails, also verify with np.isclose
-                # as a secondary check (handles edge cases with very small values)
-                fold_inconsistent = valid_mask & ~is_close
-                if fold_inconsistent.any():
-                    np_close_secondary = np.isclose(
-                        derived_p_values[fold_inconsistent], 
-                        p_values[fold_inconsistent], 
-                        rtol=rtol, 
-                        atol=atol, 
-                        equal_nan=equal_nan
-                    )
-                    is_close.loc[fold_inconsistent] = np.asarray(np_close_secondary, dtype=bool)
-            
-            inconsistent = ~is_close & ~one_na  # Exclude single NaN cases from inconsistent count
-            if inconsistent.any():
-                inconsistent_num = inconsistent.sum()
-                # Calculate fold change for reporting (only for valid pairs)
-                inconsistent_valid = inconsistent & valid_mask
-                if inconsistent_valid.any():
-                    inconsistent_fold_change = fold_change[inconsistent_valid]
-                    max_fold_idx = inconsistent_fold_change.idxmax()
-                    max_fold_change = inconsistent_fold_change.max()
-                    log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
-                    log.write("  -Variant {} with max fold change: {} with {:.2f}x".format(id_to_use, sumstats.loc[max_fold_idx,id_to_use], max_fold_change))
-                else:
-                    # Fallback: report absolute difference for edge cases
-                    diff = (derived_p_values - p_values).abs()
-                    max_diff_idx = diff[inconsistent].idxmax()
-                    max_diff = diff[inconsistent].max()
-                    log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
-                    log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[max_diff_idx,id_to_use], max_diff))
-            else:
-                log.write("  -Variants with inconsistent values were not detected.")
-            check_status=1
-    
-    if has_mlog10p and has_p:
+    id_col = next((c for c in ("SNPID", "rsID") if c in sumstats.columns), None)
+    cols = set(sumstats.columns)
+    checked = False
+    if {"BETA", "SE", "MLOG10P"} <= cols:
+        log.write(" -Checking if BETA/SE-derived-MLOG10P is consistent with MLOG10P...")
+        derived = pd.Series(np.asarray(_convert_betase_to_mlog10p(sumstats["BETA"], sumstats["SE"]), dtype="float64"),
+                            index=sumstats.index)
+        observed = pd.Series(sumstats["MLOG10P"].to_numpy(dtype="float64", na_value=np.nan), index=sumstats.index)
+        one_na = derived.isna() ^ observed.isna()
+        inconsistent = ~np.isclose(derived, observed, rtol=rtol, atol=atol, equal_nan=equal_nan) & ~one_na
+        _log_inconsistent(sumstats, inconsistent, (derived - observed), id_col, "difference", log)
+        checked = True
+    if {"BETA", "SE", "P"} <= cols:
+        log.write(" -Checking if BETA/SE-derived-P is consistent with P...")
+        _check_p_pair(sumstats, _convert_betase_to_p(sumstats["BETA"], sumstats["SE"]), id_col,
+                      rtol=rtol, atol=atol, equal_nan=equal_nan, log=log)
+        checked = True
+    if {"MLOG10P", "P"} <= cols:
         log.write(" -Checking if MLOG10P-derived-P is consistent with P...")
-        mlog10p_derived_p = _convert_mlog10p_to_p(sumstats["MLOG10P"])
-        
-        # For P-values, use fold change as the primary consistency metric
-        # since P-values span many orders of magnitude (e.g., 1e-300 to 1)
-        p_values = sumstats["P"].copy()
-        # Ensure derived_p_values is a pandas Series with same index
-        if isinstance(mlog10p_derived_p, pd.Series):
-            derived_p_values = mlog10p_derived_p.copy()
-        else:
-            derived_p_values = pd.Series(mlog10p_derived_p, index=sumstats.index)
-        
-        # Handle NaN values - treat as consistent if both are NaN
-        both_na = p_values.isna() & derived_p_values.isna()
-        one_na = p_values.isna() | derived_p_values.isna()
-        valid_mask = ~one_na & (p_values > 0) & (derived_p_values > 0)
-        
-        # Initialize consistency check with explicit bool dtype for pandas compatibility.
-        is_close = pd.Series(both_na, index=sumstats.index, dtype=bool)
-        
-        # Initialize fold_change Series for all indices
-        fold_change = pd.Series(index=sumstats.index, dtype=float)
-        
-        if valid_mask.any():
-            # Calculate fold change: max(derived_p/p, p/derived_p) for symmetric measure
-            # 1.0 = identical, >1.0 = different
-            valid_p = p_values[valid_mask]
-            valid_derived_p = derived_p_values[valid_mask]
-            fold_change[valid_mask] = np.maximum(valid_derived_p / valid_p, valid_p / valid_derived_p)
-            
-            # Convert rtol to fold change threshold (e.g., rtol=0.001 → 1.001x acceptable)
-            fold_threshold = 1.0 + rtol
-            
-            # Check consistency based on fold change and assign plain numpy bools
-            # to avoid future pandas dtype-assignment warnings.
-            close_mask = fold_change.loc[valid_mask].le(fold_threshold).to_numpy(dtype=bool)
-            is_close.loc[valid_mask] = close_mask
-            
-            # For variants where fold change check fails, also verify with np.isclose
-            # as a secondary check (handles edge cases with very small values)
-            fold_inconsistent = valid_mask & ~is_close
-            if fold_inconsistent.any():
-                np_close_secondary = np.isclose(
-                    derived_p_values[fold_inconsistent], 
-                    p_values[fold_inconsistent], 
-                    rtol=rtol, 
-                    atol=atol, 
-                    equal_nan=equal_nan
-                )
-                is_close.loc[fold_inconsistent] = np.asarray(np_close_secondary, dtype=bool)
-        
-        inconsistent = ~is_close & ~one_na  # Exclude single NaN cases from inconsistent count
-        if inconsistent.any():
-            inconsistent_num = inconsistent.sum()
-            # Calculate fold change for reporting (only for valid pairs)
-            inconsistent_valid = inconsistent & valid_mask
-            if inconsistent_valid.any():
-                inconsistent_fold_change = fold_change[inconsistent_valid]
-                max_fold_idx = inconsistent_fold_change.idxmax()
-                max_fold_change = inconsistent_fold_change.max()
-                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
-                log.write("  -Variant {} with max fold change: {} with {:.2f}x".format(id_to_use, sumstats.loc[max_fold_idx,id_to_use], max_fold_change))
-            else:
-                # Fallback: report absolute difference for edge cases
-                diff = (derived_p_values - p_values).abs()
-                max_diff_idx = diff[inconsistent].idxmax()
-                max_diff = diff[inconsistent].max()
-                log.write("  -Potentially inconsistent (likely due to rounding): {} variant(s)".format(inconsistent_num))
-                log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[max_diff_idx,id_to_use], max_diff))
-        else:
-            log.write("  -Variants with inconsistent values were not detected.")
-        check_status=1
+        _check_p_pair(sumstats, _convert_mlog10p_to_p(sumstats["MLOG10P"]), id_col,
+                      rtol=rtol, atol=atol, equal_nan=equal_nan, log=log)
+        checked = True
+    if {"N", "N_CASE", "N_CONTROL"} <= cols:
+        log.write(" -Checking if N is consistent with N_CASE + N_CONTROL ...")
+        n = pd.Series(sumstats["N"].to_numpy(dtype="float64", na_value=np.nan), index=sumstats.index)
+        expected = pd.Series((sumstats["N_CASE"] + sumstats["N_CONTROL"]).to_numpy(dtype="float64", na_value=np.nan),
+                             index=sumstats.index)
+        inconsistent = (n != expected) & n.notna() & expected.notna()
+        _log_inconsistent(sumstats, inconsistent, (n - expected).abs(), id_col, "difference", log, rounding=False)
+        checked = True
 
-    if has_n and has_n_control and has_n_case:
-        log.write(" -Checking if N is consistent with N_CASE + N_CONTROL ...") 
-        n_expected = sumstats["N_CASE"] + sumstats["N_CONTROL"]
-        is_close = sumstats["N"] == n_expected
-        # Performance optimization: Use .any() instead of sum() > 0, and only compute diff when needed
-        inconsistent = ~is_close
-        if inconsistent.any():
-            inconsistent_num = inconsistent.sum()
-            # Performance optimization: Only compute diff when inconsistencies are found
-            diff = abs(sumstats["N"] - n_expected)
-            log.write("  -Potentially inconsistent: {} variant(s)".format(inconsistent_num))
-            log.write("  -Variant {} with max difference: {} with {}".format(id_to_use, sumstats.loc[diff.idxmax(),id_to_use], diff.max()))
-        else:
-            log.write("  -Variants with inconsistent values were not detected.")
-        check_status=1
-        
-    if check_status==1:
+    if checked:
         log.write("  -Note: Minor differences are typically due to rounding.")
         log.write("   -If the max difference is greater than expected, please check your original sumstats.")
     else:
         log.write(" -No availalbe columns for data consistency checking...Skipping...")
+
+
+def _check_p_pair(sumstats: pd.DataFrame, derived, id_col: Optional[str], *, rtol: float, atol: float,
+                  equal_nan: bool, log: Log) -> None:
+    """Compare P with a derived P by fold change (<= 1 + rtol), then by ``np.isclose``."""
+    p = pd.Series(sumstats["P"].to_numpy(dtype="float64", na_value=np.nan), index=sumstats.index)
+    derived = pd.Series(np.asarray(derived, dtype="float64"), index=sumstats.index)
+    one_na = p.isna() | derived.isna()
+    valid = ~one_na & (p > 0) & (derived > 0)
+    fold = pd.Series(np.nan, index=sumstats.index)
+    fold[valid] = np.maximum(derived[valid] / p[valid], p[valid] / derived[valid])
+    close = valid & ((fold <= 1.0 + rtol) | np.isclose(derived, p, rtol=rtol, atol=atol, equal_nan=equal_nan))
+    inconsistent = ~close & ~one_na  # a pair with one missing value is not counted; P <= 0 is
+    if (inconsistent & valid).any() or not inconsistent.any():
+        _log_inconsistent(sumstats, inconsistent & valid, fold, id_col, "fold change", log)
+    else:  # only pairs with P <= 0 differ
+        _log_inconsistent(sumstats, inconsistent, (derived - p).abs(), id_col, "difference", log)
+
+
+def _log_inconsistent(sumstats: pd.DataFrame, inconsistent: pd.Series, diff: pd.Series, id_col: Optional[str],
+                      what: str, log: Log, rounding: bool = True) -> None:
+    """Log the number of inconsistent variants and the one with the largest ``diff``."""
+    inconsistent = np.asarray(inconsistent, dtype=bool)
+    if not inconsistent.any():
+        log.write("  -Variants with inconsistent values were not detected.")
+        return
+    values = np.where(inconsistent, np.asarray(diff, dtype="float64"), -np.inf)
+    worst = int(np.argmax(values))
+    name = sumstats[id_col].iloc[worst] if id_col else sumstats.index[worst]
+    log.write("  -Potentially inconsistent{}: {} variant(s)".format(
+        " (likely due to rounding)" if rounding else "", int(inconsistent.sum())))
+    shown = "{:.2f}x".format(values[worst]) if what == "fold change" else values[worst]
+    log.write("  -Variant {} with max {}: {} with {}".format(id_col or "(row label)", what, name, shown))

@@ -6,6 +6,7 @@ implementations as they were before step 8 live in ``_fix_sumstats_pandas_ref.py
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -101,6 +102,20 @@ def test_fix_chr_species():
     assert get_field(retained["STATUS"], "chr").tolist() == ["valid"] * 6 + ["invalid"] * 2
 
 
+@pytest.mark.parametrize("labels", [["1", "26", "300"], [1, 26, 300], ["chr1", "26", "300"]])
+def test_fix_chr_remove_drops_numeric_labels_outside_species(labels):
+    """v5 divergence from the frozen reference: with every label numeric, the reference skipped
+    the species check of ``remove=True`` and kept CHR 26 and 300 (STATUS chr invalid). v5 removes
+    them whatever the other labels look like (maintainer decision, L2 qc review)."""
+    df = pd.DataFrame({"CHR": labels, "STATUS": status.new(3)})
+    out = fix_chr(df, remove=True, log=Log(verbose=False))
+    assert out["CHR"].tolist() == [1]
+    assert get_field(out["STATUS"], "chr").tolist() == ["valid"]
+    if all(str(v).isdigit() for v in labels):
+        legacy = ref.fix_chr(_legacy(df), remove=True, log=Log(verbose=False), verbose=False)
+        assert legacy["CHR"].tolist() == [1, 26, 300]  # the reference's behaviour, kept for the record
+
+
 def test_fix_chr_int_input(frames):
     df = frames["synthetic_clean"].assign(CHR=lambda d: d["CHR"].astype("int64"),
                                           STATUS=lambda d: d["STATUS"].astype("int64"))
@@ -111,12 +126,29 @@ def _fixed_chr(df: pd.DataFrame) -> pd.DataFrame:
     return ref.fix_chr(df, log=Log(), verbose=False)
 
 
+def _whole_pos(df: pd.DataFrame) -> pd.DataFrame:
+    """v5 divergence: ``sort_coordinate`` (also used by ``remove_dup``) makes a fractional POS
+    (13.5, 13.00000001) missing, as ``fix_pos`` does; the frozen reference floored it to 13.
+    Parity is compared on input without fractional positions; ``test_sort_coordinate_fractional_pos``
+    checks the v5 behaviour."""
+    num = pd.to_numeric(df["POS"], errors="coerce")
+    fractional = (num.notna() & (num != np.floor(num))).to_numpy()
+    return df.assign(POS=df["POS"].where(~fractional)) if fractional.any() else df
+
+
 @pytest.mark.parametrize("name", WITH_CHR)
 @pytest.mark.parametrize("reindex", [True, False])
 @pytest.mark.parametrize("fixed", [True, False])
 def test_sort_coordinate(frames, name, reindex, fixed):
     df = _fixed_chr(frames[name]) if fixed else frames[name]
-    assert_equivalent(sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
+    assert_equivalent(sort_coordinate, ref.sort_coordinate, _whole_pos(df), reindex=reindex)
+
+
+def test_sort_coordinate_fractional_pos():
+    """A fractional POS becomes missing (sorted last), as in fix_pos; whole floats are kept."""
+    df = pd.DataFrame({"CHR": [1, 1, 1], "POS": [13.5, 2.0, 7.0]})
+    out = sort_coordinate(df, log=Log(verbose=False))
+    assert out["POS"].tolist()[:2] == [2, 7] and pd.isna(out["POS"].iloc[2])
 
 
 def test_sort_coordinate_na_and_ties():
@@ -127,7 +159,7 @@ def test_sort_coordinate_na_and_ties():
     }).set_axis([7, 3, 9, 1, 0, 5, 2], axis=0)
     for reindex in (True, False):
         assert_equivalent(sort_coordinate, ref.sort_coordinate, df, reindex=reindex)
-    as_float = df.assign(POS=df["POS"].astype("float64") + 0.5)
+    as_float = df.assign(POS=df["POS"].astype("float64"))  # whole floats (fractional: see _whole_pos)
     assert_equivalent(sort_coordinate, ref.sort_coordinate, as_float)
     as_cat = df.assign(CHR=pd.Categorical(["2", None, "10", "10", "2", None, "10"]))
     assert_equivalent(sort_coordinate, ref.sort_coordinate, as_cat)
@@ -167,7 +199,7 @@ def test_remove_dup(frames, name, kwargs, fixed):
     df = _fixed_chr(frames[name]) if fixed else frames[name]
     if kwargs.get("keep_col") == "BETA" and "BETA" not in df.columns:
         pytest.skip("no BETA")
-    assert_equivalent(remove_dup, ref.remove_dup, df, **kwargs)
+    assert_equivalent(remove_dup, ref.remove_dup, _whole_pos(df), **kwargs)
 
 
 def test_remove_dup_falsy_and_na_keys():
@@ -184,9 +216,31 @@ def test_remove_dup_falsy_and_na_keys():
     for keep in ("first", "last", "none"):
         for mode in ("dm", "c", "m", "dmn", "sr"):
             assert_equivalent(remove_dup, ref.remove_dup, df, keep=keep, mode=mode)
-    # several P == 0: MLOG10P is filled and used, sorted descending
+    # several P == 0: v5 diverges from the reference, which wrote MLOG10P, Z, P_MANTISSA and
+    # P_EXPONENT into the table (maintainer decision, L2 qc review); the kept rows are the same.
     zero_p = df.assign(P=[0.0, 0.0, 0.1, 0.2, 0.0, 0.3, 0.4, 0.4], BETA=0.1, SE=0.01)
-    assert_equivalent(remove_dup, ref.remove_dup, zero_p)
+    v5 = zero_p.assign(STATUS=from_legacy(zero_p["STATUS"], ea=zero_p["EA"], nea=zero_p["NEA"]).set_axis(zero_p.index).array)
+    out = remove_dup(v5, log=Log(verbose=False))
+    legacy = ref.remove_dup(zero_p, log=Log(verbose=False), verbose=False)
+    assert list(out.columns) == list(zero_p.columns)
+    assert {"MLOG10P", "Z", "P_MANTISSA", "P_EXPONENT"} <= set(legacy.columns)
+    assert out["SNPID"].tolist() == legacy["SNPID"].tolist()
+
+
+def test_remove_dup_repeated_zero_p_keeps_user_mlog10p():
+    """With two or more P = 0, the record with the largest MLOG10P is kept, and no column is
+    written: the user's MLOG10P (400 and 900, e.g. from a log-scale P) is not replaced."""
+    df = pd.DataFrame({"SNPID": ["a", "a", "b"], "CHR": [1, 1, 1], "POS": [100, 100, 200], "EA": ["A"] * 3,
+                       "NEA": ["G"] * 3, "BETA": [0.5, 0.9, 0.1], "SE": [0.01, 0.01, 0.02],
+                       "P": [0.0, 0.0, 0.1], "MLOG10P": [400.0, 900.0, 1.0], "STATUS": status.new(3)})
+    before = df.copy(deep=True)
+    out = remove_dup(df, log=Log(verbose=False))
+    assert list(out.columns) == list(df.columns)
+    assert out["BETA"].tolist() == [0.9, 0.1] and out["MLOG10P"].tolist() == [900.0, 1.0]
+    pd.testing.assert_frame_equal(df, before)
+    # without MLOG10P a temporary -log10(P) from BETA/SE ranks them: |0.9/0.01| > |0.5/0.01|
+    out = remove_dup(df.drop(columns=["MLOG10P"]), log=Log(verbose=False))
+    assert out["BETA"].tolist() == [0.9, 0.1] and "MLOG10P" not in out.columns and "Z" not in out.columns
 
 
 FIX_ID_KWARGS = [

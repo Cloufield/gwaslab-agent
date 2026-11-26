@@ -6,6 +6,10 @@ import pandas as pd
 
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.schema.chromosomes import contig_number
+
+#: PLINK labels of the pseudo-autosomal region, read as X.
+_PLINK_PAR_LABELS = {"XY", "PAR1", "PAR2"}
 
 
 def _plink_chr_to_sumstats_chr(plink_chr: Union[str, int, float], 
@@ -20,7 +24,9 @@ def _plink_chr_to_sumstats_chr(plink_chr: Union[str, int, float],
     - 26: MT (mitochondrial)
     
     This notation is consistent across both PLINK 1.9 and PLINK 2.0. BIM files (PLINK 1.9)
-    and PVAR files (PLINK 2.0) typically store chromosomes as strings like "1", "23", "24", "25", "26".
+    and PVAR files (PLINK 2.0) store chromosomes as numeric strings ("1", "23", ..., "26") or,
+    with ``--output-chr``, as names: X, Y, XY, MT/M, PAR1/PAR2, optionally prefixed "chr".
+    Names are resolved with the project's chromosome mapping (``schema.chromosomes``).
     
     By default, sumstats only have 1-25, and XY (PLINK 25) is treated as X (23).
     MT (PLINK 26) maps to 25 in sumstats.
@@ -44,34 +50,39 @@ References
     PLINK 2.0 chromosome notation: https://www.cog-genomics.org/plink/2.0/filter#chr
 """
     # Handle None, NaN, or empty values
-    if pd.isna(plink_chr) or plink_chr == "":
+    if plink_chr is None or (not isinstance(plink_chr, str) and pd.isna(plink_chr)):
         return None
-    
-    # Convert PLINK chromosome to numeric (PLINK notation)
-    # PLINK files store chromosomes as numeric strings, so parse directly
+    label = str(plink_chr).strip()
+    if label.upper().startswith("CHR"):
+        label = label[3:]
+    if label == "":
+        return None
     try:
-        as_float = float(str(plink_chr).strip())
+        as_float = float(label)
     except (ValueError, TypeError):
-        return None
-    if not as_float.is_integer():
-        return None
-    plink_chr_num = int(as_float)
-    
-    # Map PLINK numeric codes to sumstats numeric codes
-    # PLINK 25 (XY) -> 23 (X), PLINK 26 (MT) -> 25 (MT)
-    if plink_chr_num == 25:
-        # PAR (XY) maps to X (23) in sumstats
-        sumstats_chr_num = 23
-    elif plink_chr_num == 26:
-        # MT (26) maps to 25 in sumstats
-        sumstats_chr_num = 25
-    elif 1 <= plink_chr_num <= 24:
-        # Autosomes (1-22), X (23), Y (24) map directly
-        sumstats_chr_num = plink_chr_num
+        as_float = None
+    if as_float is not None:
+        # PLINK numeric codes: 25 (XY) -> 23 (X), 26 (MT) -> 25 (MT)
+        if not as_float.is_integer():
+            return None
+        plink_chr_num = int(as_float)
+        if plink_chr_num == 25:
+            sumstats_chr_num = 23
+        elif plink_chr_num == 26:
+            sumstats_chr_num = 25
+        elif 1 <= plink_chr_num <= 24:
+            sumstats_chr_num = plink_chr_num
+        else:
+            return None
+    elif label.upper() in _PLINK_PAR_LABELS:
+        # Pseudo-autosomal region labels (PLINK XY, PLINK 2 PAR1/PAR2) map to X
+        sumstats_chr_num = contig_number("X", mapper.species)
     else:
-        # Out of range
-        return None
-    
+        # Named chromosomes (X, Y, MT, M, chrX, ...) through the project's mapping
+        sumstats_chr_num = contig_number(label, mapper.species)
+        if sumstats_chr_num is None:
+            return None
+
     # Use mapper to convert numeric code to sumstats format
     return mapper.number_to_sumstats(sumstats_chr_num)
 
@@ -86,16 +97,18 @@ def _allele_pair_keys(keys: pd.DataFrame, ea: pd.Series, nea: pd.Series) -> None
 
 
 def _match_sumstats_with_ref_bim(sumstats: pd.DataFrame, ref_bim_all: pd.DataFrame,
-                                 has_allele_info: bool, log: Log) -> int:
-    """Assign the first compatible reference ID per study row and return the match count.
+                                 has_allele_info: bool, log: Log) -> tuple[pd.DataFrame, int]:
+    """Return a copy of ``sumstats`` with ``SNPID_bim`` (the first compatible reference ID per
+    study row) and the match count; ``sumstats`` is not modified.
 
     Match chromosome and position, plus the unordered allele pair when available.
     Rows without a match keep their study ID. Reference order breaks ties.
     """
+    sumstats = sumstats.copy(deep=False)  # SNPID_bim and POS are written below
     sumstats["SNPID_bim"] = sumstats["SNPID"].copy()
     if ref_bim_all.empty:
         log.write(" -Warning: ref_bim is empty. Using original SNPIDs.")
-        return 0
+        return sumstats, 0
 
     mapper = ChromosomeMapper(species="homo sapiens", log=log)
     notation = mapper.detect_sumstats_format(sumstats["CHR"])
@@ -108,7 +121,7 @@ def _match_sumstats_with_ref_bim(sumstats: pd.DataFrame, ref_bim_all: pd.DataFra
         log.write(f" -Warning: {invalid} BIM variants have unconvertible chromosome notation.")
     if invalid == len(mapped):
         log.write(" -Error: No valid chromosomes found in BIM after conversion.")
-        return 0
+        return sumstats, 0
 
     study_chr = sumstats["CHR"].dropna()
     if not study_chr.empty and isinstance(study_chr.iloc[0], str):
@@ -141,4 +154,4 @@ def _match_sumstats_with_ref_bim(sumstats: pd.DataFrame, ref_bim_all: pd.DataFra
         log.write(" -No matching CHR/POS found in reference BIM.")
     fields = "CHR, POS, EA, NEA" if has_allele_info else "CHR, POS"
     log.write(f" -Matched {count} variants using {fields}.")
-    return count
+    return sumstats, count

@@ -56,10 +56,16 @@ class TestFillEaf(unittest.TestCase):
         np.testing.assert_allclose(out["EAF"].iloc[:3].to_numpy(), [0.63, 0.37, 0.16])
         self.assertTrue(np.isnan(out["EAF"].iloc[3]))
 
-    def test_fill_eaf_without_ref_leaves_missing(self):
+    def test_fill_eaf_without_ref_raises(self):
+        """EAF needs a reference: no ref_path is a UsageError, no MAF an InputError (was a silent no-op)."""
+        from gwaslab.common.errors import InputError, UsageError
+
         df = pd.DataFrame({"CHR": [7], "POS": [126254693], "EA": ["G"], "NEA": ["A"], "MAF": [0.37]})
-        out = fill_data(df, cols=["EAF"], log=Log())
-        self.assertNotIn("EAF", out.columns)
+        with self.assertRaises(UsageError):
+            fill_data(df, cols=["EAF"], log=Log())
+        with self.assertRaises(InputError):
+            fill_data(df.drop(columns=["MAF"]), cols=["EAF"], ref_path=REF_VCF, log=Log())
+        self.assertNotIn("EAF", df.columns)
 
 
 if __name__ == "__main__":

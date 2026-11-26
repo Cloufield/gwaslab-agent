@@ -28,10 +28,14 @@ Changing the observed effect to −0.30 gives the corresponding negative estimat
   each study's significant points.
 - Supply a finite, positive SE and a threshold in $(0,1)$ on the same
   test scale used to select the effects. The solver requires finite function
-  values and a sign change on its fixed bracket. Invalid or extreme inputs
-  can fail even when the calling operation has selected the row.
-  For example, at `sig_level=1e-20` the current cutoff computation rounds
-  `1 - sig_level` to one in float64 and the root solver raises a ValueError.
+  values and a sign change on its fixed bracket.
+- Both operations correct row by row. A row with a missing BETA or SE, an SE
+  that is not positive, or no root on the bracket gets a missing corrected
+  effect and the log shows a warning; the other rows are still corrected.
+- The cutoff computation rounds `1 - sig_level` to one in float64 when
+  `sig_level` is below about 1e-16 (for example `1e-20`), so the cutoff is
+  not finite. `get_lead(wc_correction=True)` then stops with an input error
+  before selecting leads.
 
 ## Related operations
 

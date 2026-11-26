@@ -7,6 +7,7 @@ from typing import List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
@@ -110,7 +111,7 @@ pl.DataFrame
         vcf_data = read_vcf(vcf_path, tabix=tabix, fields=fields_variant_only)
     
     if vcf_data is None or len(vcf_data["variants/POS"]) == 0:
-        raise ValueError("No variants found in VCF for the requested region.")
+        raise InputError("No variants found in VCF for the requested region.")
     
     # Extract variant information
     n_variants = len(vcf_data["variants/POS"])
@@ -187,7 +188,7 @@ pl.DataFrame
     if np.any(np.isnan(eaf_data)) and "calldata/GT" in vcf_data:
         # Compute AF from genotypes for missing values (vectorized)
         gt_array = GenotypeArray(vcf_data["calldata/GT"])
-        n_alt = gt_array.to_n_alt()  # Integer dtype, -1 for missing
+        n_alt = gt_array.to_n_alt(fill=-1)  # -1 for a missing call
         # Convert to float and handle missing genotypes (scikit-allel uses -1 for missing, not NaN)
         n_alt = n_alt.astype(float)
         n_alt[n_alt < 0] = np.nan  # Map missing genotypes (-1) to NaN
@@ -254,6 +255,123 @@ pl.DataFrame
 # Helper functions for global simulation (efficient X^T X approach)
 # =============================================================================
 
+def _decode_text(values: np.ndarray) -> np.ndarray:
+    """VCF string fields as a str array (scikit-allel may return bytes)."""
+    values = np.asarray(values)
+    if values.size and isinstance(values.flat[0], (bytes, np.bytes_)):
+        return np.char.decode(values.astype("S"), "utf-8")
+    return np.asarray(values, dtype=str)
+
+
+def _match_vcf_records(
+    pos: np.ndarray,
+    nea: np.ndarray,
+    ea: np.ndarray,
+    vcf_data: dict,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Match variants to VCF records on (POS, REF=NEA, ALT=EA).
+
+    Each ALT of a multi-allelic record is its own key, so split records keep their own
+    genotypes and an unsplit record is matched through the ALT equal to EA. The first VCF
+    record wins for duplicated keys.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        (indices into ``pos`` that matched, VCF record rows, 1-based ALT allele indices).
+    """
+    vcf_pos = np.asarray(vcf_data["variants/POS"], dtype=np.int64)
+    vcf_ref = _decode_text(vcf_data["variants/REF"])
+    vcf_alt = _decode_text(vcf_data["variants/ALT"])
+    if vcf_alt.ndim == 1:
+        vcf_alt = vcf_alt[:, np.newaxis]
+    n_rec, n_alt = vcf_alt.shape
+    records = pd.DataFrame({
+        "POS": np.repeat(vcf_pos, n_alt),
+        "NEA": np.repeat(vcf_ref, n_alt),
+        "EA": vcf_alt.ravel(),
+        "_ROW": np.repeat(np.arange(n_rec), n_alt),
+        "_ALT_INDEX": np.tile(np.arange(1, n_alt + 1), n_rec),
+    })
+    records = records.loc[~records["EA"].isin(["", "."])].drop_duplicates(["POS", "NEA", "EA"], keep="first")
+    query = pd.DataFrame({"POS": np.asarray(pos, dtype=np.int64), "NEA": np.asarray(nea, dtype=str),
+                          "EA": np.asarray(ea, dtype=str), "_I": np.arange(len(pos))})
+    hits = query.merge(records, on=["POS", "NEA", "EA"], how="inner").sort_values("_I")
+    return (hits["_I"].to_numpy(dtype=int), hits["_ROW"].to_numpy(dtype=int),
+            hits["_ALT_INDEX"].to_numpy(dtype=int))
+
+
+def _ea_dosage(gt: np.ndarray, alt_index: np.ndarray) -> np.ndarray:
+    """EA dosage (copies of the matched ALT) per variant and sample; NaN when a call is missing.
+
+    Other ALT alleles of an unsplit multi-allelic record count as non-effect alleles.
+    """
+    gt = np.asarray(gt)
+    missing = np.any(gt < 0, axis=2)
+    count = (gt == np.asarray(alt_index)[:, None, None]).sum(axis=2).astype(np.float64)
+    return np.where(missing, np.nan, count)
+
+
+def _standardize_dosage(dosage: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Mean-impute missing dosages, then standardize each variant to sample mean 0 and variance 1.
+
+    Parameters
+    ----------
+    dosage : numpy.ndarray
+        ``(n_variants, n_samples)`` EA dosages with NaN for missing calls.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        ``X`` of shape ``(n_samples, n_kept)`` and the boolean mask of kept (polymorphic) variants.
+        A missing call is set to the variant's observed mean before standardizing, so it
+        contributes 0 to ``X`` and ``diag((1/n) X^T X) = 1`` exactly.
+    """
+    G = np.asarray(dosage, dtype=np.float64).T
+    observed = np.isfinite(G)
+    n_obs = observed.sum(axis=0)
+    mu = np.divide(np.where(observed, G, 0.0).sum(axis=0), n_obs,
+                   out=np.full(G.shape[1], np.nan), where=n_obs > 0)
+    G = np.where(observed, G, mu[np.newaxis, :])
+    sd = G.std(axis=0, ddof=0)
+    keep = (n_obs > 0) & (sd > 1e-10)
+    X = (G[:, keep] - mu[np.newaxis, keep]) / sd[np.newaxis, keep]
+    return X, keep
+
+
+def _standardized_genotypes_one_chromosome(
+    vcf_path: str,
+    chrom: Union[int, str],
+    pos: np.ndarray,
+    nea: np.ndarray,
+    ea: np.ndarray,
+    tabix: Optional[bool],
+    mapper: ChromosomeMapper,
+    *,
+    log: Log,
+) -> Tuple[Optional[np.ndarray], np.ndarray]:
+    """Standardized genotypes of the variants of one chromosome; (X, kept local indices)."""
+    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
+
+    region_chr_ref = mapper.sumstats_to_reference(chrom, reference_file=vcf_path, as_string=True)
+    region_str = f"{region_chr_ref}:{int(pos.min())}-{int(pos.max())}"
+    vcf_data = read_vcf(vcf_path, region=region_str, tabix=tabix,
+                        fields=["variants/POS", "variants/REF", "variants/ALT", "calldata/GT"])
+    empty = np.array([], dtype=int)
+    if vcf_data is None or len(vcf_data["variants/POS"]) == 0 or "calldata/GT" not in vcf_data:
+        log.warning(f" -No VCF genotypes for {region_str}")
+        return None, empty
+    local, rows, alt_index = _match_vcf_records(pos, nea, ea, vcf_data)
+    if len(local) == 0:
+        log.warning(f" -No variants matched in VCF for {region_str}")
+        return None, empty
+    X, keep = _standardize_dosage(_ea_dosage(vcf_data["calldata/GT"][rows], alt_index))
+    if not keep.any():
+        log.warning(f" -All matched variants are monomorphic in {region_str}")
+        return None, empty
+    return X, local[keep]
+
+
 def _get_standardized_genotypes_for_block(
     vcf_path: str,
     variant_df: Union[pd.DataFrame, pl.DataFrame],
@@ -266,213 +384,75 @@ def _get_standardized_genotypes_for_block(
     *,
     log: Log
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Extract and standardize genotypes for a block of variants.
-    
-    Returns standardized genotype matrix X where:
-        X_ij = (G_ij - 2p_j) / sqrt(2p_j(1-p_j))
-    
+    """Extract and standardize panel genotypes for rows ``[start_idx, end_idx)`` of ``variant_df``.
+
+    Variants are matched to VCF records on CHR, POS, REF (= NEA) and ALT (= EA); each
+    chromosome of the block is read separately. The EA dosage of a matched record counts
+    the matched ALT only. Missing calls are mean-imputed and each variant is standardized
+    with its sample mean and SD, ``X_ij = (G_ij - mean_j) / sd_j``, so that ``diag(R) = 1``;
+    monomorphic variants are dropped.
+
 Parameters
 ----------
 vcf_path : str
     Path to VCF file
-variant_df : pd.DataFrame
-    DataFrame with variant information (must have CHR, POS, EA, NEA, EAF)
+variant_df : pd.DataFrame or pl.DataFrame
+    Variants with CHR, POS, EA, NEA and EAF.
 start_idx : int
     Start index of block in variant_df
 end_idx : int
     End index of block in variant_df
 region : tuple, optional
-    Original region specification
+    Unused; the region of each chromosome is taken from the block positions.
 vcf_chr_dict : dict, optional
-    Chromosome mapping dictionary
+    Unused; kept for call compatibility.
 tabix : bool, optional
     Whether to use tabix indexing
 mapper : ChromosomeMapper, optional
     Chromosome mapper instance
-log : Log, optional
+log : Log
     Logging object
+
 Returns
 -------
 tuple
-    (X, p, matched_indices) where:
-    - X: standardized genotype matrix (n_samples x n_variants), standardized using sample mean and SD
-    - p: effect allele frequencies (n_variants,) - returned for compatibility but not used in standardization
-    - matched_indices: indices in variant_df that were matched (n_variants,)
+    (X, p, matched_indices): ``X`` is ``(n_samples, n_matched)``; ``p`` the block EAF of the
+    matched variants; ``matched_indices`` their sorted indices within the block.
 """
-    from allel import GenotypeArray
-    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     import polars as pl
-    
+
+    empty = (np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int))
     if tabix is None:
         tabix = which("tabix")
-    
-    # Get or create mapper
     if mapper is None:
         mapper = ChromosomeMapper(log=log)
         mapper.detect_reference_format(vcf_path)
-    
-    # Get block variant data - extract numpy arrays directly (avoid Polars→Pandas conversion)
     if isinstance(variant_df, pl.DataFrame):
-        block_slice = variant_df.slice(start_idx, end_idx - start_idx)
-        if block_slice.height == 0:
-            return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
-        # Extract numpy arrays directly from Polars (much faster than converting to Pandas)
-        block_pos = block_slice["POS"].to_numpy().astype(np.int64)
-        block_chr = block_slice["CHR"].to_numpy()
-        block_eaf = block_slice["EAF"].to_numpy()
-        # Need block_df for EAF lookup later, but only create if needed
-        block_df = None  # Will create on-demand if needed
+        block = variant_df.slice(start_idx, end_idx - start_idx)
     else:
-        block_df = variant_df.iloc[start_idx:end_idx]
-        if len(block_df) == 0:
-            return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
-        block_pos = block_df["POS"].values.astype(np.int64)
-        block_chr = block_df["CHR"].values
-        block_eaf = block_df["EAF"].values
-    
-    # Determine region for this block
-    chr_ = block_chr[0]
-    start_pos = block_pos.min()
-    end_pos = block_pos.max()
-    
-    # Convert chromosome to reference format
-    region_chr_ref = mapper.sumstats_to_reference(chr_, reference_file=vcf_path, as_string=True)
-    region_str = f"{region_chr_ref}:{start_pos}-{end_pos}"
-    
-    # Read VCF data for this block - minimal fields: POS, REF, ALT, GT
-    vcf_data = read_vcf(
-        vcf_path,
-        region=region_str,
-        tabix=tabix,
-        fields=[
-            "variants/POS",
-            "variants/REF",
-            "variants/ALT",
-            "calldata/GT",
-        ]
-    )
-    
-    if vcf_data is None or len(vcf_data["variants/POS"]) == 0:
-        log.warning(f" -No VCF data for block {start_idx}:{end_idx}")
-        return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
-    
-    # Match variants (vectorized bytes decoding)
-    vcf_pos = vcf_data["variants/POS"].astype(np.int64)
-    vcf_ref = vcf_data["variants/REF"]
-    if isinstance(vcf_ref[0], (bytes, np.bytes_)):
-        vcf_ref = np.char.decode(vcf_ref.astype("S"), "utf-8")
-    else:
-        vcf_ref = np.asarray(vcf_ref, dtype=object)
-    
-    vcf_alt = vcf_data["variants/ALT"]
-    if vcf_alt.ndim == 2:
-        vcf_alt = vcf_alt[:, 0]
-    if isinstance(vcf_alt[0], (bytes, np.bytes_)):
-        vcf_alt = np.char.decode(vcf_alt.astype("S"), "utf-8")
-    else:
-        vcf_alt = np.asarray(vcf_alt, dtype=object)
-    
-    # Match variants by position only (vectorized using np.isin)
-    # Since VCF ALT = EA and VCF REF = NEA (by definition), we only need to match positions
-    # Vectorized matching: find positions in block_pos that exist in vcf_pos
-    matched_mask = np.isin(block_pos, vcf_pos)
-    matched_block_indices = np.where(matched_mask)[0]
-    
-    if len(matched_block_indices) == 0:
-        log.warning(f" -No variants matched in VCF for block {start_idx}:{end_idx}")
-        return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
-    
-    # Map block positions to VCF indices (take first match for each position)
-    # Create sorted index for vcf_pos for efficient lookup
-    vcf_pos_sorted_idx = np.argsort(vcf_pos)
-    vcf_pos_sorted = vcf_pos[vcf_pos_sorted_idx]
-    
-    # Use searchsorted to find first match for each block position
-    matched_positions = block_pos[matched_block_indices]
-    vcf_match_idx = np.searchsorted(vcf_pos_sorted, matched_positions, side='left')
-    # Ensure we don't go out of bounds
-    vcf_match_idx = np.clip(vcf_match_idx, 0, len(vcf_pos_sorted) - 1)
-    # Verify matches (positions must actually match)
-    valid_match = vcf_pos_sorted[vcf_match_idx] == matched_positions
-    matched_block_indices = matched_block_indices[valid_match]
-    vcf_match_idx = vcf_match_idx[valid_match]
-    # Map back to original vcf indices
-    matched_indices = vcf_pos_sorted_idx[vcf_match_idx]
-    
-    if len(matched_indices) == 0:
-        log.warning(f" -No variants matched in VCF for block {start_idx}:{end_idx}")
-        return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
-    
-    matched_indices = np.array(matched_indices, dtype=int)
-    matched_block_indices = np.array(matched_block_indices, dtype=int)
-    
-    # Get genotypes
-    if "calldata/GT" not in vcf_data:
-        log.warning(" -No genotype data in VCF")
-        return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
-    
-    gt_array = GenotypeArray(vcf_data["calldata/GT"][matched_indices])
-    n_alt = gt_array.to_n_alt()  # Shape: (n_variants, n_samples), integer dtype, -1 for missing
-    # VCF ALT = EA, so n_alt directly represents EA dosage (0/1/2)
-    
-    # Convert to float and handle missing genotypes (scikit-allel uses -1 for missing, not NaN)
-    n_alt = n_alt.astype(float)
-    n_alt[n_alt < 0] = np.nan  # Map missing genotypes (-1) to NaN
-    
-    # Check for monomorphic variants (use nanstd to handle missing genotypes)
-    variant_std = np.nanstd(n_alt, axis=1)
-    polymorphic_mask = variant_std > 1e-10
-    
-    if polymorphic_mask.sum() == 0:
-        log.warning(f" -All variants are monomorphic in block {start_idx}:{end_idx}")
-        return np.array([]).reshape(0, 0), np.array([]), np.array([], dtype=int)
-    
-    # Filter to polymorphic variants
-    n_alt_poly = n_alt[polymorphic_mask, :]
-    matched_block_indices_poly = matched_block_indices[polymorphic_mask]
-    
-    # Get EAF from block data for matched variants
-    # VCF ALT = EA, so EAF from VCF is already correct (no flipping needed)
-    # Use pre-extracted block_eaf array (much faster than accessing block_df)
-    if block_df is None:
-        # Polars case: use pre-extracted array
-        p = block_eaf[matched_block_indices_poly]
-    else:
-        # Pandas case: extract from DataFrame
-        p = block_df.iloc[matched_block_indices_poly]["EAF"].values
-    
-    p = p.astype(float)
-    
-    # Standardize genotypes using sample statistics (not theoretical HWE values)
-    # This ensures diag(R) = 1 exactly, preventing λGC inflation
-    # 
-    # Step 1: Transpose genotype matrix
-    # n_alt is (n_variants, n_samples), we need (n_samples, n_variants) for standardization
-    G = n_alt_poly.T.astype(np.float64, copy=False)  # Shape: (n_samples, n_variants)
-    
-    # Step 2: Compute sample-based standardization: X = (G - μ) / σ
-    # where μ and σ are computed from the actual genotype matrix (not theoretical HWE)
-    # This ensures each column has exactly mean=0 and var=1 in the sample
-    # This is critical: theoretical standardization X = (G - 2p) / sqrt(2p(1-p)) 
-    # only works in expectation under HWE and infinite samples. In finite samples,
-    # it can lead to diag(R) ≠ 1 and λGC inflation.
-    mu = np.nanmean(G, axis=0).astype(np.float64)  # Sample mean per variant (handles NaN)
-    sd = np.nanstd(G, axis=0, ddof=0).astype(np.float64)  # Sample SD per variant (ddof=0 for population SD)
-    
-    # Step 3: Avoid division by zero for monomorphic variants
-    # Should be filtered already, but safety check to prevent numerical errors
-    sd = np.clip(sd, 1e-6, None).astype(np.float64)
-    
-    # Step 4: Standardize: X = (G - μ) / σ
-    # Broadcast mu and sd across samples to standardize each variant
-    X = ((G - mu[np.newaxis, :]) / sd[np.newaxis, :]).astype(np.float64)
-    
-    # Step 5: Handle missing data (NaN in genotypes)
-    # Set to 0 (mean-centered) after standardization
-    # After standardization, NaN values should be 0 since we subtract the mean
-    X = np.where(np.isfinite(X), X, 0.0).astype(np.float64)
-    
-    return X, p, matched_block_indices_poly
+        block = variant_df.iloc[start_idx:end_idx]
+    cols = {c: block[c].to_numpy() for c in ("CHR", "POS", "EA", "NEA", "EAF")}
+    if len(cols["POS"]) == 0:
+        return empty
+    pos = cols["POS"].astype(np.int64)
+    chrom_text = np.asarray(cols["CHR"], dtype=str)
+    blocks, indices = [], []
+    for chrom in pd.unique(chrom_text):
+        on_chr = np.flatnonzero(chrom_text == chrom)
+        X_chr, local = _standardized_genotypes_one_chromosome(
+            vcf_path, cols["CHR"][on_chr[0]], pos[on_chr], cols["NEA"][on_chr], cols["EA"][on_chr],
+            tabix, mapper, log=log,
+        )
+        if X_chr is not None:
+            blocks.append(X_chr)
+            indices.append(on_chr[local])
+    if not blocks:
+        return empty
+    matched = np.concatenate(indices)
+    order = np.argsort(matched, kind="stable")
+    X = np.hstack(blocks)[:, order]
+    matched = matched[order]
+    return X, cols["EAF"][matched].astype(float), matched
 
 
 def _chr_sort_key(x: Union[int, str]) -> Tuple[int, Union[int, str]]:
@@ -495,7 +475,7 @@ def _autodetect_chromosomes_from_vcf(
 
     contigs = mapper._extract_contigs_from_file(vcf_path)
     if not contigs:
-        raise ValueError("Could not detect chromosomes from VCF header contigs.")
+        raise InputError("Could not detect chromosomes from VCF header contigs.")
 
     if vcf_chr_dict:
         reverse_dict = {v: k for k, v in vcf_chr_dict.items()}

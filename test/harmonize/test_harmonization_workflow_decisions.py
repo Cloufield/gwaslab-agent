@@ -126,8 +126,10 @@ def test_indel_panel_candidates_and_orientation(tmp_path, docs_case):
          ["harm-indel-direct-only", "harm-indel-swap"]),
         ("Single-record difference at the tolerance", .375, [.125], [], "ambiguous", "unresolved",
          ["harm-indel-direct-only", "harm-indel-unresolved"]),
-        ("Swapped-only fallback uses its AF for RAF", .875, [], [.875], "ambiguous", "keep",
-         ["harm-indel-swapped-only", "harm-af-swapped", "harm-indel-keep"]),
+        ("Swapped-only AF is the NEA frequency: study disagrees", .875, [], [.875], "ambiguous", "unresolved",
+         ["harm-indel-swapped-only", "harm-af-swapped", "harm-indel-unresolved"]),
+        ("Swapped-only AF is the NEA frequency: study agrees", .125, [], [.875], "ambiguous", "swap",
+         ["harm-indel-swapped-only", "harm-af-swapped", "harm-indel-swap"]),
         ("Duplicate direct key keeps its first AF (zero)", .125, [0., .875], [], "ambiguous", "keep",
          ["harm-af-duplicate", "harm-af-direct", "harm-indel-keep"]),
         ("Two records favor current order", .875, [.875], [0.], "ambiguous", "keep",
@@ -160,7 +162,8 @@ def test_indel_panel_candidates_and_orientation(tmp_path, docs_case):
                  "not_found": "not_found"}.get(expected, "unchecked")
         rows.append((label, branches, {"POS": pos, "EAF": eaf, "Direct AF": direct, "Swapped AF": swapped,
                                       "STATUS.align": align}, {
-            "RAF": (direct or swapped or [None])[0],
+            # RAF is the panel frequency of EA: 1 − AF for a swapped-only (REF=EA) record
+            "RAF": direct[0] if direct else (1 - swapped[0] if swapped else None),
             "EA": "TG" if flip else "T", "NEA": "T" if flip else "TG",
             "BETA": -.25 if flip else .25, "EAF": 1 - eaf if flip else eaf,
             "STATUS.align": "match" if resolved else align, "STATUS.strand": strand, "STATUS.panel": panel,

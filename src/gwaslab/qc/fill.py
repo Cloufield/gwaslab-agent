@@ -37,10 +37,13 @@ def fill_data(
 
     Uses the relations between statistics (BETA/SE -> Z -> P -> MLOG10P, OR <-> BETA, ...)
     and fills in several rounds, so that a newly filled column can feed the next one.
-    MLOG10P from Z or BETA/SE uses the normal log-survival function. CHISQ-to-P
-    uses the DOF column when present. P-to-CHISQ uses one degree of freedom. EAF is inferred from
-    MAF with a reference VCF: EAF = 1 - MAF where the reference frequency of EA is >= 0.5,
-    otherwise EAF = MAF.
+    Only requested columns are added (``SIG`` writes ``SIGNIFICANT``; P_MANTISSA and
+    P_EXPONENT come as a pair); intermediates (Z, P) are dropped and existing columns that
+    were not requested are never changed. MLOG10P from Z or BETA/SE uses the normal
+    log-survival function. CHISQ-to-P and CHISQ-to-MLOG10P use the DOF column as given (1.5
+    stays 1.5; a missing DOF gives a missing value). P-to-CHISQ uses one degree of freedom.
+    EAF is inferred from MAF with a reference VCF: EAF = 1 - MAF where the reference
+    frequency of EA is >= 0.5, otherwise EAF = MAF.
 
 Parameters
 ----------
@@ -48,7 +51,8 @@ sumstats : pd.DataFrame
     Summary statistics.
 cols : list of str
     Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG,
-    P_MANTISSA, P_EXPONENT, EAF. Any other name raises ``UsageError``.
+    P_MANTISSA, P_EXPONENT, EAF. Any other name raises ``UsageError``; EAF without
+    ``ref_path`` raises ``UsageError`` and without CHR/POS/EA/NEA/MAF ``InputError``.
 ref_path : Path, optional
     Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF.
 ref_alt_freq : str
@@ -56,9 +60,10 @@ ref_alt_freq : str
 mapper : ChromosomeMapper, optional
     Chromosome name mapping between the table and ``ref_path``.
 overwrite : bool
-    Recompute columns that already exist.
+    Recompute requested columns that already exist (a float column keeps its dtype).
 only_sig : bool
-    When P is recomputed from CHISQ with ``overwrite``, only update significant variants.
+    With ``overwrite`` and an existing P, recompute P only for rows with P < ``sig_level``
+    (STATUS ``filled`` = ``p`` on those rows).
 sig_level : float
     Significance threshold on the P scale (for SIG and ``only_sig``).
 log : Log
@@ -69,47 +74,68 @@ Returns
 pd.DataFrame
     A new table with the filled columns.
 """
-    to_fill = list(cols)
+    from gwaslab.common.errors import UsageError
 
+    to_fill = list(cols)
     sumstats = sumstats.copy(deep=False)  # filled columns are added in place below
     df = _DOF if _DOF in sumstats.columns else None
 
     unknown = [col for col in to_fill if col not in FILL_DATA_TARGETS]
     if unknown:
-        from gwaslab.common.errors import UsageError
-
         raise UsageError(f"cannot fill {unknown}; supported columns: {sorted(FILL_DATA_TARGETS)}")
-
     if not to_fill:
         log.write(" -No valid columns to fill.")
         return sumstats
 
     if not overwrite:
-        existing_cols = [col for col in to_fill if col in sumstats.columns]
-        to_fill = [col for col in to_fill if col not in sumstats.columns]
+        existing_cols = [col for col in to_fill if _output_column(col) in sumstats.columns]
+        to_fill = [col for col in to_fill if _output_column(col) not in sumstats.columns]
         if existing_cols:
             log.write(" -Skipping existing columns: {}".format(existing_cols))
-
     if not to_fill:
         log.write(" -All target columns already exist.")
         return sumstats
 
     log.write(" -Target columns: {}".format(to_fill))
+    original = dict(sumstats.dtypes)  # the columns before filling, and their dtypes
     requested = list(to_fill)
+    still_missing = set()
     if "EAF" in to_fill:
         to_fill.remove("EAF")
         fill_eaf(sumstats, log, ref_path=ref_path, ref_alt_freq=ref_alt_freq, mapper=mapper)
     if to_fill:
-        fill_iteratively(sumstats, to_fill, log, only_sig, df, sig_level)
+        still_missing = fill_iteratively(sumstats, to_fill, log, only_sig, df, sig_level, overwrite=overwrite)
+    _keep_requested_only(sumstats, original, requested)
 
-    still_missing = [col for col in requested if col not in sumstats.columns]
     if still_missing:
-        log.write(" -Warning: Could not fill: {}".format(still_missing))
+        log.write(" -Warning: Could not fill: {}".format(sorted(still_missing)))
     else:
         log.write(" -Successfully filled all requested columns.")
 
     gc.collect()
     return sumstats
+
+
+def _output_column(target: str) -> str:
+    """Column written for a fill target (``SIG`` writes ``SIGNIFICANT``)."""
+    return "SIGNIFICANT" if target == "SIG" else target
+
+
+def _keep_requested_only(sumstats: pd.DataFrame, original: dict, targets: List[str]) -> None:
+    """Drop intermediate columns that were added but not requested; keep float dtypes on overwrite.
+
+    P_MANTISSA and P_EXPONENT are kept together when either was requested. Columns that
+    existed before filling are never dropped.
+"""
+    keep = {_output_column(t) for t in targets}
+    if keep & _P_DECOMP_TARGETS:
+        keep |= _P_DECOMP_TARGETS
+    for col in [c for c in sumstats.columns if c not in original and c not in keep]:
+        del sumstats[col]
+    for col in keep & set(original):
+        dtype = original[col]
+        if pd.api.types.is_float_dtype(dtype) and sumstats[col].dtype != dtype:
+            sumstats[col] = sumstats[col].astype(dtype)
 
 
 def fill_eaf(
@@ -124,15 +150,17 @@ def fill_eaf(
 
     Only variants with standardised CHR/POS (STATUS ``coords_ok``, when STATUS exists) and
     non-missing MAF are looked up; variants not found in the reference keep EAF missing.
+    Raises ``InputError`` when CHR, POS, EA, NEA or MAF is absent and ``UsageError`` without
+    ``ref_path``.
 """
+    from gwaslab.common.errors import InputError, UsageError
+
     needed = ["CHR", "POS", "EA", "NEA", "MAF"]
     missing = [c for c in needed if c not in sumstats.columns]
     if missing:
-        log.write("    Cannot fill EAF: missing column(s) {}".format(missing))
-        return 0, 0
+        raise InputError(f"filling EAF needs column(s) {missing}")
     if ref_path is None:
-        log.write("    Cannot fill EAF: ref_path (reference VCF with ALT frequency) is required")
-        return 0, 0
+        raise UsageError("filling EAF needs ref_path, a reference VCF/BCF with ALT allele frequencies")
     log.write("    Filling EAF from MAF using {} in {}...".format(ref_alt_freq, ref_path))
     to_check = sumstats[needed].notna().all(axis=1)
     if "STATUS" in sumstats.columns:
@@ -205,59 +233,65 @@ def _alt_freq(value: object, index: int) -> float:
     return float(value)
 
 
-##########################################################################################################################    
-    
+##########################################################################################################################
+
+def _dof_values(sumstats: pd.DataFrame, df: str) -> np.ndarray:
+    """Degrees of freedom as float64, used as given (1.5 stays 1.5); missing or text values give NaN."""
+    return pd.to_numeric(sumstats[df], errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
+
+
+def _chisq_logsf(sumstats: pd.DataFrame, df: Optional[str]) -> np.ndarray:
+    """Natural log of the chi-square upper tail of CHISQ, with the DOF column (1 when absent)."""
+    import scipy.stats as ss
+
+    chisq = sumstats["CHISQ"].to_numpy(dtype="float64", na_value=np.nan)
+    dof = _dof_values(sumstats, df) if df is not None and df in sumstats.columns else 1
+    return ss.chi2.logsf(chisq, dof)
+
+
 def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig: bool = False, sig_level: float = 5e-8, overwrite: bool = False, filled_count: int = 0) -> Tuple[int, int]:
-    """Fill P column from MLOG10P, Z, or CHISQ.
+    """Fill P from MLOG10P, Z or CHISQ (with the DOF column ``df`` when given).
+
+    With ``only_sig`` and ``overwrite`` and an existing P, only rows with P < ``sig_level`` are
+    recomputed; STATUS ``filled`` gets ``p`` on those rows.
 """
-    from scipy import stats
     if "MLOG10P" in sumstats.columns:
-        log.write("    Filling P from MLOG10P...")
-        sumstats["P"] = _convert_mlog10p_to_p(sumstats["MLOG10P"])
-        return 1, filled_count + 1
-    
-    if "Z" in sumstats.columns:
-        log.write("    Filling P from Z...")
-        sumstats["P"] = _convert_z_to_p(sumstats["Z"])
-        return 1, filled_count + 1
-    
-    if "CHISQ" in sumstats.columns:
-        log.write("    Filling P from CHISQ...")
-        if only_sig and overwrite:  # P recomputed on the significant rows only
-            write_status(sumstats, sumstats["P"] < sig_level, filled="p")
+        source, new = "MLOG10P", _convert_mlog10p_to_p(sumstats["MLOG10P"])
+    elif "Z" in sumstats.columns:
+        source, new = "Z", _convert_z_to_p(sumstats["Z"])
+    elif "CHISQ" in sumstats.columns:
         if df is None:
-            if only_sig and overwrite:
-                sumstats.loc[sumstats["P"] < sig_level, "P"] = _convert_chisq_to_p(
-                    sumstats.loc[sumstats["P"] < sig_level, "CHISQ"])
-            else:
-                sumstats["P"] = _convert_chisq_to_p(sumstats["CHISQ"])
+            source, new = "CHISQ", _convert_chisq_to_p(sumstats["CHISQ"])
         else:
-            if only_sig and overwrite:
-                # For non-standard df, use chi2.sf directly
-                sumstats.loc[sumstats["P"] < sig_level, "P"] = stats.chi2.sf(
-                    sumstats.loc[sumstats["P"] < sig_level, "CHISQ"],
-                    sumstats.loc[sumstats["P"] < sig_level, df].astype("int"))
-            else:
-                # For non-standard df, use chi2.sf directly
-                sumstats["P"] = stats.chi2.sf(sumstats["CHISQ"], sumstats[df].astype("int"))
-        return 1, filled_count + 1
-    
-    return 0, filled_count
+            from scipy import stats
+
+            chisq = sumstats["CHISQ"].to_numpy(dtype="float64", na_value=np.nan)
+            source = "CHISQ/{}".format(df)
+            new = pd.Series(stats.chi2.sf(chisq, _dof_values(sumstats, df)), index=sumstats.index)
+    else:
+        return 0, filled_count
+    if only_sig and overwrite and "P" in sumstats.columns:
+        rows = (sumstats["P"] < sig_level).to_numpy(dtype=bool, na_value=False)
+        log.write("    Filling P from {} for {} variants with P < {}...".format(source, int(rows.sum()), sig_level))
+        write_status(sumstats, rows, filled="p")
+        sumstats["P"] = sumstats["P"].astype("float64").where(~rows, np.asarray(new, dtype="float64"))
+    else:
+        log.write("    Filling P from {}...".format(source))
+        sumstats["P"] = new
+    return 1, filled_count + 1
 
 
 def _assign_mantissa_exponent(
     sumstats: pd.DataFrame,
     log10_p: Union[pd.Series, np.ndarray],
+    cols: Tuple[str, ...] = ("P_MANTISSA", "P_EXPONENT"),
 ) -> None:
-    """Write P_MANTISSA and P_EXPONENT from log10(P) arrays."""
-    if isinstance(log10_p, pd.Series):
-        mantissa, exponent = _conv.log10_p_to_mantissa_exponent(log10_p.to_numpy())
-        sumstats["P_MANTISSA"] = pd.Series(mantissa, index=log10_p.index)
-        sumstats["P_EXPONENT"] = pd.Series(exponent, index=log10_p.index)
-    else:
-        mantissa, exponent = _conv.log10_p_to_mantissa_exponent(log10_p)
-        sumstats["P_MANTISSA"] = mantissa
-        sumstats["P_EXPONENT"] = exponent
+    """Write P_MANTISSA and/or P_EXPONENT (those in ``cols``) from log10(P) values."""
+    values = log10_p.to_numpy() if isinstance(log10_p, pd.Series) else np.asarray(log10_p)
+    mantissa, exponent = _conv.log10_p_to_mantissa_exponent(values)
+    for col, value in (("P_MANTISSA", mantissa), ("P_EXPONENT", exponent)):
+        if col in cols:
+            sumstats[col] = pd.Series(value, index=sumstats.index)
 
 
 def fill_p_mantissa_exponent(
@@ -265,11 +299,9 @@ def fill_p_mantissa_exponent(
     log: Log,
     df: Optional[str] = None,
     filled_count: int = 0,
+    cols: Tuple[str, ...] = ("P_MANTISSA", "P_EXPONENT"),
 ) -> Tuple[int, int]:
-    """Fill P_MANTISSA and P_EXPONENT from MLOG10P, P, Z, or CHISQ."""
-    import scipy.stats as ss
-    log10_p: Optional[Union[pd.Series, np.ndarray]] = None
-
+    """Fill P_MANTISSA and P_EXPONENT (those in ``cols``) from MLOG10P, P, Z, or CHISQ."""
     if "MLOG10P" in sumstats.columns:
         log.write("    Filling P_MANTISSA/P_EXPONENT from MLOG10P...")
         log10_p = -sumstats["MLOG10P"].astype(np.float64)
@@ -287,15 +319,11 @@ def fill_p_mantissa_exponent(
         log10_p = -_convert_z_to_mlog10p(sumstats["Z"])
     elif "CHISQ" in sumstats.columns:
         log.write("    Filling P_MANTISSA/P_EXPONENT from CHISQ...")
-        if df is not None and df in sumstats.columns:
-            log_pvalue = ss.chi2.logsf(sumstats["CHISQ"], sumstats[df].astype("int"))
-        else:
-            log_pvalue = ss.chi2.logsf(sumstats["CHISQ"], 1)
-        log10_p = log_pvalue / np.log(10)
+        log10_p = _chisq_logsf(sumstats, df) / np.log(10)
     else:
         return 0, filled_count
 
-    _assign_mantissa_exponent(sumstats, log10_p)
+    _assign_mantissa_exponent(sumstats, log10_p, cols)
     return 1, filled_count + 2
 
 
@@ -322,20 +350,14 @@ def fill_chisq(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple
     return 0, filled_count
 
 def fill_or(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
-    """Fill OR and optionally OR_95L/OR_95U from BETA/SE.
+    """Fill OR from BETA (OR_95L and OR_95U are separate targets).
 """
     if "BETA" in sumstats.columns:
         log.write("    Filling OR from BETA...")
         sumstats["OR"] = _convert_beta_to_or(sumstats["BETA"])
-        filled_count += 1
-        
-        if "SE" in sumstats.columns:
-            log.write("    Filling OR_95L/OR_95U from BETA/SE...")
-            sumstats["OR_95L"] = _convert_betase_to_or_95l(sumstats["BETA"], sumstats["SE"])
-            sumstats["OR_95U"] = _convert_betase_to_or_95u(sumstats["BETA"], sumstats["SE"])
-            filled_count += 1
-        return 1, filled_count
+        return 1, filled_count + 1
     return 0, filled_count
+
 def fill_or_95l(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill OR_95L column from BETA/SE.
 """
@@ -383,44 +405,37 @@ def fill_se(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[in
     
     return 0, filled_count
 
-def fill_mlog10p(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
-    """Fill MLOG10P column from P.
-"""
-    if "P" in sumstats.columns:
-        log.write("    Filling MLOG10P from P...")
-        sumstats["MLOG10P"] = _convert_p_to_mlog10p(sumstats["P"])
-        return 1, filled_count + 1
-    return 0, filled_count
 
-def fill_extreme_mlog10p(sumstats: pd.DataFrame, df: Optional[str], log: Log, filled_count: int = 0) -> Tuple[int, int]:
-    """Fill MLOG10P using extreme value methods (for very small P-values).
-    
-    Tries extreme value methods first, falls back to P -> MLOG10P conversion as last resort.
+def _derive_mlog10p(sumstats: pd.DataFrame, df: Optional[str] = None) -> Tuple[Optional[pd.Series], Optional[str]]:
+    """-log10(P) computed without writing any column, and the column(s) it came from.
+
+    Tries Z, then BETA/SE (via Z), then CHISQ with the DOF column ``df`` (only when given),
+    then P. Z and CHISQ use log-survival functions, so P below the float64 range is kept.
+    Returns ``(None, None)`` when none of these columns exist.
 """
-    # Try extreme value methods first
-    if "Z" in sumstats.columns:
-        log.write("    Filling MLOG10P from Z (extreme)...")
-        sumstats = fill_extreme_mlog10(sumstats, "Z")
-        return 1, filled_count + 1
-    
-    if "BETA" in sumstats.columns and "SE" in sumstats.columns:
-        log.write("    Filling MLOG10P from BETA/SE (extreme, via Z)...")
-        sumstats["Z"] = _convert_betase_to_z(sumstats["BETA"], sumstats["SE"])
-        sumstats = fill_extreme_mlog10(sumstats, "Z")
-        return 1, filled_count + 1
-    
-    if "CHISQ" in sumstats.columns and df is not None and df in sumstats.columns:
-        log.write("    Filling MLOG10P from CHISQ/{} (extreme)...".format(df))
-        sumstats = fill_extreme_mlog10_chisq(sumstats, "CHISQ", df)
-        return 1, filled_count + 1
-    
-    # Last resort: convert from P
-    if "P" in sumstats.columns:
-        log.write("    Filling MLOG10P from P (fallback)...")
-        sumstats["MLOG10P"] = _convert_p_to_mlog10p(sumstats["P"])
-        return 1, filled_count + 1
-    
-    return 0, filled_count
+    cols = sumstats.columns
+    if "Z" in cols:
+        return _convert_z_to_mlog10p(sumstats["Z"]), "Z"
+    if "BETA" in cols and "SE" in cols:
+        return _convert_z_to_mlog10p(_convert_betase_to_z(sumstats["BETA"], sumstats["SE"])), "BETA/SE"
+    if "CHISQ" in cols and df is not None and df in cols:
+        return pd.Series(-_chisq_logsf(sumstats, df) / np.log(10), index=sumstats.index), "CHISQ/{}".format(df)
+    if "P" in cols:
+        return _convert_p_to_mlog10p(sumstats["P"]), "P"
+    return None, None
+
+
+def fill_mlog10p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, filled_count: int = 0) -> Tuple[int, int]:
+    """Fill MLOG10P (see ``_derive_mlog10p``); when none of its inputs exist, P is filled first."""
+    values, source = _derive_mlog10p(sumstats, df)
+    if values is None and "P" not in sumstats.columns:
+        fill_p(sumstats, log, df=df)  # an intermediate P; fill_data drops it when not requested
+        values, source = _derive_mlog10p(sumstats, df)
+    if values is None:
+        return 0, filled_count
+    log.write("    Filling MLOG10P from {}...".format(source))
+    sumstats["MLOG10P"] = values
+    return 1, filled_count + 1
 
 def fill_maf(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
     """Fill MAF column from EAF.
@@ -432,7 +447,7 @@ def fill_maf(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[i
     return 0, filled_count
 
 def fill_sig(sumstats: pd.DataFrame, log: Log, sig_level: float = 5e-8, filled_count: int = 0) -> Tuple[int, int]:
-    """Fill SIGNIFICANT column from P or MLOG10P.
+    """Fill the SIGNIFICANT column (target ``SIG``) from P or MLOG10P; missing values give False.
 """
     if "P" in sumstats.columns:
         log.write("    Filling SIGNIFICANT from P (threshold={})...".format(sig_level))
@@ -442,154 +457,59 @@ def fill_sig(sumstats: pd.DataFrame, log: Log, sig_level: float = 5e-8, filled_c
         is_sig = sumstats["MLOG10P"] > np.log10(1/sig_level)
     else:
         return 0, filled_count
-    
-    sumstats["SIGNIFICANT"] = False
-    sumstats.loc[is_sig, "SIGNIFICANT"] = True
+    sumstats["SIGNIFICANT"] = is_sig.to_numpy(dtype=bool, na_value=False)
     return 1, filled_count + 1
 
 ####################################################################################################################
-def fill_extreme_mlog10(sumstats: pd.DataFrame, z: str) -> pd.DataFrame:
-    mlog10p = _convert_z_to_mlog10p(sumstats[z])
-    log10_pvalue = -mlog10p
-    _assign_mantissa_exponent(sumstats, log10_pvalue)
-    sumstats["MLOG10P"] = mlog10p
-    return sumstats
 
-def fill_extreme_mlog10_chisq(sumstats: pd.DataFrame, chisq: str, df: str) -> pd.DataFrame:
-    #https://stackoverflow.com/a/46416222/199475
-    import scipy.stats as ss
-    log_pvalue = ss.chi2.logsf(sumstats[chisq], sumstats[df])
-    log10_pvalue = log_pvalue/np.log(10)
-    _assign_mantissa_exponent(sumstats, log10_pvalue)
-    sumstats["MLOG10P"] = -log10_pvalue
-    return sumstats
+def fill_iteratively(sumstats: pd.DataFrame, to_fill: List[str], log: Log, only_sig: bool, df: Optional[str], sig_level: float, overwrite: bool = False) -> set:
+    """Fill the targets in ``to_fill`` in rounds, as newly filled columns may feed later ones.
 
-####################################################################################################################
-def _try_fill_mlog10p(sumstats: pd.DataFrame, to_fill: List[str], df: Optional[str], log: Log) -> Tuple[bool, List[str]]:
-    """Attempt to fill MLOG10P column.
-    
-    Strategy:
-    1. Try extreme value methods first (Z, BETA/SE, CHISQ/df)
-    2. If that fails and P doesn't exist, try to fill P first, then retry
-    3. Drop intermediate P column if it wasn't requested
-    4. Always drop P_MANTISSA and P_EXPONENT (created by extreme methods)
-    
-Returns
-        tuple: (success: bool, columns_to_remove: list)
-"""
-    columns_to_remove = []
-    
-    # Try extreme method first (includes P fallback)
-    status, _ = fill_extreme_mlog10p(sumstats, df, log, filled_count=0)
-    
-    if status == 1:
-        if not (set(to_fill) & _P_DECOMP_TARGETS):
-            columns_to_remove.extend(["P_MANTISSA", "P_EXPONENT"])
-        return True, columns_to_remove
-    
-    # If failed and P doesn't exist, try to create P first
-    if "P" not in sumstats.columns:
-        fill_p(sumstats, log, filled_count=0)
-        # Retry extreme method (will now use P as fallback)
-        status, _ = fill_extreme_mlog10p(sumstats, df, log, filled_count=0)
-        
-        # If P was created as intermediate step and not requested, mark for removal
-        if "P" not in to_fill and "P" in sumstats.columns:
-            columns_to_remove.append("P")
-        
-        # Drop P_MANTISSA and P_EXPONENT if MLOG10P was filled successfully
-        if status == 1:
-            if not (set(to_fill) & _P_DECOMP_TARGETS):
-                columns_to_remove.extend(["P_MANTISSA", "P_EXPONENT"])
-        
-        return status == 1, columns_to_remove
-    
-    return False, columns_to_remove
+    Columns are written in place on ``sumstats``; an intermediate P may be added for MLOG10P
+    (``fill_data`` removes columns that were not requested). Returns the targets not filled.
 
-
-def fill_iteratively(sumstats: pd.DataFrame, to_fill: List[str], log: Log, only_sig: bool, df: Optional[str], sig_level: float) -> None:
-    """Iteratively fill columns using available conversion pathways.
-    
-    This function attempts to fill target columns in multiple rounds, as newly filled
-    columns may enable further conversions in subsequent rounds.
-    
 Parameters
-        sumstats: DataFrame to fill
-        to_fill: Set or list of column names to fill
-        log: Log object for messages
-        only_sig: Only fill significant variants
-        df: Degrees of freedom column name
-        sig_level: Significance threshold
+    sumstats: DataFrame to fill
+    to_fill: Target names to fill
+    log: Log object for messages
+    only_sig: With ``overwrite``, recompute P only for rows with P < ``sig_level``
+    df: Degrees of freedom column name
+    sig_level: Significance threshold
+    overwrite: Whether the targets are being recomputed (passed to ``fill_p``)
 """
-    # Define fill functions for standard columns
     fill_functions = {
-        "OR": lambda: fill_or(sumstats, log, filled_count=0),
-        "OR_95L": lambda: fill_or_95l(sumstats, log, filled_count=0),
-        "OR_95U": lambda: fill_or_95u(sumstats, log, filled_count=0),
-        "BETA": lambda: fill_beta(sumstats, log, filled_count=0),
-        "SE": lambda: fill_se(sumstats, log, filled_count=0),
-        "P": lambda: fill_p(sumstats, log, only_sig=only_sig, df=df, sig_level=sig_level, filled_count=0),
-        "Z": lambda: fill_z(sumstats, log, filled_count=0),
-        "CHISQ": lambda: fill_chisq(sumstats, log, filled_count=0),
-        "MAF": lambda: fill_maf(sumstats, log, filled_count=0),
-        "SIG": lambda: fill_sig(sumstats, log, sig_level=sig_level, filled_count=0),
+        "OR": lambda: fill_or(sumstats, log),
+        "OR_95L": lambda: fill_or_95l(sumstats, log),
+        "OR_95U": lambda: fill_or_95u(sumstats, log),
+        "BETA": lambda: fill_beta(sumstats, log),
+        "SE": lambda: fill_se(sumstats, log),
+        "P": lambda: fill_p(sumstats, log, only_sig=only_sig, df=df, sig_level=sig_level, overwrite=overwrite),
+        "Z": lambda: fill_z(sumstats, log),
+        "CHISQ": lambda: fill_chisq(sumstats, log),
+        "MLOG10P": lambda: fill_mlog10p(sumstats, log, df=df),
+        "MAF": lambda: fill_maf(sumstats, log),
+        "SIG": lambda: fill_sig(sumstats, log, sig_level=sig_level),
     }
-    
-    # Convert to set for efficient operations
     remaining = set(to_fill)
-    max_rounds = len(remaining) + 1
-    
-    # Iterate through rounds until all columns are filled or no progress is made
-    for round_num in range(1, max_rounds + 1):
+    for round_num in range(1, len(remaining) + 2):
         round_filled = []
-        columns_to_remove = []
-        
-        # Try to fill each remaining column
-        for col in list(remaining):
-            success = False
-            
-            if col == "MLOG10P":
-                # Special handling for MLOG10P (always uses extreme methods)
-                success, cols_to_remove = _try_fill_mlog10p(sumstats, remaining, df, log)
-                columns_to_remove.extend(cols_to_remove)
-
-            elif col in _P_DECOMP_TARGETS:
-                if col not in remaining:
-                    continue
-                status, _ = fill_p_mantissa_exponent(
-                    sumstats, log, df=df, filled_count=0,
-                )
+        for col in sorted(remaining):
+            if col not in remaining:
+                continue
+            if col in _P_DECOMP_TARGETS:
+                write = tuple(c for c in sorted(_P_DECOMP_TARGETS) if c in remaining or c not in sumstats.columns)
+                status, _ = fill_p_mantissa_exponent(sumstats, log, df=df, cols=write)
                 if status == 1:
+                    filled = [c for c in sorted(_P_DECOMP_TARGETS) if c in remaining]
                     remaining -= _P_DECOMP_TARGETS
-                    round_filled.extend(["P_MANTISSA", "P_EXPONENT"])
-                    
-            elif col in fill_functions:
-                # Standard column filling
-                status, _ = fill_functions[col]()
-                success = (status == 1)
-            
-            # Update tracking if successful
-            if success:
+                    round_filled.extend(filled)
+            elif fill_functions[col]()[0] == 1:
                 remaining.remove(col)
                 round_filled.append(col)
-        
-        # Remove intermediate columns that were created but not requested
-        # Remove duplicates and only drop columns that actually exist
-        columns_to_drop = [col for col in set(columns_to_remove) if col in sumstats.columns]
-        if columns_to_drop:
-            for col in columns_to_drop:
-                del sumstats[col]
-        
-        # Log round results
         _log_round_results(round_num, round_filled, remaining, log)
-        
-        # Check termination conditions
-        if not remaining:
-            # All columns filled successfully
+        if not remaining or not round_filled:
             break
-        if not round_filled:
-            # No progress made this round - cannot fill remaining columns
-            break
+    return remaining
 
 
 def _log_round_results(

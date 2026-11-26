@@ -25,7 +25,7 @@ eligible studies.
 | `BETA`, `SE`, `Z`, `P` | Fixed-effect estimate, standard error on the same scale, signed Wald Z, two-sided P. |
 | `BETA_RANDOM`, `SE_RANDOM`, `Z_RANDOM`, `P_RANDOM` | The same quantities from the optional random-effects fit. |
 | `Q_HET`, `DOF`, `P_HET`, `I2_HET` | Heterogeneity statistic, degrees of freedom, upper-tail P, and fraction (0 to 1 for a valid fit). |
-| `N`, `EAF` | Sum of the sample sizes and sample-size-weighted effect allele frequency from the fixed-effect contributors. |
+| `N`, `EAF` | Sum of the sample sizes and sample-size-weighted effect allele frequency from the fixed-effect contributors. `N` is an integer column unless an input N is fractional (for example an effective sample size), in which case the sums keep their fractions. |
 | `DIRECTION` | One character per input study in order: `+`, `−` (stored as ASCII `-`), `0`, or `?` for an excluded study. |
 
 Fixed-effect, heterogeneity and random-effect calculations use the

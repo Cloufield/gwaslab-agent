@@ -193,9 +193,7 @@ Notes
     total_before = len(sumstats)
     had_rsid_before = (~sumstats[rsid].isna()).sum()
 
-    # ---------------------------
     # STATUS filter - optimized: compute once and reuse
-    # ---------------------------
     from gwaslab.harmonize.harmonize import _rsid_assignment_eligible
     to_assign_mask = _rsid_assignment_eligible(sumstats["STATUS"])
 
@@ -348,6 +346,7 @@ Notes
             vcf_path=path_to_use,
         )
     log.write(" -Finished assigning rsID from reference.")
+    sumstats = sumstats.drop(columns=["ALLELE_FLIPPED"], errors="ignore")  # lookup temporary
     _write_rsid_status(sumstats, need_assign_mask)
     return sumstats
 
@@ -418,12 +417,9 @@ tsv_path : str
     vcf_path = None if vcf_path is None else str(vcf_path)
     tsv_path = None if tsv_path is None else str(tsv_path)
     lookup_path = None if lookup_path is None else str(lookup_path)
+    sumstats = sumstats.copy(deep=False)  # annotation columns are written below
 
-    # ----------------------------------------------
-    # Initialize ALLELE_FLIPPED column early (before early exit check)
-    # ----------------------------------------------
-    # Initialize ALLELE_FLIPPED column to track which variants had swapped alleles
-    # This must be done before the early exit check to ensure it's always present
+    # ALLELE_FLIPPED tracks swapped-allele matches; initialized before the early exit check
     if "ALLELE_FLIPPED" not in sumstats.columns:
         sumstats["ALLELE_FLIPPED"] = False
         log.write(f" -Initialized ALLELE_FLIPPED column (early initialization)")

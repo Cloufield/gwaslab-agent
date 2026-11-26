@@ -201,8 +201,17 @@ def compare_effect_table(df1: pd.DataFrame, df2: pd.DataFrame, *, sig_level: flo
 
         for i, sig in ((1, s1), (2, s2)):
             b, se = m.loc[sig, f"BETA_{i}"].to_numpy(float), m.loc[sig, f"SE_{i}"].to_numpy(float)
+            corrected = np.full(len(b), np.nan)
+            for j in np.flatnonzero(np.isfinite(b) & np.isfinite(se) & (se > 0)):
+                try:  # per row: one undefined correction must not abort the plot
+                    corrected[j] = wc_correct_test(b[j], se[j], sig_level)
+                except (ValueError, RuntimeError, ZeroDivisionError):
+                    continue
+            if np.isnan(corrected).any():
+                log.warning(f"Winner's curse correction undefined for {int(np.isnan(corrected).sum())} variant(s) "
+                            f"of study {i} (missing BETA/SE, SE <= 0 or no solution); BETA set to NaN")
             if len(b):
-                m.loc[sig, f"BETA_{i}"] = np.asarray([wc_correct_test(x, y, sig_level) for x, y in zip(b, se)])
+                m.loc[sig, f"BETA_{i}"] = corrected
     if het_test != "none":
         het = heterogeneity(m["BETA_1"], m["SE_1"], m["BETA_2"], m["SE_2"], test=het_test)
         het.index = m.index

@@ -32,9 +32,10 @@ One thousand cases and nine thousand controls give **N_EFF = 3600**
 at the same total sample size of 10000.
 
 `get_ess()` computes this row by row from `N_CASE` and `N_CONTROL`.
-With `value=...` it uses the supplied constant.
-The reciprocal formula can emit a divide-by-zero warning and return
-zero for zero counts. Use positive counts for an interpretable result.
+With `value=...` it uses the supplied constant, which must be a finite
+number greater than 0 (otherwise `UsageError`).
+A row with zero cases or zero controls gets `N_EFF = 0`, and a row with a
+missing count gets a missing value. Use positive counts for an interpretable result.
 
 ## Related operations
 

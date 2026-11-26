@@ -106,14 +106,14 @@ strip_info : bool, default True
     If True, strip INFO fields from VCF during lookup table generation to reduce file size.
     Set to False if INFO fields are needed for other purposes.
 raf : str, default "RAF"
-    Column name to store reference allele frequency (from reference file). This column
-    will be created/updated during annotation.
+    Column for the panel frequency of EA (float64). The ALT AF of a record matched in swapped
+    order (REF=EA, ALT=NEA) is stored as 1 − AF.
 flipped_col : str, default "ALLELE_FLIPPED"
-    Column name indicating if alleles were flipped during harmonization (True = reverse strand).
-    This column is used as a hint for strand inference but is not required.
+    Temporary column set by the annotation: True where the panel record matched in swapped
+    order (REF=EA, ALT=NEA). Dropped before return.
 strand_col : str, default "STRAND"
-    Column name to store strand orientation ('+' for forward, '-' for reverse, '?' for unknown).
-    This column will be created if it doesn't exist.
+    String column with the strand orientation ('+' forward, '-' reverse, '?' unknown, missing
+    when not inferred). Created if it doesn't exist.
 maf_threshold : float, default 0.40
     Maximum minor allele frequency threshold for palindromic SNPs. Palindromic SNPs with
     MAF > threshold in either EAF or RAF will be excluded from strand determination and
@@ -164,13 +164,13 @@ Notes
     else:
         assign_cols = tuple(assign_cols)
 
-    # If converting to BCF, preserve INFO fields (needed for AF extraction)
-    if convert_to_bcf:
+    if convert_to_bcf:  # INFO fields are needed for AF extraction
         strip_info = False
 
+    source_col = assign_cols[0] if assign_cols else None
     # Step 1: Annotate sumstats with reference allele frequency (RAF)
     annotated_sumstats = _annotate_sumstats(
-        sumstats=sumstats,
+        sumstats=sumstats.copy(deep=False),
         path=path,
         vcf_path=vcf_path,
         tsv_path=tsv_path,
@@ -186,15 +186,14 @@ Notes
         swapped_af_col=INDEL_SWAPPED_AF_COL,
     )
 
+    _keep_prefilled_orientation(annotated_sumstats, sumstats, source_col, flipped_col)
     # Rename annotated column to RAF (if different from source column name)
-    if assign_cols and len(assign_cols) > 0:
-        source_col = assign_cols[0]
-        if source_col in annotated_sumstats.columns and source_col != raf:
-            log.write(" -Renaming {} in reference to {} in Sumstats".format(source_col, raf))
-            # Drop target column if it exists to avoid conflicts
-            if raf in annotated_sumstats.columns:
-                annotated_sumstats = annotated_sumstats.drop(columns=[raf])
-            annotated_sumstats = annotated_sumstats.rename(columns={source_col: raf})
+    if source_col is not None and source_col in annotated_sumstats.columns and source_col != raf:
+        log.write(" -Renaming {} in reference to {} in Sumstats".format(source_col, raf))
+        # Drop target column if it exists to avoid conflicts
+        if raf in annotated_sumstats.columns:
+            annotated_sumstats = annotated_sumstats.drop(columns=[raf])
+        annotated_sumstats = annotated_sumstats.rename(columns={source_col: raf})
 
     # Step 2: Infer strand orientation using EAF and RAF
     log.write(" -[Match and fill] Inferring strand from the reference frequencies")
@@ -217,6 +216,28 @@ Notes
         result = result.drop(columns=[INDEL_SWAPPED_AF_COL])
 
     return result
+
+
+def _keep_prefilled_orientation(annotated: pd.DataFrame, sumstats: pd.DataFrame, source_col, flipped_col) -> None:
+    """Values already in the source column are not looked up again: take them as EA-oriented."""
+    if source_col not in sumstats.columns or flipped_col not in annotated.columns:
+        return
+    pre_filled = sumstats[source_col].notna().to_numpy()
+    if pre_filled.any():
+        annotated[flipped_col] = annotated[flipped_col].fillna(False).astype(bool).to_numpy() & ~pre_filled
+
+
+def _orient_raf_to_ea(sumstats: pd.DataFrame, raf: str, flipped_col: str) -> np.ndarray:
+    """Make ``raf`` the panel frequency of EA (float64) in place; return the swapped-match mask.
+
+    The annotation stores the ALT AF of the matched panel record. A record matched in swapped
+    order (REF=EA, ALT=NEA; ``flipped_col`` True) gives the NEA frequency, so its RAF is 1 − AF,
+    as in ``check_af``.
+    """
+    raf_values = pd.to_numeric(sumstats[raf], errors="coerce").astype("float64")
+    flipped = sumstats[flipped_col].fillna(False).astype(bool).to_numpy()
+    sumstats[raf] = raf_values.where(~flipped, 1.0 - raf_values)
+    return flipped
 
 def _infer_strand(
     sumstats: pd.DataFrame,
@@ -264,14 +285,16 @@ sumstats : pd.DataFrame
     Summary statistics DataFrame. Must contain columns: CHR, POS, EA, NEA, EAF, RAF,
     ALLELE_FLIPPED, and STATUS.
 raf : str, default "RAF"
-    Column name for reference allele frequency (from reference file, typically annotated
-    by `_annotate_sumstats` or `_infer_strand_with_annotation`).
+    Column with the ALT AF of the matched panel record (typically annotated by
+    `_annotate_sumstats`). Rewritten as the panel frequency of EA (float64): 1 − AF where
+    `flipped_col` is True.
 flipped_col : str, default "ALLELE_FLIPPED"
-    Column name indicating if alleles were flipped during harmonization. This is used
-    as a hint but is not required for strand inference.
+    Column, True where the panel record matched in swapped order (REF=EA, ALT=NEA). Such a
+    record's AF is the NEA frequency. For an indel it is the swapped candidate only (no direct
+    record) in the two-record comparison.
 strand_col : str, default "STRAND"
-    Column name to store strand orientation ('+' for forward, '-' for reverse, '?' for unknown).
-    This column will be created if it doesn't exist.
+    String column with the strand orientation ('+' forward, '-' reverse, '?' unknown, missing
+    when not inferred). Created if it doesn't exist.
 maf_threshold : float, default 0.40
     Maximum minor allele frequency threshold for palindromic SNPs. Palindromic SNPs with
     MAF > threshold in EAF get STATUS ``strand`` ``maf_too_high`` (cannot infer).
@@ -313,13 +336,11 @@ Notes
     chrom, pos, ea, nea, eaf, status_col = "CHR", "POS", "EA", "NEA", "EAF", "STATUS"
 
     sumstats = sumstats.copy(deep=False)  # STRAND and STATUS are written below
-    # Validate required columns are present
     required_cols = [chrom, pos, ea, nea, eaf, raf, flipped_col]
     missing_cols = [col for col in required_cols if col not in sumstats.columns]
     if missing_cols:
         raise ValueError(f"Missing required columns: {missing_cols}")
 
-    # Check for missing values in critical columns and log warnings
     na_counts = {}
     for col in [flipped_col, eaf, raf]:
         na_count = sumstats[col].isna().sum()
@@ -327,30 +348,29 @@ Notes
             na_counts[col] = na_count
             log.write(" -WARNING: {} variants have NA in {} column...".format(na_count, col))
 
-    # Initialize strand column if not present
+    flipped = _orient_raf_to_ea(sumstats, raf, flipped_col)
+
+    # Initialize strand column if not present ("+", "-", "?" or missing)
     if strand_col not in sumstats.columns:
-        sumstats[strand_col] = pd.NA
+        sumstats[strand_col] = pd.Series(pd.NA, index=sumstats.index, dtype="string")
         log.write(" -Initialized new {} column...".format(strand_col))
     else:
+        sumstats[strand_col] = sumstats[strand_col].astype("string")
         existing_strand_count = sumstats[strand_col].notna().sum()
         log.write(" -Found existing {} column with {} non-NA values...".format(strand_col, existing_strand_count))
 
-    # Pre-compute allele validity and type masks for efficient processing
-    # Extract allele series once to avoid repeated column access
     ea_series = sumstats[ea]
     nea_series = sumstats[nea]
     ea_valid = ea_series.notna() & (ea_series != ".")
     nea_valid = nea_series.notna() & (nea_series != ".")
     both_alleles_valid = ea_valid & nea_valid
 
-    # Identify SNPs (single-character alleles) vs indels (multi-character)
     ea_len = categorical_str_len(ea_series)
     nea_len = categorical_str_len(nea_series)
     both_single_char = (ea_len == 1) & (nea_len == 1)
     valid_snp_mask = both_alleles_valid & both_single_char
 
-    # Identify palindromic SNPs: A/T, T/A, G/C, C/G
-    # These require strand inference since they look the same on both strands
+    # Palindromic SNPs (A/T, T/A, G/C, C/G) look the same on both strands
     palindromic_pairs = (
         ((ea_series == "A") & (nea_series == "T")) |
         ((ea_series == "T") & (nea_series == "A")) |
@@ -359,14 +379,11 @@ Notes
     )
     palindromic_mask = palindromic_pairs & valid_snp_mask
 
-    # Non-palindromic SNPs: strand is unambiguous, no inference needed
+    # Non-palindromic SNPs: strand is unambiguous (not_applicable)
     non_palindromic_mask = valid_snp_mask & ~palindromic_mask
-
-    # non-palindromic SNPs: strand not_applicable
     if non_palindromic_mask.any():
         write_status(sumstats, non_palindromic_mask, strand="not_applicable")
 
-    # Start with all palindromic SNPs for further processing
     valid_palindromic_mask = palindromic_mask
 
     # Pre-compute frequency series and validity masks for efficient processing
@@ -537,8 +554,11 @@ Notes
             one_record_mask = valid_indel_with_af_mask & ~two_record_mask
 
             if two_record_mask.any():
+                # A swapped-only match has no direct record: its AF is the swapped candidate only.
+                direct_af = np.array(raf_series[two_record_mask], dtype=float)
+                direct_af[flipped[two_record_mask.to_numpy()]] = np.nan
                 outcomes = _indel_outcome_from_two_records_vec(
-                    raf_series[two_record_mask].to_numpy(dtype=float),
+                    direct_af,
                     sumstats.loc[two_record_mask, raf_swapped_col].to_numpy(dtype=float),
                     eaf_series[two_record_mask].to_numpy(dtype=float),
                     daf_tolerance,

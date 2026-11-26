@@ -64,7 +64,9 @@ FIELDS: Dict[str, Field] = {f.name: f for f in [
            "Match in the reference panel and its allele frequency "
            "(check_af: concordant when |DAF| <= daf_tolerance)."),
     _bits("filled", 11, {"eaf": 0x1, "beta_se": 0x2, "p": 0x4, "n": 0x8},
-          ["fill_data"], "Values filled for some rows (whole-column conversions are step records)."),
+          ["fill_data"], "Values filled for some rows: eaf (EAF from a reference panel) and p "
+                         "(fill_data(only_sig=True)); beta_se and n are reserved and not written yet. "
+                         "Whole-column conversions are step records."),
     _state("build", 10, {"hg19": 1, "hg38": 2, "chm13": 3, "unknown": 4, "unmapped": 5},
            ["set_build", "infer_build", "liftover", "rsid_to_chrpos"],
            "Genome build of CHR:POS. Loading takes meta genome_build from the rows when they name one build."),
@@ -96,7 +98,8 @@ FIELDS: Dict[str, Field] = {f.name: f for f in [
     _bits("fixed", 0, {"swapped": 0x01, "rc": 0x02, "strand_flipped": 0x04, "normalized": 0x08,
                        "lifted": 0x10, "from_rsid": 0x20},
           ["flip_allele_stats", "normalize_allele", "liftover", "rsid_to_chrpos"],
-          "Changes gwaslab made to the variant.", width=2),
+          "Changes gwaslab made to the variant (liftover through a reverse-strand chain block sets "
+          "lifted and rc for SNPs; indels there are left unmapped).", width=2),
 ]}
 
 #: Writing one of these fields resets the listed fields to 0 on the rows where its checked

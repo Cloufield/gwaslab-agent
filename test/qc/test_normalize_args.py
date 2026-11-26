@@ -18,6 +18,7 @@ if SRC not in sys.path:
 
 import pandas as pd
 from gwaslab.qc.normalize_args import _normalize_region, _parse_flanking
+from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.log import Log
 
 
@@ -195,13 +196,13 @@ class TestNormalizeRegionSnpidFlanking(unittest.TestCase):
     
     def test_snpid_not_found(self):
         """Test error when SNP is not found."""
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaises(InputError) as context:
             _normalize_region("rs9999:500", sumstats=self.sumstats, log=Log())
         self.assertIn("not found", str(context.exception))
     
     def test_snpid_flanking_no_sumstats(self):
         """Test error when sumstats is not provided."""
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaises(UsageError) as context:
             _normalize_region("rs1000:500", log=Log())
         self.assertIn("requires sumstats", str(context.exception))
 
@@ -236,7 +237,7 @@ class TestNormalizeRegionTupleList(unittest.TestCase):
     
     def test_tuple_invalid_length(self):
         """Test error with invalid tuple length."""
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaises(UsageError) as context:
             _normalize_region((1, 1000), log=Log())
         self.assertIn("must be a tuple/list of (chr, start, end)", str(context.exception))
 
@@ -251,7 +252,7 @@ class TestNormalizeRegionEdgeCases(unittest.TestCase):
     
     def test_invalid_format(self):
         """Test invalid format."""
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaises(UsageError) as context:
             _normalize_region("invalid_format", log=Log())
         self.assertIn("must be in one of these formats", str(context.exception))
     
@@ -259,13 +260,13 @@ class TestNormalizeRegionEdgeCases(unittest.TestCase):
         """Test invalid chromosome."""
         # chr99 might be converted to int 99, which is technically valid
         # Let's test with a truly invalid chromosome string
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaises(UsageError) as context:
             _normalize_region("chrINVALID:1000-2000", log=Log())
         self.assertIn("not recognized", str(context.exception))
     
     def test_empty_string(self):
         """Test empty string."""
-        with self.assertRaises(ValueError):
+        with self.assertRaises(UsageError):
             _normalize_region("", log=Log())
     
     def test_whitespace_handling(self):
@@ -343,4 +344,13 @@ class TestNormalizeRegionWithSumstats(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_unparseable_region_numbers_raise_usage_error():
+    """A non-numeric start/end or flanking is a UsageError, not a bare ValueError."""
+    import pytest
+
+    for region in ("chr1:abc-2000", "rs1:5x0"):
+        with pytest.raises(UsageError):
+            _normalize_region(region, sumstats=pd.DataFrame({"rsID": ["rs1"], "CHR": [1], "POS": [10]}), log=Log())
 

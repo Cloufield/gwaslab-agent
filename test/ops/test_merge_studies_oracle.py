@@ -312,7 +312,10 @@ def test_merge_fill_preserves_changes_to_existing_confidence_bounds():
     })
     merged = merge_studies([ref, cohort], log=Log(verbose=False))
     assert merged.loc[0, "OR_2"] == pytest.approx(np.exp(0.2))
-    assert merged.loc[0, "OR_95L_2"] == pytest.approx(np.exp(0.2 - 1.96 * 0.1), rel=5e-6)
+    # fill_data(cols=["OR"]) writes only OR: the cohort's own OR_95L (1.1) is kept, not
+    # replaced by exp(BETA - 1.96 SE) (maintainer decision, L2 qc review: fill never
+    # overwrites an existing column without overwrite=True).
+    assert merged.loc[0, "OR_95L_2"] == 1.1
 
 
 @pytest.mark.parametrize("column, missing", [("CHR", None), ("POS", 10.5)])
@@ -328,6 +331,18 @@ def test_merge_keeps_incomplete_coordinates_separate(column, missing):
     intersection = merge_studies([ref, study], keep_all_variants=False, log=Log(verbose=False))
     assert intersection.empty
     assert "SNPID" in intersection
+
+
+@pytest.mark.parametrize("text_chr, number", [("X", 23), ("chr1", 1), ("chrX", 23), (" 7 ", 7)])
+def test_merge_maps_text_chromosomes_of_an_unchecked_study(text_chr, number):
+    # one study has text CHR (not run through fix_chr); the variant must merge into one row
+    ref = pd.DataFrame({"SNPID": ["v"], "CHR": [number], "POS": [10], "EA": ["A"], "NEA": ["G"], "BETA": [0.1]})
+    study = ref.assign(CHR=[text_chr], EA=["G"], NEA=["A"], BETA=[0.2])
+    merged = merge_studies([ref, study], log=Log(verbose=False))
+    assert len(merged) == 1
+    assert merged["CHR"].tolist() == [number]
+    assert merged["BETA_1"].tolist() == pytest.approx([0.1])
+    assert merged["BETA_2"].tolist() == pytest.approx([-0.2])  # swapped alleles flip BETA
 
 
 @pytest.mark.parametrize("keep_all", [True, False])

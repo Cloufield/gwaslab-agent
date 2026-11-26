@@ -101,7 +101,9 @@ BETA=−0.20 and EAF=0.15, with `align=1 match` and `fixed=0x01 swapped`.
 ### Frequency inference
 
 With `ref_infer` and an `EAF` column, GWASLab looks up the panel frequency
-(`RAF`) using the REF/ALT alleles at the site. For an aligned palindromic SNP
+(`RAF`, the panel frequency of EA) using the REF/ALT alleles at the site. A
+record with REF=NEA and ALT=EA gives its ALT AF. A record with REF=EA and ALT=NEA
+gives the NEA frequency, so RAF is `1 - AF`. For an aligned palindromic SNP
 (A/T or C/G) that passes both MAF thresholds, it compares EAF with RAF and
 `1 - RAF`. The closer frequency determines orientation, with ties classified
 as forward. For an indel with `align=5 (ambiguous)`, it uses `daf_tolerance` to
@@ -322,7 +324,7 @@ See [https://cloufield.github.io/gwaslab/AssignrsID/](https://cloufield.github.i
 
 - **DAF**: Difference in Allele Frequency = **EAF** (sumstats) - **ALT_AF** (reference VCF)
 - **EAF**: Effect allele frequency (from your sumstats)
-- **RAF**: Reference **ALT** allele frequency (from reference VCF/BCF file)
+- **RAF**: Panel frequency of **EA** from the reference VCF/BCF: the ALT AF of a REF=NEA, ALT=EA record, or 1 − ALT AF of a REF=EA, ALT=NEA record (`infer_strand`)
 
 **Interpretation:**
 

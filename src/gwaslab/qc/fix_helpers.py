@@ -46,3 +46,14 @@ def write_valid(sumstats: pd.DataFrame, field: str, valid, invalid=None) -> None
     invalid = ~valid if invalid is None else np.asarray(invalid, dtype=bool)
     write_status(sumstats, valid, **{field: "valid"})
     write_status(sumstats, invalid, **{field: "invalid"})
+
+
+def _whole_numbers_int64(values: pd.Series) -> pd.Series:
+    """``values`` as Int64; text or numbers that are not whole (13.5), not finite or beyond
+    the Int64 range (1e20) become missing. Text such as "13.0" or "1.5e+06" is whole."""
+    numeric = pd.to_numeric(values, errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
+    with np.errstate(invalid="ignore"):
+        whole = np.isfinite(numeric) & (numeric == np.floor(numeric)) & (np.abs(numeric) < 2.0**62)
+    ints = np.where(whole, numeric, 0).astype(np.int64)
+    return pd.Series(pd.arrays.IntegerArray(ints, ~whole), index=values.index)
+

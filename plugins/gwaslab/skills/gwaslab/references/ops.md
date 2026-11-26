@@ -1660,7 +1660,7 @@ input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--kind` | str ['snp', 'indel', 'palindromic', 'hla', 'hapmap3'] | required | Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID or CHR:POS and alleles. |
+| `--kind` | str ['snp', 'indel', 'palindromic', 'hla', 'hapmap3'] | required | Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID (CHR:POS for a missing rsID) and alleles. |
 | `--keep` | bool | true | Keep the variants of that kind (``True``) or drop them (``False``). |
 | `--build` | str | null | Genome build for ``hapmap3`` (``19`` or ``38``); defaults to the build of the sumstats. |
 | `--verbose` | bool | true | Write progress to the log. |
@@ -1696,7 +1696,7 @@ Op ID `ops.get_density` · Python `gwaslab.Sumstats.get_density`
 
 Input files may be raw summary statistics or GSF.
 
-Add DENSITY: the number of significant variants within ``window_kb`` of each variant.
+Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
 input `sumstats`, output `sumstats`
 
@@ -1717,7 +1717,7 @@ input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--value` | float | null | Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given. |
+| `--value` | float | null | Fixed N_EFF (> 0) for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given. |
 | `--verbose` | bool | true | Write progress to the log. |
 
 ### `gwaslab stats get-gc`
@@ -1733,7 +1733,7 @@ input `sumstats`, output `value`
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--mode` | str ['P', 'MLOG10P', 'Z', 'CHISQ'] | null | Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted. |
-| `--level` | float | 0.5 | Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed. |
+| `--level` | float | 0.5 | Quantile of the observed and of the null chi-square distribution (0.5 = median), in (0, 1). |
 | `--include-xymt` | bool | true | Include chromosomes X, Y and MT. |
 | `--verbose` | bool | true | Write progress to the log. |
 
@@ -1767,11 +1767,11 @@ input `sumstats`, output `table`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--sig-level` | float | 5e-08 | Genome-wide significance threshold on P. |
+| `--sig-level` | float | 5e-08 | Genome-wide significance threshold on P. A row is significant when P ≤ ``sig_level``; MLOG10P decides only where P is missing or 0 (underflow). No significant variant gives an empty table with the same columns. |
 | `--window-kb` | int | 500 | Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other. |
 | `--use-p` | bool | false | Rank by P instead of MLOG10P. |
 | `--anno` | bool | false | Add the nearest gene (LOCATION, GENE). |
-| `--wc-correction` | bool | false | Add winner's-curse-corrected effects (BETA_WC). |
+| `--wc-correction` | bool | false | Add winner's-curse-corrected effects (BETA_WC). A lead with missing BETA or SE ≤ 0 gets a missing BETA_WC with a warning; ``sig_level`` below about 1e-16 raises ``InputError``. |
 | `--build` | str | null | Genome build for ``anno``; defaults to the build of the sumstats. |
 | `--source` | str ['ensembl', 'refseq'] | "ensembl" | Gene annotation source for ``anno``. |
 | `--gtf-path` | path | null | Custom GTF for ``anno``. |
@@ -1942,7 +1942,7 @@ input `sumstats`, output `table`
 | `--region` | str | null | Locus as ``CHR:START-END``. |
 | `--variant-ids` | list[str] | null | Locus as the ``window_kb`` flanks of these variants. Give exactly one of ``region`` and ``variant_ids``. |
 | `--window-kb` | int | 500 | Flank half-width (kb) for ``variant_ids``. |
-| `--w` | float | 0.2 | Prior standard deviation W of the effect size. |
+| `--w` | float | 0.2 | Prior standard deviation W of the effect size (> 0). Variants with a missing BETA or an SE that is not finite and > 0 are left out with a warning (PIP NaN). |
 | `--coverage` | float | 0.95 | Coverage of the credible set marked in CREDIBLE_SET. |
 | `--out` | path | null | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | true | Write progress to the log. |
@@ -1991,6 +1991,7 @@ input `none`, output `sumstats`
 | `--n-samples` | int | 300000 | Sample size of a quantitative trait (required for ``trait="quant"``). |
 | `--n-case` | int | null | Number of cases (required for ``trait="binary"``). |
 | `--n-ctrl` | int | null | Number of controls (required for ``trait="binary"``). |
+| `--prevalence` | float | null | Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction. |
 | `--mode` | str ['polygenic', 'sparse'] | "polygenic" | ``polygenic``: each variant causal with probability ``pi``; ``sparse``: exactly ``n_causal`` causals. |
 | `--pi` | float | 0.002 | Causal fraction for ``mode="polygenic"``. |
 | `--n-causal` | int | null | Number of causal variants for ``mode="sparse"``; about 0.1% of variants when omitted. |
@@ -2043,6 +2044,7 @@ input `none`, output `sumstats`
 | `--n-samples` | int | 300000 | Sample size of a quantitative trait (required for ``trait="quant"``). |
 | `--n-case` | int | null | Number of cases (required for ``trait="binary"``). |
 | `--n-ctrl` | int | null | Number of controls (required for ``trait="binary"``). |
+| `--prevalence` | float | null | Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction. |
 | `--mode` | str ['sparse', 'polygenic'] | "sparse" | ``sparse``: exactly ``n_causal`` causal variants; ``polygenic``: each variant causal with probability ``pi``. |
 | `--pi` | float | 0.002 | Causal fraction for ``mode="polygenic"``. |
 | `--n-causal` | int | 1 | Number of causal variants for ``mode="sparse"``. |
@@ -2270,7 +2272,7 @@ input `sumstats`, output `sumstats`
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--cols` | list[str] | null | Columns to check; by default P, MLOG10P, INFO, Z, BETA, SE, EAF, CHISQ, F, N, N_CASE, N_CONTROL, OR, OR_95L, OR_95U, HR, HR_95L, HR_95U and STATUS. |
-| `--ranges` | dict | null | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. |
+| `--ranges` | dict | null | Valid range per column as ``[low, high]``, e.g. ``{"P": [1e-300, 1]}``; other columns use the ranges of the reserved-header table. A range of another length raises ``UsageError``; a column without a range check (e.g. HWE_P) is named in the log. |
 | `--float-tolerance` | float | 1e-07 | Tolerance added to both ends of the ranges of floating-point columns. |
 | `--remove` | bool | true | Remove out-of-range variants; ``False`` keeps them and sets the STATUS ``stats`` bit of the column (``p_range``, ``effect_range``, ``eaf_range``, ``n_range``). |
 | `--verbose` | bool | true | Write progress to the log. |
@@ -2287,11 +2289,11 @@ input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--cols` | list[str] | required | Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. |
+| `--cols` | list[str] | required | Columns to fill: OR, OR_95L, OR_95U, BETA, SE, P, Z, CHISQ, MLOG10P, MAF, SIG, P_MANTISSA, P_EXPONENT, EAF. EAF without ``ref_path`` raises ``UsageError``. |
 | `--ref-path` | path | null | Reference VCF/BCF (indexed) with ALT allele frequencies in INFO; needed for EAF. |
 | `--ref-alt-freq` | str | "AF" | INFO field of ``ref_path`` holding the ALT allele frequency. |
-| `--overwrite` | bool | false | Recompute columns that already exist. |
-| `--only-sig` | bool | false | When P is recomputed from CHISQ with ``overwrite``, only update significant variants. |
+| `--overwrite` | bool | false | Recompute requested columns that already exist (float32 columns stay float32). |
+| `--only-sig` | bool | false | With ``overwrite`` and an existing P, recompute P only for rows with P < ``sig_level`` (STATUS ``filled`` = ``p`` on those rows). |
 | `--sig-level` | float | 5e-08 | Significance threshold on the P scale (for SIG and ``only_sig``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
@@ -2433,7 +2435,7 @@ input `sumstats`, output `sumstats`
 |---|---|---|---|
 | `--mode` | str | "dm" | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). |
 | `--keep` | str ['first', 'last', 'none'] | "first" | Which record of a duplicated group to keep; 'none' removes all of them. |
-| `--keep-col` | str | "P" | Column to sort by before removing duplicates (P by default); none keeps the order. |
+| `--keep-col` | str | "P" | Column to sort by before removing duplicates (P by default); none keeps the order. With P and two or more P = 0, rows are ranked by -log10(P) (MLOG10P, or a temporary value from Z, BETA/SE or P); no column is written. |
 | `--remove-na` | bool | false | Remove rows with NA in the columns used for deduplication. |
 | `--keep-ascend` | bool | true | Sort ``keep_col`` in ascending order. |
 | `--verbose` | bool | true | Write progress to the log. |

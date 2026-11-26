@@ -147,7 +147,7 @@ Match in the reference panel and its allele frequency (check_af: concordant when
 <summary><code>filled</code><span>Flags · 11</span></summary>
 <div id="status-field-filled" class="status-field__body" markdown="1">
 
-Values filled for some rows (whole-column conversions are step records).
+Values filled for some rows: eaf (EAF from a reference panel) and p (fill_data(only_sig=True)); beta_se and n are reserved and not written yet. Whole-column conversions are step records.
 
 <ul class="status-field__values">
 <li><code>0x0</code> <code>none</code></li>
@@ -353,7 +353,7 @@ Strand of palindromic SNPs; `not_applicable` for other variants once inferred.
 <summary><code>fixed</code><span>Flags · 1–0</span></summary>
 <div id="status-field-fixed" class="status-field__body" markdown="1">
 
-Changes gwaslab made to the variant.
+Changes gwaslab made to the variant (liftover through a reverse-strand chain block sets lifted and rc for SNPs; indels there are left unmapped).
 
 <ul class="status-field__values">
 <li><code>0x00</code> <code>none</code></li>

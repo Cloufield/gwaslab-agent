@@ -126,7 +126,7 @@ class OpsMixin:
         ----------
         kind : {"snp", "indel", "palindromic", "hla", "hapmap3"}
             Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the
-            built-in HapMap3 list by rsID or CHR:POS and alleles.
+            built-in HapMap3 list by rsID (CHR:POS for a missing rsID) and alleles.
         keep : bool
             Keep the variants of that kind (``True``) or drop them (``False``).
         build : str, optional
@@ -230,7 +230,9 @@ class OpsMixin:
         Parameters
         ----------
         sig_level : float
-            Genome-wide significance threshold on P.
+            Genome-wide significance threshold on P. A row is significant when P ≤ ``sig_level``;
+            MLOG10P decides only where P is missing or 0 (underflow). No significant variant
+            gives an empty table with the same columns.
         window_kb : int
             Significant variants more than this distance (kb) apart start a new locus; a locus
             can be longer than this when significant variants keep following each other.
@@ -239,7 +241,9 @@ class OpsMixin:
         anno : bool
             Add the nearest gene (LOCATION, GENE).
         wc_correction : bool
-            Add winner's-curse-corrected effects (BETA_WC).
+            Add winner's-curse-corrected effects (BETA_WC). A lead with missing BETA or SE ≤ 0
+            gets a missing BETA_WC with a warning; ``sig_level`` below about 1e-16 raises
+            ``InputError``.
         build : str, optional
             Genome build for ``anno``; defaults to the build of the sumstats.
         source : {"ensembl", "refseq"}
@@ -310,7 +314,7 @@ class OpsMixin:
 
     @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"], topic="stats")
     def get_density(self, *, window_kb: int = 100, verbose: bool = True) -> "Sumstats":
-        """Add DENSITY: the number of significant variants within ``window_kb`` of each variant.
+        """Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
         Parameters
         ----------
@@ -442,7 +446,10 @@ class OpsMixin:
         Returns
         -------
         pd.DataFrame
-            The variants with LOCATION and GENE.
+            The variants with LOCATION and GENE. LOCATION is 0 inside a gene, otherwise the
+            distance in bp to the nearest gene, negative when the variant lies before the gene's
+            start and positive after its end (genomic coordinates, not the gene's strand); with no
+            gene within 1 Mb, or CHR/POS missing, LOCATION = 1000000 and GENE = "Unknown".
         """
         from gwaslab.ops.signals import annotate_genes
         from gwaslab.io.table import write_table
@@ -500,7 +507,7 @@ class OpsMixin:
         Parameters
         ----------
         value : float, optional
-            Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given.
+            Fixed N_EFF (> 0) for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given.
         verbose : bool
             Write progress to the log.
 
@@ -523,7 +530,7 @@ class OpsMixin:
         mode : {"P", "MLOG10P", "Z", "CHISQ"}, optional
             Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted.
         level : float
-            Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed.
+            Quantile of the observed and of the null chi-square distribution (0.5 = median), in (0, 1).
         include_xymt : bool
             Include chromosomes X, Y and MT.
         verbose : bool
@@ -556,7 +563,8 @@ class OpsMixin:
         window_kb : int
             Flank half-width (kb) for ``variant_ids``.
         w : float
-            Prior standard deviation W of the effect size.
+            Prior standard deviation W of the effect size (> 0). Variants with a missing BETA or
+            an SE that is not finite and > 0 are left out with a warning (PIP NaN).
         coverage : float
             Coverage of the credible set marked in CREDIBLE_SET.
         out : Path, optional
@@ -608,6 +616,8 @@ class OpsMixin:
         -------
         tuple of (pd.DataFrame, np.ndarray)
             The region's variants found in the panel (in matrix order) and their r² matrix.
+            r is computed over samples with complete calls, so on chrX haploid (male) calls are
+            treated as missing.
         """
         from gwaslab.ops.ld import get_ld_matrix_from_vcf
         vcf_path = self._panel(vcf_path)

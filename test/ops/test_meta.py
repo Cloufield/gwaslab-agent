@@ -145,6 +145,23 @@ def test_meta_preserves_eaf_weights_and_nonzero_tail_with_nullable_columns(dtype
     assert row["P"] == pytest.approx(math.erfc(abs(row["Z"]) / math.sqrt(2)), abs=0, rel=2e-12)
 
 
+@pytest.mark.parametrize("n_1, want, dtype", [
+    ([1000.5, 1000.0], [3000.5, 3000.0], "float64"),  # fractional N (e.g. effective N) is kept
+    ([1000.0, 1000.0], [3000, 3000], "Int64"),         # whole-number float N stays a count
+])
+def test_meta_sums_fractional_and_whole_sample_sizes(n_1, want, dtype):
+    wide = pd.DataFrame({
+        "SNPID": ["a", "b"], "CHR": [1, 1], "POS": [100, 200], "EA": ["A", "A"], "NEA": ["G", "G"],
+        "BETA_1": [0.1, 0.2], "SE_1": [0.05, 0.05], "EAF_1": [0.3, 0.3], "N_1": n_1,
+        "BETA_2": [0.12, 0.1], "SE_2": [0.04, 0.06], "EAF_2": [0.3, 0.3], "N_2": [2000.0, 2000.0],
+    })
+    out = meta_analyze_multi(wide, nstudy=2, log=Log(verbose=False))
+    assert str(out["N"].dtype) == dtype
+    assert out["N"].astype(float).tolist() == want
+    # fixed effect of row 1: (0.1/0.05^2 + 0.12/0.04^2) / (1/0.05^2 + 1/0.04^2) = 0.4600/4.1 = 0.112195
+    assert out.loc[0, "BETA"] == pytest.approx((0.1 * 400 + 0.12 * 625) / 1025, rel=1e-12)
+
+
 class TestMetaAnalyzeMulti(unittest.TestCase):
     def setUp(self):
         """Set up test data"""

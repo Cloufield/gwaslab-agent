@@ -114,6 +114,19 @@ def test_get_hapmap3_by_rsid():
     assert list(out["rsID"]) == list(ref["rsid"])
 
 
+def test_get_hapmap3_falls_back_to_chr_pos_per_row_when_rsid_missing():
+    ref = to_pandas(_get_hapmap_full_polars("19", include_alleles=True)).head(5)
+    df = pd.DataFrame({"CHR": ref["CHR"].astype(int), "POS": ref["POS"].astype(int),
+                       "EA": ref["A1"], "NEA": ref["A2"]})
+    # all-missing rsID: every variant is matched by CHR:POS, as without the column
+    all_na = df.assign(rsID=pd.Series([pd.NA] * 5, dtype="string"))
+    assert hapmap3_mask(all_na, build="19", log=LOG).tolist() == [True] * 5
+    # per row: rows 0-1 have an rsID (row 1 one not in HapMap3), rows 2-4 none
+    mixed = df.assign(rsID=pd.Series([ref["rsid"][0], "rs_not_hm3", None, None, None], dtype="string"))
+    mixed.loc[4, "POS"] = 1  # not a HapMap3 position
+    assert hapmap3_mask(mixed, build="19", log=LOG).tolist() == [True, False, True, True, False]
+
+
 def test_hapmap3_bad_build(hg19):
     with pytest.raises(InputError):
         hapmap3_mask(hg19[0], build="37", log=LOG)

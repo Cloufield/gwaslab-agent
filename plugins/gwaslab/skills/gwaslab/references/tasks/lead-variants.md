@@ -63,13 +63,16 @@ All input columns are kept.
 2. **Pick the ranking column.** `MLOG10P` when present, else `P`; `use_p=True` forces
    `P`. Only that column is used: a variant with `MLOG10P` missing is not significant even
    if its `P` is. `log: -Using`
-3. **Keep the significant variants.** `P ≤ sig_level` (or `MLOG10P ≥ −log10(sig_level)`).
+3. **Keep the significant variants.** `P ≤ sig_level` (or `MLOG10P ≥ −log10(sig_level)`,
+   compared in float64). On the `MLOG10P` route a variant that also has a finite, non-zero
+   `P` is tested on `P`, so a Float32 `MLOG10P` (which rounds P = 5.0000001e-8 to the
+   threshold) gives the same leads as `P`; `MLOG10P` decides where `P` is missing or 0.
    `CHR` and `POS` are read as integers (`X`, `Y`, `MT` → 23, 24, 25); significant variants
    without a valid `CHR` or `POS` are skipped with a warning (`log?: -Skipped`).
    `log: -Found`
 4. **Group into loci.** Significant variants are sorted by `CHR` and `POS`; a new locus
    starts at each chromosome and wherever two consecutive significant variants are more
-   than `window_kb` apart. Loci chain: a locus can be longer than `window_kb`, and a
+   than `window_kb` apart (exactly `window_kb` apart stays one locus). Loci chain: a locus can be longer than `window_kb`, and a
    variant can be further than `window_kb` from its lead (on the BBJ T2D data one locus
    spans 1.5 Mb). With a `TRAIT` column (QTL tables) loci are formed per trait.
    `log: -Grouping into loci`
@@ -80,11 +83,15 @@ All input columns are kept.
    `log?: -Assigning gene names`
 7. **Winner's curse** (`wc_correction=True`). Adds `BETA_WC` by correcting each
    lead's effect for selection at `sig_level`. See the
-   conditional mean equation.
+   conditional mean equation. A lead with a missing
+   `BETA` or `SE`, or `SE ≤ 0`, gets `BETA_WC` NaN and a warning; the other leads are
+   corrected. A `sig_level` below about 1e-16 stops with an input error, because the
+   selection threshold is not finite in float64.
    `log?: -Conducting Winner's Curse`
 
-No significant variant: the table is empty and the log says
-`No lead snps at given significance threshold`.
+No significant variant: the table is empty, with the same columns and dtypes as a
+non-empty result (including `LOCATION`, `GENE` and `BETA_WC` when requested), and the log
+says `No lead snps at given significance threshold`.
 
 ## Recipes
 
@@ -95,7 +102,7 @@ suggestive = s.get_lead(sig_level=1e-5)
 narrow = s.get_lead(window_kb=250)
 ```
 
-Significant variants less than `window_kb` apart form one locus (see How it works).
+Significant variants at most `window_kb` apart form one locus (see How it works).
 A smaller window splits loci (75 → 77 at 250 kb); a looser threshold adds loci
 (75 → 179 at 1e-5).
 
@@ -106,7 +113,10 @@ A smaller window splits loci (75 → 77 at 250 kb); a looser threshold adds loci
 leads = s.get_lead(anno=True)
 ```
 
-`GENE` is the nearest gene and `LOCATION` the distance to it in bp (0 inside the gene).
+`GENE` is the nearest gene and `LOCATION` the distance to it in bp: 0 inside the gene,
+negative when the variant is before the gene start and positive after its end, in genomic
+coordinates (not strand-aware). With no gene within 1 Mb, or no `CHR`/`POS`, `LOCATION` is
+the sentinel `1000000` and `GENE` is `Unknown`.
 Genes come from Ensembl for the sumstats build (`source="refseq"` or `gtf_path=` for
 others).
 
@@ -132,13 +142,13 @@ gwaslab run lead-and-novel --in raw.tsv.gz \
 
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
-| `sig_level` | `--sig-level` | `5e-08` | Genome-wide significance threshold on P. |
+| `sig_level` | `--sig-level` | `5e-08` | Genome-wide significance threshold on P. A row is significant when P ≤ `sig_level`; MLOG10P decides only where P is missing or 0 (underflow). No significant variant gives an empty table with the same columns. |
 | `window_kb` | `--window-kb` | `500` | Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other. |
 | `use_p` | `--use-p` | `false` | Rank by P instead of MLOG10P. |
 | `anno` | `--anno` | `false` | Add the nearest gene (LOCATION, GENE). |
 | `source` | `--source` | `"ensembl"` | Gene annotation source for `anno`. |
 | `gtf_path` | `--gtf-path` | `null` | Custom GTF for `anno`. |
-| `wc_correction` | `--wc-correction` | `false` | Add winner's-curse-corrected effects (BETA_WC). |
+| `wc_correction` | `--wc-correction` | `false` | Add winner's-curse-corrected effects (BETA_WC). A lead with missing BETA or SE ≤ 0 gets a missing BETA_WC with a warning; `sig_level` below about 1e-16 raises `InputError`. |
 
 ## Troubleshooting
 

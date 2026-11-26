@@ -6,10 +6,9 @@ from gwaslab.io.formats.tabular import read_delimited, write_delimited
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Union, Tuple
 from shutil import which
-import copy
-import re
 import numpy as np
 import pandas as pd
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
@@ -95,201 +94,6 @@ def _matched_vcf_rows(sumstats, lookup, pos="POS", nea="NEA", ea="EA"):
     ref_indices = [None if match is None else match[0] for match in matches]
     return sumstats.assign(REFINDEX=ref_indices), matched, [match for match in matches if match is not None]
 
-
-def _get_lead_id(sumstats=None, region_ref=None, log=None):
-    """Retrieve the lead variant index from sumstats based on rsID/SNPID/CHR:POS:NEA:EA in region_ref.
-
-Returns
--------
-lead_id : int or None
-    Index of the lead variant if found, otherwise None.
-"""
-    region_ref_to_check = copy.copy(region_ref)
-    # region_ref_single (not none) -> specified variant ID
-    # convert region_ref_single -> lead_id(index)
-
-    #
-    if region_ref_to_check is not None and not isinstance(region_ref_to_check, str) and len(region_ref_to_check) > 0:
-        region_ref_to_check = region_ref_to_check[0]
-
-    # index of lead variant
-    lead_id=None
-
-    # match by rsID
-    if "rsID" in sumstats.columns:
-        lead_id = sumstats.index[sumstats["rsID"] == region_ref_to_check].to_list()
-    # match by SNPID
-    if lead_id is None and "SNPID" in sumstats.columns:
-        lead_id = sumstats.index[sumstats["SNPID"] == region_ref_to_check].to_list()
-
-    # if duplicated, select the first one
-    if type(lead_id) is list:
-        if len(lead_id)>0:
-            lead_id = int(lead_id[0])
-
-
-    if region_ref_to_check is not None:
-        if type(lead_id) is list:
-            if len(lead_id)==0 :
-                #try:
-                # if region_ref_to_check is in CHR:POS:NEA:EA format
-                matched_snpid = re.match("(chr)?[0-9]+:[0-9]+:[ATCG]+:[ATCG]+", region_ref_to_check,  re.IGNORECASE)
-                if matched_snpid is None:
-                    # if not, pass
-                    pass
-                else:
-                    # if region_ref_to_check is in CHR:POS:NEA:EA format, match by CHR:POS:NEA:EA
-                    lead_snpid = matched_snpid.group(0).split(":")
-                    if len(lead_snpid)==4:
-                        lead_chr= int(lead_snpid[0])
-                        lead_pos= int(lead_snpid[1])
-                        lead_ea= lead_snpid[2]
-                        lead_nea= lead_snpid[3]
-                        chrpos_match = (sumstats["CHR"] == lead_chr) & (sumstats["POS"] == lead_pos)
-                        eanea_match = ((sumstats["EA"] == lead_ea) & (sumstats["NEA"] == lead_nea)) | ((sumstats["EA"] == lead_nea) & (sumstats["NEA"] == lead_ea))
-                        if "rsID" in sumstats.columns:
-                            lead_id = sumstats.index[chrpos_match&eanea_match].to_list()
-                        if "SNPID" in sumstats.columns:
-                            lead_id = sumstats.index[chrpos_match&eanea_match].to_list()
-                if type(lead_id) is list:
-                    if len(lead_id)>0:
-                        lead_id = int(lead_id[0])
-                        log.warning("Trying matching variant {} using CHR:POS:EA:NEA to {}... ".format(region_ref_to_check,lead_id))
-
-        if type(lead_id) is list:
-            if len(lead_id)==0 :
-                log.warning("Extracting variant: {} not found in sumstats.. Skipping..".format(region_ref_to_check))
-                #lead_id = sumstats["scaled_P"].idxmax()
-                lead_id = None
-                return lead_id
-        else:
-            log.write(" -Reference variant ID: {} with Index {}".format(region_ref_to_check, lead_id))
-
-    if lead_id is None:
-        log.write(" -Extracting lead variant...")
-        lead_id = sumstats["scaled_P"].idxmax()
-
-    return lead_id
-
-def process_vcf(sumstats,
-                *,
-                vcf_path,
-                region,
-                region_ref,
-                #region_ref_second,
-                log,
-                pos ,
-                nea,
-                ea,
-                region_ld_threshold,
-                vcf_chr_dict,
-                tabix):
-    from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
-
-    log.write(" -Loading reference genotype...")
-    log.write(" -reference vcf path : "+ vcf_path)
-
-    # load genotype data of the targeted region
-    ref_genotype = read_vcf(vcf_path,region=vcf_chr_dict[region[0]]+":"+str(region[1])+"-"+str(region[2]),tabix=tabix)
-    lookup = _vcf_allele_index(ref_genotype)
-    sumstats, matched, matches = _matched_vcf_rows(sumstats, lookup, pos, nea, ea)
-    other_dosages = _vcf_ld_dosage(ref_genotype, matches) if matches else None
-
-    #for loop to add LD information
-    #############################################################################################
-    for ref_n, region_ref_single in enumerate(region_ref):
-
-        rsq = "RSQ_{}".format(ref_n)
-        ld_single = "LD_{}".format(ref_n)
-        lead = "LEAD_{}".format(ref_n)
-        sumstats[lead]= 0
-
-        # get lead variant id and pos
-        if region_ref_single is None:
-            # if not specified, use lead variant
-            lead_id = sumstats["scaled_P"].idxmax()
-        else:
-            # figure out lead variant
-            lead_id = _get_lead_id(sumstats, region_ref_single, log)
-
-        if lead_id is not None:
-            lead_key = tuple(sumstats.loc[lead_id, [pos, nea, ea]])
-        else:
-            variant_id = re.fullmatch(r"(?:chr)?[0-9]+:([0-9]+):([ATCG]+):([ATCG]+)", str(region_ref_single), re.I)
-            lead_key = (int(variant_id[1]), variant_id[2].upper(), variant_id[3].upper()) if variant_id else None
-
-        lead_match = lookup.get(lead_key)
-        sumstats[rsq] = np.nan
-        if lead_match is not None and other_dosages is not None:
-            lead_dosage = _vcf_ld_dosage(ref_genotype, [lead_match])
-            log.write(" -Calculating Rsq...")
-            sumstats.loc[matched, rsq] = _dosage_r2(lead_dosage, other_dosages)[0]
-        elif lead_id is not None:
-            log.write(" -Lead SNP not found in reference...")
-            sumstats.loc[lead_id, rsq] = 1
-
-        sumstats[rsq] = sumstats[rsq].astype("float")
-        sumstats[ld_single] = 0
-
-        for index,ld_threshold in enumerate(region_ld_threshold):
-            # No data,LD = 0
-            # 0, 0.2  LD = 1
-            # 1, 0.4  LD = 2
-            # 2, 0.6  LD = 3
-            # 3, 0.8  LD = 4
-            # 4, 1.0  LD = 5
-            # lead    LD = 6
-
-            if index==0:
-                to_change_color = sumstats[rsq]>-1
-                sumstats.loc[to_change_color,ld_single] = 1
-            to_change_color = sumstats[rsq]>ld_threshold
-            sumstats.loc[to_change_color,ld_single] = index+2
-
-        if lead_id is not None:
-            sumstats.loc[lead_id,ld_single] = len(region_ld_threshold)+2
-            sumstats.loc[lead_id,lead] = 1
-
-    ####################################################################################################
-    final_shape_col = "SHAPE"
-    final_ld_col = "LD"
-    final_rsq_col = "RSQ"
-
-    sumstats[final_ld_col]  = 0
-    sumstats[final_shape_col] = 1
-    sumstats[final_rsq_col] = 0.0
-
-    if len(region_ref)==1:
-        if lead_id is not None:
-            sumstats.loc[lead_id, final_shape_col] +=1
-
-    # Update SHAPE for variants with LD
-    for i in range(len(region_ref)):
-        ld_single = "LD_{}".format(i)
-        current_rsq = "RSQ_{}".format(i)
-        a_ngt_b = sumstats[final_rsq_col] < sumstats[current_rsq]
-        #set levels with interval=100
-        sumstats.loc[a_ngt_b, final_ld_col] = 100 * (i+1) + sumstats.loc[a_ngt_b, ld_single]
-        sumstats.loc[a_ngt_b, final_rsq_col] = sumstats.loc[a_ngt_b, current_rsq]
-        sumstats.loc[a_ngt_b, final_shape_col] = i + 1
-
-    sumstats = sumstats.dropna(subset=[pos,nea,ea])
-
-    # Set SHAPE=0 for variants with missing LD (no valid RSQ data)
-    missing_ld_mask = (sumstats[final_rsq_col] == 0.0) & (sumstats[final_shape_col] == 1)
-    sumstats.loc[missing_ld_mask, final_shape_col] = 0
-    ####################################################################################################
-    return sumstats
-
-# -############################################################################################################################################################################
-
-def prepare_vcf_context(vcf_path, vcf_chr_dict, log):
-    from shutil import which
-    from gwaslab.io.formats.vcf import auto_check_vcf_chr_dict
-    tabix = which("tabix")
-    log.write(" -tabix will be used: {}".format(tabix))
-    vcf_chr_dict = auto_check_vcf_chr_dict(vcf_path, vcf_chr_dict, log)
-    return vcf_chr_dict, tabix
 
 def _load_ld_matrix(
     path: str,
@@ -524,10 +328,15 @@ Returns
 tuple of (pd.DataFrame, np.ndarray)
     The region's allele-matched variants in matrix order and their r² matrix.
     Each pair uses the samples with complete genotypes for its REF/ALT alleles.
+
+Notes
+-----
+    A haploid call (for example a male genotype on chrX outside the PARs) is treated as
+    missing, so chrX r² comes from the diploid samples only.
 """
     from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     if vcf_path is None:
-        raise TypeError("get_ld_matrix_from_vcf needs vcf_path")
+        raise InputError("get_ld_matrix_from_vcf needs vcf_path (a reference panel VCF/BCF)")
     vcf_path = str(vcf_path)
     region_text = region
     region = parse_region(region_text, species)

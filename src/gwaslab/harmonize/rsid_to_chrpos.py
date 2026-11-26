@@ -1,6 +1,7 @@
 """L2 harmonize: rsID -> CHR:POS from HDF5 lookup tables, in parallel blocks."""
 
 from typing import TYPE_CHECKING, Optional, Tuple, Any
+import numpy as np
 import pandas as pd
 from gwaslab.common.log import Log
 
@@ -103,56 +104,110 @@ DataFrame
         from gwaslab.io.formats.hdf import read_rsid_group
 
         ref_df = read_rsid_group(h5_file_path, group)
-        if ref_df is not None:
-            # Ensure rsn is the index in reference DataFrame
-            if ref_df.index.name != "rsn":
-                if "rsn" in ref_df.columns:
-                    ref_df = ref_df.set_index("rsn")
-                else:
-                    # Cannot find rsn, skip this group
-                    return sumstats_part
-
-            # Find intersection of indices (matched variants)
-            matched_rsn = sumstats_part.index.intersection(ref_df.index)
-
-            if len(matched_rsn) > 0:
-                # Update status codes for fixable variants: CHR/POS now come from the reference, on its build
-                write_status(sumstats_part, sumstats_part.index.isin(matched_rsn), col=status,
-                             build=build_value(build))
-
-                # Assign CHR from parameter (only if chr_num is provided and CHR is missing)
-                if chr_num is not None:
-                    if chrom in sumstats_part.columns:
-                        # Only assign CHR if it's missing (preserve existing values)
-                        # Get CHR values for matched variants
-                        matched_chr = sumstats_part.loc[matched_rsn, chrom]
-                        # Find which ones are missing
-                        missing_chr_indices = matched_chr[matched_chr.isna()].index
-                        if len(missing_chr_indices) > 0:
-                            sumstats_part.loc[missing_chr_indices, chrom] = chr_num
-                    else:
-                        sumstats_part[chrom] = pd.Series(dtype="Int64", index=sumstats_part.index)
-                        sumstats_part.loc[matched_rsn, chrom] = chr_num
-
-                # Assign POS values from reference DataFrame (only if POS is missing)
-                if pos in sumstats_part.columns:
-                    # Only assign POS if it's missing (preserve existing values)
-                    # Get POS values for matched variants
-                    matched_pos = sumstats_part.loc[matched_rsn, pos]
-                    # Find which ones are missing
-                    missing_pos_indices = matched_pos[matched_pos.isna()].index
-                    if len(missing_pos_indices) > 0:
-                        sumstats_part.loc[missing_pos_indices, pos] = ref_df.loc[missing_pos_indices, "POS"].astype("Int64")
-                        write_status(sumstats_part, sumstats_part.index.isin(missing_pos_indices), col=status,
-                                     fixed="from_rsid")
-                else:
-                    sumstats_part[pos] = pd.Series(dtype="Int64", index=sumstats_part.index)
-                    sumstats_part.loc[matched_rsn, pos] = ref_df.loc[matched_rsn, "POS"].astype("Int64")
     except (OSError, KeyError):
-        # Silently pass on errors (group might not exist or other issues)
-        # In production, you might want to log this for debugging
-        pass
+        # The group may be absent from this chromosome file.
+        return sumstats_part
+    if ref_df is None:
+        return sumstats_part
+    if ref_df.index.name != "rsn":
+        if "rsn" not in ref_df.columns:
+            return sumstats_part
+        ref_df = ref_df.set_index("rsn")
+    # One position per rsID in this file; sumstats rows may repeat an rsID.
+    ref_pos = ref_df["POS"]
+    ref_pos = ref_pos[~ref_pos.index.duplicated(keep="first")]
+    matched = sumstats_part.index.isin(ref_pos.index)
+    if not matched.any():
+        return sumstats_part
+    # CHR/POS now come from the reference, on its build
+    write_status(sumstats_part, matched, col=status, build=build_value(build))
+    if chrom not in sumstats_part.columns:
+        sumstats_part[chrom] = pd.Series(dtype="Int64", index=sumstats_part.index)
+    if pos not in sumstats_part.columns:
+        sumstats_part[pos] = pd.Series(dtype="Int64", index=sumstats_part.index)
+    if chr_num is not None:
+        fill_chr = matched & sumstats_part[chrom].isna().to_numpy()
+        if fill_chr.any():
+            sumstats_part.loc[fill_chr, chrom] = chr_num
+    # Only fill missing POS; existing values are kept.
+    fill_pos = matched & sumstats_part[pos].isna().to_numpy()
+    if fill_pos.any():
+        values = ref_pos.reindex(sumstats_part.index[fill_pos]).astype("Int64").to_numpy()
+        sumstats_part.loc[fill_pos, pos] = values
+        write_status(sumstats_part, fill_pos, col=status, fixed="from_rsid")
     return sumstats_part
+
+def _find_h5_files(path: str) -> dict:
+    """Map chromosome number (None for the single-file format) to its HDF5 lookup file."""
+    import glob
+    import os
+    import re
+
+    if not os.path.isdir(path):
+        # Path is a single file (backward compatibility)
+        return {None: path}
+    chr_to_h5_file = {}
+    h5_files = glob.glob(os.path.join(path, "*.chr*.rsID_CHR_POS_mod10.h5"))
+    for h5_file in h5_files:
+        match = re.search(r'\.chr(\d+)\.', os.path.basename(h5_file))
+        if match:
+            chr_to_h5_file[int(match.group(1))] = h5_file
+    if not h5_files:
+        # Fallback: old single-file format
+        h5_files = glob.glob(os.path.join(path, "*.rsID_CHR_POS_mod10.h5"))
+        if h5_files:
+            chr_to_h5_file[None] = h5_files[0]
+    if not chr_to_h5_file:
+        raise ValueError(f"No HDF5 files found in directory: {path}")
+    return chr_to_h5_file
+
+
+def _lookup_rows(sumstats_rs: pd.DataFrame, chr_to_h5_file: dict, *, build: str, status: str,
+                 chrom: str, pos: str, threads: int, log: Log) -> pd.DataFrame:
+    """Look up CHR/POS for rows indexed by ``rsn``; every row is returned once (``_row`` identifies it)."""
+    from multiprocessing import Pool
+
+    if None in chr_to_h5_file:
+        by_chr = pd.Series(False, index=sumstats_rs.index)
+        search = pd.Series(True, index=sumstats_rs.index)
+    else:
+        by_chr = sumstats_rs[chrom].isin(list(chr_to_h5_file)).fillna(False).astype(bool)
+        search = sumstats_rs[chrom].isna()
+    keep = sumstats_rs.loc[~(by_chr | search)]
+    if len(keep) > 0:
+        log.write(" -Variants on a chromosome without an HDF5 file (kept unchanged): {}".format(len(keep)))
+
+    tasks = []
+    for chr_num, chr_df in sumstats_rs.loc[by_chr].groupby(chrom):
+        for group_id, group_df in chr_df.groupby("group"):
+            tasks.append((group_df, chr_to_h5_file[chr_num], int(chr_num), int(group_id), build, status,
+                          chrom, pos, log, len(tasks) + 1, log.shows_info))
+    n_by_chr = len(tasks)
+    for group_id, group_df in sumstats_rs.loc[search].groupby("group"):
+        for chr_num, h5_file in chr_to_h5_file.items():
+            tasks.append((group_df, h5_file, chr_num, int(group_id), build, status,
+                          chrom, pos, log, len(tasks) + 1, log.shows_info))
+    log.write(" -By chromosome: {} variants; searching all files: {} variants".format(
+        int(by_chr.sum()), int(search.sum())))
+    log.write(" -Created {} processing tasks: ".format(len(tasks)))
+    if not tasks:
+        return sumstats_rs
+
+    with Pool(threads) as pool:
+        results = pool.map(_process_chrpos_task, tasks)
+    log.write("", show_time=False, end="\n")
+    parts = [keep] + results[:n_by_chr]
+    if len(results) > n_by_chr:
+        searched = pd.concat(results[n_by_chr:])
+        # A searched row appears once per file: keep its matched copy when there is one.
+        priority = (searched[chrom].notna() & searched[pos].notna()).astype(int).to_numpy()
+        searched = searched.iloc[np.argsort(-priority, kind="mergesort")]
+        parts.append(searched[~searched["_row"].duplicated(keep="first").to_numpy()])
+    out = pd.concat(parts)
+    matched = (out[chrom].notna() & out[pos].notna()).sum()
+    log.write(" -Variants matched: {} / {}".format(matched, len(out)))
+    return out
+
 
 def _parallelize_rsid_to_chrpos(
     sumstats: pd.DataFrame,
@@ -203,9 +258,11 @@ log : gwaslab.g_Log.Log
 Returns
 -------
 pd.DataFrame
-    New summary statistics DataFrame with CHR and POS values assigned based on rsID matches.
-    Variants without valid rsIDs or matches will retain original values (or NaN if new columns were
-    created).
+    New summary statistics DataFrame with every input row, in input order. Missing CHR and POS
+    are filled from rsID matches; existing values are kept. A row with CHR is looked up in that
+    chromosome's file only; a row without CHR is looked up in every file. Rows on a chromosome
+    without a file, rows with invalid rsIDs and unmatched rows keep their values (or NA if new
+    columns were created).
 
 Notes
 -----
@@ -221,9 +278,6 @@ Notes
 """
     rsid, chrom, pos, status = "rsID", "CHR", "POS", "STATUS"
     import os
-    import glob
-    import re
-    from multiprocessing import Pool
 
     # ============================================================================
     # Step 2: Determine HDF5 file/directory path
@@ -259,6 +313,8 @@ Notes
     # Step 4: Separate valid and invalid rsIDs
     # ============================================================================
     input_columns = sumstats.columns
+    # Remember the input order; every input row is returned.
+    sumstats = sumstats.assign(_row=range(len(sumstats)))
     rsn_isna = sumstats["rsn"].isna()
 
     sumstats_nonrs = sumstats.loc[rsn_isna, :]
@@ -270,35 +326,12 @@ Notes
     # Early return if no valid rsIDs
     if len(sumstats_rs) == 0:
         log.write(" -No valid rsIDs to process")
-        return sumstats_nonrs.drop(columns=["rsn"], errors='ignore')
+        return sumstats_nonrs.drop(columns=["rsn", "_row"], errors='ignore')
 
     # ============================================================================
     # Step 5: Find HDF5 chromosome files and create mapping
     # ============================================================================
-    # Build mapping of chromosome number -> HDF5 file path
-    chr_to_h5_file = {}
-    if os.path.isdir(path):
-        # Look for chromosome-specific files (new design)
-        h5_files = glob.glob(os.path.join(path, "*.chr*.rsID_CHR_POS_mod10.h5"))
-        if h5_files:
-            # New format: extract chromosome number from each filename
-            for h5_file in h5_files:
-                match = re.search(r'\.chr(\d+)\.', os.path.basename(h5_file))
-                if match:
-                    chr_to_h5_file[int(match.group(1))] = h5_file
-        else:
-            # Fallback: try old single-file format
-            h5_files = glob.glob(os.path.join(path, "*.rsID_CHR_POS_mod10.h5"))
-            if h5_files:
-                chr_to_h5_file[None] = h5_files[0]
-        if not chr_to_h5_file:
-            raise ValueError(f"No HDF5 files found in directory: {path}")
-    else:
-        # Path is a single file (backward compatibility)
-        chr_to_h5_file[None] = path
-
-    log.write(" -Found HDF5 files for {} chromosome(s)".format(len(chr_to_h5_file)))
-
+    chr_to_h5_file = _find_h5_files(path)
     # ============================================================================
     # Step 6: Initialize columns and prepare for processing
     # ============================================================================
@@ -315,70 +348,22 @@ Notes
     sumstats_rs = sumstats_rs.set_index("rsn")
 
     # ============================================================================
-    # Step 7: Create processing tasks
+    # Step 7-8: Lookup. Rows whose CHR has an HDF5 file are looked up in that file; rows without
+    # CHR (or with a single-file reference) are searched in every file; rows on a chromosome
+    # without a file are kept unchanged.
     # ============================================================================
-    # Check if CHR column has values
-    has_chr = chrom in sumstats_rs.columns and sumstats_rs[chrom].notna().any()
-
-    tasks = []
-    if has_chr and None not in chr_to_h5_file:
-        # Process by chromosome: group data by chromosome, then by group
-        log.write(" -Processing by chromosome (CHR column available)")
-        for chr_num, chr_df in sumstats_rs.groupby(chrom):
-            if chr_num in chr_to_h5_file:
-                h5_file = chr_to_h5_file[chr_num]
-                for group_id, group_df in chr_df.groupby("group"):
-                    tasks.append((group_df, h5_file, int(chr_num), int(group_id), build, status, chrom, pos, log, len(tasks) + 1, log.shows_info))
-    else:
-        # Search across all chromosomes: group by group, try all chromosome files
-        log.write(" -Searching across all chromosomes (CHR column not available or single-file format)")
-        for group_id, group_df in sumstats_rs.groupby("group"):
-            for chr_num, h5_file in chr_to_h5_file.items():
-                tasks.append((group_df, h5_file, chr_num, int(group_id), build, status, chrom, pos, log, len(tasks) + 1, log.shows_info))
-
-    log.write(" -Created {} processing tasks: ".format(len(tasks)))
-
-    # ============================================================================
-    # Step 8: Parallel lookup and assignment
-    # ============================================================================
-    if tasks:
-        with Pool(threads) as pool:
-            sumstats_rs_list = pool.map(_process_chrpos_task, tasks)
-
-        # Print newline after all tasks complete
-        log.write("", show_time=False, end="\n")
-
-        # Concatenate preserving rsn index
-        sumstats_rs = pd.concat(sumstats_rs_list)
-
-        # Deduplicate if we searched across all chromosomes (keep matches with CHR/POS)
-        if not has_chr or None in chr_to_h5_file:
-            # Sort by match status (matched variants first), then deduplicate
-            if chrom in sumstats_rs.columns and pos in sumstats_rs.columns:
-                sumstats_rs['_match_priority'] = (sumstats_rs[chrom].notna() & sumstats_rs[pos].notna()).astype(int)
-                sumstats_rs = sumstats_rs.sort_values(by='_match_priority', ascending=False, kind='mergesort')
-                sumstats_rs = sumstats_rs.drop(columns=['_match_priority'])
-            sumstats_rs = sumstats_rs[~sumstats_rs.index.duplicated(keep='first')]
-
-        # Log match statistics
-        if chrom in sumstats_rs.columns and pos in sumstats_rs.columns:
-            matched = (sumstats_rs[chrom].notna() & sumstats_rs[pos].notna()).sum()
-            log.write(" -Variants matched: {} / {}".format(matched, len(sumstats_rs)))
-    else:
-        log.write(" -No tasks to process")
+    sumstats_rs = _lookup_rows(sumstats_rs, chr_to_h5_file, build=build, status=status, chrom=chrom,
+                               pos=pos, threads=threads, log=log)
 
     # ============================================================================
     # Step 9: Merge results and cleanup
     # ============================================================================
     log.write(" -Merging group data... ")
-
-    # Drop temporary columns and reset index
-    sumstats_rs = sumstats_rs.drop(columns=["group"], errors='ignore').reset_index()
+    sumstats_rs = sumstats_rs.drop(columns=["group"], errors='ignore').reset_index(drop=True)
     sumstats_nonrs = sumstats_nonrs.drop(columns=["rsn"], errors='ignore')
-
-    # Merge back valid and invalid rsIDs
     log.write(" -Append data... ")
     sumstats = pd.concat([sumstats_rs, sumstats_nonrs], ignore_index=True)
+    sumstats = sumstats.sort_values("_row", kind="mergesort").drop(columns=["_row"]).reset_index(drop=True)
 
     # ============================================================================
     # Step 10: Post-processing and validation

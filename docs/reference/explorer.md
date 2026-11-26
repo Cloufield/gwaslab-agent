@@ -97,7 +97,7 @@ Use `gwaslab search "lead variants" --input sumstats` in a shell or `gwaslab.cat
 <p class="opx-desc">Genomic inflation, effective sample size, variance explained, signal density, power and simulated sumstats.</p>
 <ul>
 <li class="opx-op" data-op="ops.get_beta"><a href="../../reference/ops/#opsget_beta"><code>ops.get_beta</code></a><span class="opx-sum">Calculate the effect sizes that reach a target power across allele frequencies</span></li>
-<li class="opx-op" data-op="ops.get_density"><a href="../../reference/ops/#opsget_density"><code>ops.get_density</code></a><span class="opx-sum">Add DENSITY: the number of significant variants within ``window_kb`` of each variant</span></li>
+<li class="opx-op" data-op="ops.get_density"><a href="../../reference/ops/#opsget_density"><code>ops.get_density</code></a><span class="opx-sum">Add DENSITY: the number of other variants within ``window_kb`` of each variant</span></li>
 <li class="opx-op" data-op="ops.get_ess"><a href="../../reference/ops/#opsget_ess"><code>ops.get_ess</code></a><span class="opx-sum">Add the effective sample size N_EFF of a case-control study</span></li>
 <li class="opx-op" data-op="ops.get_gc"><a href="../../reference/ops/#opsget_gc"><code>ops.get_gc</code></a><span class="opx-sum">Return the genomic inflation factor lambda GC (also stored in ``meta``)</span></li>
 <li class="opx-op" data-op="ops.get_per_snp_r2"><a href="../../reference/ops/#opsget_per_snp_r2"><code>ops.get_per_snp_r2</code></a><span class="opx-sum">Add per-variant variance explained (SNPR2) and the F statistic (F)</span></li>

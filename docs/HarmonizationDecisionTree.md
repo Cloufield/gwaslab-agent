@@ -119,7 +119,7 @@ frequency per matched allele pair. [VCF format specification](https://samtools.g
     - **Yes.** Keep the first row for that key in the chunk. DAF is not used at this step. Record order can change the selected AF and the inferred outcome. No duplicate status is written to the sumstats row. <a class="hdt-test-link" id="harm-af-duplicate" href="tests/index.md?branch=harm-af-duplicate" data-test-branch="Duplicate panel allele key" aria-label="Tests for Duplicate panel allele key">Tests</a>
     - **No.** Keep the candidates for their respective allele orders.
 - **What reaches inference from the selected INFO tag?**
-    - **Numeric scalar, including `0`.** <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> Use the direct AF for RAF when available. Otherwise use the swapped record's ALT AF as stored. The swapped AF is also kept separately for the indel comparison.
+    - **Numeric scalar, including `0`.** <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> RAF is the panel frequency of EA. Use the direct record's ALT AF when available. Otherwise the swapped record's ALT AF is the NEA frequency, and RAF is `1 − AF`, as in `check_af`. The swapped AF is also kept separately for the indel comparison.
     - **Pandas-missing AF after lookup.** Eligible rows with EAF and without RAF can reach `strand=5 not_in_panel` and `panel=4 not_found`. The status does not distinguish a missing record from a missing usable frequency.
     - <strong id="af-lookup-errors">Dot INFO value, or a multi-ALT record with a comma-separated AF vector.</strong> <span class="hdt-result gl-diagram-label" data-tone="info">Continue</span> A multi-ALT record is expanded into one row per ALT, each with the AF value at its ALT's position in the vector (`Number=A`). A `.` value becomes a missing AF and follows the pandas-missing branch above.
 
@@ -153,7 +153,10 @@ which records and frequencies it contains.
 
 This branch compares EAF with RAF and `1 − RAF` after checking both study and
 reference MAF. It uses that single RAF even when a separate swapped-record
-ALT AF is also available. The smaller DAF determines orientation, with no
+ALT AF is also available. When only a swapped-order record (REF=EA, ALT=NEA)
+matches, its AF is the NEA frequency and RAF is `1 − AF`. For example, with
+FASTA `A`, a panel record REF=T, ALT=A, AF=`0.2` and a study EA=T, NEA=A,
+EAF=`0.8`, RAF is `0.8` and the strand is forward. The smaller DAF determines orientation, with no
 indel-style DAF cutoff. The v5 workflow forwards the supplied `maf_threshold`
 and `ref_maf_threshold` to this check. Read the per-row `strand` and `panel`
 fields to check the individual outcome. [#175](https://github.com/Cloufield/gwaslab/issues/175) ·
@@ -211,14 +214,16 @@ Use `D_direct = abs(EAF − RAF)` and `D_swap = abs(EAF − (1 − RAF))`. Apply
 
 <div class="hdt" markdown="1">
 
-- **Only the swapped record supplied numeric ALT AF, and its RAF passed the MAF gate.**
-    - **Run the two-record comparison using the fallback RAF and the separate swapped AF.** <span class="hdt-result gl-diagram-label" data-tone="warning">Known limitation</span> Both inputs can contain the same value from the swapped record. The comparison can select the [current-order exit](#indel-current-order) even when the direct record is absent. It can also select the [swapped-order exit](#indel-swapped-order) or the [unresolved exit](#indel-unresolved) using the same comparison rules.
+- **Only the swapped record supplied numeric ALT AF, and its MAF passed the gate.**
+    - **Run the [two-record comparison](#two-record-indels) with no direct candidate.** The swapped record's AF is the NEA frequency. `D_swap = abs(AF_swapped − (1 − EAF))` below `daf_tolerance` selects the [swapped-order exit](#indel-swapped-order). Otherwise use the [unresolved exit](#indel-unresolved). The current order is never kept on this path.
 
 </div>
 
-For example, with EAF `0.85` and only the swapped record at ALT AF `0.85`,
-the fallback gives direct DAF `0` and swapped DAF `0.70`. The current code keeps
-EA and NEA and writes `align=1 match` and `panel=1 concordant`.
+For example, with EA=T, NEA=TG, EAF `0.875` and only the swapped record
+(REF=T, ALT=TG) at ALT AF `0.875`, the panel frequency of EA is `0.125`. The
+swapped DAF is `abs(0.875 − 0.125) = 0.75`, so the indel is unresolved. With
+EAF `0.125` the swapped DAF is `0`, and the alleles are swapped to EA=TG,
+NEA=T with EAF `0.875` and flipped statistics. RAF records `1 − AF_swapped`.
 
 ### Two-record indels {#two-record-indels}
 

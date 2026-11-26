@@ -140,6 +140,23 @@ def test_filter_flanking_missing_id(df):
         filter_flanking(df, variant_ids=["rs_missing"], window_kb=1, log=LOG)
 
 
+def test_filter_flanking_compares_chromosomes_as_numbers(df):
+    # text CHR ("1", "chr1", "X") matches the numeric chromosome of the same variant
+    text = df.assign(CHR=["1", "chr1", "1", "2", "2", "6", "X"])
+    out = filter_flanking(text, variant_ids=["rs2000"], window_kb=1, log=LOG)
+    assert out["SNPID"].tolist() == ["1:1000_G_A", "1:2000_A_AT", "1:3000_T_A"]
+    out = filter_flanking(text, variant_ids=["rs23"], window_kb=1, log=LOG)
+    assert out["SNPID"].tolist() == ["X:5000_G_A"]
+
+
+@pytest.mark.parametrize("column, value", [("POS", float("nan")), ("CHR", None)])
+def test_filter_flanking_centre_without_position_raises(df, column, value):
+    bad = df.astype({column: object})
+    bad.loc[1, column] = value
+    with pytest.raises(InputError, match="rs2000"):
+        filter_flanking(bad, variant_ids=["rs2000"], window_kb=1, log=LOG)
+
+
 # --------------------------------------------------------------------------- filter_variants
 
 def test_filter_variants_kinds(df):

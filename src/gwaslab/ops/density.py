@@ -8,6 +8,7 @@ import pandas as pd
 
 from gwaslab.algorithm.density.signal import density_all_variants, density_from_signals
 from gwaslab.common.log import Log
+from gwaslab.ops.filter import chrom_as_number
 
 
 def get_density(
@@ -27,25 +28,32 @@ def get_density(
         Window in kb on each side of a variant.
     sig_sumstats : pd.DataFrame, optional
         Signals (CHR, POS). When given, DENSITY counts the signals within the window of each
-        variant instead of all variants.
+        variant instead of all variants. Chromosomes are compared as numbers (``chr`` prefix
+        dropped, X/Y/MT -> 23/24/25), so text and integer CHR match.
     log : Log
         Log to write to.
 
     Returns
     -------
     pd.DataFrame
-        The input sorted by CHR and POS (new RangeIndex) with DENSITY added.
+        The input with POS converted to numbers, sorted by CHR and numeric POS (new
+        RangeIndex), with DENSITY (``Int32``) added. A variant with a missing CHR or a missing
+        or non-numeric POS gets DENSITY ``<NA>`` by default and ``0`` with ``sig_sumstats``
+        (it has no signal near it); it is never counted as a neighbour.
     """
     wsize = window_kb * 1000
-    data = sumstats.sort_values(["CHR", "POS"], ignore_index=True)
-    data = data.assign(POS=pd.to_numeric(data["POS"], errors="coerce"))
+    data = sumstats.assign(POS=pd.to_numeric(sumstats["POS"], errors="coerce"))
+    data = data.sort_values(["CHR", "POS"], ignore_index=True)
     valid = data["CHR"].notna() & data["POS"].notna()
     if sig_sumstats is not None:
         densities = pd.Series(0, index=data.index, dtype="Int32")
-        signals = sig_sumstats.assign(POS=pd.to_numeric(sig_sumstats["POS"], errors="coerce"))
+        data_chr = chrom_as_number(data["CHR"])
+        signals = sig_sumstats.assign(
+            CHR=chrom_as_number(sig_sumstats["CHR"]), POS=pd.to_numeric(sig_sumstats["POS"], errors="coerce")
+        )
         signals = signals.loc[signals["CHR"].notna() & signals["POS"].notna()]
         for chrom, sig_chr in signals.groupby("CHR", sort=False):
-            on_chr = (data["CHR"] == chrom) & valid
+            on_chr = (data_chr == chrom).fillna(False) & valid
             if not on_chr.any():
                 continue
             densities.loc[on_chr] = density_from_signals(

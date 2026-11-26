@@ -19,6 +19,20 @@ import glob
 
 log_prefix  = '                       -'
 log_prefix_short = '  -'
+
+def _ldsc_errstate(func):
+    """Run an LDSC entry point with numpy raising on divide/invalid, as upstream LDSC does.
+
+    Upstream sets ``np.seterr`` at import, which leaked into the rest of the process.
+    """
+    import functools
+
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        with np.errstate(divide="raise", invalid="raise"):
+            return func(*args, **kwargs)
+    return wrapper
+
 def xrange(*args):
     return range(*args)
 
@@ -272,6 +286,7 @@ def _read_ld_sumstats(sumstats, args, log, fh, alleles=False, dropna=True):
     ref_ld_cnames = ref_ld.columns[1:len(ref_ld.columns)]
     return M_annot, w_ld_cname, ref_ld_cnames, sumstats, novar_cols
 
+@_ldsc_errstate
 def cell_type_specific(sumstats, args, log):
     '''Cell type specific analysis
 '''
@@ -333,6 +348,7 @@ def cell_type_specific(sumstats, args, log):
     #log.write('  -Results printed to '+args.out+'.cell_type_results.txt')
     return df_results
 
+@_ldsc_errstate
 def estimate_h2(sumstats, args, log):
     '''Estimate h2 and partitioned h2.
 '''
@@ -399,6 +415,7 @@ def estimate_h2(sumstats, args, log):
     return hsqhat.summary(ref_ld_cnames, P=args.samp_prev, K=args.pop_prev, overlap = args.overlap_annot)
 
 
+@_ldsc_errstate
 def estimate_rg(sumstats, other_sumstats, args, log):
     '''Estimate rg between trait 1 and a list of other traits.
 '''

@@ -221,7 +221,7 @@ Examples
     # Match sumstats with ref_bim using helper function
     # Check if EA and NEA columns exist in sumstats for allele-based matching
     has_allele_info = "EA" in sumstats.columns and "NEA" in sumstats.columns
-    _match_sumstats_with_ref_bim(sumstats, ref_bim_all, has_allele_info, log)
+    sumstats, _ = _match_sumstats_with_ref_bim(sumstats, ref_bim_all, has_allele_info, log)
     
     # Create a temporary directory for all temp files
     temp_dir = tempfile.mkdtemp(prefix="gwaslab_clump_")

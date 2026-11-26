@@ -3,17 +3,33 @@ import numpy as np
 import pandas as pd
 from gwaslab.common.frames import to_polars
 from gwaslab.common.log import Log
+from gwaslab.schema.chromosomes import chromosome_words
+from gwaslab.schema.dtypes import categorical_safe_str
 from gwaslab.schema.status import ensure_status_int
 from gwaslab.schema.headers import REGISTRY, order as header_order, shared_columns
 
 
+def _chrom_text_as_number(chrom: pd.Series) -> pd.Series:
+    """Text chromosomes as numbers: ``chr`` prefix dropped, human X/Y/MT/M -> 23/24/25."""
+    text = categorical_safe_str(chrom).str.strip().str.upper().str.replace(r"^CHR", "", regex=True)
+    return pd.to_numeric(text, errors="coerce").fillna(text.map(chromosome_words(None)))
+
+
 def study_to_polars(df: pd.DataFrame):
-    """Prepare a study for merging, including STATUS from legacy tables."""
+    """Prepare a study for merging, including STATUS from legacy tables.
+
+    CHR and POS become ``Int64``. Text chromosomes of an unchecked study are mapped like
+    ``qc.fix_chr`` (``chr`` prefix dropped, X/Y/MT -> 23/24/25), so ``"chr1"`` and ``1``
+    match; unrecognised or non-integer values become missing.
+    """
     casts = {col: object for col in df.select_dtypes("category") if col not in ("EA", "NEA")}
     df = df.astype(casts) if casts else df.copy(deep=False)
     for col in ("CHR", "POS"):
         if not pd.api.types.is_integer_dtype(df[col].dtype):
-            value = pd.to_numeric(df[col], errors="coerce")
+            if col == "CHR" and not pd.api.types.is_numeric_dtype(df[col].dtype):
+                value = _chrom_text_as_number(df[col])
+            else:
+                value = pd.to_numeric(df[col], errors="coerce")
             df[col] = value.where(np.isfinite(value) & (value == np.floor(value))).astype("Int64")
     return to_polars(ensure_status_int(df, "STATUS"))
 

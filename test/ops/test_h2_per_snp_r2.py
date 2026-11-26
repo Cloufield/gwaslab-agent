@@ -64,3 +64,13 @@ def test_input_errors():
         get_per_snp_r2(pd.DataFrame({"BETA": [0.2]}), log=LOG)
     with pytest.raises(UsageError, match="mode"):
         get_per_snp_r2(pd.DataFrame({"BETA": [0.2], "EAF": [0.25]}), mode="x", log=LOG)
+
+
+@pytest.mark.parametrize("kwargs, columns, missing", [
+    ({"adjusted": True}, {"BETA": [0.2], "EAF": [0.25]}, "N"),
+    ({"estimate_var_y": True}, {"BETA": [0.2], "EAF": [0.25], "N": [100]}, "SE"),
+    ({"estimate_var_y": True}, {"BETA": [0.2], "EAF": [0.25], "SE": [0.05]}, "N"),
+])
+def test_missing_n_or_se_raises_input_error(kwargs, columns, missing):
+    with pytest.raises(InputError, match=missing):
+        get_per_snp_r2(pd.DataFrame(columns), log=LOG, **kwargs)

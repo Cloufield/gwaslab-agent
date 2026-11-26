@@ -24,14 +24,19 @@ upper-tail test statistic, and `MLOG10P` stores $-\log_{10}P$.
 
 When the source columns are already available, `fill_data` uses the following
 priorities. A later pass can use a column produced earlier. With
-`overwrite=False`, an existing target column is skipped as a whole.
+`overwrite=False`, an existing target column is skipped as a whole. Only the
+requested columns are added: an intermediate such as Z (for MLOG10P from BETA
+and SE) or P (for MLOG10P from CHISQ alone) is computed and then dropped, and a
+column that was not requested is never changed. `DOF` is used as given, so
+`CHISQ=10` with `DOF=1.5` gives `P = chi2.sf(10, 1.5) ≈ 0.0035261`; a missing
+`DOF` gives a missing P and MLOG10P.
 
 | Target | Sources in order |
 | --- | --- |
 | `Z` | `BETA` and `SE` |
-| `P` | `MLOG10P`, then `Z`, then `CHISQ` with optional `DOF` |
+| `P` | `MLOG10P`, then `Z`, then `CHISQ` with optional `DOF`. With `overwrite=True, only_sig=True`, only rows whose existing P is below `sig_level` are recomputed. |
 | `CHISQ` | `Z` squared, then `P` with one degree of freedom |
-| `MLOG10P` | `Z`, then `BETA` and `SE`, then `CHISQ` with `DOF`, then `P`. With `CHISQ` alone, an intermediate float64 P is used. |
+| `MLOG10P` | `Z`, then `BETA` and `SE`, then `CHISQ` with `DOF`, then `P`. With `CHISQ` alone, an intermediate float64 P is used and not kept. |
 | `SE` | `BETA` and `P`, then `OR` and upper 95% bound, then `OR` and lower 95% bound |
 
 ## Effect scale and Wald intervals
@@ -53,12 +58,14 @@ P underflows to zero.
 ## Boundary behavior
 
 - SE must be finite and positive. A zero, negative or nonfinite SE gives a
-  missing Z, P and MLOG10P (for example `BETA=0.2` with `SE=0` or `SE=-0.1`);
-  `check_sanity` flags such rows. Missing inputs propagate in the numeric conversions.
+  missing Z, P and MLOG10P (for example `BETA=0.2` with `SE=0` or `SE=-0.1`).
+  `check_sanity` removes (with `remove=False`, flags) a negative or nonfinite SE,
+  but its SE range includes 0, so a row with `SE=0` is kept unflagged.
+  Missing inputs propagate in the numeric conversions.
 - SE from BETA and P is missing when `P=0` (an underflowed P) or when `BETA=0`
   with `P<1`; `P=1` gives an infinite SE for a nonzero effect.
 - The chi-square inverse maps `P=1` to zero and `P=0` to infinity. `DOF`
-  affects CHISQ-to-P but is ignored in P-to-CHISQ. The current chi-square
+  affects CHISQ-to-P and CHISQ-to-MLOG10P but is ignored in P-to-CHISQ. The current chi-square
   log-tail route can underflow. For `CHISQ=1600, DOF=2` it yields infinite
   `MLOG10P` even though the exact value is $800/\ln 10$.
 - `check_data_consistency` logs comparisons among BETA/SE-derived P or

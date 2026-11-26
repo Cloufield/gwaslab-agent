@@ -17,7 +17,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`filter_value_multi`](#opsfilter_value_multi) | `ms.filter_value_multi` | multi | multi | Keep the rows of the wide table that satisfy a SQL boolean expression over its columns. |
 | [`filter_variants`](#opsfilter_variants) | `ss.filter_variants` | sumstats | sumstats | Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3. |
 | [`get_beta`](#opsget_beta) | `gl.get_beta` | none | table | Calculate the effect sizes that reach a target power across allele frequencies. |
-| [`get_density`](#opsget_density) | `ss.get_density` | sumstats | sumstats | Add DENSITY: the number of significant variants within ``window_kb`` of each variant. |
+| [`get_density`](#opsget_density) | `ss.get_density` | sumstats | sumstats | Add DENSITY: the number of other variants within ``window_kb`` of each variant. |
 | [`get_ess`](#opsget_ess) | `ss.get_ess` | sumstats | sumstats | Add the effective sample size N_EFF of a case-control study. |
 | [`get_gc`](#opsget_gc) | `ss.get_gc` | sumstats | value | Return the genomic inflation factor lambda GC (also stored in ``meta``). |
 | [`get_ld_matrix_from_vcf`](#opsget_ld_matrix_from_vcf) | `ss.get_ld_matrix_from_vcf` | sumstats | files | Compute the r² matrix of the variants of a region from a VCF reference panel. |
@@ -302,7 +302,7 @@ input `sumstats`; output `sumstats`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `kind` | `--kind` | str ['snp', 'indel', 'palindromic', 'hla', 'hapmap3'] | required | Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID or CHR:POS and alleles. |
+| `kind` | `--kind` | str ['snp', 'indel', 'palindromic', 'hla', 'hapmap3'] | required | Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID (CHR:POS for a missing rsID) and alleles. |
 | `keep` | `--keep` | bool | `true` | Keep the variants of that kind (``True``) or drop them (``False``). |
 | `build` | `--build` | str | `null` | Genome build for ``hapmap3`` (``19`` or ``38``); defaults to the build of the sumstats. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -348,7 +348,7 @@ input `none`; output `table`.
 
 ## ops.get_density
 
-Add DENSITY: the number of significant variants within ``window_kb`` of each variant.
+Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
 === "Python"
 
@@ -391,7 +391,7 @@ input `sumstats`; output `sumstats`; produces `N_EFF`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `value` | `--value` | float | `null` | Fixed N_EFF for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given. |
+| `value` | `--value` | float | `null` | Fixed N_EFF (> 0) for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
@@ -417,7 +417,7 @@ input `sumstats`; output `value`.
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | `--mode` | str ['P', 'MLOG10P', 'Z', 'CHISQ'] | `null` | Statistic to use. The first available of P, Z, CHISQ and MLOG10P is used when omitted. |
-| `level` | `--level` | float | `0.5` | Quantile of the null chi-square denominator (0.5 = median). The observed median stays fixed. |
+| `level` | `--level` | float | `0.5` | Quantile of the observed and of the null chi-square distribution (0.5 = median), in (0, 1). |
 | `include_xymt` | `--include-xymt` | bool | `true` | Include chromosomes X, Y and MT. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
@@ -472,11 +472,11 @@ input `sumstats`; output `table`; needs `CHR`, `POS`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance threshold on P. |
+| `sig_level` | `--sig-level` | float | `5e-08` | Genome-wide significance threshold on P. A row is significant when P ≤ ``sig_level``; MLOG10P decides only where P is missing or 0 (underflow). No significant variant gives an empty table with the same columns. |
 | `window_kb` | `--window-kb` | int | `500` | Significant variants more than this distance (kb) apart start a new locus; a locus can be longer than this when significant variants keep following each other. |
 | `use_p` | `--use-p` | bool | `false` | Rank by P instead of MLOG10P. |
 | `anno` | `--anno` | bool | `false` | Add the nearest gene (LOCATION, GENE). |
-| `wc_correction` | `--wc-correction` | bool | `false` | Add winner's-curse-corrected effects (BETA_WC). |
+| `wc_correction` | `--wc-correction` | bool | `false` | Add winner's-curse-corrected effects (BETA_WC). A lead with missing BETA or SE ≤ 0 gets a missing BETA_WC with a warning; ``sig_level`` below about 1e-16 raises ``InputError``. |
 | `build` | `--build` | str | `null` | Genome build for ``anno``; defaults to the build of the sumstats. |
 | `source` | `--source` | str ['ensembl', 'refseq'] | `"ensembl"` | Gene annotation source for ``anno``. |
 | `gtf_path` | `--gtf-path` | path | `null` | Custom GTF for ``anno``. |
@@ -744,7 +744,7 @@ input `sumstats`; output `table`.
 | `region` | `--region` | str | `null` | Locus as ``CHR:START-END``. |
 | `variant_ids` | `--variant-ids` | list[str] | `null` | Locus as the ``window_kb`` flanks of these variants. Give exactly one of ``region`` and ``variant_ids``. |
 | `window_kb` | `--window-kb` | int | `500` | Flank half-width (kb) for ``variant_ids``. |
-| `w` | `--w` | float | `0.2` | Prior standard deviation W of the effect size. |
+| `w` | `--w` | float | `0.2` | Prior standard deviation W of the effect size (> 0). Variants with a missing BETA or an SE that is not finite and > 0 are left out with a warning (PIP NaN). |
 | `coverage` | `--coverage` | float | `0.95` | Coverage of the credible set marked in CREDIBLE_SET. |
 | `out` | `--out` | path | `null` | Write the table to this path (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -830,6 +830,7 @@ input `none`; output `sumstats`.
 | `n_samples` | `--n-samples` | int | `300000` | Sample size of a quantitative trait (required for ``trait="quant"``). |
 | `n_case` | `--n-case` | int | `null` | Number of cases (required for ``trait="binary"``). |
 | `n_ctrl` | `--n-ctrl` | int | `null` | Number of controls (required for ``trait="binary"``). |
+| `prevalence` | `--prevalence` | float | `null` | Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction. |
 | `mode` | `--mode` | str ['polygenic', 'sparse'] | `"polygenic"` | ``polygenic``: each variant causal with probability ``pi``; ``sparse``: exactly ``n_causal`` causals. |
 | `pi` | `--pi` | float | `0.002` | Causal fraction for ``mode="polygenic"``. |
 | `n_causal` | `--n-causal` | int | `null` | Number of causal variants for ``mode="sparse"``; about 0.1% of variants when omitted. |
@@ -895,6 +896,7 @@ input `none`; output `sumstats`.
 | `n_samples` | `--n-samples` | int | `300000` | Sample size of a quantitative trait (required for ``trait="quant"``). |
 | `n_case` | `--n-case` | int | `null` | Number of cases (required for ``trait="binary"``). |
 | `n_ctrl` | `--n-ctrl` | int | `null` | Number of controls (required for ``trait="binary"``). |
+| `prevalence` | `--prevalence` | float | `null` | Population prevalence of a binary trait, in (0, 1); defaults to the sample case fraction. |
 | `mode` | `--mode` | str ['sparse', 'polygenic'] | `"sparse"` | ``sparse``: exactly ``n_causal`` causal variants; ``polygenic``: each variant causal with probability ``pi``. |
 | `pi` | `--pi` | float | `0.002` | Causal fraction for ``mode="polygenic"``. |
 | `n_causal` | `--n-causal` | int | `1` | Number of causal variants for ``mode="sparse"``. |
