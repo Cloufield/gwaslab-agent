@@ -46,10 +46,13 @@ def _normalize_download_url(url: str) -> str:
 
 def _build_ftp_gcst_dir(gcst_id: str) -> str:
     """Build GWAS Catalog FTP directory URL for a GCST accession.
+
+    Blocks of 1000 accessions are padded to the accession's own width: GCST005528 is in
+    GCST005001-GCST006000 and GCST90013445 in GCST90013001-GCST90014000.
 """
     gcst_numeric = gcst_id.replace("GCST", "")
     gcst_number = int(gcst_numeric)
-    width = max(len(gcst_numeric), 8)
+    width = len(gcst_numeric)
     block_start = ((gcst_number - 1) // 1000) * 1000 + 1
     block_end = block_start + 999
     block_label = "GCST{start:0{w}d}-GCST{end:0{w}d}".format(

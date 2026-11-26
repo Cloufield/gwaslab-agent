@@ -108,3 +108,15 @@ def test_md5_match_marks_metadata_verified_case_insensitively(tmp_path):
     metadata = {"md5sum": hashlib.md5(b"intact").hexdigest().upper()}
     download._verify_catalog_md5(data, metadata, HARMONISED, 4)
     assert metadata["md5_verified"] is True
+
+
+@pytest.mark.parametrize("accession, block", [
+    ("GCST005528", "GCST005001-GCST006000"),        # six-digit: was GCST00005001-GCST00006000 (HTTP 404)
+    ("GCST000001", "GCST000001-GCST001000"),
+    ("GCST006000", "GCST005001-GCST006000"),        # the last accession of a block
+    ("GCST90013445", "GCST90013001-GCST90014000"),
+])
+def test_ftp_directory_block_uses_the_accession_width(accession, block):
+    """Paths as listed on ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/ (checked 2026-11-27)."""
+    assert download._build_ftp_gcst_dir(accession) == (
+        f"https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/{block}/{accession}/")

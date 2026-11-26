@@ -28,7 +28,7 @@ The graph covers 18 packages and 411 modules in six layers. Upward imports: 1. T
 <tr><td>L2</td><td><code>gwaslab_agent.ops</code></td><td>22</td><td>6194</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.harmonize</code></td><td>16</td><td>5992</td><td></td><td>alignment of sumstats against references</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.qc</code></td><td>13</td><td>3322</td><td></td><td>standardisation of one sumstats table</td></tr>
-<tr><td>L1</td><td><code>gwaslab_agent.reference</code></td><td>11</td><td>3337</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
+<tr><td>L1</td><td><code>gwaslab_agent.reference</code></td><td>11</td><td>3340</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
 <tr><td>L1</td><td><code>gwaslab_agent.io</code></td><td>45</td><td>12353</td><td></td><td>readers and writers</td></tr>
 <tr><td>L0</td><td><code>gwaslab_agent.schema</code></td><td>18</td><td>3212</td><td></td><td>the sumstats data model: headers, dtypes, STATUS, builds, chromosomes</td></tr>
 <tr><td>L0</td><td><code>gwaslab_agent.common</code></td><td>19</td><td>3097</td><td></td><td>infrastructure with no GWAS knowledge (registry, errors, log, settings)</td></tr>
