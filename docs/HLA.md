@@ -2,11 +2,11 @@
 
 For post-GWAS analyses, we often exclude the HLA (Human Leukocyte Antigen) region due to its exceptional complexity of linkage disequilibrium (LD). The HLA region on chromosome 6 contains the most polymorphic genes in the human genome, with extensive LD patterns that can confound association analyses.
 
-In GWASLab, `exclude_hla()` is designed to remove variants in the extended MHC (xMHC) region by default.
+In GWASLab, `filter_variants(kind="hla")` selects the extended MHC (xMHC) region.
 
-## Default exclusion range: chr6:25-34 Mb
+## Exclusion range: chr6:25-34 Mb
 
-By default, `exclude_hla()` removes variants in **chr6:25,000,000 ~ 34,000,000** (25-34 Mb) for both hg19 and hg38.
+`filter_variants(kind="hla", keep=False)` removes variants in **chr6:25,000,000 ~ 34,000,000** (25-34 Mb). The same range is used for every genome build.
 
 ### Why 25-34 Mb instead of exact gene boundaries?
 
@@ -46,7 +46,7 @@ The extended MHC region spans from HIST1H2AA to RPL12P1, covering approximately 
 - hg19: 25,726,291 ~ 33,368,421
 - T2T-CHM13v2.0: 25,591,841 ~ 33,222,006
 
-**GWASLab default**: chr6:25,000,000 ~ 34,000,000 (mode="xmhc")
+**GWASLab range**: chr6:25,000,000 ~ 34,000,000 (`kind="hla"`)
 
 ### Classical HLA region
 
@@ -61,24 +61,33 @@ The classical HLA region spans from GABBR1 to KIFC1, covering approximately 3.78
 - hg19: 29,570,015 ~ 33,377,673
 - T2T-CHM13v2.0: 29,476,949 ~ 33,231,258
 
-**GWASLab default**: chr6:29,500,000 ~ 33,500,000 (mode="hla" or mode="mhc")
+GWASLab has no preset for the classical region. Give it as a region instead (see below).
 
 ## Usage
 
 ```python
-# Exclude extended MHC region (default, 25-34 Mb)
-mysumstats.exclude_hla()
+# Remove the extended MHC region (chr6:25-34 Mb)
+mysumstats.filter_variants(kind="hla", keep=False)
 
-# Exclude classical HLA region only (29.5-33.5 Mb)
-mysumstats.exclude_hla(mode="hla")
+# Keep only the extended MHC region
+mysumstats.filter_variants(kind="hla")
 
-# Custom range
-mysumstats.exclude_hla(lower=25000000, upper=34000000)
-
-# Specify genome build (uses build-specific ranges)
-mysumstats.exclude_hla(build="38", mode="xmhc")
+# Remove the classical HLA region only, or any other range (1-based, inclusive)
+mysumstats.filter_region(region="6:29500000-33500000", keep=False)
 ```
 
-!!! note "Mode options"
-    - `mode="xmhc"` (default): Extended MHC region, chr6:25-34 Mb
-    - `mode="hla"` or `mode="mhc"`: Classical HLA region, chr6:29.5-33.5 Mb
+`kind="hla"` uses chr6:25-34 Mb for every build. For build-specific boundaries, pass the
+coordinates from the tables above to `filter_region`. A BED file of intervals also works:
+`filter_region(bed="regions.bed", keep=False)`.
+
+From the command line:
+
+```bash
+gwaslab-agent loci filter-variants --in s.gsf --kind hla --no-keep --out no_mhc.gsf
+gwaslab-agent loci filter-region --in s.gsf --region 6:29500000-33500000 --no-keep --out no_hla.gsf
+```
+
+!!! note "Changed in v5"
+    `exclude_hla(mode=..., lower=..., upper=..., build=...)` from GWASLab 4.x is replaced by
+    `filter_variants(kind="hla", keep=False)` for the 25-34 Mb range and
+    `filter_region(region=..., keep=False)` for any other range.
