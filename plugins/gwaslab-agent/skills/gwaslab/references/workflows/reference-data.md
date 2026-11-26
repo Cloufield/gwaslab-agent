@@ -25,6 +25,20 @@ gwaslab-agent describe reference.add_local_data
 gwaslab-agent describe reference.download_ref
 ```
 
+## Use a writable data directory
+
+Reference files go to the data directory (`~/.gwaslab_agent/` by default) and are
+recorded in the registry `config.json`; creating or updating the registry also creates
+`config.json.lock` beside it. When home is read-only, or the user asks for a separate
+data location, set both variables to a writable absolute path before starting Python or
+the CLI, in every shell or job that runs GWASLab.
+
+```bash
+export GWASLAB_AGENT_DATA_DIR=/abs/writable/gwaslab_agent_data
+export GWASLAB_AGENT_CONFIG="$GWASLAB_AGENT_DATA_DIR/config.json"
+gwaslab-agent config get-default-directory
+```
+
 ## Check network use before running
 
 `gwaslab-agent describe <op>` lists `network` in `requires` when the op always uses the

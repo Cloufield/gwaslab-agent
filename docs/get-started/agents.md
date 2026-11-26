@@ -8,12 +8,15 @@ Copy this prompt into your coding agent.
 
 ```text
 Install and set up GWASLab v5 for me.
-Use my GWASLab v5 checkout if available,
-or use https://github.com/Cloufield/gwaslab-agent.
-Install the gwaslab-agent package where you run commands
-(not gwaslab, which is GWASLab 4.x).
+Use my GWASLab v5 checkout and its Python 3.12 environment if available,
+or clone https://github.com/Cloufield/gwaslab-agent.
+From the checkout root, run python -m pip install -e '.[viz]'
+where you run commands (not gwaslab, which is GWASLab 4.x).
 Enable the gwaslab skill for this platform.
-Run gwaslab-agent list ops to verify the v5 CLI.
+Verify with gwaslab-agent version and gwaslab-agent list topics, and check that
+python -c "import gwaslab_agent; print(gwaslab_agent.__file__)" points into the checkout.
+If my home directory is not writable, set GWASLAB_AGENT_DATA_DIR to a writable
+absolute path and GWASLAB_AGENT_CONFIG to config.json inside it.
 Tell me if any step needs my confirmation.
 ```
 

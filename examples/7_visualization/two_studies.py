@@ -21,8 +21,8 @@ def load():
     # --8<-- [start:load]
     import gwaslab_agent as gl
 
-    bmi = gl.Sumstats(BMI, fmt="ssf", build="19", study="BMI")
-    height = gl.Sumstats(HEIGHT, fmt="ssf", build="19", study="Height")
+    bmi = gl.load(BMI, fmt="ssf", build="19", study="BMI")
+    height = gl.load(HEIGHT, fmt="ssf", build="19", study="Height")
     for s in (bmi, height):
         s.basic_check()
         s.fix_id(fixid=True, forcefixid=True)  # the files have no variant IDs: CHR:POS:NEA:EA

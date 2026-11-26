@@ -1,19 +1,11 @@
-name: gwaslab
+# GWASLab v5 from this checkout, with plotting. Create it from the checkout root:
+#   conda env create -f environment.yml -c conda-forge
+# Package dependencies come from pyproject.toml.
+name: gwaslab-agent
 channels:
   - conda-forge
 dependencies:
   - python=3.12
-  - pip=24.0
-  - jupyter==1.0.0
+  - pip
   - pip:
-      - gwaslab==4.2.3
-      - adjusttext==0.8
-      - matplotlib>=3.8,<3.9
-      - numpy>=1.21.2
-      - pandas>=1.3,!=1.5
-      - pysam==0.22.1
-      - scikit-allel>=1.3.5
-      - scipy>=1.12
-      - seaborn>=0.12
-      - pyarrow
-      - polars>=1.27.0
+      - -e .[viz]

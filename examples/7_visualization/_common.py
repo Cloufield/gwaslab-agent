@@ -49,7 +49,7 @@ def t2d():
     # --8<-- [start:load]
     import gwaslab_agent as gl
 
-    s = gl.Sumstats(T2D, fmt="gwaslab", build="19")
+    s = gl.load(T2D, fmt="gwaslab", build="19")
     s.basic_check()
     s.fill_data(cols=["MLOG10P"])  # plot_region and plot_trumpet read MLOG10P
     # --8<-- [end:load]

@@ -18,6 +18,9 @@ each position (style key `phenogram.line_color`) and a leader joins it to its ma
 ## Labels and groups
 
 `anno` names the label column; a variant without a value there is labelled `CHR:POS`.
+The column must exist: unlike the Manhattan plot, `anno="GENENAME"` does not look up the
+nearest gene. For gene labels, use a column of gene names; `annotate_genes()` returns the
+nearest gene of each variant in `GENE`.
 `only_annotated_chr=True` keeps only the chromosomes that carry a mark.
 
 ```python

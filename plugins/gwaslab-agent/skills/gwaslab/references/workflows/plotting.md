@@ -16,9 +16,18 @@ Read for genome-wide plots, multi-study plots, or layout and style choices.
   builds, alignment and order. For stacked views or composite figures, discover the
   relevant v5 op with `gwaslab-agent list ops`, then inspect the chosen op's input count and
   required columns.
-- For requested annotations, verify the label column exists or use the annotation op
-  first. Plotting takes the data as supplied. Run QC or transformation steps when
-  required for the requested plot, and report any resulting exclusions.
+- Lead-variant labels work in two ways. Genome-wide Manhattan, MQQ, Miami, genome-wide
+  stacked and trumpet plots accept `anno="GENENAME"` when the table has no `GENENAME`
+  column: the plot looks up the nearest gene in the default GTF of the build, which is
+  downloaded on first use unless it is already registered (see
+  [reference data](reference-data.md)). Phenogram, regional and regional stacked
+  variant labels (`anno`) only read an existing column; `ops.annotate_genes`
+  returns the nearest gene of each variant in a `GENE` column for those plots. A regional gene track is
+  a separate setting from these labels.
+- Plotting takes the data as supplied. Run QC or transformation steps when required
+  for the requested plot, and report any resulting exclusions.
+- Write each figure with `--out` (`out=` in Python; `--out-dir` for a pipeline run)
+  and report the paths actually written.
 
 ## Configure and verify
 

@@ -31,14 +31,12 @@ pending on the index, use the development checkout below.
     pip install -U gwaslab-agent
     ```
 
-    Or from the repository's
-    [environment.yml](https://github.com/Cloufield/gwaslab-agent/blob/main/environment.yml):
-    `conda env create -n gwaslab-agent -f environment.yml -c conda-forge`.
-
 ## v5 development checkout
 
 The v5 tutorial, task guides and API references use the op-based development
-version. Install the v5 repository in a separate environment.
+version. Install the v5 repository in a Python 3.12 environment of its own. If you
+already have a v5 checkout and an environment for it, reuse them and run only the
+install command from the checkout root.
 
 ```bash
 git clone https://github.com/Cloufield/gwaslab-agent.git
@@ -46,8 +44,21 @@ cd gwaslab-agent
 python -m pip install -e .
 ```
 
-Use `gwaslab-agent version` and `gwaslab-agent list ops` to verify the installed version and
-that the op-based CLI is available in your environment.
+Add the plotting extra with `python -m pip install -e '.[viz]'`. With conda, the
+checkout's [environment.yml](https://github.com/Cloufield/gwaslab-agent/blob/main/environment.yml)
+creates a Python 3.12 environment named `gwaslab-agent` and installs the checkout with
+`viz`: run `conda env create -f environment.yml -c conda-forge` from the checkout root.
+
+Check that the command line works and that Python imports the package from your
+checkout, not from another install.
+
+```bash
+gwaslab-agent version
+gwaslab-agent list topics
+python -c "import gwaslab_agent; print(gwaslab_agent.__file__)"
+```
+
+The last command should print a path under `src/gwaslab_agent/` in your checkout.
 
 ## Optional extras
 
@@ -89,6 +100,23 @@ gwaslab-agent config get-default-directory
 ```
 
 The default directory is where downloaded reference data is stored.
+
+## Data directory and registry
+
+GWASLab stores downloaded reference files in its data directory (`~/.gwaslab_agent/` by
+default) and records them in a registry, `config.json`. Creating or updating the
+registry also creates `config.json.lock` next to it, so its directory must be writable. When your home directory is read-only, or to keep
+one project's references apart from another's, point both at a writable absolute path
+before starting Python or the command line.
+
+```bash
+export GWASLAB_AGENT_DATA_DIR=/scratch/me/gwaslab_agent_data
+export GWASLAB_AGENT_CONFIG="$GWASLAB_AGENT_DATA_DIR/config.json"
+gwaslab-agent config get-default-directory
+```
+
+The variables take precedence over `config set-default-directory`. Set them in every
+shell or job script that runs GWASLab.
 
 ## Coming from GWASLab 4.x
 

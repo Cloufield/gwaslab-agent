@@ -9,11 +9,19 @@ To install manually, follow the steps below.
 
 [Install the GWASLab v5 development checkout](../install.md#v5-development-checkout) in
 the environment where your agent runs commands. In that environment, check that the
-op-based CLI is available. This command should return a JSON result listing the available operations.
+op-based CLI is available and that Python imports the package from your checkout.
+The `list topics` command returns a JSON result listing the guide topics; the
+`print` should show a path under `src/gwaslab_agent/` in the checkout.
 
 ```bash
-gwaslab-agent list ops
+gwaslab-agent version
+gwaslab-agent list topics
+python -c "import gwaslab_agent; print(gwaslab_agent.__file__)"
 ```
+
+If the agent's home directory is read-only, set the
+[data directory and registry](../install.md#data-directory-and-registry) to a writable
+path in the environment where the agent runs commands.
 
 ## Connect your agent
 

@@ -51,6 +51,14 @@ are rasterised in vector files; text and lines stay editable.
 window, below `sig_level`). `anno="GENENAME"` labels each lead with its nearest gene;
 any other column (for example `rsID`) is used as it is.
 
+The nearest-gene lookup works in Manhattan, MQQ, Miami, genome-wide stacked and
+[trumpet](TrumpetPlot.md) plots. It reads the Ensembl GTF of the study's build and
+downloads it on first use unless it is already in the
+[data directory](get-started/install.md#data-directory-and-registry). Phenogram,
+regional and regional stacked labels read only an existing column;
+`annotate_genes()` returns the nearest gene of each variant in `GENE`. The gene track under a regional plot is set separately
+(`gtf`, `show_genes`).
+
 ```python
 --8<-- "examples/7_visualization/manhattan_qq.py:anno"
 ```
