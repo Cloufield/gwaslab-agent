@@ -27,7 +27,7 @@
   },
   "notes": "bcf_lookup_chr7",
   "storage": {
-    "ref_path": "/home/user/work/gwaslab/test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz",
+    "ref_path": "/path/to/work/gwaslab/test/ref/1kg_eas_hg19.chr7_126253550_128253550.vcf.gz",
     "ref_size_bytes": 1869860,
     "ref_kind": "vcf",
     "indexed": true,
@@ -39,7 +39,7 @@
     "mount_fstype": "ext4"
   },
   "workload": {
-    "sumstats_path": "/home/user/work/gwaslab/test/raw/realistic_sumstats.tsv",
+    "sumstats_path": "/path/to/work/gwaslab/test/raw/realistic_sumstats.tsv",
     "sumstats_rows": 12,
     "threads_requested": 6,
     "threads_effective": 6,

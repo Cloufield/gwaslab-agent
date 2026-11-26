@@ -125,7 +125,7 @@ class TestRelatedPlots(unittest.TestCase):
         self.assertGreaterEqual(len(fig.axes), 1)
 
     def test_sumstats_basic_check_and_status(self):
-        # 继续添加测试：测试Sumstats.basic_check及状态记录
+        # Sumstats.basic_check and its status record
         rows = []
         rng = random.Random(2025)
         for i in range(200):
@@ -144,7 +144,7 @@ class TestRelatedPlots(unittest.TestCase):
         self.assertTrue(status["basic_check"].get("performed", False))
 
     def test_sumstats_plot_mqq_method(self):
-        # 继续添加测试：通过Sumstats对象调用plot_mqq绘图
+        # plot_mqq called through a Sumstats object
         rows = []
         rng = random.Random(2026)
         for i in range(150):

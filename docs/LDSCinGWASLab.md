@@ -111,16 +111,16 @@ Results (a pd.DataFrame) will be stored in `.ldsc_h2`. If `print_coefficients` i
 
     ```python
     mysumstats.basic_check()
-    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/")
+    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/")
     mysumstats.ldsc_h2
     ```
 
 !!! example "With munging and additional options"
 
     ```python
-    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/",
+    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/",
                                    munge=True,
                                    munge_kwargs={"info": 0.9, "maf": 0.01, "exclude_hla": True},
                                    print_coefficients="ldsc")
@@ -133,8 +133,8 @@ Results (a pd.DataFrame) will be stored in `.ldsc_h2`. If `print_coefficients` i
 
     ```python
     # Customize munging with stricter filters
-    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/",
+    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/",
                                    munge=True,
                                    munge_kwargs={
                                        "info": 0.95,        # Stricter INFO filter
@@ -150,8 +150,8 @@ Results (a pd.DataFrame) will be stored in `.ldsc_h2`. If `print_coefficients` i
 !!! example "Case-control study with prevalence"
 
     ```python
-    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/",
+    mysumstats.estimate_h2_by_ldsc(ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/",
                                    samp_prev=0.5,  # 50% cases in sample
                                    pop_prev=0.1)  # 10% prevalence in population
     mysumstats.ldsc_h2
@@ -191,8 +191,8 @@ Results (a pd.DataFrame) will be stored in `.ldsc_rg`.
     bmi_male = gl.Sumstats("bmi_male.txt.gz", fmt="gwaslab")
     
     mysumstats.estimate_rg_by_ldsc(other_traits=[bmi_female, bmi_male], 
-                                   ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/")
+                                   ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/")
     mysumstats.ldsc_rg
     ```
 
@@ -201,8 +201,8 @@ Results (a pd.DataFrame) will be stored in `.ldsc_rg`.
     ```python
     mysumstats.estimate_rg_by_ldsc(other_traits=[bmi_female, bmi_male], 
                                    rg="T2D,BMI_female,BMI_male",  # Custom aliases
-                                   ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/")
+                                   ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/")
     mysumstats.ldsc_rg
     ```
 
@@ -210,8 +210,8 @@ Results (a pd.DataFrame) will be stored in `.ldsc_rg`.
 
     ```python
     mysumstats.estimate_rg_by_ldsc(other_traits=[bmi_female, bmi_male], 
-                                   ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/",
+                                   ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/",
                                    samp_prev="0.5,0.3,0.4",  # Sample prevalences for each trait
                                    pop_prev="0.1,0.2,0.15")  # Population prevalences for each trait
     mysumstats.ldsc_rg
@@ -221,8 +221,8 @@ Results (a pd.DataFrame) will be stored in `.ldsc_rg`.
 
     ```python
     mysumstats.estimate_rg_by_ldsc(other_traits=[bmi_female, bmi_male], 
-                                   ref_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/", 
-                                   w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/",
+                                   ref_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/", 
+                                   w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/",
                                    get_hm3=False)  # Use all SNPs, not just HapMap3
     mysumstats.ldsc_rg
     ```
@@ -251,7 +251,7 @@ Results (a pd.DataFrame) will be stored in `.ldsc_h2_cts`.
 !!! example "Cell type specific heritability"
 
     ```python
-    mysumstats.estimate_h2_cts_by_ldsc(ref_ld_chr_cts="/home/user/tools/ldsc/eas_baseline/baseline1_2/baseline.")
+    mysumstats.estimate_h2_cts_by_ldsc(ref_ld_chr_cts="/path/to/tools/ldsc/eas_baseline/baseline1_2/baseline.")
     mysumstats.ldsc_h2_cts
     ```
 
@@ -280,8 +280,8 @@ Results will be stored in `.ldsc_partitioned_h2_summary` and `.ldsc_partitioned_
 !!! example "Partitioned heritability"
 
     ```python
-    mysumstats.estimate_partitioned_h2_by_ldsc(ref_ld_chr="/home/user/tools/ldsc/annotations/", 
-                                                w_ld_chr="/home/user/tools/ldsc/ldscores/eas_ldscores/")
+    mysumstats.estimate_partitioned_h2_by_ldsc(ref_ld_chr="/path/to/tools/ldsc/annotations/", 
+                                                w_ld_chr="/path/to/tools/ldsc/ldscores/eas_ldscores/")
     mysumstats.ldsc_partitioned_h2_summary  # Summary results
     mysumstats.ldsc_partitioned_h2_results   # Detailed results by annotation
     ```

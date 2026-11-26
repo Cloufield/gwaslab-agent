@@ -1,153 +1,149 @@
-# GWASLab
+<p align="center">
+  <img src="docs/assets/gwaslab-agent-hero.png" width="760" alt="GWASLab Agent: a robot pours data points from a flask over a city skyline of GWAS association peaks">
+</p>
 
-<img width="600" alt="image" src="https://github.com/user-attachments/assets/109262c6-c870-4078-94b5-66cf8c6b13c4" />
+<p align="center">
+  <a href="https://cloufield.github.io/gwaslab-agent/">Documentation</a> ·
+  <a href="https://cloufield.github.io/gwaslab-agent/tutorial/">Tutorial</a> ·
+  <a href="https://cloufield.github.io/gwaslab-agent/guides/">Guides</a> ·
+  <a href="https://cloufield.github.io/gwaslab-agent/CLI/">Command line</a> ·
+  <a href="https://cloufield.github.io/gwaslab-agent/get-started/agents/">Agent setup</a>
+</p>
 
-![badge](https://img.shields.io/pypi/v/gwaslab-agent)
-[![Downloads](https://static.pepy.tech/badge/gwaslab-agent)](https://pepy.tech/project/gwaslab-agent)
-![badge_pip](https://img.shields.io/pypi/dm/gwaslab-agent)
-![badge_commit_m](https://img.shields.io/github/commit-activity/m/Cloufield/gwaslab-agent)
+# GWASLab Agent
 
-* A handy Python-based toolkit for handling GWAS summary statistics (sumstats).
-* Each process is modularized and can be customized to your needs.
-* Sumstats-specific manipulations are designed as methods of a Python object, `gwaslab_agent.Sumstats`.
+GWASLab v5, published as **`gwaslab-agent`**. It checks and harmonizes GWAS summary
+statistics, finds and interprets loci, compares studies, prepares individual-level
+phenotypes and draws publication figures. Researchers and coding agents run the same
+operations from Python or from the command line, and every step is recorded so a session
+can be replayed as a pipeline.
 
-> **Under development.** GWASLab v5 has not been released yet; operations and outputs may still change.
-> Documentation: https://cloufield.github.io/gwaslab-agent/
+> [!WARNING]
+> **Under development.** GWASLab v5 has not been released yet. Operations, options and
+> outputs may still change between commits. For the stable release, use
+> [GWASLab 4.x](https://github.com/Cloufield/gwaslab) (`pip install gwaslab`).
 
-## Package name
+## What it does
 
-GWASLab v5 is published as **`gwaslab-agent`** because it is not compatible with
-GWASLab 4.x. The two are separate packages and can be installed in the same environment.
+- **Load and save**: read summary statistics from most GWAS software by format name,
+  read PLINK, VCF/BCF and BGEN genotypes, and save GSF checkpoints or exchange formats
+  (LDSC, GWAS-SSF, VCF, PLINK and others).
+- **Check and harmonize**: QC and filtering, statistic conversion, allele alignment to a
+  reference, rsID assignment, genome build inference and liftover.
+- **Find and interpret loci**: lead variants and nearby genes, known-locus checks,
+  clumping, COJO, LD proxies and matrices, and fine-mapping with ABF or SuSiE.
+- **Compare traits and studies**: LDSC heritability and genetic correlation,
+  meta-analysis, colocalization, Mendelian randomization, SMR/HEIDI, MTAG, CC-GWAS,
+  Genomic SEM, MAGMA and scDRS.
+- **Phenotypes and scores**: individual-level trait QC, normalization and adjustment, and
+  polygenic score calculation and evaluation.
+- **Figures**: Manhattan/QQ, regional, Miami, stacked and many more plots, with tracks and
+  panels for composite figures.
 
-| | GWASLab 4.x | GWASLab v5 |
-|---|---|---|
-| PyPI | `pip install gwaslab` | `pip install gwaslab-agent` |
-| Import | `import gwaslab as gl` | `import gwaslab_agent as gl` |
-| Command line | `gwaslab` | `gwaslab-agent` |
-| Data directory | `~/.gwaslab/` | `~/.gwaslab_agent/` |
+<p align="center">
+  <img src="docs/images/viz/mqq.png" width="32%" alt="Manhattan and QQ plot">
+  <img src="docs/images/viz/region_ld.png" width="32%" alt="Regional plot colored by LD">
+  <img src="docs/images/viz/miami.png" width="32%" alt="Miami plot of two studies">
+</p>
 
-Files written by GWASLab keep the `gwaslab` format name, so v5 still reads them with
-`fmt="gwaslab"`. See [Coming from GWASLab 4.x](docs/get-started/install.md#coming-from-gwaslab-4x).
+## Install
 
-## Install GWASLab v5
-
-Use a Python 3.12 environment.
+GWASLab v5 needs Python 3.12 or newer. Until the first release is on PyPI, install the
+development checkout in a separate environment.
 
 ```bash
 git clone https://github.com/Cloufield/gwaslab-agent.git
 cd gwaslab-agent
 python -m pip install -e ".[viz]"
+gwaslab-agent version
 ```
+
+Extras add optional features: `viz` (plots), `ref` (VCF/FASTA references, rsIDs,
+liftover, downloads), `plink` (PLINK genotype IO), `prs` and `bgen`; `all` installs every
+extra. See [Install](https://cloufield.github.io/gwaslab-agent/get-started/install/).
 
 ## Quick start
 
-```python
-import gwaslab_agent as gl
+Both examples read the bundled BioBank Japan type 2 diabetes summary statistics (GRCh37)
+and write a QC checkpoint, a lead-variant table and a Manhattan/QQ figure.
 
-sumstats = gl.load("sumstats.txt.gz", fmt="auto")
-sumstats.basic_check()
-sumstats.plot_mqq()
-sumstats.save(fmt="gsf", out="checked.gsf")
-```
-
-### PLINK genotype files
-
-`gwaslab_agent.io.open_genotypes()` opens a BED/BIM/FAM or PGEN/PVAR/PSAM fileset by genotype filename and returns a `PlinkDataset` (it also opens VCF/BCF and BGEN). Use `.variants` and `.samples` to inspect metadata in file order.
+**Python**
 
 ```python
 import gwaslab_agent as gl
 
-panel = gl.io.open_genotypes("cohort.pgen")
-calls = panel.read_genotypes(variant_indices=[0, 10], sample_indices=[0, 2])
-filtered = panel.write("cohort_qc", format="pgen", keep="samples.keep",
-                       chrom=7, maf=0.01, geno=0.05, mind=0.05)
+s = gl.load("test/ref/bbj_t2d_hm3_chr7_variants.txt.gz", fmt="gwaslab", build="19")
+s.basic_check(remove=True)
+s.save(fmt="gsf", out="checked.gsf")
+s.get_lead(out="leads.tsv")
+s.plot_mqq(out="mqq.png")
 ```
 
-Install `gwaslab-agent[plink]` to read genotype matrices and compressed `.pvar.zst` metadata. Matrix rows are variants and columns are samples. Values count BED A1 or PGEN ALT1, with `-9` for missing calls. Pass `dosage=True` to read dosages.
+**Command line**
 
-Writing uses [PLINK 2](https://www.cog-genomics.org/plink/2.0/) from `PATH` or the `plink2=` argument. Pass `format="bed"` to write PLINK 1 BED/BIM/FAM. BED stores biallelic hardcalls, so use `biallelic=True` to drop multiallelic sites before BED export. Filter thresholds follow [PLINK 2 semantics](https://www.cog-genomics.org/plink/2.0/filter).
+```bash
+gwaslab-agent io load --path test/ref/bbj_t2d_hm3_chr7_variants.txt.gz \
+  --fmt gwaslab --build 19 --out checked.gsf
+gwaslab-agent qc basic-check --in checked.gsf --remove --out checked.gsf
+gwaslab-agent ops get-lead --in checked.gsf --out leads.tsv
+gwaslab-agent viz plot-mqq --in checked.gsf --out mqq.png
+```
 
-## Documentation and tutorials
+Each command prints one JSON result. Use `gwaslab-agent list ops` to see every operation
+and `gwaslab-agent describe <op>` for its parameters.
 
-Read the [v5 tutorial](docs/tutorial/index.md), [task guides](docs/guides/index.md), and [CLI reference](docs/CLI.md).
+## Use with a coding agent
 
-## Functions
+The `gwaslab` skill teaches coding agents to run analyses through the CLI. In Claude Code:
 
-### Loading and Formatting
+```text
+/plugin marketplace add Cloufield/gwaslab-agent
+/plugin install gwaslab-agent@gwaslab-agent
+```
 
-- Loading sumstats by simply specifying the software name or format name, or specifying each column name.
-- Converting GWAS sumstats to specific formats:
-  - LDSC / MAGMA / METAL / PLINK / SAIGE / REGENIE / MR-MEGA / GWAS-SSF / FUMA / GWAS-VCF / BED... 
-  - [check available formats](https://github.com/Cloufield/formatbook)
-- Optional filtering of variants in commonly used genomic regions: Hapmap3 SNPs / High-LD regions / MHC region 
- 
-### Standardization & Normalization
+Codex, Cursor and other agents load the same skill folder; see
+[Agent setup](https://cloufield.github.io/gwaslab-agent/get-started/agents/) and
+[example prompts](https://cloufield.github.io/gwaslab-agent/get-started/agents/examples/).
 
-- Variant ID standardization
-- CHR and POS notation standardization
-- Variant POS and allele normalization
-- Genome build : Inference and Liftover 
+## Coming from GWASLab 4.x
 
-### Quality control, Value conversion & Filtering
+v5 is a separate package, not an upgrade of `gwaslab`, and both can be installed in the
+same environment.
 
-- Statistics sanity check
-- Extreme value removal
-- Equivalent statistics conversion
-    - BETA/SE , OR/OR_95L/OR_95U
-    - P, Z, CHISQ, MLOG10P
-- Customizable value filtering
+| | GWASLab 4.x | GWASLab v5 |
+|---|---|---|
+| PyPI | `pip install gwaslab` | `pip install gwaslab-agent` |
+| Import | `import gwaslab as gl` | `import gwaslab_agent as gl` |
+| Command line | `gwaslab --input ...` | `gwaslab-agent <group> <op>` |
+| Data directory | `~/.gwaslab/` | `~/.gwaslab_agent/` |
 
-###  Harmonization
+Text files written with `fmt="gwaslab"` load in v5 unchanged. To reuse references that
+4.x already downloaded, run
+`gwaslab-agent reference scan-downloaded-files --directory ~/.gwaslab`. See
+[Coming from GWASLab 4.x](https://cloufield.github.io/gwaslab-agent/get-started/install/#coming-from-gwaslab-4x).
 
-- rsID assignment based on CHR, POS, and REF/ALT
-- CHR POS assignment based on rsID using a reference text file
-- Palindromic SNPs and indels strand inference using a reference VCF
-- Check allele frequency discrepancy using a reference VCF
-- Reference allele alignment using a reference genome sequence FASTA file
+## Cite
 
-### Visualization
+He, Y., Koido, M., Shimmori, Y., Kamatani, Y. (2023). GWASLab: a Python package for
+processing and visualizing GWAS summary statistics. Preprint at Jxiv, 2023-5.
+https://doi.org/10.51094/jxiv.370
 
-- Mqq plot: Manhattan plot, QQ plot or MQQ plot (with a bunch of customizable features including auto-annotate nearest gene names)
-- Miami plot: mirrored Manhattan plot
-- Brisbane plot:  GWAS hits density plot
-- Regional plot: GWAS regional plot
-- Genetic correlation heatmap: ldsc-rg genetic correlation matrix
-- Scatter plot: variant effect size comparison
-- Scatter plot: allele frequency comparison 
-- Scatter plot: trumpet plot (plot of MAF and effect size with power lines)
+See [Citation and BibTeX](https://cloufield.github.io/gwaslab-agent/PaperReference/) for the
+methods and tools GWASLab wraps.
 
-#### Visualization Examples
+The sample data come from BioBank Japan (http://jenger.riken.jp/): Suzuki, K. et al.
+Identification of 28 new susceptibility loci for type 2 diabetes in the Japanese
+population. *Nature Genetics* 51, 379–386 (2019).
 
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/233836639-34b03c47-5a59-4fd4-9677-5e13b02aab15.png">
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197393168-e3e7076f-2801-4d66-9526-80778d44f3da.png">
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197463243-89352749-f882-418d-907d-27530fd4e922.png">
-<img width="600" alt="image" src="https://user-images.githubusercontent.com/40289485/197126045-b1c55adf-3391-4c3d-b2f6-eaeac7c26024.png">
+## Acknowledgements
 
-### Other Utilities
+Thanks to @sup3rgiu, @soumickmj, @gmauro, @jhchung, @sroener, @bwaxse, @joshchiou and
+@laleoarrow for code contributions, and @wangyiyisheng for feedback.
 
-- Read ldsc h2 or rg outputs directly as DataFrames (auto-parsing).
-- Extract lead variants given a sliding window size.
-- Extract novel loci given a list of known lead variants / or known loci obtained from GWAS Catalog.
-- Logging: keep a complete record of manipulations applied to the sumstats.
-- Sumstats summary: give you a quick overview of the sumstats. 
-- ...
+## Contact
 
-## Issues
+- Issues: [GitHub issues](https://github.com/Cloufield/gwaslab-agent/issues)
+- Blog (Chinese): https://gwaslab.com/
+- Email: gwaslab@gmail.com
 
-- GWASLab is currently under active development, with frequent updates.
-
-## How to cite
-- GWASLab preprint: He, Y., Koido, M., Shimmori, Y., Kamatani, Y. (2023). GWASLab: a Python package for processing and visualizing GWAS summary statistics. Preprint at Jxiv, 2023-5. https://doi.org/10.51094/jxiv.370
-
-## Sample data used for tutorial
-- Sample GWAS data used in GWASLab is obtained from: http://jenger.riken.jp/ (Suzuki, Ken, et al. "Identification of 28 new susceptibility loci for type 2 diabetes in the Japanese population." Nature genetics 51.3 (2019): 379-386.).
-
-## Acknowledgement
-
-Thanks to @sup3rgiu, @soumickmj and @gmauro for their contributions to the source codes.
-
-## Contacts
-* GitHub: [GWASLab v5](https://github.com/Cloufield/gwaslab-agent)
-* Blog (in Chinese): [https://gwaslab.com/](https://gwaslab.com/)
-* Email: gwaslab@gmail.com
-* Stats: [https://pypistats.org/packages/gwaslab](https://pypistats.org/packages/gwaslab)
+GWASLab source code is licensed under GPL-3.0-only.

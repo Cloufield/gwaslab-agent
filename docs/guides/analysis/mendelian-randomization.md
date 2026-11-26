@@ -135,10 +135,9 @@ checklist gives the number of SNPs supplied to that calculation.
    ask sufficiently similar questions. Explain discrepancies in terms of contrasts,
    uncertainty and likely biases. [Triangulation in epidemiology](https://doi.org/10.1093/ije/dyw314).
 
-Report **interpretability** as interpretable (`可解读`), key evidence missing
-(`关键材料不足`), or material conflict (`存在关键冲突`). Report **evidence for the
-specified claim** as supportive (`支持`), suggestive but uncertain (`提示但不确定`),
-inconsistent (`结果不一致`), or no clear effect observed (`未观察到明确效应`).
+Report **interpretability** as interpretable, key evidence missing, or material
+conflict. Report **evidence for the specified claim** as supportive, suggestive but
+uncertain, inconsistent, or no clear effect observed.
 State the exact claim, evidence with sources, and remaining unknowns. When a phenotype
 mismatch puts the claim outside the scope of the data, explain that mismatch and
 withhold the evidence label for that claim.

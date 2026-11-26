@@ -165,7 +165,7 @@ def run_harmoniser(sumstats_file: str, vcf_file: str, output_file: str, stats_fi
     """Run genetics-sumstat-harmoniser."""
     print(f"\nRunning genetics-sumstat-harmoniser...")
     
-    harmoniser_dir = Path('/home/user/work/github/genetics-sumstat-harmoniser')
+    harmoniser_dir = Path('/path/to/work/github/genetics-sumstat-harmoniser')
     harmoniser_path = harmoniser_dir / 'sumstat_harmoniser' / 'main.py'
     
     cmd = [

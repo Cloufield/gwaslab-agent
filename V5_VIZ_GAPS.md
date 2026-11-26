@@ -1,596 +1,596 @@
-# v5 绘图细节缺失清单（对照 v4 / main 4.2.3）
+# v5 plotting detail gaps (compared with v4 / main 4.2.3)
 
-审查方法：用同一份数据、尽量相同的参数，分别用 main 分支（v4.2.3）和 version5 渲染每类图，逐对比较画面；再读两边代码，确认 v4 有而 v5 缺失、默认关闭或写死的功能。
+Review method: render each plot type with the same data and parameters as close as possible, once on the main branch (v4.2.3) and once on version5, and compare the images pair by pair; then read the code on both sides to confirm features that v4 has and v5 is missing, turns off by default, or hard-codes.
 
-- 路径约定：`v4:` 前缀指 main 分支的 `src/gwaslab_agent/viz/`，`v5:` 前缀指本分支的 `src/gwaslab_agent/viz/`。
-- 分类：**缺失** 指功能整块没有；**简陋** 指 v5 有，但默认更粗糙或不能调；纯风格差异不列入。
-- 严重度：高 / 中 / 低。
-- 状态标记：每条开头的方括号写明是否已修复、在哪个阶段修复（2026-11-18 按各阶段进展统一更新）。
-- 下面 v5 侧的几条已复核过：`labels.max: 30`、`highlight_layer` 不传 group、图例 `loc` 写死、功效网格 `n_grid=500`、`feature_track` 基因名被裁掉。
+- Path convention: the `v4:` prefix means `src/gwaslab_agent/viz/` on the main branch; the `v5:` prefix means `src/gwaslab_agent/viz/` on this branch.
+- Categories: **Missing** means the whole feature is absent; **Crude** means v5 has it, but the default is rougher or it cannot be tuned. Pure style differences are not listed.
+- Severity: high / medium / low.
+- Status markers: the brackets at the start of each item state whether it is fixed and in which stage (updated uniformly on 2026-11-18 according to each stage's progress).
+- The following v5-side items have been re-checked: `labels.max: 30`, `highlight_layer` does not pass group, legend `loc` hard-coded, power grid `n_grid=500`, `feature_track` gene names clipped.
 
 ---
 
-## 0. 跨图的共性问题（优先处理）
+## 0. Cross-plot common issues (handle first)
 
-| # | 问题 | 涉及图 | 严重度 |
+| # | Issue | Affected plots | Severity |
 |---|---|---|---|
-| X1 | **标签没有避让，也不检查边界。** v4 的 repel / 肘形箭头 / expand-right-tight 三种排布，在 v5 只有 Manhattan 保留了。region 的 `lead_labels`、trumpet 和 phenogram 都是固定偏移，标签会溢出坐标轴或互相压住。schema 里已有 `labels.arrow_style/rotation/text_gap`，但这几个图层没有读取。**（阶段 3 已修复：`side_labels`；trumpet 在阶段 4 改为标签行。）** | region, trumpet, phenogram | 高 |
-| X2 | **控制"标哪些点"的参数都没有了。** v4 的 `anno=True`（Chr:POS）、`anno_set`、`anno_alias`、`anno_max_rows`、`anno_sig_level`、逐个标签覆盖样式，v5 一律缺失。v5 的 `anno` 只接受列名、只标 lead。**（阶段 3 已修复：`select_labels`、`anno_set`、`anno_alias`；phenogram 未接入，逐个标签覆盖样式未做。）** | manhattan, miami, phenogram, trumpet | 高 |
-| X3 | **散点默认无描边、大小统一。** academic 主题下 `edgewidth: 0`、`scatter.size: 3`。重叠的点糊成色块；显著点也不再按 P 值分档放大（v4 有 4 档）。schema 里没有表达"大小分档"的键。**（阶段 2 已修复：`scatter.significant_scale` 分档；LD 点加描边。）** | manhattan, region, trumpet, forest | 中 |
-| X4 | **图例位置写死。** `v5:plots/qqplot.py:97` 是 lower right，`plots/power.py:73,115` 是 upper/lower right。分层 QQ 和 power_x 的图例压在曲线上。v4 用的是 `loc="best"`。**（阶段 1 已修复。）** | qq_stratified, power, power_x | 中 |
-| X5 | **[已修复·阶段 6] 标题和轴标签没有入口。** v4 的 `title`、`mtitle`、`qtitle`、`xlabel`、`ylabel` 及字号、pad 都有参数；v5 的 plot_* 签名里没有，`font.title_size` 存在但用不上。 | 几乎所有图 | 中 |
-| X6 | **默认画幅太小。** v5 全局默认 `figure.width: single`（89 mm），全基因组图也不覆盖，示例都要手动加 `style_overrides={"figure.width": "double"}`。v4 默认 15×5 英寸。**（阶段 2 已修复：全基因组图默认双栏。）** | manhattan, mqq, miami, stacked, snp_density | 中 |
-| X7 | **classic 主题只还原了配色。** 斜体加 40° 标签、浅灰箭头、阈值线宽 2、点大小分级、v4 画幅都没还原。其中前几项 schema 里有对应键，只是 classic.yaml 没设。**（阶段 2 已修复。）** | 全部 | 中 |
-| X8 | **基因名不是斜体。** `anno="GENENAME"` 时用的是 `labels.fontstyle: normal`，没有用 `genes.fontstyle: italic`。**（阶段 1 已修复。）** | manhattan, miami | 中 |
+| X1 | **Labels have no collision avoidance and no boundary check.** Of v4's three layouts (repel / elbow arrows / expand-right-tight), only Manhattan keeps one in v5. Region's `lead_labels`, trumpet and phenogram all use a fixed offset, so labels overflow the axes or overlap each other. The schema already has `labels.arrow_style/rotation/text_gap`, but these layers do not read them. **(Fixed in stage 3: `side_labels`; trumpet changed to label rows in stage 4.)** | region, trumpet, phenogram | High |
+| X2 | **All parameters controlling "which points to label" are gone.** v4's `anno=True` (Chr:POS), `anno_set`, `anno_alias`, `anno_max_rows`, `anno_sig_level` and per-label style overrides are all missing in v5. v5's `anno` only accepts a column name and only labels leads. **(Fixed in stage 3: `select_labels`, `anno_set`, `anno_alias`; phenogram not wired in, per-label style overrides not done.)** | manhattan, miami, phenogram, trumpet | High |
+| X3 | **Scatter points have no outline and uniform size by default.** The academic theme has `edgewidth: 0`, `scatter.size: 3`. Overlapping points blur into a blob; significant points are no longer enlarged by P-value tier (v4 has 4 tiers). The schema has no key to express "size tiers". **(Fixed in stage 2: `scatter.significant_scale` tiers; LD points get outlines.)** | manhattan, region, trumpet, forest | Medium |
+| X4 | **Legend position hard-coded.** `v5:plots/qqplot.py:97` is lower right, `plots/power.py:73,115` is upper/lower right. The legends of stratified QQ and power_x sit on top of the curves. v4 uses `loc="best"`. **(Fixed in stage 1.)** | qq_stratified, power, power_x | Medium |
+| X5 | **[Fixed, stage 6] No entry point for titles and axis labels.** v4 has parameters for `title`, `mtitle`, `qtitle`, `xlabel`, `ylabel` plus font size and pad; v5's plot_* signatures do not, and `font.title_size` exists but cannot be used. | Almost all plots | Medium |
+| X6 | **Default figure size too small.** v5's global default is `figure.width: single` (89 mm), not overridden even for genome-wide plots; all examples must manually add `style_overrides={"figure.width": "double"}`. v4 defaults to 15×5 inches. **(Fixed in stage 2: genome-wide plots default to double column.)** | manhattan, mqq, miami, stacked, snp_density | Medium |
+| X7 | **The classic theme only restores the color scheme.** Italic plus 40° labels, light gray arrows, threshold line width 2, point size tiers and v4 figure size are not restored. The schema has keys for the first few, but classic.yaml does not set them. **(Fixed in stage 2.)** | All | Medium |
+| X8 | **Gene names are not italic.** With `anno="GENENAME"`, `labels.fontstyle: normal` is used instead of `genes.fontstyle: italic`. **(Fixed in stage 1.)** | manhattan, miami | Medium |
 
 ---
 
 ## 1. Manhattan / QQ / MQQ / SNP density
 
 **Manhattan**
-- **[已修复·阶段 3；`cut_log`、`ylabels`、`ystep` 未做] y 轴截断。** v4 有 `cut`、`cutfactor`、`cut_log`、截断线和锯齿断轴，还有 `skip`、`ylabels`、`ystep`（v4:viz_plot_mqqplot.py:256-266,675,1015；v4:viz_aux_quickfix.py:329,440,585）。v5 只有 `axes.ylim`。像 P≈1e-150 这样的峰，会把其余信号压扁在底部。
-- **[已修复·阶段 1] 标签数被静默截断。** v4 `anno_max_rows=40`，超出时写日志。v5 `labels.max: 30`（v5:themes/academic.yaml:68）用 nlargest 直接丢弃（v5:layers/labels.py:77），不写日志。T2D 示例因此少了 IL20RA、DGKB、GCK、ARAP1 等 10 个基因。
-- **[部分修复·阶段 1：每组单独取色；`highlight_lim`、`pinpoint` 未做] 多组高亮和 pinpoint。** v4 的 `highlight` 可以是列表的列表，每组单独着色，并有 `highlight_lim`；`pinpoint` 只点亮单个变异（v4:viz_plot_manhattan_mode.py:57-76,166-180）。v5 的 `highlight_layer` 调用不传 group（v5:panels/association.py:150），只能用一种颜色，schema 里写的 "in this order" 不生效。
-- **[缺失·中] 附加阈值线。** v4 有 `additional_line` 加配色，`sig_line=False` 可关阈值线（v4:viz_plot_manhattan_like.py:238）。v5 没有。
-- **[缺失·低] x 轴参数。** v4 的 `chrpad`、`xpad`、`use_rank`、`xtick_chr_dict`、`drop_chr_start` 在 v5 中写死（v5:coords/genome.py:23-27）。`use_rank` 已经实现，只是没暴露。v5 会自动隐藏会重叠的染色体号，但没法强制全部显示。
+- **[Fixed, stage 3; `cut_log`, `ylabels`, `ystep` not done] y-axis truncation.** v4 has `cut`, `cutfactor`, `cut_log`, a cut line and a zigzag axis break, plus `skip`, `ylabels`, `ystep` (v4:viz_plot_mqqplot.py:256-266,675,1015; v4:viz_aux_quickfix.py:329,440,585). v5 only has `axes.ylim`. A peak like P≈1e-150 squashes all other signals at the bottom.
+- **[Fixed, stage 1] Label count silently truncated.** v4 has `anno_max_rows=40` and logs when exceeded. v5's `labels.max: 30` (v5:themes/academic.yaml:68) drops the rest with nlargest (v5:layers/labels.py:77) without logging. The T2D example therefore lost 10 genes, including IL20RA, DGKB, GCK, ARAP1.
+- **[Partly fixed, stage 1: a color per group; `highlight_lim`, `pinpoint` not done] Multi-group highlight and pinpoint.** v4's `highlight` can be a list of lists, each group colored separately, with `highlight_lim`; `pinpoint` lights up a single variant (v4:viz_plot_manhattan_mode.py:57-76,166-180). v5's `highlight_layer` call does not pass group (v5:panels/association.py:150), so only one color is possible, and the schema's "in this order" has no effect.
+- **[Missing, medium] Additional threshold lines.** v4 has `additional_line` with colors, and `sig_line=False` turns off the threshold line (v4:viz_plot_manhattan_like.py:238). v5 does not.
+- **[Missing, low] x-axis parameters.** v4's `chrpad`, `xpad`, `use_rank`, `xtick_chr_dict`, `drop_chr_start` are hard-coded in v5 (v5:coords/genome.py:23-27). `use_rank` is already implemented, just not exposed. v5 automatically hides chromosome numbers that would overlap, but cannot force all to show.
 
 **QQ / MQQ**
-- **[缺失·中] 分层 QQ 不能改分箱和颜色。** v4 有 `maf_bins`、`maf_bin_colors`；v5 的 `MAF_BINS` 写死（v5:prepare/qq.py:16）。
-- **[缺失·中] QQ 的其他参数。** v4 的 `gc=False`、`include_chrXYMT`、`qq_xlim`、`expected_min_mlog10p`、`qq_line_color`、`qtitle` 在 v5 都没有。λ 固定排除 X/Y/MT（v5:prepare/qq.py:56），开关存在但没暴露，所以 λ 与 v4 略有差异（1.333 对 1.3344）。
-- **[已修复·阶段 1–2] MQQ 的 QQ 面板丢了 y 轴标题。** v5:plots/manhattan_qq.py:63 设了 `show_ylabel=False`。另外 academic 主题下，QQ 的颜色与 Manhattan 不一致。
-- **[缺失·低] MQQ 版式写死。** `WIDTH_RATIOS=(3,1)`、`WSPACE` 不可调；v4 的 `mqqratio`、`qqm` 左右互换都没有了。
-- **[已修复·阶段 2，x 轴留 5% 余量；阶段 5 复核] presentation 主题下 QQ 最右的点被裁掉一半。** 原因是 `set_xlim(0, end*1.02)`（v5:plots/qqplot.py:85）。
+- **[Missing, medium] Stratified QQ bins and colors cannot be changed.** v4 has `maf_bins`, `maf_bin_colors`; v5's `MAF_BINS` is hard-coded (v5:prepare/qq.py:16).
+- **[Missing, medium] Other QQ parameters.** v4's `gc=False`, `include_chrXYMT`, `qq_xlim`, `expected_min_mlog10p`, `qq_line_color`, `qtitle` are all absent in v5. λ always excludes X/Y/MT (v5:prepare/qq.py:56); the switch exists but is not exposed, so λ differs slightly from v4 (1.333 vs 1.3344).
+- **[Fixed, stages 1–2] The QQ panel of MQQ lost its y-axis title.** v5:plots/manhattan_qq.py:63 sets `show_ylabel=False`. Also, under the academic theme, QQ colors do not match Manhattan.
+- **[Missing, low] MQQ layout hard-coded.** `WIDTH_RATIOS=(3,1)`, `WSPACE` not adjustable; v4's `mqqratio` and `qqm` left/right swap are gone.
+- **[Fixed, stage 2, 5% x-axis margin; re-checked in stage 5] Under the presentation theme, the rightmost QQ point is half clipped.** Caused by `set_xlim(0, end*1.02)` (v5:plots/qqplot.py:85).
 
-**SNP density（Brisbane）**
-- **[缺失·中] 均值和中位数参考线。** v4:viz_plot_manhattan_like.py:247-253。
-- **[缺失·中] 按密度着色。** v4 用 `density_color`、`density_threshold`，Blues/Reds 双色段（v4:viz_plot_manhattan_mode.py:107-145）。
-- **[简陋·低] 标记和标注。** v4 用方形大标记，形似柱状，能标注 top 密度变异，有 y 轴标题；v5 用圆点，不能 anno。
-- **[已修复·阶段 1] 染色体宽度失真。** 设了 `sig_level` 后，x 轴染色体宽度取自子集的最大位置（v5:coords/genome.py:72-85），BMI 示例中各染色体宽度明显失真。
+**SNP density (Brisbane)**
+- **[Missing, medium] Mean and median reference lines.** v4:viz_plot_manhattan_like.py:247-253.
+- **[Missing, medium] Coloring by density.** v4 uses `density_color`, `density_threshold`, with Blues/Reds two-color segments (v4:viz_plot_manhattan_mode.py:107-145).
+- **[Crude, low] Markers and annotation.** v4 uses large square markers that look like bars, can annotate top-density variants, and has a y-axis title; v5 uses dots and cannot anno.
+- **[Fixed, stage 1] Chromosome widths distorted.** When `sig_level` is set, the x-axis chromosome widths come from the maximum position of the subset (v5:coords/genome.py:72-85); in the BMI example the chromosome widths are clearly distorted.
 
 ## 2. Regional / gene track / LD block / panels
 
-> 只用 `style="classic"` 画单 lead 区域图，基本能还原 v4。缺的主要是多 lead 和 LD 分析能力、academic 主题的默认值，以及 `feature_track` 的 bug。
+> Drawing a single-lead regional plot with only `style="classic"` largely reproduces v4. What is missing is mainly multi-lead and LD analysis capability, academic theme defaults, and the `feature_track` bug.
 
 **Regional**
-- **[已修复·阶段 3] 多 lead 区域图。** v4 的 `region_ref` 可以传列表：每个 lead 有自己的色系和形状，变异按 LD 最高的那个 lead 着色，色条按 lead 分行，每个 lead 一条同色引线（v4:viz_plot_regional2.py:177-186,389-394,666）。v5 的 `plot_region(lead: str)` 只接受单个 lead（v5:plots/region.py:40）。
-- **[缺失·中] LD link。** v4 有 `ld_link`、`ld_link_thr`（v4:viz_plot_ld_link.py）。v5 的 `layers/arcs.py:80` 注册了 `ld_links` 图层，但没有任何地方调用，是死代码。（阶段 5 决定：保留图层；接入要先有从 VCF 取成对 r² 并按 `ld_link_thr` 过滤的 prepare 函数，归入需要设计的大块。）
-- **[缺失·低] 其他参数。** v4 的 `show_ld_score`、`region_title`、`region_grid`、`region_step` 在 v5 都没有。
-- **[部分修复·阶段 2–3：默认开启，按 lead 着色；仍是整高竖线] lead 引线默认关闭。** academic 设 `ld.lead_line: false`（v5:themes/academic.yaml:88）。打开后是一条整高的 axvline，不是 v4 那种"关联面板里画到点为止、再贯穿基因轨道、颜色随 lead"。
-- **[已修复·阶段 2] 图例里的 lead 标识。** 图例写死为 "Lead"（v5:layers/ld.py:84），v4 显示真实变异 ID，标题是 "LD r² with variant"。即使没有缺失值，图例也总带一个 "NA" 项（ld.py:85 `show_missing=True`）。
-- **[已修复·阶段 2] 重组率轴。** academic 设 `ylim: null`，自动取最大值（v5:layers/recombination.py:35-39），曲线顶到面板上沿，和显著点叠在一起。v4 固定 0–100，曲线压在下部。
-- **[已修复·阶段 3] lead 和 highlight 标签没有避让**，即 X1。实测标签会压在重组率轴标签上，并溢出坐标轴。
-- **[部分修复·阶段 2：高亮色去掉蓝色；#D55E00 与 r² 0.4–0.6 档仍接近] 颜色难区分。** highlight 的 #D55E00 与 r² 0.4–0.6 档的 #FD8D3C 几乎分不出来；lead 用的粉色菱形 #CC79A7 也与色阶无关。
+- **[Fixed, stage 3] Multi-lead regional plot.** v4's `region_ref` accepts a list: each lead has its own color family and shape, variants are colored by the lead with the highest LD, the color bar has one row per lead, and each lead gets a leader line in the same color (v4:viz_plot_regional2.py:177-186,389-394,666). v5's `plot_region(lead: str)` only accepts a single lead (v5:plots/region.py:40).
+- **[Missing, medium] LD link.** v4 has `ld_link`, `ld_link_thr` (v4:viz_plot_ld_link.py). v5's `layers/arcs.py:80` registers an `ld_links` layer, but nothing calls it; it is dead code. (Stage 5 decision: keep the layer; wiring it in first needs a prepare function that gets pairwise r² from the VCF and filters by `ld_link_thr`, so it goes into the big pieces that need design.)
+- **[Missing, low] Other parameters.** v4's `show_ld_score`, `region_title`, `region_grid`, `region_step` are all absent in v5.
+- **[Partly fixed, stages 2–3: on by default, colored by lead; still a full-height vertical line] Lead line off by default.** academic sets `ld.lead_line: false` (v5:themes/academic.yaml:88). When turned on it is a full-height axvline, not v4's "drawn up to the point in the association panel, then through the gene track, colored by lead".
+- **[Fixed, stage 2] Lead identifier in the legend.** The legend is hard-coded as "Lead" (v5:layers/ld.py:84); v4 shows the real variant ID with the title "LD r² with variant". Even with no missing values, the legend always has an "NA" entry (ld.py:85 `show_missing=True`).
+- **[Fixed, stage 2] Recombination rate axis.** academic sets `ylim: null`, auto-using the maximum (v5:layers/recombination.py:35-39), so the curve reaches the top of the panel and overlaps significant points. v4 fixes it at 0–100, keeping the curve in the lower part.
+- **[Fixed, stage 3] Lead and highlight labels have no collision avoidance**, i.e. X1. In practice labels overlap the recombination rate axis labels and overflow the axes.
+- **[Partly fixed, stage 2: blue removed from highlight colors; #D55E00 still close to the r² 0.4–0.6 tier] Colors hard to distinguish.** The highlight #D55E00 is almost indistinguishable from the r² 0.4–0.6 tier #FD8D3C; the pink diamond #CC79A7 used for the lead is also unrelated to the color scale.
 
-**Gene track（`plot_track` / panels 里的 `feature_track`）**
-- **[已修复·阶段 1、3] 边缘基因名被裁掉或消失。** `feature_track` 把名字放在 `(start+end)/2`，并设 `clip_on=True`（v5:layers/signal_track.py:119）。track.png 中 ZNF800 只剩 "00"，SND1 的名字完全看不到。regional 图走的是 `genes` 图层，有 `stack_genes` 夹紧，所以正常。两套基因轨道的实现不一致。（阶段 3 已修复。）
-- **[已修复·阶段 3] 名字重叠。** feature_track 堆叠时不计入名字宽度，GCC1、ARF5、FSCN3、PAX4 互相挤在一起，并压在 lead 线上。（阶段 3 已修复。）
-- **[已修复·阶段 3] 名字颜色。** feature_track 的名字固定黑色，不随高亮色变化，与 genes 图层不一致。（阶段 3 已修复。）
+**Gene track (`plot_track` / `feature_track` in panels)**
+- **[Fixed, stages 1 and 3] Edge gene names clipped or missing.** `feature_track` places names at `(start+end)/2` and sets `clip_on=True` (v5:layers/signal_track.py:119). In track.png only "00" of ZNF800 remains and SND1's name is not visible at all. The regional plot uses the `genes` layer, which clamps via `stack_genes`, so it is fine. The two gene track implementations are inconsistent. (Fixed in stage 3.)
+- **[Fixed, stage 3] Overlapping names.** feature_track does not count name width when stacking, so GCC1, ARF5, FSCN3, PAX4 crowd together and sit on the lead line. (Fixed in stage 3.)
+- **[Fixed, stage 3] Name color.** feature_track names are always black and do not follow the highlight color, inconsistent with the genes layer. (Fixed in stage 3.)
 
 **LD block**
-- **[缺失·中] `ld_block_anno`**：左侧变异名标注。
-- **[缺失·低] 其他参数。** `anno_cell`（格内显示 r²）、`ld_block_grid`、连续 colormap、`vmin`、`vmax`、`cbar_label`（v4:viz_plot_ld_block.py:897-938）都没有，v5 `plot_ld_block` 无对应参数。
-- **[简陋·低] 细节简化。** 位置条没有灰底；色条标题只有 "r²"，刻度只标 0、0.4、0.8。
+- **[Missing, medium] `ld_block_anno`**: variant name annotation on the left.
+- **[Missing, low] Other parameters.** `anno_cell` (r² shown in cells), `ld_block_grid`, continuous colormap, `vmin`, `vmax`, `cbar_label` (v4:viz_plot_ld_block.py:897-938) are all absent; v5's `plot_ld_block` has no corresponding parameters.
+- **[Crude, low] Simplified details.** The position bar has no gray background; the color bar title is just "r²", with ticks only at 0, 0.4, 0.8.
 
 **Panels**
-- **[已修复·阶段 5] LD block 面板没有 r² 色条。** v5:plots/panels.py:123 只给 arcs 加色条。（`plot_panels` 给每个 ld_block 面板加 r² 色条，独立的 `plot_ld_block` 共用它。）
-- **[已修复·阶段 6] 字典式 kind 不全。** 只有 association、regional、genes、pip；ld_block、track、arc、chromatin 要手工组装。（每个图层加载器都可以当 kind 用：`{kind: ld_block, vcf: ...}` 等于一个只有这一层的面板。）~~也没有按类型的默认高度比（v4 是 4/4/2/2/1/3），panels.png 里 LD 三角被压扁。~~（阶段 5：含 LD/contact 三角的 layers 面板默认高度比 3，其他 1。）
-- **[缺失·低] 面板标题。** v4 有 `titles`、`title_pos`；v5 的 titles 只能当 y 轴标签用。
+- **[Fixed, stage 5] LD block panel has no r² color bar.** v5:plots/panels.py:123 only adds a color bar to arcs. (`plot_panels` adds an r² color bar to each ld_block panel, and the standalone `plot_ld_block` shares it.)
+- **[Fixed, stage 6] Dict-style kinds incomplete.** Only association, regional, genes, pip; ld_block, track, arc, chromatin have to be assembled by hand. (Every layer loader can be used as a kind: `{kind: ld_block, vcf: ...}` equals a panel with just that layer.) ~~There is also no per-type default height ratio (v4 is 4/4/2/2/1/3); in panels.png the LD triangle is squashed.~~ (Stage 5: layers panels containing an LD/contact triangle default to height ratio 3, others 1.)
+- **[Missing, low] Panel titles.** v4 has `titles`, `title_pos`; v5's titles can only be used as y-axis labels.
 
 ## 3. Phenogram / Trumpet / Power / Effect / Forest
 
 **Phenogram**
-- **[已修复·阶段 1] 位点标记线几乎看不见。** v4 是红色 2pt 横条，横跨整条染色体（v4:viz_aux_phenogram.py:1890-1911）；v5 是橙色 0.6pt 细线（v5:layers/ideogram.py:111，academic 的 `phenogram.line_*`）。
-- **[已修复·阶段 4] 形状和颜色不能分别编码两列。** v4 有 `anno_shape` 和 `anno_color`，图例分 Shape、Color 两行（v4:viz_aux_phenogram.py:2385-2590）。v5 只有一个 `group`，形状和颜色同步轮换（v5:layers/ideogram.py:122-131）。
-- **[已修复·阶段 5] 选标参数（X2）。** 标签值缺失时，v5 只画一个没有文字的圆点，没有回退到 SNPID 或 Chr:POS。
-- **[部分修复·阶段 4：粗细、白色光晕可调；逐个覆盖未做] 标签样式不可调。** v4 默认粗斜体加白色光晕，可逐个覆盖；v5 只有 `phenogram.fontstyle`。
-- **[部分修复·阶段 4：标记描边] 其他简化。** 连线没有箭头，v4 是 `-|>`；分组标记没有描边，`linewidths=0` 写死；不带标签时，默认每个位点都多画一个大蓝点。
-- 设计变化（文档需写明）：`anno="GENENAME"` 不再自动注释基因，需要先跑 `annotate_genes`。
+- **[Fixed, stage 1] Locus marker lines nearly invisible.** v4 uses red 2pt bars spanning the whole chromosome (v4:viz_aux_phenogram.py:1890-1911); v5 uses thin 0.6pt orange lines (v5:layers/ideogram.py:111, academic's `phenogram.line_*`).
+- **[Fixed, stage 4] Shape and color cannot encode two columns separately.** v4 has `anno_shape` and `anno_color`, with the legend split into Shape and Color rows (v4:viz_aux_phenogram.py:2385-2590). v5 only has one `group`, and shape and color cycle together (v5:layers/ideogram.py:122-131).
+- **[Fixed, stage 5] Label selection parameters (X2).** When the label value is missing, v5 only draws a dot with no text, without falling back to SNPID or Chr:POS.
+- **[Partly fixed, stage 4: weight and white halo adjustable; per-label overrides not done] Label style not adjustable.** v4 defaults to bold italic with a white halo and allows per-label overrides; v5 only has `phenogram.fontstyle`.
+- **[Partly fixed, stage 4: marker outlines] Other simplifications.** Connector lines have no arrows (v4 uses `-|>`); group markers have no outline, `linewidths=0` hard-coded; without labels, an extra large blue dot is drawn for every locus by default.
+- Design change (must be documented): `anno="GENENAME"` no longer auto-annotates genes; `annotate_genes` must be run first.
 
 **Trumpet**
-- **[已修复·阶段 4] 标签布局。** v4 把标签竖排在喇叭口外，肘形箭头连回点，并做 repel；可以用 `anno_x`、`anno_y` 只标稀有且效应大的点（v4:viz_plot_trumpetplot.py:470-575）。v5 只在点旁偏移 (2,2)pt 写一段文字（v5:plots/trumpet.py:111）。
-- **[已修复·阶段 4，`pinpoint` 未做] 点编码。** v4 有 `size`、`hue` 两种编码和第二个图例，以及 `pinpoint` 分色；v5 是单色散点。
-- **[已修复·阶段 1] 功效曲线粗糙。** `n_grid=500` 写死（v5:prepare/power.py:46），而且网格在对数 x 轴上是线性分布，低 MAF 端出现直线段，高 MAF 端呈阶梯状。v4 是 `n_matrix=1000`，可调。
-- **[部分修复·阶段 4：`xlim`、`ylim`] 若干参数。** `xscale`、`or_to_rr`、`yscale_factor`、`xlim`、`ylim`、`xticks`、`title`、`xlabel`、`ylabel`。
-- **[已修复·阶段 4] x 轴左端留白过多。**
+- **[Fixed, stage 4] Label layout.** v4 places labels vertically outside the trumpet mouth, connects them back to points with elbow arrows, and repels them; `anno_x`, `anno_y` can restrict labels to rare, large-effect points (v4:viz_plot_trumpetplot.py:470-575). v5 just writes text offset (2,2)pt next to the point (v5:plots/trumpet.py:111).
+- **[Fixed, stage 4, `pinpoint` not done] Point encoding.** v4 has `size` and `hue` encodings with a second legend, plus `pinpoint` coloring; v5 is a single-color scatter.
+- **[Fixed, stage 1] Power curves rough.** `n_grid=500` hard-coded (v5:prepare/power.py:46), and the grid is linear on a log x-axis, producing straight segments at the low-MAF end and steps at the high-MAF end. v4 has `n_matrix=1000`, adjustable.
+- **[Partly fixed, stage 4: `xlim`, `ylim`] Several parameters.** `xscale`, `or_to_rr`, `yscale_factor`, `xlim`, `ylim`, `xticks`, `title`, `xlabel`, `ylabel`.
+- **[Fixed, stage 4] Too much blank space at the left end of the x-axis.**
 
 **Power / power_x**
-- **[已修复·阶段 2] 有序量用了分类调色板。** v4 用连续 cmap，能看出顺序（v4:viz_plot_trumpetplot.py:692-703）；v5 用分类色（v5:plots/power.py:35,108）。
-- **[已修复·阶段 1] 图例遮挡曲线（X4）；曲线呈阶梯状。** 后者原因同 Trumpet。
-- **[缺失·低] 参数没暴露。** `maf_range`、`beta_range`、`ylim`、线性 x 轴、只看上半支。
+- **[Fixed, stage 2] Ordered quantities use a categorical palette.** v4 uses a continuous cmap, so the order is visible (v4:viz_plot_trumpetplot.py:692-703); v5 uses categorical colors (v5:plots/power.py:35,108).
+- **[Fixed, stage 1] Legend covers curves (X4); curves are stepped.** The latter has the same cause as Trumpet.
+- **[Missing, low] Parameters not exposed.** `maf_range`, `beta_range`, `ylim`, linear x-axis, upper branch only.
 
-**Effect（单研究）**：画面 v5 更好（95% CI 比 v4 的 ±1 SE 清楚），缺的是可定制性。
-- **[已修复·阶段 7] 编码参数。** `hue` 只在 L3 层有，`Sumstats.plot_effect` 没暴露；`size`、`style` 完全没有。（现有 `hue`、`size`、`shape`。）
-- **[已修复·阶段 7，`rename_dic` 不做] 分组和排序。** v4 的 `group`、`y_sort`、`gap`、`rename_dic`；v5 固定按 CHR/POS 排序。（`order`、`group`；改名用 `label=` 指定的列。）
-- **[已修复·阶段 5] EAF 侧栏不固定 0–1。** 示例里是 0–0.8，条形长度之间的比较会误导。
-- **[缺失·低] 文本参数。** 标题、轴标签参数写死。
+**Effect (single study)**: v5's image is better (the 95% CI is clearer than v4's ±1 SE); what is missing is customizability.
+- **[Fixed, stage 7] Encoding parameters.** `hue` only exists at the L3 layer and is not exposed by `Sumstats.plot_effect`; `size` and `style` do not exist at all. (Now has `hue`, `size`, `shape`.)
+- **[Fixed, stage 7, `rename_dic` not done] Grouping and sorting.** v4's `group`, `y_sort`, `gap`, `rename_dic`; v5 always sorts by CHR/POS. (`order`, `group`; renaming uses the column given by `label=`.)
+- **[Fixed, stage 5] EAF side bar not fixed to 0–1.** In the example it is 0–0.8, making bar length comparisons misleading.
+- **[Missing, low] Text parameters.** Title and axis label parameters hard-coded.
 
 **Forest**
-- **[已修复·阶段 1] 方块大小几乎不随权重变化。** v5 直径在 3–5pt 之间按 √w 插值（v5:plots/forest.py:93）；v4 面积与逆方差权重成正比（v4:viz_plot_forestplot.py:302-320）。
-- **[已修复·阶段 1] 合并估计处的竖直虚线**（v4:viz_plot_forestplot.py:358）。
-- **[已修复·阶段 1] 文本列表头。** v4 有 "Groups"、"Odds Ratio"、"[95% CI]"（v4:viz_plot_forestplot.py:383-387）。
-- **[已修复·阶段 1、4] 方块和菱形没有黑色描边；** 不能改颜色和列宽。（描边阶段 1 已加，颜色和列宽阶段 4 已可调。）
-- v5 新增了分组标题和每组 Q/I²，比 v4 好。
+- **[Fixed, stage 1] Square size barely changes with weight.** v5 interpolates the diameter between 3–5pt by √w (v5:plots/forest.py:93); in v4 the area is proportional to the inverse-variance weight (v4:viz_plot_forestplot.py:302-320).
+- **[Fixed, stage 1] Vertical dashed line at the pooled estimate** (v4:viz_plot_forestplot.py:358).
+- **[Fixed, stage 1] Text column headers.** v4 has "Groups", "Odds Ratio", "[95% CI]" (v4:viz_plot_forestplot.py:383-387).
+- **[Fixed, stages 1 and 4] Squares and diamonds have no black outline;** colors and column widths cannot be changed. (Outlines added in stage 1; colors and column widths adjustable in stage 4.)
+- v5 adds group headings and per-group Q/I², better than v4.
 
-## 4. rg / Sankey / 其他图
+## 4. rg / Sankey / other plots
 
-**整类删除，需决定是否替代**
-- **[缺失·中] `gl.plot_lead_overlap`**（v4 里用 Venn / UpSet 画多研究 lead 重叠）：v5 没有替代图。`get_lead_multi()` 只给表；`common/extras.py:19` 仍登记着 matplotlib-venn。
-- **[缺失·中] `gl.scatter`**（任意两列散点，带误差棒、回归线、"y=a+bx, p, r" 文本、45° 线）：v5 的 `layers/regression.py` 只在 compare_effect 和 compare_af 内部使用，没有公开入口。
-- **[部分修复·阶段 6：整包展开、三行标签、ALT − REF、变异竖线；sashimi 线宽未做] AlphaGenome。** v4 的 `plot_ag_tracks` 一次画出整个 bundle；REF/ALT 用交错的半高轴，带等位基因标签和变异竖线；y 标签三行（组织 / CURIE / assay）；sashimi 线宽按 junction 编码。v5 每个 entry 只画一条轨道，REF/ALT 叠在同一轴，标签只有 name。（`kind: alphagenome` 一个 bundle 每条轨道一个面板；REF/ALT 同轴叠画，下面加 ALT − REF 面板，没有沿用 v4 的交错半高轴。）
-- **[已修复·阶段 5 前整理，改指 `gwaslab_agent.viz.prepare.bundles`]** `data/legacy_module_map.json:126` 把 alphagenome 映射到 `gwaslab_agent.viz.plots.alphagenome`，这个模块不存在。同一文件里还有 5 条非绘图模块的映射目标不存在（`gwaslab_agent.common.decorators`、`gwaslab_agent.analysis.runners.command`、`gwaslab_agent.analysis.runners.python`、`gwaslab_agent.analysis.r.susie2`、`gwaslab_agent.analysis.plink_filter`），不在本清单范围，未改。
+**Entire types removed; need to decide whether to replace**
+- **[Missing, medium] `gl.plot_lead_overlap`** (in v4, Venn / UpSet of lead overlap across studies): v5 has no replacement plot. `get_lead_multi()` only gives a table; `common/extras.py:19` still registers matplotlib-venn.
+- **[Missing, medium] `gl.scatter`** (scatter of any two columns, with error bars, regression line, "y=a+bx, p, r" text, 45° line): v5's `layers/regression.py` is only used inside compare_effect and compare_af, with no public entry point.
+- **[Partly fixed, stage 6: whole bundle expanded, three-line labels, ALT − REF, variant line; sashimi line width not done] AlphaGenome.** v4's `plot_ag_tracks` draws an entire bundle at once; REF/ALT use interleaved half-height axes with allele labels and a variant line; y labels are three lines (tissue / CURIE / assay); sashimi line width encodes the junction. v5 draws only one track per entry, REF/ALT overlaid on the same axis, and labels show only the name. (`kind: alphagenome` gives one panel per track in a bundle; REF/ALT overlaid on the same axis with an ALT − REF panel below, not following v4's interleaved half-height axes.)
+- **[Fixed in the cleanup before stage 5, now points to `gwaslab_agent.viz.prepare.bundles`]** `data/legacy_module_map.json:126` maps alphagenome to `gwaslab_agent.viz.plots.alphagenome`, which does not exist. The same file has 5 more mappings for non-plotting modules whose targets do not exist (`gwaslab_agent.common.decorators`, `gwaslab_agent.analysis.runners.command`, `gwaslab_agent.analysis.runners.python`, `gwaslab_agent.analysis.r.susie2`, `gwaslab_agent.analysis.plink_filter`); these are outside the scope of this list and were not changed.
 
-**rg 热图**
-- **[已修复·阶段 4] 半矩阵模式。** v4 下三角画显著性方块，上三角写 rg 数值（色条同色、粗体），还有 full 和 nb 两种模式（v4:viz_plot_rg_heatmap.py:292-320）。v5 的 `show_rg=True` 用黑字替换所有格子里的星号，方块照常缩放（v5:plots/rg_heatmap.py:64-67），数字压在小方块上或落在空白处，星号也没了。（阶段 4 已完成。）
-- **[已修复·阶段 4] 显著性规则写死。** 星号固定为 * 原始 P / ** FDR(BH) / *** Bonferroni（v5:prepare/rg.py:85-87）。v4 的 `sig_levels` 列表、`corrections`、`panno_texts`、`fdr_method` 都没有了。（阶段 4 已修复。）
-- **[已修复·阶段 4] 去掉了格子网格线和刻度。** 小方块或缺失格很难对应到行列。（阶段 4 已修复。）
-- 说明：v4 渲染时 `p1order` 没有生效，两版 rg 用的性状集合不同，只比较了画法。
+**rg heatmap**
+- **[Fixed, stage 4] Half-matrix mode.** v4 draws significance squares in the lower triangle and writes rg values in the upper triangle (bold, same color as the color bar), and also has full and nb modes (v4:viz_plot_rg_heatmap.py:292-320). v5's `show_rg=True` replaces the asterisks in every cell with black text while squares scale as usual (v5:plots/rg_heatmap.py:64-67), so numbers sit on small squares or land in empty space, and the asterisks are gone. (Done in stage 4.)
+- **[Fixed, stage 4] Significance rules hard-coded.** Asterisks are fixed as * raw P / ** FDR(BH) / *** Bonferroni (v5:prepare/rg.py:85-87). v4's `sig_levels` list, `corrections`, `panno_texts`, `fdr_method` are all gone. (Fixed in stage 4.)
+- **[Fixed, stage 4] Cell grid lines and ticks removed.** Small squares or missing cells are hard to map to rows and columns. (Fixed in stage 4.)
+- Note: `p1order` did not take effect when rendering v4, so the two versions used different trait sets for rg; only the drawing style was compared.
 
 **Sankey**
-- **[已修复·阶段 4] 语义配色丢失。** v4 的 MAF 用有序蓝、P 用红 / 橙 / 灰、BETA 用紫色渐变（v4:viz_aux_sankey.py:28-30,212-225）；v5 统一用分类调色板（v5:plots/sankey.py:77-81）。（阶段 4 已修复。）
-- **[已修复·阶段 4] 参数收缩。** 透明度、节点宽度、曲率写死为常量（v5:plots/sankey.py:20-22）。`stage_labels`、`colors`、`link_alpha`、`title` 都没有暴露；`column_map`、`beta_bins`、`gap_frac` 在 prepare 层支持，但没有传上来。（阶段 4 已修复。）
-- **[已修复·阶段 4] `color_by="source"` 时节点和流颜色对不上。** 节点色带用入流的 key，流出的 ribbon 用源类别 key，文档示例 sankey_three 可见。（阶段 4 已修复。）
-- **[已修复·阶段 4] 节点色带之间没有白色分隔线。**（阶段 4 已修复。）
+- **[Fixed, stage 4] Semantic colors lost.** v4 uses ordered blues for MAF, red / orange / gray for P, a purple gradient for BETA (v4:viz_aux_sankey.py:28-30,212-225); v5 uses the categorical palette throughout (v5:plots/sankey.py:77-81). (Fixed in stage 4.)
+- **[Fixed, stage 4] Parameters reduced.** Alpha, node width and curvature are hard-coded constants (v5:plots/sankey.py:20-22). `stage_labels`, `colors`, `link_alpha`, `title` are not exposed; `column_map`, `beta_bins`, `gap_frac` are supported in the prepare layer but not passed up. (Fixed in stage 4.)
+- **[Fixed, stage 4] With `color_by="source"`, node and flow colors do not match.** The node color band uses the inflow key while the outgoing ribbon uses the source category key, visible in the docs example sankey_three. (Fixed in stage 4.)
+- **[Fixed, stage 4] No white separator lines between node color bands.** (Fixed in stage 4.)
 
 **arc**
-- **[已修复·阶段 4] score 着色要显式开启。** v4 只要有 score 列就自动着色；v5 必须传 `score_col`。
-- **[已修复·阶段 2，`arcs.outline_alpha`] 轮廓太重。** 轮廓完全不透明、0.6pt（v5:layers/arcs.py:67），弧一多就糊成一片；v4 轮廓半透明、线宽减半。
-- **[已修复·阶段 4] 色条刻度拥挤，并压住右侧的弧。** v4 会把色条收缩到面板内。
+- **[Fixed, stage 4] Score coloring must be enabled explicitly.** v4 colors automatically whenever there is a score column; v5 requires `score_col`.
+- **[Fixed, stage 2, `arcs.outline_alpha`] Outlines too heavy.** Outlines are fully opaque at 0.6pt (v5:layers/arcs.py:67), so many arcs blur together; v4 outlines are semi-transparent at half the line width.
+- **[Fixed, stage 4] Color bar ticks crowded and covering arcs on the right.** v4 shrinks the color bar into the panel.
 
 **credible sets**
-- **[已修复·阶段 4；非 CS 点改灰在阶段 2] 标记形状和颜色。** 每个 CS 不再用不同形状（v4 依次用 X/o/^/s/D），v5 全是圆点，灰度打印无法区分。非 CS 点用浅蓝，和 CS#1 太接近；v4 是灰色 X。
+- **[Fixed, stage 4; non-CS points turned gray in stage 2] Marker shapes and colors.** Each CS no longer uses a different shape (v4 cycles X/o/^/s/D); v5 uses dots throughout, indistinguishable in grayscale print. Non-CS points are light blue, too close to CS#1; v4 uses gray X.
 
 **associations**
-- **[部分修复·阶段 4：文字颜色；参数未做] 文字颜色和参数。** 深色格子上文字固定为黑色，v4 会自动切换黑 / 白。`vmin`、`vmax`、`center`、`fmt`、`sort` 都不可调。（文字颜色已在阶段 4 修复，参数未动。）
+- **[Partly fixed, stage 4: text color; parameters not done] Text color and parameters.** Text on dark cells is always black; v4 switches automatically between black / white. `vmin`, `vmax`, `center`, `fmt`, `sort` are not adjustable. (Text color fixed in stage 4; parameters untouched.)
 
-**gwheatmap（phe_heatmap）**
-- **[已修复·阶段 4] 没有 −log10P 点大小图例。** 现在图例只有 Cis/Trans，看不出点大小代表什么。
-- **[已修复·阶段 2，`scatter.dense_alpha`] 不透明。** alpha 1.0，cis 对角线上大量点互相遮挡；v4 是 0.5。
-- **[已修复·阶段 7] 顶部密度 / 曼哈顿面板 `add_b` 没有了。** v4 默认关闭。（`manhattan=True`，高度 `gwheatmap.top_ratio`。）
-- **[已修复·阶段 2，`thresholds.color`] 分隔线用浅蓝**，和数据点抢视线；v4 是灰色。
+**gwheatmap (phe_heatmap)**
+- **[Fixed, stage 4] No −log10P point size legend.** The legend currently only has Cis/Trans, so it is unclear what point size represents.
+- **[Fixed, stage 2, `scatter.dense_alpha`] Opaque.** alpha 1.0, so many points on the cis diagonal hide each other; v4 uses 0.5.
+- **[Fixed, stage 7] Top density / Manhattan panel `add_b` is gone.** Off by default in v4. (`manhattan=True`, height `gwheatmap.top_ratio`.)
+- **[Fixed, stage 2, `thresholds.color`] Separator lines are light blue**, competing with data points for attention; v4 uses gray.
 
-**DAF / compare_af 直方图**
-- **[已修复·阶段 1] [0,1] 之外的值被截掉。** 分箱写死为 `linspace(0,1,41)`（v5:plots/compare_af.py:68），RAF 超出 [0,1] 的变异被丢弃，而显示这些值正是这张诊断图的用途。
-- **[已修复·阶段 1] 默认尺寸下布局拥挤。** 图例压在数据和刻度上，右图 ylabel 贴着左图，离群点显得过粗。
-- **[缺失·中] 拿不到离群变异表。** v4 返回 `(fig, outliers)`，v5 只返回 fig。
+**DAF / compare_af histogram**
+- **[Fixed, stage 1] Values outside [0,1] are cut off.** Bins are hard-coded as `linspace(0,1,41)` (v5:plots/compare_af.py:68), so variants with RAF outside [0,1] are dropped, while showing these values is exactly the purpose of this diagnostic plot.
+- **[Fixed, stage 1] Crowded layout at default size.** The legend covers data and ticks, the right plot's ylabel touches the left plot, and outliers look too thick.
+- **[Missing, medium] Outlier variant table unavailable.** v4 returns `(fig, outliers)`; v5 only returns fig.
 
-## 5. 两研究 / 多研究图
+## 5. Two-study / multi-study plots
 
 **Miami**
-- **[已修复·阶段 1] 标签截断（X2 和 1 节同一问题）。** 默认上限 30，BMI 面板因此丢了 GON4L、STK39、HHEX 等约 10 个基因名。
-- **[简陋·中] 两面板强制同一 y 轴范围。** v5:plots/miami.py:95 用两个研究的最大值定一个 ylim，BMI 面板的峰被挤在底部；v4 两半各自定范围。目前没有开关。
-- **[已修复·阶段 3，`per_study`] 面板不能分别设参数。** v4 任何 mqq 参数都可以加 1/2 后缀（如 `anno_set1`、`sig_level2`、`pinpoint`、`additional_line`，见 v4:viz_plot_miamiplot2.py:397）。v5 只有 `highlight_by_study` 能按研究分别设置。（阶段 3 已改为 `per_study`，见下文进展。）
-- **[简陋·低] 染色体标签。** 下半面板没有刻度，重叠的染色体号被隐藏，中缝也更宽。
+- **[Fixed, stage 1] Label truncation (same issue as X2 and section 1).** The default limit is 30, so the BMI panel lost about 10 gene names, including GON4L, STK39, HHEX.
+- **[Crude, medium] Both panels forced to the same y-axis range.** v5:plots/miami.py:95 uses the maximum of the two studies to set one ylim, squashing the BMI panel's peaks at the bottom; in v4 each half sets its own range. There is currently no switch.
+- **[Fixed, stage 3, `per_study`] Panels cannot be configured separately.** In v4 any mqq parameter can take a 1/2 suffix (e.g. `anno_set1`, `sig_level2`, `pinpoint`, `additional_line`, see v4:viz_plot_miamiplot2.py:397). In v5 only `highlight_by_study` can be set per study. (Changed to `per_study` in stage 3; see progress below.)
+- **[Crude, low] Chromosome labels.** The lower panel has no ticks, overlapping chromosome numbers are hidden, and the middle gap is wider.
 
-**Stacked（区域）**
-- **[已修复·阶段 1] 没有重组率。** `regional_panel` 本身支持 `recombination`，但 `v5:panels/kinds.py:96-105` `_build_regional` 没有传进去，所以 stacked 区域图里永远不会出现。**这是接线遗漏，改起来便宜。**
-- **[已修复·阶段 3] 不支持多参考变异 LD。** 与第 2 节的多 lead 是同一问题。
-- **[缺失·中] 没有染色质轨道入口。** v4 有 `region_chromatin_files`、`region_chromatin_labels`、`region_chromatin_height`；v5 只能在 `plot_panels` 里手工组装。
-- **[已修复·阶段 2] 贯穿各面板的 lead 竖线默认关闭。** v4 默认用红色虚线贯穿所有面板。
-- **[简陋·中] 面板标题和高度。** v4 在面板左上角写标题，`mqq_height`、`gene_track_height`、`region_hspace` 可调；v5 把名字放进 y 轴标题，`PANEL_ASPECT` 写死。
-- **[已修复·阶段 3，合并基因轨道] 基因轨道。** 示例中只画出 MC4R 一行，需要用同一区域再核对一次。
+**Stacked (regional)**
+- **[Fixed, stage 1] No recombination rate.** `regional_panel` itself supports `recombination`, but `_build_regional` in `v5:panels/kinds.py:96-105` does not pass it in, so it never appears in stacked regional plots. **This is a wiring omission and cheap to fix.**
+- **[Fixed, stage 3] Multi-reference-variant LD not supported.** Same issue as multi-lead in section 2.
+- **[Missing, medium] No entry point for chromatin tracks.** v4 has `region_chromatin_files`, `region_chromatin_labels`, `region_chromatin_height`; v5 can only assemble them by hand in `plot_panels`.
+- **[Fixed, stage 2] Lead vertical line across panels off by default.** v4 draws a red dashed line across all panels by default.
+- **[Crude, medium] Panel titles and heights.** v4 writes titles at the top left of panels, and `mqq_height`, `gene_track_height`, `region_hspace` are adjustable; v5 puts the name into the y-axis title, and `PANEL_ASPECT` is hard-coded.
+- **[Fixed, stage 3, merged gene tracks] Gene track.** Only one row (MC4R) is drawn in the example; needs to be re-checked with the same region.
 
-**Stacked（全基因组）**
-- **[已修复·阶段 6] 不能逐面板选模式。** v4 的 `mode="mqq"` 和 `pm=[...]` 可以逐行混排 Manhattan 和 QQ。（`plot_stacked(qq=True)`，按研究用 `per_study={"BMI": {"qq": True}}`；YAML 里 `kind: association` 加 `qq: true`。）
-- **[部分修复·阶段 3：`per_study` 可设 `anno`、`anno_set`；`anno_style`、pinpoint 未做] 不能按面板设置标注。** v4 有 `anno_set1/2`、`anno_style`、按面板的 pinpoint。
+**Stacked (genome-wide)**
+- **[Fixed, stage 6] Mode cannot be chosen per panel.** v4's `mode="mqq"` and `pm=[...]` can mix Manhattan and QQ row by row. (`plot_stacked(qq=True)`, per study with `per_study={"BMI": {"qq": True}}`; in YAML, `kind: association` plus `qq: true`.)
+- **[Partly fixed, stage 3: `per_study` can set `anno`, `anno_set`; `anno_style`, pinpoint not done] Annotation cannot be set per panel.** v4 has `anno_set1/2`, `anno_style`, and per-panel pinpoint.
 
 **compare_effect**
-- **[部分修复·阶段 3：侧边标签避让、选标函数；`anno_min`、`anno_diff`、`anno_het` 未做] 标注能力。** v4 支持 `anno=True`、列名、GENENAME 或 dict，`anno_het`，`anno_min`、`anno_diff` 过滤，按对角线左右分组做避让并画箭头（v4:viz_plot_compare_effect.py:940）。v5 只有固定偏移 (3,3) 的 annotate（v5:plots/compare_effect.py:84-89）。
-- **[简陋·中] 回归文字只剩一种。** v4 的 `reg_text` 有 full、r、r2 三种模式，带 jackknife r SE、`reg_box`、`null_beta`，P 用 2.13×10⁻³ 这种格式；v5 只有固定一行 "P = 0.002"。
-- **[缺失·中] OR 模式等。** `mode="OR"`、`maf_level`、`allele_match`、`include_all` 都没有了；v5 只认 BETA/SE（v5:prepare/compare.py:146）。
-- **[已修复·阶段 1] 误差线和点同色。** Height 那一簇糊成一片橙色；v4 是浅灰 #cccccc，画在点的后面。
-- **[已修复·阶段 1] 回归线与 "Height only" 同色。** 两者都是 #D55E00（academic.yaml:117），分不清哪条是拟合线；v4 是浅灰虚线。
-- **[已修复·阶段 1] 异质性图例只剩一条。** v5 只有 "Heterogeneity FDR < 0.05"，缺 Phet 不显著那条；v4 有 "Heterogeneity test:" 小标题，黑边和白边各一条。het 图的图例标题还和对角线重叠。
-- **[已修复·阶段 5] 格式细节。** 图例里的 P 写成 "5e-08"，v4 是 5×10⁻⁸；x 轴刻度标签互相重叠。（P 已是 5×10⁻⁸，文档图片原先过时；两轴最多 5 个刻度；回归文字用真减号。）
+- **[Partly fixed, stage 3: side label avoidance, label selection function; `anno_min`, `anno_diff`, `anno_het` not done] Annotation capability.** v4 supports `anno=True`, a column name, GENENAME or dict, `anno_het`, `anno_min` and `anno_diff` filters, and groups labels on either side of the diagonal for avoidance with arrows (v4:viz_plot_compare_effect.py:940). v5 only has annotate with a fixed (3,3) offset (v5:plots/compare_effect.py:84-89).
+- **[Crude, medium] Only one regression text left.** v4's `reg_text` has three modes (full, r, r2), with jackknife r SE, `reg_box`, `null_beta`, and P formatted like 2.13×10⁻³; v5 only has a fixed single line "P = 0.002".
+- **[Missing, medium] OR mode, etc.** `mode="OR"`, `maf_level`, `allele_match`, `include_all` are all gone; v5 only accepts BETA/SE (v5:prepare/compare.py:146).
+- **[Fixed, stage 1] Error bars same color as points.** The Height cluster blurs into an orange blob; v4 uses light gray #cccccc, drawn behind the points.
+- **[Fixed, stage 1] Regression line same color as "Height only".** Both are #D55E00 (academic.yaml:117), so it is unclear which line is the fit; v4 uses a light gray dashed line.
+- **[Fixed, stage 1] Only one heterogeneity legend entry left.** v5 only has "Heterogeneity FDR < 0.05", missing the non-significant Phet entry; v4 has a "Heterogeneity test:" subheading with one black-edged and one white-edged entry. The het plot's legend title also overlaps the diagonal.
+- **[Fixed, stage 5] Formatting details.** P in the legend is written "5e-08", v4 uses 5×10⁻⁸; x-axis tick labels overlap. (P is already 5×10⁻⁸; the docs image was outdated; at most 5 ticks on both axes; regression text uses a true minus sign.)
 
 **effect_multi**
-- **[已修复·阶段 7] 不能映射列和分组。** 没有 `size`、`hue`、`style` 映射，没有 `group`、`y_sort`，没有标题。整体视觉比 v4 好。（颜色固定为研究；`size`、`shape`、`order`、`group`、`title` 已有。）
+- **[Fixed, stage 7] Columns and groups cannot be mapped.** No `size`, `hue`, `style` mapping, no `group`, `y_sort`, no title. Overall visuals are better than v4. (Color is fixed to study; `size`, `shape`, `order`, `group`, `title` now exist.)
 
 **compare_af**
-- **[已修复·阶段 1] 图例越界。** 右侧直方图的长图例盖到左侧散点图上；y 轴显示 "1e6" 偏移记号。回归线是橙色实线，盖住了对角线。改起来便宜。
-- 第 4 节 DAF 中的 [0,1] 截断和不返回离群表两个问题，这里同样存在。
+- **[Fixed, stage 1] Legend out of bounds.** The long legend of the right histogram covers the left scatter plot; the y-axis shows a "1e6" offset marker. The regression line is a solid orange line covering the diagonal. Cheap to fix.
+- The two issues in section 4 DAF, [0,1] truncation and no outlier table, also exist here.
 
 **SNP density**
-- **[已修复·阶段 1] 设了 `sig_level` 后坐标轴失真。** v5 先筛出显著子集，再只用这个子集建 `GenomeCoord`（v5:plots/snp_density.py:62-72），chr7 被拉宽，没有显著位点的染色体直接消失。应改为按全基因组建坐标轴。
-- 按密度着色和均值线缺失，见第 1 节。v4 的均值线在实图里画到了 y≈0，疑似 v4 本身就有 bug。
+- **[Fixed, stage 1] Axis distorted when `sig_level` is set.** v5 first filters the significant subset, then builds `GenomeCoord` from that subset only (v5:plots/snp_density.py:62-72), so chr7 is stretched and chromosomes without significant loci disappear. The axis should be built from the whole genome.
+- Coloring by density and mean lines are missing; see section 1. In real plots v4's mean line is drawn at y≈0, likely a bug in v4 itself.
 
 ---
 
-## 6. 建议优先级
+## 6. Suggested priorities
 
-**便宜且明显（建议先做）**
-1. `feature_track` 的基因名裁切和重叠：复用 `genes` 图层的夹紧和避让，或者干脆合并成一个图层。
-2. stacked 区域图接上重组率（`kinds._build_regional`）。
-3. SNP density 设 `sig_level` 时按全基因组建坐标轴。
-4. `labels.max` 恢复到 40，截断时写日志；`anno="GENENAME"` 默认斜体。
-5. `highlight_layer` 传入 group，支持多组颜色。
-6. 图例位置改为 `best`，涉及 QQ、power、compare_af。MQQ 的 QQ 面板恢复 y 轴标题。
-7. compare_effect：误差线改浅灰，回归线改用中性色，补上 Phet 不显著那条图例。DAF 直方图不截断 [0,1]。
-8. 功效曲线改用对数网格；phenogram 标记线加粗；forest 方块面积与权重成正比，加回合并估计线和表头。
+**Cheap and visible (suggested first)**
+1. `feature_track` gene name clipping and overlap: reuse the `genes` layer's clamping and avoidance, or simply merge them into one layer.
+2. Wire recombination rate into stacked regional plots (`kinds._build_regional`).
+3. SNP density builds the axis from the whole genome when `sig_level` is set.
+4. Restore `labels.max` to 40 and log on truncation; `anno="GENENAME"` italic by default.
+5. `highlight_layer` passes group, supporting multiple group colors.
+6. Change legend position to `best` for QQ, power, compare_af. Restore the y-axis title of MQQ's QQ panel.
+7. compare_effect: error bars light gray, regression line a neutral color, add the non-significant Phet legend entry. DAF histogram does not truncate [0,1].
+8. Power curves use a log grid; thicker phenogram marker lines; forest square area proportional to weight, restore the pooled estimate line and headers.
 
-**阶段 1 完成情况（2026-11-17）**：上面 8 条都已完成。
+**Stage 1 status (2026-11-17)**: all 8 items above are done.
 
-已做的改动：
-- **`feature_track`**：名字的分行和边界夹紧改用 `stack_genes`。
-- **stacked 区域图**：接上了重组率，plot_panels 的 regional 面板同样接上（默认 `recombination: true`）。重组率轴标题全图只写一次。
-- **SNP density**：坐标轴改按全基因组建立。
-- **标签**：
-  - `labels.max` 改为 40，截断时写日志；
-  - GENENAME 标签改用 `genes.fontstyle`。
-- **高亮**：每个高亮位点按 `highlight.colors` 依次取色。
-- **QQ、power**：图例改用 `best`；MQQ 的 QQ 面板恢复 y 轴标题。
-- **compare_effect**：
-  - 误差线改用 `errorbar.dense_color`（浅灰）；
-  - 回归线改为 #333333；
-  - 补上 Phet 不显著那条图例；
-  - 图例移到坐标轴外。
-- **compare_af**：直方图不再截掉 [0,1] 之外的值，y 轴刻度改成 k/M 形式，图例移到直方图上方。
-- **功效曲线**：网格改为对数间隔，再沿 β 插值，不再出现阶梯。
-- **Phenogram**：位点线加粗到 1.5pt，引线宽度单独设键 `leader_linewidth`。
-- **Forest**：
-  - 方块面积与权重成正比（`errorbar.weight_size`），方块和菱形加黑色描边；
-  - 每组加合并估计虚线；
-  - 加表头。
+Changes made:
+- **`feature_track`**: name row assignment and boundary clamping now use `stack_genes`.
+- **Stacked regional plot**: recombination rate wired in, and the same for plot_panels' regional panel (default `recombination: true`). The recombination rate axis title is written only once per figure.
+- **SNP density**: axis now built from the whole genome.
+- **Labels**:
+  - `labels.max` changed to 40, logs on truncation;
+  - GENENAME labels use `genes.fontstyle`.
+- **Highlight**: each highlighted locus takes colors from `highlight.colors` in order.
+- **QQ, power**: legends use `best`; MQQ's QQ panel has its y-axis title back.
+- **compare_effect**:
+  - error bars use `errorbar.dense_color` (light gray);
+  - regression line changed to #333333;
+  - non-significant Phet legend entry added;
+  - legend moved outside the axes.
+- **compare_af**: the histogram no longer cuts values outside [0,1], y-axis ticks use k/M form, legend moved above the histogram.
+- **Power curves**: grid changed to log spacing, then interpolated along β; no more steps.
+- **Phenogram**: locus lines thickened to 1.5pt, leader line width has its own key `leader_linewidth`.
+- **Forest**:
+  - square area proportional to weight (`errorbar.weight_size`), squares and diamonds get black outlines;
+  - a pooled estimate dashed line per group;
+  - headers added.
 
-阶段 1 渲染时看到、但没在这一阶段处理的问题：
-- 第二个高亮色 #0072B2 和染色体蓝色太接近（阶段 2 调主题）。
-- stacked 中重组率曲线压过数据点；academic 主题的 `recombination.ylim` 仍是自动（阶段 2）。
-- ~~stacked 里的 regional `genes` 图层，基因名会压住基因体，底行名字还会被裁掉。~~（阶段 3 合并基因轨道时已修复。）
-- Phenogram 中标签值缺失的位点只画一个点（阶段 3 的选标函数处理）。
+Issues seen while rendering stage 1 but not handled in that stage:
+- The second highlight color #0072B2 is too close to chromosome blue (theme tuning in stage 2).
+- In stacked, the recombination rate curve covers data points; the academic theme's `recombination.ylim` is still auto (stage 2).
+- ~~In stacked regional `genes` layer, gene names cover gene bodies, and bottom-row names are clipped.~~ (Fixed when gene tracks were merged in stage 3.)
+- In Phenogram, loci with missing label values draw only a dot (handled by the stage 3 label selection function).
 
-**阶段 2 完成情况（2026-11-17）**：主题默认值已补回，渲染结果和 v4 逐张对照过。
+**Stage 2 status (2026-11-17)**: theme defaults restored, and renders compared with v4 one by one.
 
-机制：
-- **全基因组图默认双栏宽**：`Style.explicit` 记录用户或主题明确设过的键。`genome_wide(style)` 只在 `figure.width` 未被明确设置时，把宽度改为 double。涉及 manhattan、mqq、miami、snp_density、stacked 全基因组。
-- **散点大小分档**：`significance_sizes` 在 P < 5e-4、P < suggestive、P < sig_level 三处分三档放大，最大到 `scatter.significant_scale` 倍（直径）。
-- **有序配色**：`ordered_colors(style, n)` 从 `sequential.colors` 由浅到深插值，用于 power 曲线和分层 QQ。单条 QQ 序列用染色体第一色。
+Mechanisms:
+- **Genome-wide plots default to double-column width**: `Style.explicit` records keys explicitly set by the user or theme. `genome_wide(style)` changes the width to double only when `figure.width` has not been explicitly set. Applies to manhattan, mqq, miami, snp_density, stacked genome-wide.
+- **Scatter size tiers**: `significance_sizes` enlarges at three tiers, P < 5e-4, P < suggestive, P < sig_level, up to `scatter.significant_scale` times (diameter).
+- **Ordered colors**: `ordered_colors(style, n)` interpolates `sequential.colors` from light to dark, used for power curves and stratified QQ. A single QQ series uses the first chromosome color.
 
-academic 主题：
+academic theme:
 
-| 项目 | 新默认值 |
+| Item | New default |
 |---|---|
-| 显著点放大倍数 | `significant_scale` 1.6 |
-| 密集点透明度 | `dense_alpha` 0.5（phe_heatmap 使用） |
-| 高亮色 | 不含蓝色 |
-| LD 点描边 | #4D4D4D，0.3pt |
-| lead 竖线 | 默认开启 |
-| 重组率 y 轴 | 固定 0–100 |
-| 有序配色 | `sequential.colors` #9ECAE1 → #08306B |
-| arc 描边 | 半透明 0.6 |
+| Significant point scale factor | `significant_scale` 1.6 |
+| Dense point alpha | `dense_alpha` 0.5 (used by phe_heatmap) |
+| Highlight colors | No blue |
+| LD point outline | #4D4D4D, 0.3pt |
+| Lead vertical line | On by default |
+| Recombination rate y-axis | Fixed 0–100 |
+| Ordered colors | `sequential.colors` #9ECAE1 → #08306B |
+| arc outline | Semi-transparent 0.6 |
 
-classic 主题：
-- `significant_scale` 设为 1.4。v4 的 `marker_size=(5,20)` 是面积，显著点直径约 4.5pt。v5 底点为 3.5pt，乘 2 会成团，乘 1.4 约 4.9pt，与 v4 一致。
-- 标签斜体，旋转 40°，引线浅灰。
+classic theme:
+- `significant_scale` set to 1.4. v4's `marker_size=(5,20)` is area, giving significant points a diameter of about 4.5pt. v5's base point is 3.5pt; ×2 would clump, ×1.4 gives about 4.9pt, matching v4.
+- Labels italic, rotated 40°, light gray leader lines.
 
-LD 图例：
-- 把 lead 变异 ID 写进图例；只有非 lead 变异缺 r² 时，才显示 NA。
-- 图例拆成两个：上行是 r² 分档，下行是 NA 和 lead。这样长 ID 不会撑开分档列，也不会撞上重组率轴。
+LD legend:
+- The lead variant ID is written into the legend; NA is shown only when non-lead variants lack r².
+- The legend is split in two: the top row is the r² tiers, the bottom row is NA and lead. This way long IDs do not widen the tier columns or hit the recombination rate axis.
 
-其他：
-- 分层 QQ 的图例放在 λGC 文字下方，不再重叠。
-- 分层 QQ 的 x 轴留出 5% 余量。
-- credible sets 中不属于任何集合的点用 `ld.missing_color`。
-- phe_heatmap 的分隔线用 `thresholds.color`。
+Other:
+- The stratified QQ legend sits below the λGC text, no longer overlapping.
+- Stratified QQ's x-axis gets a 5% margin.
+- In credible sets, points not in any set use `ld.missing_color`.
+- phe_heatmap separator lines use `thresholds.color`.
 
-阶段 2 渲染时看到、但没在这一阶段处理的问题：
-- stacked 区域图里，上下两个面板的重组率刻度在交界处，“100”和“0”挨得很近（阶段 3 的 stacked 布局一起处理）。
-- v5 默认图幅按期刊尺寸，比 v4 小得多。所以即使点的绝对大小与 v4 相同，密集峰仍显得更粗重。是否给全基因组图再降底点大小，留到阶段 3 一起看。
+Issues seen while rendering stage 2 but not handled in that stage:
+- In stacked regional plots, the recombination rate ticks of the upper and lower panels meet at the boundary, so "100" and "0" are very close (handled together with the stage 3 stacked layout).
+- v5's default figure size follows journal dimensions and is much smaller than v4. So even with the same absolute point size as v4, dense peaks still look heavier. Whether to further reduce the base point size for genome-wide plots is deferred to stage 3.
 
-**阶段 3 进展**
+**Stage 3 progress**
 
-- **对照脚本**：放在 `examples/7_visualization/v4_compare/`。
-  - `render_v4.py` 在 v4 环境里渲染文档图的 v4 版本；
-  - `compare.py` 把它和 `render_all.py` 的输出左右拼成对照图，并生成 `index.html`。
-- **标签图层（1/6）**：`layers/labels.py` 新增 `side_labels`，用于把标签放在点的侧边。
-  - region 的 lead 标签、trumpet、compare_effect 都改用它。
-  - 它与 Manhattan 上方的标签行读同一组 `labels.*`：箭头、两端间隙、字体。
-  - 放置规则：每个标签依次尝试首选侧的同高位置、上下最多 4 行、另一侧，取第一个空位。空位必须在坐标轴内，并且不压已放的标签、图例和被标注的点。找不到空位的标签不画，函数返回实际画出的个数。
-  - compare_effect 让标签朝远离对角线的一侧。
-  - 标签按点的单位计算位置，所以改到坐标轴范围确定之后再画。`draw_panel` 在画图层之前就设好 x 范围。
+- **Comparison scripts**: located in `examples/7_visualization/v4_compare/`.
+  - `render_v4.py` renders the v4 versions of the docs images in a v4 environment;
+  - `compare.py` places them side by side with the output of `render_all.py` and generates `index.html`.
+- **Label layer (1/6)**: `layers/labels.py` adds `side_labels` for placing labels beside points.
+  - region's lead labels, trumpet and compare_effect all switched to it.
+  - It reads the same `labels.*` group as the label row above Manhattan: arrows, gaps at both ends, font.
+  - Placement rule: each label tries, in order, the same height on the preferred side, up to 4 rows above and below, then the other side, and takes the first free slot. A free slot must be inside the axes and must not cover placed labels, legends or the annotated points. Labels with no free slot are not drawn, and the function returns the number actually drawn.
+  - compare_effect points labels away from the diagonal.
+  - Labels compute positions in point units, so they are drawn after the axis ranges are fixed. `draw_panel` sets the x range before drawing layers.
 
-  遗留问题：在 compare_effect 的异质性图这类密集图里，标签仍会压住未被标注的点。另外默认标注数（`labels.max` = 40）对散点图太多。这两点交给下一步的选标函数处理。
-- **选标函数（2/6）**：新增 `viz/prepare/labels.py` 的 `select_labels`。Manhattan、MQQ、Miami、stacked（association 和 regional 两种面板）、region、trumpet、compare_effect 都改用它。
-  - 规则：
-    1. `anno_set` 给出时，替换各图的默认候选（lead、lead 加高亮、最大效应、异质性变异）；
-    2. 标签文字来自 `anno` 列。也可以用伪列 `CHR:POS`，或 `GENENAME`（表中没有该列时取最近基因）；
-    3. 文字缺失时回退为 `CHR:POS`；
-    4. `anno_alias` 覆盖指定变异的文字；
-    5. 按重要性排序，截到 `labels.max`，截断时写日志。
-  - 以上 7 个 op 都新增了 `anno_set: list[str]` 和 `anno_alias: dict[str, str]`。只给 `anno_set` 或 `anno_alias` 而不给 `anno` 时，报 UsageError。
-  - 标注数上限仍由 style 键 `labels.max` 控制，不另设参数。
-  - op manifest 和 `docs/reference/viz.md` 已重新生成。`docs/reference` 的其余文件（architecture、modules、explorer）里的行数统计本来就过期，属于另一份未提交的文档工作，这次没有动。
-  - 遗留问题：
-    - 只给 `anno_set` 时，所有面板都用同一份。按研究分别设置，交给"按面板参数"处理。
-    - 用 `CHR:POS` 标注时，X 染色体显示为数据里的 23，没有换成 X。
-    - phenogram 还没有接入。
-    - 侧边标签仍可能压住未标注的点。
-- **按面板参数（3/6）**：`plot_miami` 和 `plot_stacked` 新增 `per_study={"研究名": {...}}`，为单个研究覆盖共享参数，删除 `highlight_by_study`（高亮改为共享的 `highlight` 加 `per_study`）。
-  - 可按研究设置的键（`panels/kinds.py`）：全基因组面板为 `anno`、`anno_set`、`anno_alias`、`highlight`、`sig_level`、`suggestive_level`、`window_kb`；regional 面板为 `anno`、`anno_set`、`anno_alias`、`highlight`、`sig_level`、`lead`。
-  - 研究名不存在，或者键不能按研究设置（例如 `build`、`style`），都报 UsageError。
-  - Miami 两个面板各用自己的阈值线和标签；y 范围按较小的 `sig_level` 计算，两面板保持对称。
-  - 顺带修复：阶段 1 的 `plots/forest.py` 直接导入了 `matplotlib.pyplot`，违反 ruff 的 TID251 规则，改为读 `matplotlib.rcParams`。
-- **y 轴截断（4/6）**：新增 `viz/coords/yaxis.py` 的 `YAxis`，作为全基因组面板的 -log10(P) y 轴。Manhattan、QQ、MQQ、Miami、stacked 的全基因组面板都用它。
-  - 实现方式：用 matplotlib 的函数刻度（function scale）压缩轴，数据仍是原始 -log10(P)。所以散点、阈值线、高亮、标签图层都不用换算坐标，`Coordinate` 协议也不用扩展（原计划第 3 条）。
-  - 新 style 键（不设 op 参数，与 `axes.ylim` 并列）：
-    - `axes.cut`：高于此值的部分被压缩；
-    - `axes.cut_share`：压缩部分占轴高的比例，默认 0.25。压缩倍数由最高点算出，取代 v4 的 `cutfactor` 和 `cut=True` 自动模式；
-    - `axes.cut_line_color`：截断处的虚线颜色；
-    - `axes.skip`：y 轴起点，低于它的点不画；
-    - `axes.break_size`：y 轴脊线上锯齿断轴标记的大小，`cut` 处和 `skip` 处各画一个。
-  - 刻度：截断以下均匀取整数刻度；截断处一个刻度；截断以上取少数几个，显示未压缩的原值，并与截断刻度保持距离。
-  - 给了 `axes.ylim` 时，`skip` 不生效，`cut` 仍然生效。
-  - `docs/Styles.md` 的常用键表已补上这几个键。
-  - 没做的：v4 的 `cut_log`（对数压缩）、`ylabels`、`ystep`。regional 图不支持截断。
-- **多 lead（5/6）**：`plot_region` 和 `plot_stacked`（以及 `plot_panels` 的 regional 面板）的 `lead` 改为 `list[str]`，单 lead 也写成 `lead=["rs1"]`。传字符串时报 UsageError，提示改写法。
-  - 数据：`prepare/region.py` 的 `join_ld` 对每个 lead 算 r²。`R2` 取对各 lead 的最大值，新列 `LEAD_GROUP` 记录 r² 最高的那个 lead（v4 的规则）。
-  - 着色：多 lead 时，变异取所属 lead 的颜色和形状，r² 越低颜色越浅。新 style 键 `ld.multi_colors` 和 `ld.multi_markers`，academic 用 Okabe-Ito 色，classic 用 v4 的颜色。lead 数超过颜色数时报 UsageError。lead 竖线和基因高亮也按 lead 着色。
-  - r² 图例：多 lead 时是放在面板上方的一组带框色条，每个 lead 一条，框的左端是 lead 的形状，名字在框左边。stacked 只在最上面的 regional 面板画一次，颜色按 lead 顺序对应，所以各研究应保持相同的 lead 顺序。
-  - 标签避让：侧边标签现在也避开面板内的 inset 坐标轴（色条、网格）和按坐标轴定位的文字。
-  - 顺带修复：
-    - `SumstatsMulti.plot_stacked` 原来没有把 `lead` 传给绘图函数，regional 模式下给的 lead 一直被忽略。
-    - `gwaslab-agent dev structure --check` 从阶段 1 起就不通过，之前提交时只跑了 ruff、manifest、skill 三项检查，没发现。已修复：
-      - 合并 `prepare/trumpet.py` 和 `prepare/manhattan.py` 里重复的 `highlight_groups`；
-      - `plot_stacked` op 的 regional 输入移到 `_stacked_region_inputs`；
-      - `region_genes`、`region_recombination` 移到 `sumstats/viz_data.py`，让 `mixins/viz.py` 回到基线行数以内。
-  - 没做的：stacked 里各研究 lead 列表不同时，只有最上面的面板有图例。
-- **合并基因轨道（6/6）**：`genes`（regional 的基因轨道）和 `feature_track`（`plot_track`、`plot_panels` 的 GTF/BED 轨道）共用 `layers/genes.py` 的 `draw_features`。
-  - 分行：两者都用 `stack_genes` 加 `name_bp_per_char`（`prepare/region.py`），名字宽度计入占位，名字以可见部分为中心并夹紧在窗口内。ZNF800、SND1 的名字完整，GCC1、ARF5、FSCN3、PAX4 不再互压。
-  - y 范围按点数（pt）拟合，顶行和底行的名字都留在面板内，外圈再留 0.2 行空白。stacked 底行名字不再被裁。
-  - 名字带方向箭头，统一写成 `NAME →` / `← NAME`。名字颜色默认跟随基因颜色（高亮基因用高亮色）；`tracks.label_color` 改为可空，academic 设为 null。
-  - 有外显子的基因画线加方框；没有外显子时，基因画线，`feature_track` 的 BED 区间画方框。
-  - 面板高度：基因轨道的高度比例按"行数 × `genes.fontsize` × 2.8"算（`row_height_pt`），不再用固定的 `ASPECT_WITH_GENES`。region、stacked、panels 共用 `STUDY_ASPECT`。
+  Remaining issues: in dense plots such as compare_effect's heterogeneity plot, labels still cover unannotated points. Also, the default label count (`labels.max` = 40) is too many for scatter plots. Both are left to the next step, the label selection function.
+- **Label selection function (2/6)**: new `select_labels` in `viz/prepare/labels.py`. Manhattan, MQQ, Miami, stacked (both association and regional panels), region, trumpet and compare_effect all switched to it.
+  - Rules:
+    1. When `anno_set` is given, it replaces each plot's default candidates (lead, lead plus highlights, largest effect, heterogeneous variants);
+    2. Label text comes from the `anno` column. The pseudo-column `CHR:POS` can also be used, or `GENENAME` (nearest gene when the table lacks that column);
+    3. Missing text falls back to `CHR:POS`;
+    4. `anno_alias` overrides the text of given variants;
+    5. Sort by importance, truncate to `labels.max`, log on truncation.
+  - All 7 ops above gained `anno_set: list[str]` and `anno_alias: dict[str, str]`. Giving only `anno_set` or `anno_alias` without `anno` raises UsageError.
+  - The label count limit is still controlled by the style key `labels.max`; no separate parameter.
+  - The op manifest and `docs/reference/viz.md` were regenerated. Line counts in the other `docs/reference` files (architecture, modules, explorer) were already out of date and belong to a separate uncommitted documentation effort, so they were not touched this time.
+  - Remaining issues:
+    - When only `anno_set` is given, all panels use the same one. Per-study settings are left to "per-panel parameters".
+    - With `CHR:POS` labels, the X chromosome shows as 23 from the data, not converted to X.
+    - phenogram is not wired in yet.
+    - Side labels may still cover unannotated points.
+- **Per-panel parameters (3/6)**: `plot_miami` and `plot_stacked` gain `per_study={"study name": {...}}` to override shared parameters for a single study; `highlight_by_study` is removed (highlighting becomes shared `highlight` plus `per_study`).
+  - Keys settable per study (`panels/kinds.py`): for genome-wide panels, `anno`, `anno_set`, `anno_alias`, `highlight`, `sig_level`, `suggestive_level`, `window_kb`; for regional panels, `anno`, `anno_set`, `anno_alias`, `highlight`, `sig_level`, `lead`.
+  - A nonexistent study name, or a key that cannot be set per study (e.g. `build`, `style`), raises UsageError.
+  - The two Miami panels each use their own threshold lines and labels; the y range is computed from the smaller `sig_level`, keeping the panels symmetric.
+  - Incidental fix: stage 1's `plots/forest.py` imported `matplotlib.pyplot` directly, violating ruff's TID251 rule; changed to read `matplotlib.rcParams`.
+- **y-axis truncation (4/6)**: new `YAxis` in `viz/coords/yaxis.py`, used as the -log10(P) y-axis of genome-wide panels. The genome-wide panels of Manhattan, QQ, MQQ, Miami and stacked all use it.
+  - Implementation: a matplotlib function scale compresses the axis while the data stays as raw -log10(P). So the scatter, threshold line, highlight and label layers need no coordinate conversion, and the `Coordinate` protocol needs no extension (item 3 of the original plan).
+  - New style keys (no op parameters, alongside `axes.ylim`):
+    - `axes.cut`: the part above this value is compressed;
+    - `axes.cut_share`: the fraction of axis height taken by the compressed part, default 0.25. The compression factor is computed from the highest point, replacing v4's `cutfactor` and the `cut=True` auto mode;
+    - `axes.cut_line_color`: color of the dashed line at the cut;
+    - `axes.skip`: y-axis start; points below it are not drawn;
+    - `axes.break_size`: size of the zigzag axis-break mark on the y-axis spine, one drawn at `cut` and one at `skip`.
+  - Ticks: evenly spaced integer ticks below the cut; one tick at the cut; a few above the cut showing uncompressed original values, kept away from the cut tick.
+  - When `axes.ylim` is given, `skip` has no effect, but `cut` still does.
+  - These keys were added to the common keys table in `docs/Styles.md`.
+  - Not done: v4's `cut_log` (log compression), `ylabels`, `ystep`. Regional plots do not support truncation.
+- **Multi-lead (5/6)**: `lead` in `plot_region` and `plot_stacked` (and the regional panel of `plot_panels`) becomes `list[str]`; a single lead is written as `lead=["rs1"]`. Passing a string raises UsageError suggesting the new form.
+  - Data: `join_ld` in `prepare/region.py` computes r² for each lead. `R2` takes the maximum across leads, and a new column `LEAD_GROUP` records the lead with the highest r² (v4's rule).
+  - Coloring: with multiple leads, a variant takes its lead's color and shape, lighter for lower r². New style keys `ld.multi_colors` and `ld.multi_markers`; academic uses Okabe-Ito colors, classic uses v4's colors. More leads than colors raises UsageError. Lead vertical lines and gene highlights are also colored by lead.
+  - r² legend: with multiple leads, a set of framed color bars above the panel, one per lead, with the lead's shape at the left end of the frame and the name to the left of the frame. stacked draws it only once, on the topmost regional panel, with colors mapped by lead order, so studies should keep the same lead order.
+  - Label avoidance: side labels now also avoid inset axes inside the panel (color bars, grids) and axes-positioned text.
+  - Incidental fixes:
+    - `SumstatsMulti.plot_stacked` previously did not pass `lead` to the plotting function, so in regional mode the given lead was always ignored.
+    - `gwaslab-agent dev structure --check` had been failing since stage 1; earlier commits only ran the ruff, manifest and skill checks, so it was not caught. Fixed:
+      - merged the duplicate `highlight_groups` in `prepare/trumpet.py` and `prepare/manhattan.py`;
+      - moved the regional inputs of the `plot_stacked` op into `_stacked_region_inputs`;
+      - moved `region_genes` and `region_recombination` into `sumstats/viz_data.py`, bringing `mixins/viz.py` back within its baseline line count.
+  - Not done: when studies in stacked have different lead lists, only the topmost panel has a legend.
+- **Merged gene tracks (6/6)**: `genes` (the regional gene track) and `feature_track` (the GTF/BED track of `plot_track` and `plot_panels`) share `draw_features` in `layers/genes.py`.
+  - Row assignment: both use `stack_genes` plus `name_bp_per_char` (`prepare/region.py`); name width counts toward occupancy, and names are centered on the visible part and clamped inside the window. ZNF800 and SND1 names are complete; GCC1, ARF5, FSCN3, PAX4 no longer overlap.
+  - The y range is fitted in points (pt), so names in the top and bottom rows stay inside the panel, with an extra 0.2-row margin outside. Bottom-row names in stacked are no longer clipped.
+  - Names carry direction arrows, uniformly written as `NAME →` / `← NAME`. Name color follows the gene color by default (highlighted genes use the highlight color); `tracks.label_color` becomes nullable, and academic sets it to null.
+  - Genes with exons are drawn as a line plus boxes; without exons, genes are drawn as a line, and `feature_track` BED intervals as boxes.
+  - Panel height: the gene track's height ratio is computed as "rows × `genes.fontsize` × 2.8" (`row_height_pt`), replacing the fixed `ASPECT_WITH_GENES`. region, stacked and panels share `STUDY_ASPECT`.
 
-**阶段 4 进展**
+**Stage 4 progress**
 
-- **rg 半矩阵（1/8）**：`plot_rg` 的 `show_rg` 从 bool 改为 `"none"`、`"upper"`、`"all"`。
-  - `"upper"`：上三角写 rg 数值，粗体、用色阶颜色；下三角照常画方块和星号。需要 `order`，保证两轴性状相同。对应 v4 的 `rganno="half"`。
-  - `"all"`：每个非对角格只写数值，星号接在数值后面。对应 v4 的 `rganno="full"` 加 `nb`。
-  - 数值颜色：取色阶颜色，越接近 0 越向 `labels.color` 靠拢，所以接近 0 的值不会因颜色太浅而看不清（v4 的 RdBu 在 0 附近是白字）。字号按格子大小缩小，保证数值不出格。
-  - 星号规则：新参数 `stars`，是一组校正方法，按从宽到严排列，第 k 个通过的规则给 k 颗星。默认 `["none", "fdr", "bonferroni"]`，与之前相同；`[]` 表示不画星号。所有规则共用一个 `sig_level`。
-  - `order` 现在同时定义两轴，矩阵为方阵。原来行取 `p1`、列取 `p2`，Height 只出现在行上。
-  - 格子网格线恢复，新 style 键 `heatmap.grid_color`、`heatmap.grid_linewidth`、`heatmap.value_fontweight`。
-  - `heatmap` 图层：方块上的文字自动在黑白之间切换（深色满格用白字），associations 热图也因此修复；星号下移到格子中心。
-  - 没做的：v4 的多个 `sig_levels`、`fdr_method="by"`。缩小后的数值字号不在主题字号表里。
+- **rg half-matrix (1/8)**: `show_rg` in `plot_rg` changes from bool to `"none"`, `"upper"`, `"all"`.
+  - `"upper"`: the upper triangle shows rg values, bold, in color-scale colors; the lower triangle draws squares and asterisks as usual. Requires `order` so both axes have the same traits. Corresponds to v4's `rganno="half"`.
+  - `"all"`: every off-diagonal cell shows only the value, with asterisks appended. Corresponds to v4's `rganno="full"` plus `nb`.
+  - Value color: taken from the color scale, pulled toward `labels.color` as the value approaches 0, so values near 0 are not unreadable from being too light (v4's RdBu gives white text near 0). Font size shrinks with cell size so values stay inside cells.
+  - Asterisk rule: new parameter `stars`, a list of correction methods ordered from loosest to strictest; passing the k-th rule gives k stars. Default `["none", "fdr", "bonferroni"]`, same as before; `[]` means no asterisks. All rules share one `sig_level`.
+  - `order` now defines both axes, and the matrix is square. Previously rows took `p1` and columns `p2`, and Height appeared only in rows.
+  - Cell grid lines restored, with new style keys `heatmap.grid_color`, `heatmap.grid_linewidth`, `heatmap.value_fontweight`.
+  - `heatmap` layer: text on squares switches automatically between black and white (white on dark full cells), which also fixes the associations heatmap; asterisks moved down to the cell center.
+  - Not done: v4's multiple `sig_levels`, `fdr_method="by"`. The shrunken value font size is not in the theme's font size table.
 
-- **Sankey 语义配色（2/8）**：
-  - 预设阶段用有序色阶（取 v4 的颜色），新 style 键 `sankey.maf_colors`（深蓝到浅蓝）、`sankey.p_colors`（红、橙、灰）、`sankey.beta_colors`（深紫到浅紫）。BETA 分档数与颜色数不同时，沿色阶插值。其他阶段按类别顺序取 `palette`。
-  - 原来写死的常量改为 style 键：`sankey.link_alpha`、`sankey.node_width`、`sankey.node_gap`、`sankey.curvature`。节点色带之间加白线（`sankey.separator_color`、`sankey.separator_width`）。
-  - 新参数：`stage_labels`、`colors`（按类别覆盖颜色）、`beta_bins`。`column_map` 不暴露，按 v5 的惯例先改列名。没有 `title`。
-  - 修复 `color_by="source"` 时节点和流颜色对不上：`source`、`target` 模式下，每个节点画一条自己颜色的色带。
-  - 顺带修复：
-    - 节点原来按类别名的字母序排列（P 阶段成了 Non-significant、P<5e-6、P<5e-8），改为预设顺序，第一个在最上面；
-    - 流按去向和来源的位置堆叠，交叉更少；
-    - BETA 分档的阈值从大到小覆盖，导致最高档 `|BETA|>0.3` 永远不会出现，已改正。
+- **Sankey semantic colors (2/8)**:
+  - Preset stages use ordered color scales (v4's colors), with new style keys `sankey.maf_colors` (dark blue to light blue), `sankey.p_colors` (red, orange, gray), `sankey.beta_colors` (dark purple to light purple). When the number of BETA bins differs from the number of colors, colors are interpolated along the scale. Other stages take `palette` in category order.
+  - Previously hard-coded constants become style keys: `sankey.link_alpha`, `sankey.node_width`, `sankey.node_gap`, `sankey.curvature`. White lines added between node color bands (`sankey.separator_color`, `sankey.separator_width`).
+  - New parameters: `stage_labels`, `colors` (per-category color overrides), `beta_bins`. `column_map` is not exposed; following v5 convention, rename columns first. No `title`.
+  - Fixed node and flow colors not matching with `color_by="source"`: in `source` and `target` modes, each node draws a band in its own color.
+  - Incidental fixes:
+    - Nodes were sorted alphabetically by category name (the P stage became Non-significant, P<5e-6, P<5e-8); now in preset order, with the first on top;
+    - Flows are stacked by the positions of their destination and source, with fewer crossings;
+    - BETA bin thresholds were applied from large to small, so the top bin `|BETA|>0.3` never appeared; corrected.
 
-- **Forest（3/8）**：方块面积按权重、合并估计虚线、表头和描边在阶段 1 已完成。这次补上可调项，新 style 键：
-  - `forest.study_color`、`forest.summary_color`：研究方块和合并菱形的颜色，null 表示取 palette 前两色；
-  - `forest.table_width`：右侧文本列相对作图列的宽度；
-  - `forest.decimals`：文本列的小数位数。
+- **Forest (3/8)**: square area by weight, the pooled estimate dashed line, headers and outlines were done in stage 1. This round adds adjustable options, with new style keys:
+  - `forest.study_color`, `forest.summary_color`: colors of study squares and the pooled diamond; null means the first two palette colors;
+  - `forest.table_width`: width of the right text columns relative to the plot column;
+  - `forest.decimals`: decimal places in the text columns.
 
-  没做的：随机效应合并、按研究单独着色。
-- **Trumpet（4/8）**：
-  - 标签按 v4 排成两排：正效应在喇叭口上方，负效应在下方，竖排或按 `labels.rotation` 斜排，肘形引线连回点。坐标轴为两排标签各留一条带，y 刻度只留在数据范围内；有标签时图例移到右侧，从上方标签带下面开始依次排列。
-  - 默认每个 locus（`highlight_window_kb`）只标效应最大的一个。`anno_max_maf`、`anno_min_effect` 对应 v4 的 `anno_x`、`anno_y`，只标稀有且效应大的点；`anno="GENENAME"` 配合 `build` 可用。
-  - 新增 `hue`（分类列着色，带图例）、`size`（数值列按面积缩放，带图例）、`xlim`、`ylim`。x 轴默认从最小 MAF 所在的数量级开始，左端不再大片留白。
-  - `labels` 图层新增 `below=True`，标签排在点的下方。
+  Not done: random-effects pooling, per-study colors.
+- **Trumpet (4/8)**:
+  - Labels arranged in two rows as in v4: positive effects above the trumpet mouth, negative below, vertical or slanted per `labels.rotation`, with elbow leader lines back to the points. The axes reserve a band for each label row, y ticks stay within the data range; with labels, the legend moves to the right, stacked starting below the upper label band.
+  - By default only the largest effect per locus (`highlight_window_kb`) is labeled. `anno_max_maf` and `anno_min_effect` correspond to v4's `anno_x` and `anno_y`, labeling only rare, large-effect points; `anno="GENENAME"` works together with `build`.
+  - New `hue` (color by a categorical column, with legend), `size` (scale area by a numeric column, with legend), `xlim`, `ylim`. The x-axis starts by default at the order of magnitude of the smallest MAF, so there is no large blank area at the left end.
+  - The `labels` layer gains `below=True`, placing labels below the points.
 
-  没做的：`xscale`、`or_to_rr`、`yscale_factor`、`title`、`xlabel`/`ylabel`、`xticks`；v4 的 repel；功效曲线网格（另列）。
-- **Phenogram（5/8）**：
-  - `plot_phenogram` 新增 `shape`、`color` 两个参数（对应 v4 的 `anno_shape`、`anno_color`），形状和颜色分别编码两列；`group` 仍表示一列同时决定形状和颜色。每个位点按（形状，颜色）组合各画一个标记。
-  - 两列不同时，图例分 Shape、Color 两行，Shape 行的标记用 `phenogram.legend_color` 着色；同一列时仍是一行。
-  - 新 style 键：`phenogram.fontweight`；`phenogram.halo_width`、`phenogram.halo_color`（标签白色光晕，默认 1.5pt）；`phenogram.marker_edgecolor`、`phenogram.marker_edgewidth`（标记描边，原来写死为 0）。
-  - 内部：`phenogram_hits` 输出 `shape_index`、`color_index`，block 的 `groups` 改为（形状，颜色）对。
+  Not done: `xscale`, `or_to_rr`, `yscale_factor`, `title`, `xlabel`/`ylabel`, `xticks`; v4's repel; power curve grid (listed separately).
+- **Phenogram (5/8)**:
+  - `plot_phenogram` gains `shape` and `color` parameters (corresponding to v4's `anno_shape`, `anno_color`), so shape and color encode two columns separately; `group` still means one column determining both shape and color. Each locus draws one marker per (shape, color) combination.
+  - When the two columns differ, the legend is split into Shape and Color rows, with Shape-row markers colored by `phenogram.legend_color`; when they are the same column, it is still one row.
+  - New style keys: `phenogram.fontweight`; `phenogram.halo_width`, `phenogram.halo_color` (white label halo, default 1.5pt); `phenogram.marker_edgecolor`, `phenogram.marker_edgewidth` (marker outline, previously hard-coded to 0).
+  - Internal: `phenogram_hits` outputs `shape_index`, `color_index`, and the block's `groups` becomes (shape, color) pairs.
 
-  没做的：标签值缺失时回退到 rsID 或 Chr:POS（X2）；连线箭头；逐个标签覆盖样式。另外 academic 的 `phenogram.line_color` 与 `phenogram.colors` 第二色相同（#D55E00），颜色编码时第二类标记和位点线同色，以后可考虑改线色。
+  Not done: falling back to rsID or Chr:POS when label values are missing (X2); connector arrows; per-label style overrides. Also, academic's `phenogram.line_color` is the same as the second color of `phenogram.colors` (#D55E00), so with color encoding the second category's markers match the locus line color; consider changing the line color later.
 
-- **gwheatmap（6/8）**：
-  - 新增 −log10(P) 点大小图例，放在 Cis/Trans 图例下方。点面积按值线性增长，从 `scatter.size` 到新键 `scatter.size_max`（academic 6pt，presentation 10pt）；原来按直径线性、上限借用 `highlight.lead_size`（5pt），大小差别几乎看不出。
-  - 图例的示例值取整：在数值范围内等距取三个，按间距的数量级取整（如 7.3–90 给出 10、50、90）。
-  - 单栏宽度下染色体刻度标签会挤在一起，现在逐个检查，碰到前一个的就不写。
-  - `layers/scatter.py` 新增 `area_sizes` 和 `size_legend`，trumpet 的 `size=` 也改用它们。
+- **gwheatmap (6/8)**:
+  - New −log10(P) point size legend, placed below the Cis/Trans legend. Point area grows linearly with the value, from `scatter.size` to the new key `scatter.size_max` (academic 6pt, presentation 10pt); previously it was linear in diameter with the upper limit borrowed from `highlight.lead_size` (5pt), so size differences were barely visible.
+  - Legend example values are rounded: three evenly spaced values within the range, rounded to the order of magnitude of the spacing (e.g. 7.3–90 gives 10, 50, 90).
+  - At single-column width, chromosome tick labels crowd together; now each is checked and skipped if it collides with the previous one.
+  - `layers/scatter.py` gains `area_sizes` and `size_legend`, and trumpet's `size=` also uses them.
 
-  没做的：顶部密度 / 曼哈顿面板 `add_b`（v4 默认关闭）。~~Manhattan 等其他全基因组图的染色体刻度没有做同样的稀疏处理。~~（复核：`GenomeCoord.decorate` 早已用 `_visible_labels` 稀疏，单栏 Manhattan 显示 1、3、5…X。）
+  Not done: the top density / Manhattan panel `add_b` (off by default in v4). ~~Chromosome ticks of other genome-wide plots such as Manhattan are not thinned the same way.~~ (Re-checked: `GenomeCoord.decorate` already thins with `_visible_labels`; single-column Manhattan shows 1, 3, 5…X.)
 
-- **Arc（7/8）**：
-  - `score_col` 默认 `"auto"`：BEDPE 的 `score` 列是数值时自动按它着色（同 v4）；`None` 或 `"none"` 关闭。panels 布局里 `arcs` 图层的 `score:` 同样默认自动。用到的列记在表的 `attrs["score_col"]`，日志会写出来。
-  - 色条不再压住弧：在弧上方加一条带放色条，名字写在色条左边，刻度最多三个。带高按点数计算，最多占面板一半。
+- **Arc (7/8)**:
+  - `score_col` defaults to `"auto"`: when the BEDPE `score` column is numeric, color by it automatically (same as v4); `None` or `"none"` turns it off. The `score:` of the `arcs` layer in panels layouts is also auto by default. The column used is recorded in the table's `attrs["score_col"]` and written to the log.
+  - The color bar no longer covers arcs: a band above the arcs holds the color bar, with the name to its left and at most three ticks. The band height is computed in points, taking at most half the panel.
 
-  没做的：色条位置和宽度不可调（常量）。
+  Not done: color bar position and width not adjustable (constants).
 
-- **Credible sets（8/8）**：
-  - 每个 credible set 用不同形状（新 style 节 `credible_sets.markers`：o ^ s D v P），颜色仍按 palette，灰度打印也能区分；集合标记加白色细描边（`credible_sets.edgecolor`、`credible_sets.edgewidth`）。不在任何集合的点用 `ld.missing_color` 和 `credible_sets.other_marker`。
-  - 图例不再压住右上角的点：`plot_pipcs` 单图时放在坐标轴上方一行（同 LD 图例）；stacked / panels 里的 PIP 面板放在面板右侧，避免撞上上一个面板。`draw_pipcs(legend=)` 取 "above" / "right" / None。
+- **Credible sets (8/8)**:
+  - Each credible set uses a different shape (new style section `credible_sets.markers`: o ^ s D v P), colors still from palette, distinguishable in grayscale print; set markers get a thin white outline (`credible_sets.edgecolor`, `credible_sets.edgewidth`). Points not in any set use `ld.missing_color` and `credible_sets.other_marker`.
+  - The legend no longer covers points at the top right: for a single `plot_pipcs` plot it goes in a row above the axes (like the LD legend); for PIP panels in stacked / panels it goes to the right of the panel to avoid hitting the panel above. `draw_pipcs(legend=)` takes "above" / "right" / None.
 
-  没做的：v4 非 CS 点是灰色 X，v5 保留灰色圆点（`credible_sets.other_marker` 可改）。
+  Not done: v4's non-CS points are gray X; v5 keeps gray dots (changeable via `credible_sets.other_marker`).
 
-阶段 4 全部完成。
+Stage 4 is complete.
 
-**阶段 5 进展（第二轮"便宜且明显"）**
+**Stage 5 progress (second round of "cheap and visible")**
 
-- **`CHR:POS` 标签**：`chr_pos` 把 23/24/25 写成 X/Y/MT（按物种的染色体表），所有用 `anno="CHR:POS"` 或缺失回退为 Chr:POS 的标签都受益。
-- **Phenogram**：标签值缺失时回退为 `CHR:POS`（与其他图相同），不再只画一个没有文字的点。academic 的 `phenogram.line_color` 改为暗红 #B2182B，不再与第二个标记色 #D55E00 相同。文档的 phenogram 图片已重新生成。
-- **Effect**：EAF 侧栏固定为 0–1，条形长度可以跨图比较。presentation 主题下 QQ 最右点被裁的问题复核过，阶段 2 的 x 轴余量已解决。
-- **染色体刻度稀疏**：复核 Manhattan 等全基因组图已在 `GenomeCoord` 里稀疏，无需改动。
-- **`ld_links`**：保留图层，接入 v4 式 `ld_link` 需要成对 LD 的 prepare，移到需要设计的部分。
-- **Panels**：ld_block 面板自带 r² 色条（右下空角）；不写 `height_ratio` 时三角面板默认 3、轨道 1，panels.png 的 LD 三角不再被压扁。
-- **compare_effect**：两轴最多 5 个刻度，单栏宽度下 −0.125 这类标签不再重叠；回归文字的负数用真减号，−0.00 写成 0.00。文档图片重新生成（图例 P 显示为 5×10⁻⁸）。
+- **`CHR:POS` labels**: `chr_pos` writes 23/24/25 as X/Y/MT (per the species' chromosome table); all labels using `anno="CHR:POS"` or falling back to Chr:POS benefit.
+- **Phenogram**: missing label values fall back to `CHR:POS` (same as other plots), instead of drawing a dot with no text. academic's `phenogram.line_color` changed to dark red #B2182B, no longer the same as the second marker color #D55E00. The phenogram images in the docs were regenerated.
+- **Effect**: the EAF side bar is fixed to 0–1, so bar lengths can be compared across plots. The clipped rightmost QQ point under the presentation theme was re-checked; stage 2's x-axis margin already solved it.
+- **Chromosome tick thinning**: re-checked that Manhattan and other genome-wide plots are already thinned in `GenomeCoord`; no change needed.
+- **`ld_links`**: keep the layer; wiring in v4-style `ld_link` needs a pairwise-LD prepare step, moved to the part that needs design.
+- **Panels**: ld_block panels carry their own r² color bar (in the empty lower-right corner); without `height_ratio`, triangle panels default to 3 and tracks to 1, so the LD triangle in panels.png is no longer squashed.
+- **compare_effect**: at most 5 ticks on both axes, so labels like −0.125 no longer overlap at single-column width; negative numbers in the regression text use a true minus sign, and −0.00 is written as 0.00. Docs images regenerated (legend P shows as 5×10⁻⁸).
 
-**需要设计的大块**
-- 通用标签排布（避让、引线、按对角线或方向分组），统一给 region、trumpet、phenogram、compare_effect 使用（X1）。
-- 选标参数集：`anno_set`、`anno_alias`、`anno=True`、`max_rows`、按面板设置（X2，以及 Miami、stacked 的按面板参数）。
-- ~~y 轴截断：`cut`、`skip`，加锯齿断轴。~~（阶段 3 已完成，见上文。）
-- ~~多 lead 区域图和 stacked 的多参考变异 LD。~~（阶段 3 已完成，见上文。）
-- ~~rg 半矩阵模式；Sankey 语义配色。~~（阶段 4 已完成。scatter 大小分档已在阶段 2 完成。）
-- 决定 `plot_lead_overlap` 和 `gl.scatter` 是否需要 v5 替代；如果不做，记入 FUTURE_PLAN.md。
+**Big pieces that need design**
+- General label layout (avoidance, leader lines, grouping by diagonal or direction), shared by region, trumpet, phenogram and compare_effect (X1).
+- Label selection parameter set: `anno_set`, `anno_alias`, `anno=True`, `max_rows`, per-panel settings (X2, plus per-panel parameters for Miami and stacked).
+- ~~y-axis truncation: `cut`, `skip`, plus zigzag axis break.~~ (Done in stage 3, see above.)
+- ~~Multi-lead regional plots and multi-reference-variant LD in stacked.~~ (Done in stage 3, see above.)
+- ~~rg half-matrix mode; Sankey semantic colors.~~ (Done in stage 4. Scatter size tiers done in stage 2.)
+- Decide whether `plot_lead_overlap` and `gl.scatter` need v5 replacements; if not, record them in FUTURE_PLAN.md.
 
-## 7. 根因与架构调整
+## 7. Root causes and architecture adjustments
 
-### 根因
+### Root causes
 
-重写时，每个图各写一个函数。v4 中几张图共享的能力（标注、截断、按面板参数），在 v5 被每张图各自重写成最简版。具体表现：
+During the rewrite, each plot got its own function. Capabilities shared by several plots in v4 (annotation, truncation, per-panel parameters) were rewritten in v5 by each plot as a minimal version. Specifically:
 
-- **标签。** 只有 Manhattan 有避让，region、trumpet、phenogram、compare_effect 都是固定偏移。`prepare/label_positions.py` 的 `spread_positions` 和 `spread_intervals` 已经写好，但只有 `layers/labels.py` 和 `prepare/phenogram.py` 在用。
-- **写死的常量。** 很多绘图常量写在 `plots/` 里，没有放进 style：图例位置、功效网格、MAF 分箱、面板比例、Sankey 的透明度和曲率等。
-- **schema 键没人读。** schema 里有些键，对应的图层并不读取，例如 `labels.arrow_style` 和 `labels.rotation` 对 region 的 `lead_labels` 不生效。
-- **基因轨道有两套实现。** `layers/genes.py` 和 `layers/signal_track.py:feature_track` 各写了一份，只有前者做了边界夹紧和避让。
+- **Labels.** Only Manhattan has avoidance; region, trumpet, phenogram and compare_effect all use fixed offsets. `spread_positions` and `spread_intervals` in `prepare/label_positions.py` are already written, but only `layers/labels.py` and `prepare/phenogram.py` use them.
+- **Hard-coded constants.** Many plotting constants live in `plots/` instead of style: legend positions, power grid, MAF bins, panel ratios, Sankey alpha and curvature, etc.
+- **Schema keys nobody reads.** Some schema keys are not read by the corresponding layers; for example, `labels.arrow_style` and `labels.rotation` have no effect on region's `lead_labels`.
+- **Two gene track implementations.** `layers/genes.py` and `layers/signal_track.py:feature_track` each have their own copy, and only the former does boundary clamping and avoidance.
 
-### 架构：不改方向，补共享组件
+### Architecture: keep the direction, add shared components
 
-prepare → layers → layout 和"一个 op 对应一个图"都保留，不回到 v4 那种 `mode` 加多态参数的做法。需要补的是下面这些。
+prepare → layers → layout and "one op per plot" both stay; no return to v4's `mode` plus polymorphic parameters. What needs to be added is the following.
 
-1. **通用标签图层。** 在 `layers/labels.py` 上扩展几种排布方式：
-   - 上方横排（Manhattan、Miami）；
-   - 侧边竖排（region、trumpet、phenogram）；
-   - 对角线两侧分组（compare_effect）。
+1. **General label layer.** Extend `layers/labels.py` with several layouts:
+   - horizontal row above (Manhattan, Miami);
+   - vertical at the side (region, trumpet, phenogram);
+   - grouped on either side of the diagonal (compare_effect).
 
-   所有图都用这一个图层，读同一组 `labels.*` style，箭头、旋转、斜体、边界约束只实现一处。对应第 0 节的 X1 和 X8。
-2. **统一的选标函数，放在 prepare 层。** 形如 `select_labels(df, anno, anno_set, anno_alias, max_rows, sig_level)`，返回一张标签表，截断时写日志。
-   - 参数保持显式、单一类型，不恢复 `anno=True/列名` 那种多态。
-   - Chr:POS 标签用伪列名 `anno="CHR:POS"` 表示。
+   All plots use this one layer and read the same `labels.*` style; arrows, rotation, italics and boundary constraints are implemented in one place. Corresponds to X1 and X8 in section 0.
+2. **Unified label selection function in the prepare layer.** Something like `select_labels(df, anno, anno_set, anno_alias, max_rows, sig_level)`, returning a label table and logging on truncation.
+   - Parameters stay explicit and single-typed; the `anno=True/column name` polymorphism is not restored.
+   - Chr:POS labels are expressed with the pseudo-column name `anno="CHR:POS"`.
 
-   对应 X2。
-3. **y 轴坐标对象。** `coords.Coordinate` 协议现在只管 x 轴。新增 y 轴对应的对象，支持线性、`cut`、`skip` 三种变换：
-   - 散点、阈值线、标签、高亮图层都经它换算坐标；
-   - 由它画锯齿断轴和刻度。
+   Corresponds to X2.
+3. **y-axis coordinate object.** The `coords.Coordinate` protocol currently only handles the x-axis. Add a y-axis counterpart supporting three transforms: linear, `cut`, `skip`:
+   - the scatter, threshold line, label and highlight layers convert coordinates through it;
+   - it draws the zigzag axis break and ticks.
 
-   这是唯一需要扩展核心协议的地方。
-4. **按面板设参数。** stacked 已经用面板条目字典描述每个面板（`panels/kinds.py`）。`plot_miami` 和 `plot_stacked` 增加按研究分组的参数，例如 `per_study={"BMI": {...}}`，再转成面板条目。不用 v4 的 `1`/`2` 后缀。
-5. **多 lead 的数据模型。** `prepare/region.py` 的 LD 表改为每个 lead 一列，并给每个变异分配所属的 lead；`layers/ld.py` 的着色和图例按 lead 分组。stacked 的多参考变异 LD 走同一条路径。
-6. **合并基因轨道。** `genes` 和 `feature_track` 合并为一个图层，只保留一份夹紧和避让逻辑。
+   This is the only place that requires extending a core protocol.
+4. **Per-panel parameters.** stacked already describes each panel with a panel entry dict (`panels/kinds.py`). `plot_miami` and `plot_stacked` add per-study grouped parameters, e.g. `per_study={"BMI": {...}}`, then convert them into panel entries. v4's `1`/`2` suffixes are not used.
+5. **Multi-lead data model.** The LD table in `prepare/region.py` becomes one column per lead, and each variant is assigned its lead; coloring and legend in `layers/ld.py` are grouped by lead. Multi-reference-variant LD in stacked takes the same path.
+6. **Merged gene tracks.** `genes` and `feature_track` are merged into one layer with a single copy of the clamping and avoidance logic.
 
-**规矩：绘图常量一律进 style schema。** 配一个测试做双向检查：
+**Rule: all plotting constants go into the style schema.** Pair it with a test that checks both directions:
 
-- schema 中的每个键至少被一个图层读取；
-- 图层读取的每个键都在 schema 中。
+- every key in the schema is read by at least one layer;
+- every key a layer reads is in the schema.
 
-还要做两件事：
+Two more things to do:
 
-- **补 schema 键。** 点大小分档、`scatter.edgecolor` 等目前没有对应的键。
-- **默认画幅按图种类定。** 全基因组图默认 double。
+- **Add schema keys.** Point size tiers, `scatter.edgecolor`, etc. currently have no keys.
+- **Default figure size by plot type.** Genome-wide plots default to double.
 
-### 修复顺序
+### Fix order
 
-| 阶段 | 内容 | 规模 |
+| Stage | Content | Scale |
 |---|---|---|
-| 1 | 第 6 节"便宜且明显"的 8 条 bug 和接线遗漏 | 小，每条改一处 |
-| 2 | academic 调默认值：描边、点大小分档、lead 线、重组率 0–100、标签上限 40 加斜体、图例位置用 `best`。classic 补全 v4 细节。以 v4 对照图做视觉回归 | 小到中，主要改主题 yaml |
-| 3 | 共享组件依次做：标签图层 → 选标函数 → 按面板参数 → y 轴截断 → 多 lead → 合并基因轨道。每块单独提交 | 中到大 |
-| 4 | 单图功能：rg 半矩阵、Sankey 语义配色、forest、trumpet 标签、phenogram 双编码、gwheatmap 大小图例、arc、credible sets | 中，依赖阶段 3 的标签部分 |
-| 5 | 第二轮"便宜且明显" | 小（已完成） |
-| 6 | 面板核心扩展，见下文"阶段 6" | 中到大 |
-| — | D 类重做（2026-11-18 决定）：`gl.plot_scatter`、`plot_lead_overlap`（UpSet，按位点合并 lead）、stacked 逐面板 m/mqq、AlphaGenome panel kind。后两项依赖阶段 6 | 中 |
+| 1 | The 8 bugs and wiring omissions in section 6 "cheap and visible" | Small, one change each |
+| 2 | Tune academic defaults: outlines, point size tiers, lead line, recombination rate 0–100, label limit 40 plus italics, legend position `best`. Complete v4 details in classic. Visual regression against v4 comparison images | Small to medium, mostly theme yaml |
+| 3 | Shared components in order: label layer → label selection function → per-panel parameters → y-axis truncation → multi-lead → merged gene tracks. Each piece committed separately | Medium to large |
+| 4 | Single-plot features: rg half-matrix, Sankey semantic colors, forest, trumpet labels, phenogram dual encoding, gwheatmap size legend, arc, credible sets | Medium, depends on the label part of stage 3 |
+| 5 | Second round of "cheap and visible" | Small (done) |
+| 6 | Panel core extensions, see "Stage 6" below | Medium to large |
+| — | Category D rework (decided 2026-11-18): `gl.plot_scatter`, `plot_lead_overlap` (UpSet, leads merged by locus), stacked per-panel m/mqq, AlphaGenome panel kind. The last two depend on stage 6 | Medium |
 
-阶段 3 之前，先把这次 v4/v5 的成对渲染固化成可重复运行的对照脚本，例如放在 `examples/7_visualization/` 或 `test/viz/` 下，作为后续视觉回归的基准。
+Before stage 3, first turn this round of paired v4/v5 renders into a repeatable comparison script, e.g. under `examples/7_visualization/` or `test/viz/`, as the baseline for later visual regression.
 
-### 阶段 6：面板核心（核心设计，2026-11-18 定）
+### Stage 6: panel core (core design, decided 2026-11-18)
 
-**规则**：所有组图（多于一个 Axes 的图）都走面板核心（`viz/layout/` 的 `Panel` + `LayerCall` + `compose`，kind 在 `viz/panels`），任何 plot 不再自己用 `make_figure` 拼网格。见 ARCHITECTURE.md §3 L3 viz 规则 8。
+**Rule**: every composite figure (a figure with more than one Axes) goes through the panel core (`Panel` + `LayerCall` + `compose` in `viz/layout/`, kinds in `viz/panels`); no plot assembles its own grid with `make_figure` anymore. See ARCHITECTURE.md §3 L3 viz rule 8.
 
-**现在不合规的组图**：`plot_mqq`（Manhattan + QQ）、`plot_effect`（侧栏共用 y）、`plot_forest`（图 + 文字表）、`plot_af_comparison`（散点 + 直方图）、`plot_phenogram`（按染色体分行）。
+**Composite figures currently not compliant**: `plot_mqq` (Manhattan + QQ), `plot_effect` (side bar sharing y), `plot_forest` (plot + text table), `plot_af_comparison` (scatter + histogram), `plot_phenogram` (rows by chromosome).
 
-**核心要补的能力**（按依赖顺序）：
-1. **二维网格。** 由一列（`Stack`）扩展为行 × 列：每列共用 x 坐标，每行可选共用 y 范围；格子可以空，也可以跨列。`Stack` 保留为单列的特例，现有调用不变。
-2. **行坐标。** 除了 `GenomeCoord`、`RegionCoord`，再加一个按类别排行的坐标（变异、研究），供 effect、forest、effect_multi 共用 y。
-3. **面板尺寸约定。** 面板声明自己的偏好（固定宽高比，如 QQ 方形、LD 三角；或按内容算，如基因轨道行数），由网格统一求整张图的尺寸，取代各 plot 里的 `ASPECT`、`WIDTH_RATIOS` 常量。
-4. **面板装饰进核心。** 面板标题、x/y 轴标题（即 X5）、图例位置（上方一行 / 右侧）、色条位置（arc、r²）、panel 字母，由核心统一处理并互相避让；不再由各 plot 临时处理（如 `_arc_colorbar`、`_r2_colorbar`、credible sets 的 legend 参数）。
-5. **单图都提供面板。** 每个 plot 拆成 prepare → `draw_x(ax, prepared, style)` / 面板工厂 → 一层薄的 figure 包装（单图也走 1×1 网格）。这样 QQ、PIP、compare_effect、forest 都能作为别的图的格子。
-6. **kind 登记表统一。** kind 可以产出多个面板；每个图层加载器自动生成同名 kind（带默认高度比）；单图面板也登记成 kind（`qq`、`effect`、`forest`…），YAML 可以拼任意组合。
+**Capabilities the core needs** (in dependency order):
+1. **2D grid.** Extend from one column (`Stack`) to rows × columns: each column shares the x coordinate, each row can optionally share the y range; cells can be empty or span columns. `Stack` stays as the single-column special case, and existing calls are unchanged.
+2. **Row coordinate.** Besides `GenomeCoord` and `RegionCoord`, add a coordinate that lays out rows by category (variants, studies), so effect, forest and effect_multi can share y.
+3. **Panel size convention.** Panels declare their preferences (fixed aspect ratio, e.g. square QQ or LD triangle; or content-based, e.g. gene track row count), and the grid solves the whole figure size, replacing the `ASPECT` and `WIDTH_RATIOS` constants in each plot.
+4. **Panel decorations in the core.** Panel titles, x/y axis titles (i.e. X5), legend positions (row above / right), color bar positions (arc, r²) and panel letters are handled uniformly by the core and avoid each other; no longer handled ad hoc by each plot (e.g. `_arc_colorbar`, `_r2_colorbar`, the credible sets legend parameter).
+5. **Every single plot provides a panel.** Each plot is split into prepare → `draw_x(ax, prepared, style)` / panel factory → a thin figure wrapper (a single plot also goes through a 1×1 grid). That way QQ, PIP, compare_effect and forest can all be cells in other figures.
+6. **Unified kind registry.** A kind can produce multiple panels; each layer loader automatically gets a kind with the same name (with a default height ratio); single-plot panels are also registered as kinds (`qq`, `effect`, `forest`…), so YAML can combine anything.
 
-**迁移顺序**（每步单独提交；每次迁移用 `render_all` 渲染，与迁移前逐像素比较，有差异要说明原因）：
-1. 核心：二维网格 + 行共用 y（能力 1）。
-2. `plot_mqq` 迁到网格，要求像素一致。
-3. stacked 逐面板 m/mqq（D 类第 3 项）。
-4. kind 产出多个面板 + 图层加载器即 kind（能力 6 前半）→ AlphaGenome kind（D 类第 4 项），同时解决 C 类"字典式 kind 不全"。
-5. 面板装饰（能力 4），同时解决 X5 标题和轴标题入口。
-6. 行坐标 + 尺寸约定（能力 2、3）→ 迁移 effect、forest、compare_af。
-7. 单图面板化（能力 5），逐图迁移。
-8. phenogram 最后评估：它的行是各自的染色体坐标、共用 Mb 比例，若硬套网格得不偿失，可作为记录在案的例外。
+**Migration order** (each step committed separately; each migration is rendered with `render_all` and compared pixel by pixel with the pre-migration output, with any differences explained):
+1. Core: 2D grid + row-shared y (capability 1).
+2. Migrate `plot_mqq` to the grid, pixel-identical.
+3. stacked per-panel m/mqq (category D item 3).
+4. Kinds producing multiple panels + layer loaders as kinds (first half of capability 6) → AlphaGenome kind (category D item 4), also resolving category C "dict-style kinds incomplete".
+5. Panel decorations (capability 4), also resolving the X5 title and axis title entry point.
+6. Row coordinate + size convention (capabilities 2, 3) → migrate effect, forest, compare_af.
+7. Turn single plots into panels (capability 5), migrating plot by plot.
+8. Evaluate phenogram last: its rows each have their own chromosome coordinate sharing an Mb scale; if forcing it into the grid costs more than it gains, it can be a documented exception.
 
 
-**阶段 6 进展**
-- **第 1、2 步（二维网格 + MQQ）**：`layout/compose.py` 新增 `Grid`（行 × 列，格子可空）、`Column`（列的 x 坐标、宽度比、哪个面板带刻度）和 `compose_grid`。同一列共用 x，只在有坐标的列上画刻度和竖线，y 轴标题按列对齐，面板字母按行编号。`Stack` / `compose` 改为单列 `Grid` 的特例，调用方不变。一行里共用 y 范围由搭面板的 plot 传同一个 `YAxis` 实现（MQQ 就是这样），核心不用 matplotlib 的 `sharey`，以免断轴的刻度格式串到 QQ 上。不做跨列格子：跨列会让同一列的 x 宽度不一致、位置对不齐。`plot_mqq` 改为一行两格（`manhattan_panel` + 新的 `qq_panel`），删掉自己拼网格的代码。`render_all` 的全部 39 张文档图片与迁移前逐字节一致。
-- **第 3 步（stacked 逐面板 m/mqq）**：`Panel.side` 是放在旁边的面板，`compose` 遇到带 side 的面板就加一列较窄的副列（`SIDE_WIDTH_RATIOS` 3:1、`SIDE_WSPACE`，取自原 MQQ），没有 side 的行留空，主列宽度不变。副列共用 x 时只在最下面的面板写刻度和标题。`plot_mqq` 改为"带 QQ side 的 Manhattan 面板"。QQ 代码移到 `viz/panels/qq.py`（与 `panels/association.py` 对应），`plot_qq` 也走面板核心。`association` kind 新增 `qq`：每行的 Manhattan 和 QQ 用同一个 `YAxis`；整列 QQ 的 x 取所有研究里最大的期望值（画时读取）。`plot_stacked(qq=...)`、`per_study` 的 `qq`、YAML `qq: true` 都走这一条路径。新增文档图 stacked_genome_qq.png；其余图片逐字节不变。
-- **第 4 步（kind 多面板、图层即 kind、AlphaGenome）**：kind 的构建函数可以返回多个面板，`build_stack` 依次展开。api 层：layout 里 `kind:` 写图层名时，转成只有这一层的面板（高度比默认值同 layers 面板：三角 3，其余 1），`list_panel_kinds` 同时列出两类。新 kind `alphagenome`（`viz/panels/alphagenome.py`）：
-  - TrackBundle 每条轨道一个信号面板；
-  - OverlayBundle 的 REF/ALT 叠在同一轴（带图例），默认再加一个 ALT − REF 面板，两者都画变异竖线；
-  - ContactBundle 每个图一个三角（高度比 3）；JunctionBundle 每条链一个弧面板。
-  - y 标题横排，最多三行：biosample、ontology CURIE、assay（逻辑取自 v4 `_default_ag_ylabel`）。
-  - `tracks`、`difference`、`strand` 选择内容；layout 里写 `ag_spec:` 时由 api 层取回 bundle。
-  - 为了分层，`contact_matrix` 移到 `prepare/tracks.py`，`TRIANGLE_RATIO` 移到 `layout/panel.py`。
-  - 没做：sashimi 线宽按 junction 值编码；junction 弧的色条没有标题（沿用 arcs 图层）。
-- **第 5 步上半（X5 标题和轴标题）**：所有 26 个出图 op 都加了 `title`、`xlabel`、`ylabel`，画完后统一交给 `layout/titles.py` 的 `label_figure`：
-  - `title` 放在所有已画内容（含面板上方的标签）之上，左边与最左的文字对齐，字号 `font.title_size`；
-  - `xlabel` 换掉主面板上显示的 x 标题；
-  - `ylabel` 换掉每个有 y 标题的主面板的标题，多行标题（研究名 + −log10(P)）只换最后一行，研究名保留；基因轨道等没有 y 标题的面板不加。
-  - 主面板 = 网格第一列（`compose_grid` 记在 `fig._gwaslab_primary`），不走网格的图取第一个轴。副列（MQQ 的 QQ）保留自己的标题。
-  - 不给参数时图片逐字节不变。v4 的 `mtitle`、`qtitle` 和单独的字号、pad 参数没有沿用：字号走主题，面板标题等第 5 步下半。
-  - `sumstats.mixins.viz` 模块和多研究 `plot_stacked` 因每个 op 多 9 行（3 个参数 + 6 行文档）超过结构基线，基线只改了这两项。
-- **第 5 步下半（图例、色条进核心）**：新增 `layout/keys.py`。面板把图例和色条列为 `Panel.keys`（`Key`：怎么画 + 想要的位置），核心在所有面板、刻度、面板字母画完后统一放：
-  - 位置四种：`above`（轴上方一行）、`right`（右边外侧）、`top`（抬高 y 上限在轴内顶部留一条，arc 分值色条）、`corner`（轴内右下角，LD 三角旁的 r² 色条）；
-  - 互相避让：想放 `above` 的 key，若同一列上方还有面板，改放 `right`；同一 `group` 的 key 整张图只画第一个；
-  - 迁过来的：`plot_panels` 的 arc 色条和 r² 色条（`layer_keys`），credible sets 图例（`pip_legend`；`pip_panel` 不再有 `legend` 参数，由位置决定：顶上一行，其他放右边）。
-  - 行为变化只有一处：layout 里 PIP 面板在最上面时，图例从右边改为上方一行（同 `plot_pipcs`）。
-  - 已迁：区域图的 r² 图例。带框色条（和 markers）是 regional 面板的 key（`r2_key`，slot `above`）；上方有别的面板时不放右边（右边是重组率轴），而是放进面板顶部的一条带里（Key 新增 `fallback`，这里是 `top`，靠抬高 y 上限腾出空间）。"只画一次"仍由 kinds 判断。`ld.legend: colorbar` 且单 lead 时仍由 `draw_region_panel` 画在面板内右上角，因为它要在画点时就按图例留顶部空间。
-- **复杂示例（docs/ComplexFigures.md，`examples/7_visualization/complex.py`）**：六张组合图：两个 lead + PIP + 基因；两研究区域 + PIP；全基因组逐研究选项（BMI 标注、Height 配 QQ、断轴）；调控背景（信号、染色质状态、带分值色条的环）；AlphaGenome（REF/ALT、ALT − REF、DNase、接触图）；presentation 主题加自定义标题。PIP、染色质、ATAC、环、AlphaGenome 数据是固定种子生成的示意数据，页面上写明了。
-  - 已修：只有顶行面板带标签时，行间距不再按标签高度留（顶行标签在上边距里）。原来全基因组 stacked 给 BMI 加 GENENAME 后，BMI 和 Height 之间空出一大块。
-  - 发现未修：
-    - **[已修复] PIP 颜色和 lead 颜色对不上。** 多 lead 时 lead 用 `ld.multi_colors`（第一个橙、第二个蓝），credible set 用 `palette`（#1 蓝、#2 橙），同一个信号在上下两个面板颜色相反。credible set 和 lead 的对应关系目前不知道，要按位置配对。（credible set 按位置配对 lead：取每个 set 的最高 PIP 变异，与 lead 由近到远配对，每个 set、每个 lead 只用一次，距离不超过 250 kb；配上的 set 用该 lead 的颜色和形状（`ld.multi_colors`、`ld.multi_markers`）。lead 在画 PIP 面板时才读取，所以和面板顺序无关。单 lead 时不变。）
-    - **[中] 宽区域的 LD 三角不可读。** 550 kb 里几千个变异，顶部连线成了一堵灰墙，三角几乎全是浅色。v4 同样问题；可以按 MAF / 位置抽稀，或限制最多变异数。complex_finemap 因此没放 LD 三角。
-    - **[已修复] 接触图没有色条。** `contact_map` 面板没有 key，看不出数值范围；可以像 r² 一样放 `corner` key。（`layer_keys` 给 contact_map 加一个 `corner` 色条：`contact.cmap`，矩阵最小值到最大值，3 个刻度。）
-    - **[已修复] 单栏图的 r² 刻度值挤在一起。** 带框色条宽度固定为面板的 36%，单栏（89 mm）加 NA 格时，"0.2 0.4 0.6 0.8" 连成一串。（每格至少 2.6 个字宽，面板窄时色条向左加长，右端不动；测试检查刻度值互不重叠。）
-    - **[已做] Gallery 覆盖全部图种。** `examples/7_visualization/gallery.yaml` 列出每张图（分区、函数、代码片段、指南链接、用到的面板种类和图层），`gallery.py page` 由它生成 docs/Gallery.md，每张卡片可展开代码。`test/viz/test_gallery.py` 检查：26 个画图函数、全部面板种类和图层至少出现一次，每张图已渲染，docs 里每张图都在清单里，页面与清单一致。新增 `gallery_only.py` 补上 `plot_daf`、`plot_gwheatmap`、`plot_associations`、`plot_pipcs`、`plot_arc` 和 `ld_links` 图层的示例。`gallery.py review [REF]` 生成 build/gallery-review/index.html：与 REF 相比有变化的图新旧并排，其余为缩略图。
-    - **[已修复，复核] gwheatmap 字号和图例太小。** 图例圆点和字只有正文的一半左右，双栏也一样。
-    - **[已修复，复核] DAF 图的图例压在点上。** `|difference| ≤ 0.16` 放在左上角，正好是数据最密的地方。
-    - **[低] 染色质状态没有图例。** 15 种状态颜色没有说明。
-    - **[已修复] 多 lead 的 r² 图例容易看混。** 旧的网格把 lead 的形状和名字放在色阶左边的框外，形状和它那条色阶的对应不明显。（`ld.legend: bars`，单 lead 和多 lead 同一版式：每个 lead 一条带框的色条，框的左端是一格 lead 的形状，后面是 5 格 r² 色阶，ID 写在框左边；r² 值和短 tick 只在最下面一条的分档边界上；有变异缺 r² 时，最下面一条右边加一格灰色"NA"。单 lead 默认也改用这一版式，`markers`、`colorbar` 仍可选。）（补记，L3 复核：单 lead 的默认后来改回 `colorbar`（`gwaslab.yaml` 的 `ld.legend: colorbar`，位置由 `colorbar.position` 决定，默认在面板上方右对齐）；多 lead 仍是每个 lead 一条带框色条。三种模式都是 key `r2`：`legend.hide: [r2]` 和 `legend.position: none` 会去掉它，`find_keys` 能找到它。）
-    - **[已修复] 区域图颜色改回 v4。** academic 的 r² 五档改为深蓝、浅蓝、绿、橙、红，缺 r² 为浅灰，单 lead 为红色三角；多 lead 的颜色和形状用 v4 的 `region_ld_colors_m` 和 `region_marker_shapes`；基因为深蓝，含 lead 的基因为红色。多 lead 时含 lead 的基因用该 lead 的颜色，一个基因含两个 lead 时用 P 最小的那个（`gene_leads`）；其他 lead 的竖线照样穿过基因。注意 v4 的绿和红对色盲读者不友好，academic 其他部分仍是 Okabe–Ito。
+**Stage 6 progress**
+- **Steps 1 and 2 (2D grid + MQQ)**: `layout/compose.py` adds `Grid` (rows × columns, cells may be empty), `Column` (the column's x coordinate, width ratio, and which panel carries ticks) and `compose_grid`. Panels in the same column share x; ticks and vertical lines are drawn only on columns with a coordinate, y-axis titles are aligned per column, and panel letters are numbered by row. `Stack` / `compose` become the single-column special case of `Grid`, with callers unchanged. Sharing the y range within a row is done by the plot assembling the panels passing the same `YAxis` (which is what MQQ does); the core does not use matplotlib's `sharey`, so the broken-axis tick format does not leak into QQ. No column-spanning cells: spanning would make x widths in a column inconsistent and positions misaligned. `plot_mqq` becomes one row with two cells (`manhattan_panel` + the new `qq_panel`), and its own grid assembly code is deleted. All 39 docs images from `render_all` are byte-identical to before the migration.
+- **Step 3 (stacked per-panel m/mqq)**: `Panel.side` is a panel placed alongside; when `compose` meets a panel with a side, it adds a narrower secondary column (`SIDE_WIDTH_RATIOS` 3:1, `SIDE_WSPACE`, taken from the old MQQ); rows without a side leave it empty, and the main column width is unchanged. When the secondary column shares x, only the bottom panel writes ticks and the title. `plot_mqq` becomes "a Manhattan panel with a QQ side". QQ code moved to `viz/panels/qq.py` (mirroring `panels/association.py`), and `plot_qq` also goes through the panel core. The `association` kind gains `qq`: each row's Manhattan and QQ use the same `YAxis`; the x of the whole QQ column takes the largest expected value across all studies (read at draw time). `plot_stacked(qq=...)`, `qq` in `per_study`, and YAML `qq: true` all take this path. New docs image stacked_genome_qq.png; all other images are byte-identical.
+- **Step 4 (multi-panel kinds, layers as kinds, AlphaGenome)**: a kind's build function can return multiple panels, which `build_stack` expands in order. API layer: when `kind:` in a layout names a layer, it becomes a panel with just that layer (default height ratio same as layers panels: triangle 3, others 1), and `list_panel_kinds` lists both. New kind `alphagenome` (`viz/panels/alphagenome.py`):
+  - one signal panel per track of a TrackBundle;
+  - an OverlayBundle's REF/ALT overlaid on the same axis (with legend), plus an ALT − REF panel by default, both with the variant line;
+  - one triangle per map of a ContactBundle (height ratio 3); one arc panel per strand of a JunctionBundle.
+  - y titles horizontal, at most three lines: biosample, ontology CURIE, assay (logic taken from v4's `_default_ag_ylabel`).
+  - `tracks`, `difference`, `strand` select the content; when a layout has `ag_spec:`, the API layer fetches the bundle.
+  - For layering, `contact_matrix` moved to `prepare/tracks.py` and `TRIANGLE_RATIO` to `layout/panel.py`.
+  - Not done: sashimi line width encoding junction values; junction arc color bars have no title (inherited from the arcs layer).
+- **Step 5, first half (X5 titles and axis titles)**: all 26 figure-producing ops gain `title`, `xlabel`, `ylabel`, handed after drawing to `label_figure` in `layout/titles.py`:
+  - `title` goes above everything drawn (including labels above panels), left-aligned with the leftmost text, at font size `font.title_size`;
+  - `xlabel` replaces the x title shown on the primary panel;
+  - `ylabel` replaces the title of each primary panel that has a y title; for multi-line titles (study name + −log10(P)) only the last line is replaced and the study name kept; panels without a y title, such as gene tracks, get none.
+  - Primary panel = the first grid column (recorded by `compose_grid` in `fig._gwaslab_primary`); figures not using the grid take the first axis. The secondary column (MQQ's QQ) keeps its own titles.
+  - Without these parameters images are byte-identical. v4's `mtitle`, `qtitle` and separate font size and pad parameters were not carried over: font size goes through the theme, and panel titles wait for the second half of step 5.
+  - The `sumstats.mixins.viz` module and multi-study `plot_stacked` exceeded the structure baseline because each op gained 9 lines (3 parameters + 6 doc lines); only these two baselines were changed.
+- **Step 5, second half (legends and color bars into the core)**: new `layout/keys.py`. Panels list legends and color bars as `Panel.keys` (`Key`: how to draw + desired position), and the core places them all after every panel, tick and panel letter is drawn:
+  - Four positions: `above` (a row above the axis), `right` (outside on the right), `top` (raising the y upper limit to leave a band at the top inside the axis, for the arc score color bar), `corner` (bottom-right corner inside the axis, the r² color bar beside the LD triangle);
+  - Mutual avoidance: a key that wants `above` moves to `right` if there is another panel above it in the same column; for keys in the same `group`, only the first is drawn per figure;
+  - Migrated: the arc and r² color bars of `plot_panels` (`layer_keys`), and the credible sets legend (`pip_legend`; `pip_panel` no longer has a `legend` parameter, position decides: a row on top, otherwise to the right).
+  - Only one behavior change: when the PIP panel in a layout is at the top, its legend moves from the right to a row above (same as `plot_pipcs`).
+  - Migrated: the regional plot's r² legend. The framed color bars (and markers) are a key of the regional panel (`r2_key`, slot `above`); when there is another panel above, it is not placed on the right (the right is the recombination rate axis) but into a band at the top of the panel (Key gains `fallback`, here `top`, making room by raising the y upper limit). "Draw only once" is still decided by kinds. With `ld.legend: colorbar` and a single lead, it is still drawn by `draw_region_panel` in the panel's top right, because it must reserve top space for the legend while drawing points.
+- **Complex examples (docs/ComplexFigures.md, `examples/7_visualization/complex.py`)**: six composite figures: two leads + PIP + genes; two-study region + PIP; genome-wide per-study options (BMI annotation, Height with QQ, broken axis); regulatory context (signal, chromatin state, loops with a score color bar); AlphaGenome (REF/ALT, ALT − REF, DNase, contact map); presentation theme plus a custom title. PIP, chromatin, ATAC, loop and AlphaGenome data are illustrative data generated with a fixed seed, as stated on the page.
+  - Fixed: when only the top-row panel has labels, row spacing no longer reserves label height (top-row labels are in the top margin). Previously, adding GENENAME to BMI in genome-wide stacked left a large gap between BMI and Height.
+  - Found but not fixed:
+    - **[Fixed] PIP colors do not match lead colors.** With multiple leads, leads use `ld.multi_colors` (first orange, second blue) while credible sets use `palette` (#1 blue, #2 orange), so the same signal has swapped colors in the upper and lower panels. The correspondence between credible sets and leads is currently unknown and must be paired by position. (Credible sets are paired with leads by position: take each set's highest-PIP variant and pair it with leads from nearest to farthest, each set and each lead used once, within 250 kb; a paired set uses that lead's color and shape (`ld.multi_colors`, `ld.multi_markers`). Leads are read only when drawing the PIP panel, so panel order does not matter. Unchanged for a single lead.)
+    - **[Medium] LD triangle unreadable for wide regions.** With thousands of variants in 550 kb, the top connecting lines become a gray wall and the triangle is almost all light colors. v4 has the same problem; could thin by MAF / position, or cap the number of variants. complex_finemap omits the LD triangle for this reason.
+    - **[Fixed] Contact map has no color bar.** The `contact_map` panel has no key, so the value range is unclear; a `corner` key could be added like r². (`layer_keys` adds a `corner` color bar to contact_map: `contact.cmap`, matrix minimum to maximum, 3 ticks.)
+    - **[Fixed] r² tick values crowded in single-column figures.** The framed color bar width was fixed at 36% of the panel, so at single column (89 mm) with the NA cell, "0.2 0.4 0.6 0.8" ran together. (Each cell is at least 2.6 character widths; when the panel is narrow the color bar extends to the left, keeping the right end fixed; a test checks that tick values do not overlap.)
+    - **[Done] Gallery covers all plot types.** `examples/7_visualization/gallery.yaml` lists every figure (section, function, code snippet, guide link, panel kinds and layers used), and `gallery.py page` generates docs/Gallery.md from it, with expandable code on each card. `test/viz/test_gallery.py` checks: the 26 plotting functions and all panel kinds and layers appear at least once, every figure is rendered, every figure in docs is in the list, and the page matches the list. New `gallery_only.py` adds examples for `plot_daf`, `plot_gwheatmap`, `plot_associations`, `plot_pipcs`, `plot_arc` and the `ld_links` layer. `gallery.py review [REF]` generates build/gallery-review/index.html: figures changed relative to REF shown old and new side by side, the rest as thumbnails.
+    - **[Fixed, re-checked] gwheatmap font size and legend too small.** Legend dots and text were only about half the body size, even at double column.
+    - **[Fixed, re-checked] DAF plot legend covers points.** `|difference| ≤ 0.16` was placed at the top left, exactly where the data is densest.
+    - **[Low] Chromatin state has no legend.** The 15 state colors are unexplained.
+    - **[Fixed] Multi-lead r² legend easy to misread.** The old grid put the lead's shape and name outside the frame to the left of the color scale, so the correspondence between a shape and its color scale was unclear. (`ld.legend: bars`, same layout for single and multiple leads: one framed color bar per lead, the left end of the frame is a cell with the lead's shape, followed by 5 r² color scale cells, with the ID to the left of the frame; r² values and short ticks only at the tier boundaries of the bottom bar; when variants lack r², a gray "NA" cell is added to the right of the bottom bar. The single-lead default also switched to this layout; `markers` and `colorbar` remain options.) (Addendum, L3 review: the single-lead default was later changed back to `colorbar` (`ld.legend: colorbar` in `gwaslab.yaml`, position set by `colorbar.position`, default above the panel, right-aligned); multiple leads still get one framed color bar per lead. All three modes are the key `r2`: `legend.hide: [r2]` and `legend.position: none` remove it, and `find_keys` can find it.)
+    - **[Fixed] Regional plot colors changed back to v4.** academic's five r² tiers become dark blue, light blue, green, orange, red, missing r² is light gray, and a single lead is a red triangle; multi-lead colors and shapes use v4's `region_ld_colors_m` and `region_marker_shapes`; genes are dark blue, and genes containing a lead are red. With multiple leads, a gene containing a lead uses that lead's color, and a gene containing two leads uses the one with the smallest P (`gene_leads`); other leads' vertical lines still pass through the gene. Note that v4's green and red are not friendly to color-blind readers; the rest of academic is still Okabe–Ito.
 
-**阶段 7 进展（2026-11-25）**
+**Stage 7 progress (2026-11-25)**
 
-本轮按架构分三类处理：多 Axes 的图一律迁到面板核心；"怎么画"的缺口做成 style 键（ARCHITECTURE §3 viz 规则 4、5），不加 op 参数；需要改数据的 v4 选项不在绘图里做。
+This round handles three categories by architecture: all multi-Axes figures migrate to the panel core; "how to draw" gaps become style keys (ARCHITECTURE §3 viz rules 4, 5) rather than op parameters; v4 options that require changing data are not done in plotting.
 
-- **面板核心（阶段 6 第 6、7 步）**：
-  - 新增行坐标 `coords/category.py` 的 `CategoryCoord`（类别行的 y 位置、名字、范围、字重）。`Grid.row_coords` 让同一行的面板共用 y：第一个面板写类别名，其余不画 y 轴。
-  - `Column.shared=False`：一列里互不相关的面板（每个协变量一张直方图）各用自己的 x。
-  - 迁到网格：`plot_effect` / `plot_effect_multi`（效应 + EAF/SNPR2 侧栏共用变异行）、`plot_forest`（估计 + 文字列共用研究行）、`plot_compare_af` / `plot_daf`（散点 + 直方图）、`plots/phenotype.py` 的 PC 散点和协变量分布。现在只有 phenogram 还自己拼网格：它每行是各自染色体的坐标，按第 8 步记为例外。
-  - `Panel.heading`：面板左上角的标题，与 y 轴标题分开；`plot_panels` 的 YAML 写 `heading:`（kind 展开成多个面板时放在第一个上）。对应 2 节"面板标题"。
-  - 面板尺寸约定（能力 3）没做，各图仍用自己的 aspect。（阶段 7 已做，见下。）
-- **新 style 键**：
-  - `thresholds.extra_levels`、`extra_color`、`extra_linestyle`：全基因组面板上的附加 P 值线（v4 `additional_line`），Manhattan、MQQ、Miami、stacked 都生效。
-  - `miami.shared_ylim`：false 时两半各按自己的研究定 y 范围（默认 true，保持阶段 3 的对称做法）。
-  - `figure.side_ratio`、`figure.side_wspace`：MQQ 和 stacked QQ 的主副列宽度比和间距（原常量 `SIDE_WIDTH_RATIOS`、`SIDE_WSPACE`）。
-  - `qq.maf_edges`：分层 QQ 的 MAF 分箱（原写死的 `MAF_BINS`），颜色仍是 `qq.maf_colors`。
-  - `density.mean_line`、`median_line`、`color_by_density`、`levels`：SNP density 的均值 / 中位数线和按密度分级着色。
-  - `ld_block.max_variants`（默认 400，均匀抽稀，保留高亮变异）、`cell_values`、`value_fontsize`、`labels`（`none` / `highlight` / `all`）：宽区域 LD 三角、格内 r²、变异名。抽稀在 `prepare/ld_block.thin_ld_block`。
-  - `regression.text`：`full` / `r` / `r2` / `none`（compare_effect 的回归文字）。
-  - `heatmap.vmin`、`vmax`、`value_decimals`：associations 热图的色阶范围和小数位。
-  - `chromatin.state_names`：染色质状态图例（`plot_panels` 的 chromatin 面板在右侧加图例）。
-- **D 类重做**：`gl.plot_scatter`（任意两列，可选误差棒、回归、y = x、hue）和 `SumstatsMulti.plot_lead_overlap`（UpSet：各研究 lead 在 `window_kb` 内合并为一个位点；新图层 `upset_matrix`）。`common/extras.py` 不再登记 matplotlib-venn。Gallery、EffectSize.md、MiamiPlot.md 已加示例。
+- **Panel core (stage 6 steps 6 and 7)**:
+  - New row coordinate `CategoryCoord` in `coords/category.py` (y positions, names, range and font weight of category rows). `Grid.row_coords` makes panels in the same row share y: the first panel writes the category names, the rest draw no y-axis.
+  - `Column.shared=False`: unrelated panels in one column (one histogram per covariate) each use their own x.
+  - Migrated to the grid: `plot_effect` / `plot_effect_multi` (effect + EAF/SNPR2 side bars sharing variant rows), `plot_forest` (estimates + text columns sharing study rows), `plot_compare_af` / `plot_daf` (scatter + histogram), and the PC scatter and covariate distributions in `plots/phenotype.py`. Now only phenogram still assembles its own grid: each row has its own chromosome coordinate, recorded as an exception per step 8.
+  - `Panel.heading`: a title at the top left of the panel, separate from the y-axis title; `plot_panels` YAML uses `heading:` (when a kind expands into multiple panels, it goes on the first). Corresponds to "panel titles" in section 2.
+  - Panel size convention (capability 3) not done; each plot still uses its own aspect. (Done in stage 7, see below.)
+- **New style keys**:
+  - `thresholds.extra_levels`, `extra_color`, `extra_linestyle`: additional P-value lines on genome-wide panels (v4 `additional_line`), effective for Manhattan, MQQ, Miami and stacked.
+  - `miami.shared_ylim`: when false, each half sets its y range from its own study (default true, keeping the stage 3 symmetric approach).
+  - `figure.side_ratio`, `figure.side_wspace`: the main/secondary column width ratio and spacing for MQQ and stacked QQ (formerly the constants `SIDE_WIDTH_RATIOS`, `SIDE_WSPACE`).
+  - `qq.maf_edges`: MAF bins for stratified QQ (formerly the hard-coded `MAF_BINS`); colors are still `qq.maf_colors`.
+  - `density.mean_line`, `median_line`, `color_by_density`, `levels`: SNP density mean / median lines and tiered coloring by density.
+  - `ld_block.max_variants` (default 400, uniform thinning, keeping highlighted variants), `cell_values`, `value_fontsize`, `labels` (`none` / `highlight` / `all`): wide-region LD triangles, in-cell r², variant names. Thinning is in `prepare/ld_block.thin_ld_block`.
+  - `regression.text`: `full` / `r` / `r2` / `none` (compare_effect regression text).
+  - `heatmap.vmin`, `vmax`, `value_decimals`: color scale range and decimal places of the associations heatmap.
+  - `chromatin.state_names`: chromatin state legend (the chromatin panel of `plot_panels` adds a legend on the right).
+- **Category D rework**: `gl.plot_scatter` (any two columns, optional error bars, regression, y = x, hue) and `SumstatsMulti.plot_lead_overlap` (UpSet: each study's leads within `window_kb` merged into one locus; new layer `upset_matrix`). `common/extras.py` no longer registers matplotlib-venn. Examples added to Gallery, EffectSize.md and MiamiPlot.md.
 
-- **LD link**：`ld.links`（默认关）、`ld.link_threshold`（默认 0.2）。`prepare/region.ld_link_pairs` 按 `LEAD_GROUP` 把 r² ≥ 阈值的变异连到各自的 lead，regional 面板在散点之下画 `ld_links` 图层。gallery 的 ld_links 示例改用这个 key。
-- **Effect 排序和分组**：`plot_effect` / `plot_effect_multi` 加 `order`（`position` / `given` / `effect` / `p`）和 `group`（按列分块，块标题加粗）。实现在 `prepare/effect.effect_rows`，标题行进 `CategoryCoord`。
+- **LD link**: `ld.links` (default off), `ld.link_threshold` (default 0.2). `prepare/region.ld_link_pairs` connects variants with r² ≥ threshold to their own lead by `LEAD_GROUP`, and the regional panel draws the `ld_links` layer beneath the scatter. The gallery's ld_links example now uses this key.
+- **Effect sorting and grouping**: `plot_effect` / `plot_effect_multi` gain `order` (`position` / `given` / `effect` / `p`) and `group` (blocks by column, with bold block headings). Implemented in `prepare/effect.effect_rows`, with heading rows going into `CategoryCoord`.
 
-决定不做（原因）：
-- compare_effect 的 OR 模式：绘图不改数据，先用 `fill_data` 从 OR 得到 BETA。
-- DAF 返回离群变异表：绘图 op 只返回 Figure；离群变异用 `filter_value` 按差值筛出。
-- compare_effect 的 `anno_min`、`anno_diff`、`anno_het`：用 `anno_set` 传要标的变异，不再加过滤参数。
-- `pinpoint`、`highlight_lim`：多组高亮已各自取色。
-- `cut_log`、`ylabels`、`ystep`、`chrpad`、`use_rank`、`xtick_chr_dict`、`show_ld_score`、`region_grid`、`region_step`、sashimi 线宽：低优先级，暂不做。
-- stacked 的染色质入口：用 `plot_panels` 组装。
-- QQ 的 λ 是否含 X/Y/MT：这是统计口径，不是画法，保持现状（排除）。
+Decided not to do (reasons):
+- compare_effect OR mode: plotting does not change data; use `fill_data` to get BETA from OR first.
+- DAF returning an outlier variant table: plotting ops only return a Figure; filter outlier variants by difference with `filter_value`.
+- compare_effect's `anno_min`, `anno_diff`, `anno_het`: pass the variants to label with `anno_set`; no more filter parameters.
+- `pinpoint`, `highlight_lim`: multi-group highlights already take separate colors.
+- `cut_log`, `ylabels`, `ystep`, `chrpad`, `use_rank`, `xtick_chr_dict`, `show_ld_score`, `region_grid`, `region_step`, sashimi line width: low priority, not for now.
+- stacked chromatin entry point: assemble with `plot_panels`.
+- Whether QQ's λ includes X/Y/MT: this is a statistical definition, not a drawing matter; keep as is (excluded).
 
-- **Effect 映射**：`plot_effect` 加 `hue`、`size`、`shape`，`plot_effect_multi` 加 `size`、`shape`（颜色是研究）。形状轮换新键 `errorbar.markers`，面积用 `area_sizes`（`scatter.size` 到 `scatter.size_max`）；每种映射一个 key。合并后才加到 `SumstatsMulti.data` 的列按 SNPID 映射回来。
-- **gwheatmap 顶部面板**（v4 `add_b`）：`plot_gwheatmap(manhattan=True)` 在热图上方加同一批关联的曼哈顿面板，与热图共用基因组 x；高度为热图的 `gwheatmap.top_ratio`（默认 0.3）。图改由 `compose_grid` 组装，单面板输出与之前逐字节相同。Gallery 的 gwheatmap_full 示例打开了它。
-- **面板尺寸约定（能力 3）**：`Panel.aspect` 声明面板高 / 宽。网格未给 `aspect` 且每行都有声明时，`panel_sizes` 取每行 max(aspect × 列宽份额) 作行高，整图 aspect 为各行之和。qqplot、susie_diagnostic、manhattan、credible_sets、snp_density、miami（每半 0.3）改为声明面板尺寸，渲染与改前逐字节相同。按内容算高度的图（region 基因轨道、forest、effect 行数）仍自己算 aspect。
-- **低优先级视觉复核**：DAF 的图例已在坐标轴上方，gwheatmap 的 key 字号已与刻度一致，两项关闭。
+- **Effect mapping**: `plot_effect` gains `hue`, `size`, `shape`; `plot_effect_multi` gains `size`, `shape` (color is study). Shape cycling uses the new key `errorbar.markers`, area uses `area_sizes` (`scatter.size` to `scatter.size_max`); one key per mapping. Columns added to `SumstatsMulti.data` only after merging are mapped back by SNPID.
+- **gwheatmap top panel** (v4 `add_b`): `plot_gwheatmap(manhattan=True)` adds a Manhattan panel of the same associations above the heatmap, sharing the genomic x with the heatmap; its height is `gwheatmap.top_ratio` of the heatmap (default 0.3). The figure is now assembled by `compose_grid`, and single-panel output is byte-identical to before. The gallery's gwheatmap_full example turns it on.
+- **Panel size convention (capability 3)**: `Panel.aspect` declares panel height / width. When the grid has no `aspect` and every row has a declaration, `panel_sizes` uses each row's max(aspect × column width share) as the row height, and the figure aspect is the sum of the rows. qqplot, susie_diagnostic, manhattan, credible_sets, snp_density and miami (0.3 per half) now declare panel sizes, rendering byte-identical to before. Plots whose height depends on content (region gene track, forest, effect row count) still compute their own aspect.
+- **Low-priority visual re-check**: the DAF legend is already above the axes, and gwheatmap key font size already matches the ticks; both items closed.
 
-决定不做（补充）：
-- Effect 的 `rename_dic`：用 `label=` 指定一列做行名。
+Decided not to do (addendum):
+- Effect's `rename_dic`: use `label=` to name a column for row names.
 
-## 附：对照素材
+## Appendix: comparison materials
 
-素材放在会话临时目录 `scratchpad/`，重启后可能被清空：
-- `v4img/`、`v5img/`：同数据的成对渲染图。
-- `extra/`：补充对照，包括 v4 多 lead、arc、credible sets、gwheatmap、DAF，以及 v4 官方 stacked 示例。
-- 渲染脚本：`render_v4.py`。
+Materials are in the session temp directory `scratchpad/` and may be cleared after a restart:
+- `v4img/`, `v5img/`: paired renders of the same data.
+- `extra/`: additional comparisons, including v4 multi-lead, arc, credible sets, gwheatmap, DAF, and v4's official stacked example.
+- Render script: `render_v4.py`.
 
-v4 power_x 和 v4 stacked 没能渲染出来：前者是 v4 自身 bug，后者是 VCF 参数问题；stacked 改用 main 分支文档里的示例图做对照。
+v4 power_x and v4 stacked could not be rendered: the former is a bug in v4 itself, the latter a VCF parameter issue; for stacked, the example image from the main branch docs was used for comparison instead.

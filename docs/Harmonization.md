@@ -191,7 +191,7 @@ See [https://cloufield.github.io/gwaslab/AssignrsID/](https://cloufield.github.i
 !!! example
     ```python
     mysumstats.assign_rsid(ref_rsid_tsv = gl.get_path("1kg_dbsnp151_hg19_auto"), 
-                           ref_rsid_vcf = "/home/user/mydata/d_disk/dbsnp/GCF_000001405.25.vcf.gz",
+                           ref_rsid_vcf = "/path/to/mydata/d_disk/dbsnp/GCF_000001405.25.vcf.gz",
                            threads=1)
     ```
 

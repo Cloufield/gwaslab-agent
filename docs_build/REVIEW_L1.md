@@ -1,98 +1,98 @@
-# L1 检查记录（2026-11-26）
+# L1 review record (2026-11-26)
 
-逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L1：`io/`（含 `io/sumstats/`、`io/formats/`）和 `reference/`，代码、文档、测试三方对照。
-三个只读审阅（sumstats 读写、基因组文件格式、reference），加上 7 个已知 xfail。修复分给三个代理按文件分头做，reference 部分自己做。每条标明处理：
+L1 of the layer-by-layer review (the plan has been deleted; see [REVIEW_OPEN.md](REVIEW_OPEN.md)): `io/` (including `io/sumstats/` and `io/formats/`) and `reference/`, cross-checking code, docs and tests.
+Three read-only reviews (sumstats read/write, genome file formats, reference), plus 7 known xfails. Fixes were split by file among three agents; the reference part I did myself. Each item is marked with its handling:
 
-- **已修**：本层修掉，附测试（期望值由输入直接写出，不由被测代码算）。
-- **维护者决定**：会改变已有结果，已问维护者。
-- **转 Lx / 待办**：问题在别的层，或改动面太大，留到之后。
+- **Fixed**: fixed in this layer, with tests (expected values are written directly from the inputs, not computed by the code under test).
+- **Maintainer decision**: would change existing results; the maintainer has been asked.
+- **To Lx / TODO**: the problem is in another layer, or the change is too broad; left for later.
 
-## 维护者决定（2026-11-26）
+## Maintainer decisions (2026-11-26)
 
-| 问题 | 决定 |
+| Issue | Decision |
 |---|---|
-| 读入 NEAF 时缺失的行也被删掉 | 保留这些行，EAF 记为缺失；超出 [0, 1] 和非数值的仍删。`DataValidationChecklist.md` 01.006 已改 |
-| PLINK contig 25 被当作 MT，26 变成缺失；`region="MT:…"` 返回的是 PAR 位点 | 按 PLINK 编码：26 → MT（CHR 25），25 → 单独的 `XY` 标签，没有染色体编号 |
-| SSF 元数据的 `minor_allele_freq_lower_limit`、`sample_size` 一直写 Unknown | 现在填实际值；下限取 min(min(EAF, 1−EAF))，也就是真正的 MAF |
-| 包里随附的 `data/config.json` 是维护者自己的下载登记（21 条 `/home/user/...`） | 清空为 `{"downloaded": {}}`，迁移逻辑因此跳过它 |
+| When reading NEAF, rows with missing values are also dropped | Keep these rows with EAF recorded as missing; values outside [0, 1] and non-numeric values are still dropped. `DataValidationChecklist.md` 01.006 updated |
+| PLINK contig 25 is treated as MT and 26 becomes missing; `region="MT:…"` returns PAR variants | Follow PLINK encoding: 26 → MT (CHR 25), 25 → a separate `XY` label with no chromosome number |
+| SSF metadata `minor_allele_freq_lower_limit` and `sample_size` were always written as Unknown | Now filled with actual values; the lower limit is min(min(EAF, 1−EAF)), i.e. the true MAF |
+| The bundled `data/config.json` is the maintainer's own download registry (21 entries of absolute local paths) | Cleared to `{"downloaded": {}}`, so the migration logic skips it |
 
-## 已知 xfail（7 个，全部取消标记）
+## Known xfails (7, all unmarked)
 
-- `read_ldsc` / `parse_ldsc_summary` / `parse_partitioned_ldsc_summary`（5 个）：改为按标签解析。液化尺度、约束截距（`Intercept: constrained to 1` → `("1.0", "NA")`）、`Ratio` 为 NA 或 "Ratio < 0" 都能解析；`--sfile` 正则修正。
-- `update_config` 遇到损坏的 JSON（1 个）：原来报 UnboundLocalError；现在把坏文件移到 `config.json.invalid`，警告后建空登记表。
-- Dropbox 新式链接 `?rlkey=..&st=..&dl=1`（1 个）：只要查询串里有 `dl=1` 就去掉整个查询串。
+- `read_ldsc` / `parse_ldsc_summary` / `parse_partitioned_ldsc_summary` (5): now parsed by label. Liability scale, constrained intercept (`Intercept: constrained to 1` → `("1.0", "NA")`), and `Ratio` being NA or "Ratio < 0" all parse; the `--sfile` regex is fixed.
+- `update_config` on corrupt JSON (1): previously raised UnboundLocalError; now moves the bad file to `config.json.invalid`, warns, and creates an empty registry.
+- New-style Dropbox links `?rlkey=..&st=..&dl=1` (1): whenever the query string contains `dl=1`, the whole query string is removed.
 
 ## reference/
 
-- 已修：MD5 校验失败的文件留在原地，之后 `scan_downloaded_files` 会按文件名登记它，`check_and_download` 也会一直重查同一个坏文件。现在移到 `<file>.md5_failed`，重试会重新下载。原测试断言坏文件还在，已改。
-- 已修：`dbsnp_v151_hg19` 和 `dbsnp_v151_hg38` 都存成 `00-All.vcf.gz`，先下 hg19 再下 hg38 时 hg38 会登记成 hg19 的文件。目录条目加 `local_filename`（`00-All.b151.hg{19,38}.vcf.gz`），扫描时也按它匹配。新增测试：随附目录里所有本地文件名不重复。
-- 已修：只有 `*.vcf.gz` 才下载 `.tbi`，dbSNP v157 的 `GCF_*.gz` 拿不到索引。现在看目录条目里有没有 `tbi`。
-- 已修：`.fa.gz` 和压缩包第一次 `download_ref` 返回压缩文件路径，登记表和之后的调用却给解压后的路径。现在统一返回解压后的路径。
-- 已修：`get_recombination_rate` 下载后又用不带 `filter="data"` 的 `extractall` 解压一次。删掉，`download_ref` 已经安全解压。docstring 改为：不支持的 build 返回空表，下载失败抛 `NetworkError`。
-- 已修：`get_gtf` 遇到不支持的 build/source（`"hg19"`、`19`、`"Ensembl"`）会悄悄返回并缓存空表。现在抛 `InputError`（调用方 `viz_data` 已先规范 build）。`GTF.md` 里 build 的默认值 "19" 不存在，已改。新增 `get_gtf`、`get_recombination_rate` 的离线测试。
-- 已修：`reference/ancestry.py`、`analysis/infer_ancestry.py` 原来抛 `ValueError`，改为 `InputError`（§5.4）。
-- 已修（文档）：`InferAncestry.md` 说明面板的频率是 `REF` 列那个等位基因的频率，而这一列不一定是基因组参考等位基因（rs12913832 的 `REF`=G，是 hg19 的 ALT）；自定义文件如果来自 VCF 的 `AF`，要注意方向。代码的判断与数据一致。
-- 已修（文档）：`Download.md` 列了不存在的 `1kg_*_tbi` 关键词，漏了 `19to38`、`38to19`、`19to38_bridge`、`testlink`；`Reference.md` 的 Ensembl release 87 链接指向 release-109。
-- 待办：重组率压缩包解压后，登记的文件夹 `recombination_hg19/` 不存在（包是平铺的），`update_config` 会把这条登记清掉；读取不受影响（直接按路径找文件）。
-- 待办：`hapmap3.py` 把非 `"19"` 的 build 都当 hg38，调用方已先校验，目前不会出错。
-- 待办：`gwascatalog` 在 MD5 不符和缺 URL 时抛裸 `RuntimeError`/`ValueError`；`test_gwascatalog.py` 整个模块 skip 且没写原因；`pgscatalog` 扫描时不核对 `.md5sum.txt`。
+- Fixed: a file that failed the MD5 check was left in place, after which `scan_downloaded_files` would register it by file name, and `check_and_download` would keep rechecking the same bad file. It is now moved to `<file>.md5_failed`, and a retry downloads it again. The original test asserted that the bad file was still there; updated.
+- Fixed: `dbsnp_v151_hg19` and `dbsnp_v151_hg38` were both stored as `00-All.vcf.gz`, so downloading hg19 then hg38 registered hg38 as the hg19 file. Catalog entries gained `local_filename` (`00-All.b151.hg{19,38}.vcf.gz`), which scanning also matches on. New test: all local file names in the bundled catalog are unique.
+- Fixed: `.tbi` was downloaded only for `*.vcf.gz`, so dbSNP v157's `GCF_*.gz` got no index. Now it checks whether the catalog entry has `tbi`.
+- Fixed: for `.fa.gz` and archives, the first `download_ref` returned the compressed file path, while the registry and later calls gave the decompressed path. Now the decompressed path is always returned.
+- Fixed: `get_recombination_rate` extracted again after downloading, using `extractall` without `filter="data"`. Removed, since `download_ref` already extracts safely. Docstring changed to: unsupported builds return an empty table, and a failed download raises `NetworkError`.
+- Fixed: `get_gtf` silently returned and cached an empty table for unsupported builds/sources (`"hg19"`, `19`, `"Ensembl"`). It now raises `InputError` (the caller `viz_data` already normalizes the build). The build default "19" in `GTF.md` does not exist; corrected. Added offline tests for `get_gtf` and `get_recombination_rate`.
+- Fixed: `reference/ancestry.py` and `analysis/infer_ancestry.py` raised `ValueError`; changed to `InputError` (§5.4).
+- Fixed (docs): `InferAncestry.md` now explains that panel frequencies are for the allele in the `REF` column, which is not necessarily the genome reference allele (for rs12913832 `REF`=G, which is the hg19 ALT); custom files derived from VCF `AF` need attention to direction. The code's logic is consistent with the data.
+- Fixed (docs): `Download.md` listed nonexistent `1kg_*_tbi` keywords and omitted `19to38`, `38to19`, `19to38_bridge` and `testlink`; the Ensembl release 87 link in `Reference.md` pointed to release-109.
+- TODO: after extracting the recombination-rate archive, the registered folder `recombination_hg19/` does not exist (the archive is flat), so `update_config` removes this registry entry; reading is unaffected (files are looked up directly by path).
+- TODO: `hapmap3.py` treats every build other than `"19"` as hg38; callers already validate, so this does not currently cause errors.
+- TODO: `gwascatalog` raises bare `RuntimeError`/`ValueError` on MD5 mismatch and missing URL; the whole `test_gwascatalog.py` module is skipped with no reason given; `pgscatalog` does not verify `.md5sum.txt` when scanning.
 
-## io/sumstats/（读入）
+## io/sumstats/ (reading)
 
-- 已修：GSF `filters=` 里的 `|` 实际按 AND 算，文档里的两个例子都返回 0 行。改为“若干 AND 组的 OR”，`&` 优先于 `|`，与 pandas `query` 一致。原来包在 `if len(...) > 0` 里的断言改为无条件。
-- 已修：过滤条件在类型转换后出错时只警告，返回未过滤的全部行。现在抛 `InputError`。
-- 已修：读 GSF 不检查格式版本。写出时已存 `gwaslab_version="1.0"`；读到更新的版本时警告。`GSF_Format.md` 已写明。
-- 已修：`gl.load("x.gsf", build=, study=, nrows=)` 悄悄忽略这些参数。现在应用 `nrows`、`study` 等元数据；build/species 冲突时抛 `InputError`，与 `read_sumstats` 一致；不适用于 GSF 的列参数抛 `InputError`。
-- 已修：parquet 输入忽略 `chrom_pat`/`snpid_pat`，`nrows` 报 TypeError。现在都支持；DataFrame 输入原来也忽略这两个参数，一并修好。文本文件同时给两个参数时原来只用 `chrom_pat`。
-- 已修：没有列映射到 CHR 时用 `chrom_pat` 报 UnboundLocalError；现在抛 `InputError`（`snpid_pat` 同理）。
-- 已修：分隔符写错时得到 0×2 的表，只有一个警告。现在没有任何列能映射时抛 `InputError` 并提示检查分隔符（`load.md` 写的就是这样）。
-- 已修：空文件抛 pandas 的 `EmptyDataError`，改为 `InputError`；只有表头的文件仍读成 0 行。
-- 已修：重复列名（`BETA BETA`）第二列被悄悄丢掉，现在警告。
-- 已修：P 以字符串 `1e-400` 读入后变成 0，没有提示。现在警告 P = 0 的行数（值不变；无法区分真 0 和下溢）。
-- 已修（文档）：`load.md` 把 `chrom_pat` 限定于 `chr@` 文件，实际适用于所有文本文件和 parquet。
-- 待办：GSF 的 `nrows` 是读完再截取（`load_gsf` 在 L4 的 `sumstats/sumstats.py`）。
-- 待办：父目录名含 `@` 时读入把路径当成按染色体拆分的模式，报 IndexError（read_table.py）。
+- Fixed: `|` in GSF `filters=` was actually evaluated as AND, and both examples in the docs returned 0 rows. Changed to "OR of several AND groups", with `&` binding tighter than `|`, consistent with pandas `query`. Assertions previously wrapped in `if len(...) > 0` are now unconditional.
+- Fixed: when a filter condition failed after type conversion, it only warned and returned all rows unfiltered. It now raises `InputError`.
+- Fixed: reading GSF did not check the format version. Writing already stores `gwaslab_version="1.0"`; reading a newer version now warns. Documented in `GSF_Format.md`.
+- Fixed: `gl.load("x.gsf", build=, study=, nrows=)` silently ignored these parameters. It now applies `nrows`, `study` and other metadata; a build/species conflict raises `InputError`, consistent with `read_sumstats`; column parameters that do not apply to GSF raise `InputError`.
+- Fixed: parquet input ignored `chrom_pat`/`snpid_pat`, and `nrows` raised TypeError. Both are now supported; DataFrame input also ignored these two parameters and is fixed too. For text files given both parameters, only `chrom_pat` was used before.
+- Fixed: using `chrom_pat` when no column maps to CHR raised UnboundLocalError; it now raises `InputError` (likewise for `snpid_pat`).
+- Fixed: a wrong delimiter produced a 0×2 table with only a warning. Now, when no column can be mapped, it raises `InputError` and suggests checking the delimiter (which is what `load.md` describes).
+- Fixed: an empty file raised pandas' `EmptyDataError`; changed to `InputError`; a header-only file still reads as 0 rows.
+- Fixed: with duplicate column names (`BETA BETA`) the second column was silently dropped; it now warns.
+- Fixed: P read as the string `1e-400` became 0 without notice. It now warns with the number of rows where P = 0 (values unchanged; true zeros cannot be distinguished from underflow).
+- Fixed (docs): `load.md` restricted `chrom_pat` to `chr@` files, but it actually applies to all text files and parquet.
+- TODO: GSF `nrows` truncates after reading everything (`load_gsf` is in L4's `sumstats/sumstats.py`).
+- TODO: when a parent directory name contains `@`, reading treats the path as a per-chromosome split pattern and raises IndexError (read_table.py).
 
-## io/sumstats/（写出）
+## io/sumstats/ (writing)
 
-- 已修：`save(verbose=False)` 仍打印约 20 行日志（`deepcopy(log)` 丢掉了静音状态）。
-- 已修：P = 0、MLOG10P 缺失的行写出时 P 为空。原因是回填时用了整个索引。现在只替换真正回填的行。
-- 已修：`ssf_meta=True` 用浅拷贝，把对象自己的 meta 改了（`variant_number` 变成导出的行数）。
-- 已修：GWAS-VCF 把缺失值写成 `nan`；现在写 `.`。EAF 同时写入 FORMAT `AF`，读回来是 EAF。
-- 已修：两个等位基因都长于 1 且长度不同（GCC>AT）时，bed 行是空的。现在按 NEA 的范围当作替换处理；vep 的 MNP 区间也修正为 POS 到 POS+len−1。
-- 已修：文件名含 `@` 的按染色体拆分导出完全不能用（gwaslab/plink 报 InputError，ssf 报 KeyError）。
-- 已修：formatbook 的 `plink2` 写出 `CHROM` 而不是 `#CHROM`，没有 NEA 列，回读丢掉 NEA。改为 `#CHROM` 并以 `OMITTED` 写出 NEA。
-- 已修（文档）：`save.md` 说每个输出旁都有 `.log`；GSF 不写，也忽略 `write_log`、`include_status`。
-- 新增：12 种格式的写出再读回测试，EA/NEA/BETA/SE/P（或 MLOG10P）保持不变；已知损失（ldsc 无 SE，regenie/vcf 只存 MLOG10P）在参数里写明。
-- 待办：metal、fastgwa、bolt_lmm 写出再读回会丢 N；`io.write_sumstats` 拆分导出时返回的是带 `@` 的模式路径；文本格式里 23 读回为字符串 "X"（basic_check 前的设计）。
+- Fixed: `save(verbose=False)` still printed about 20 lines of log (`deepcopy(log)` lost the silenced state).
+- Fixed: rows with P = 0 and missing MLOG10P were written with an empty P. The cause was backfilling over the whole index. Now only rows that were actually backfilled are replaced.
+- Fixed: `ssf_meta=True` used a shallow copy and modified the object's own meta (`variant_number` became the number of exported rows).
+- Fixed: GWAS-VCF wrote missing values as `nan`; it now writes `.`. EAF is also written to FORMAT `AF` and reads back as EAF.
+- Fixed: when both alleles are longer than 1 and differ in length (GCC>AT), the bed row was empty. It is now treated as a substitution over the NEA span; the vep MNP interval is also corrected to POS to POS+len−1.
+- Fixed: per-chromosome split export with `@` in the file name did not work at all (gwaslab/plink raised InputError, ssf raised KeyError).
+- Fixed: the formatbook `plink2` wrote `CHROM` instead of `#CHROM` and had no NEA column, so reading back lost NEA. Changed to `#CHROM`, with NEA written as `OMITTED`.
+- Fixed (docs): `save.md` said every output has a `.log` beside it; GSF does not write one, and also ignores `write_log` and `include_status`.
+- Added: write-then-read-back tests for 12 formats, with EA/NEA/BETA/SE/P (or MLOG10P) preserved; known losses (ldsc has no SE, regenie/vcf store only MLOG10P) are stated in the parameters.
+- TODO: metal, fastgwa and bolt_lmm lose N on write-then-read-back; `io.write_sumstats` returns the pattern path containing `@` for split exports; in text formats 23 reads back as the string "X" (by design, before basic_check).
 
 ## io/formats/
 
-- 已修：`_build_reference_chr` 把编号映射到最后一个别名，参考 VCF 的 contig 是 `chrM` 时得到 `chrMt`，按此取数会取空。现在映射到参考文件里实际出现的标签。原来两个测试只要 `chr`+`MT|M` 大小写不敏感就算对，已改为断言确切标签。
-- 已修：PLINK 25/26，见“维护者决定”。
-- 已修：BED/BEDPE 用 `\s+` 切分，名字带空格时后面的列全错位；`usecols` 按位置重命名；空文件或只有 `track` 行的文件报 EmptyDataError；只认 `.gz` 压缩。现在按制表符切分（第一条记录没有制表符时退回空白），按原列号命名，空文件返回空的 BED3/BEDPE6，压缩由 `open_text` 判断。
-- 已修：GTF 里映射不了的 contig 变成字符串 `"nan"`（`KI270728.1` 丢失）；属性按 `;` 切分不管引号；GFF3 的 `key=value` 属性完全不解析；`frame` 的 `.` 变成 0；`gtf_to_*` 假定路径以 `.gtf.gz` 结尾。都已修，GFF3 现在解析 `ID`/`Name`/`biotype`。
-- 已修：`_flanked_0based((1,100,200), 0)` 得 `(99,199)`，bigWig/bigBed 查询漏掉最后一个碱基；现在是 `(99,200)`。
-- 已修：`build_fasta_records({})` 报错，改为返回空数组。
-- 已修（文档）：`FASTA.md` 写的 `chr_dict`、`chr_dict_keys`、`verbose` 参数不存在；`VCF.md` 给 `check_vcf_*` 传 `verbose=`，并介绍不存在的 `_get_ld_matrix_from_vcf`。
-- 新增：BED/BEDPE 坐标换算测试，(0,100] → START 1、END 100，零长度区间单独测。
-- 转 L3：`analysis/ld_sources.py` 也把 .bim 的 CHR 直接过 `contig_number`，PLINK 25/26 同样有错。
-- 待办：`contigs.BED_SUFFIXES` 只有 `.bed`、`.bed.gz`，`io.read_intervals` 不认 `.bgz`/`.zst`，除非给 `format=`。
-- 待办：§5.3 规定 `log` 只能用关键字传、且没有默认值；`read_bed`、`read_bedpe`、bigWig/bigBed 读写、FASTA 加载、`gtf_to_*`、tracks、regional、`io.table.write_table`、`vcf.check_*` 都不符合。改动面大，单独做。
-- 待办：文件不存在时各读取器报的错不同：BED 报 `FileNotFoundError`，GTF 报 `ValueError`，VCF/PLINK/chain 报 `InputError`；空 `.bim` 报 `EmptyDataError`。
+- Fixed: `_build_reference_chr` mapped a number to the last alias, so when the reference VCF contig was `chrM` it produced `chrMt`, and fetching by it returned nothing. It now maps to the label actually present in the reference file. The two existing tests passed as long as the result was `chr`+`MT|M` case-insensitively; they now assert the exact label.
+- Fixed: PLINK 25/26; see "Maintainer decisions".
+- Fixed: BED/BEDPE split on `\s+`, so a name containing spaces misaligned all later columns; `usecols` renamed by position; an empty file or one with only a `track` line raised EmptyDataError; only `.gz` compression was recognized. Now it splits on tabs (falling back to whitespace when the first record has no tab), names columns by their original column numbers, returns an empty BED3/BEDPE6 for empty files, and lets `open_text` determine compression.
+- Fixed: in GTF, unmappable contigs became the string `"nan"` (`KI270728.1` was lost); attributes were split on `;` ignoring quotes; GFF3 `key=value` attributes were not parsed at all; a `.` in `frame` became 0; `gtf_to_*` assumed paths ending in `.gtf.gz`. All fixed; GFF3 now parses `ID`/`Name`/`biotype`.
+- Fixed: `_flanked_0based((1,100,200), 0)` gave `(99,199)`, so bigWig/bigBed queries missed the last base; it is now `(99,200)`.
+- Fixed: `build_fasta_records({})` raised; it now returns an empty array.
+- Fixed (docs): the `chr_dict`, `chr_dict_keys` and `verbose` parameters described in `FASTA.md` do not exist; `VCF.md` passed `verbose=` to `check_vcf_*` and described the nonexistent `_get_ld_matrix_from_vcf`.
+- Added: BED/BEDPE coordinate conversion tests, (0,100] → START 1, END 100, with zero-length intervals tested separately.
+- To L3: `analysis/ld_sources.py` also passes the .bim CHR straight through `contig_number`, so PLINK 25/26 are wrong there too.
+- TODO: `contigs.BED_SUFFIXES` has only `.bed` and `.bed.gz`, so `io.read_intervals` does not recognize `.bgz`/`.zst` unless `format=` is given.
+- TODO: §5.3 requires `log` to be keyword-only with no default; `read_bed`, `read_bedpe`, bigWig/bigBed read/write, FASTA loading, `gtf_to_*`, tracks, regional, `io.table.write_table` and `vcf.check_*` do not comply. The change is broad; do it separately.
+- TODO: readers raise different errors for a missing file: BED raises `FileNotFoundError`, GTF raises `ValueError`, VCF/PLINK/chain raise `InputError`; an empty `.bim` raises `EmptyDataError`.
 
-## 没发现问题
+## No issues found
 
-- GWAS-VCF 基因型解码（多等位、缺失、相位、单倍体 chrX、DS、区域查询）、PLINK BED（与 `plink2 --export A` 一致）、PGEN、BGEN 1.2/1.3、`GenomicInterval.parse`、`chain.py`。
-- formatbook 的分隔符和 `format_na` 在读写两边都生效；gzip 级别和 md5sum 与文档一致；STATUS v4→v5 转换；`Sumstats(df)` 和 `save` 不改输入。
-- `pgscatalog`、`catalog_data` 的下载暂存和回滚；`gwascatalog` 的解析和分页。
+- GWAS-VCF genotype decoding (multi-allelic, missing, phasing, haploid chrX, DS, region queries), PLINK BED (consistent with `plink2 --export A`), PGEN, BGEN 1.2/1.3, `GenomicInterval.parse`, `chain.py`.
+- The formatbook delimiter and `format_na` take effect on both read and write; gzip level and md5sum match the docs; STATUS v4→v5 conversion; `Sumstats(df)` and `save` do not modify inputs.
+- Download staging and rollback in `pgscatalog` and `catalog_data`; parsing and pagination in `gwascatalog`.
 
-## 检查
+## Checks
 
-- `pytest test -n 8 -m 'not network and not manual_io'`：5188 passed，116 skipped，0 failed。第一次跑时 `test_run_plan.py::TestRunProgressTracker::test_log_progress` 失败一次，单独跑 3 次、全量重跑都通过，与本层改动无关，记为偶发。
-- 原来的 7 个 L1 xfail 全部取消；全量里不再有 xfail 以外的已知失败。
-- `gwaslab-agent dev manifest`、`dev docs`、`dev skill-ref` 重新生成；`gwaslab-agent dev check` ok。
-- `gwaslab-agent dev structure --check` ok（基线重写，只有缩短和删除；`chromosome_mapper.py` 压回 1000 行以内）。
-- `lint-imports`：8 kept，0 broken。
-- `test/contract`：1232 passed。模块对照基线删掉了已有测试的 `bed.py`、`tracks.py`、`common_data.py`、`gene_annotation.py` 等条目；新测试文件按模块命名（`test_load_edge_cases.py`、`test_export_findings.py`、`test_export_roundtrip.py`、`test_gene_annotation.py`、`test_common_data_recombination.py`）。
-- 没跑：`zensical build`、联网测试。
+- `pytest test -n 8 -m 'not network and not manual_io'`: 5188 passed, 116 skipped, 0 failed. On the first run `test_run_plan.py::TestRunProgressTracker::test_log_progress` failed once; it passed 3 times run alone and on a full rerun. It is unrelated to this layer's changes and recorded as flaky.
+- All 7 original L1 xfails are removed; the full run has no known failures other than xfails.
+- `gwaslab-agent dev manifest`, `dev docs` and `dev skill-ref` regenerated; `gwaslab-agent dev check` ok.
+- `gwaslab-agent dev structure --check` ok (baseline rewritten with only shortenings and deletions; `chromosome_mapper.py` brought back under 1000 lines).
+- `lint-imports`: 8 kept, 0 broken.
+- `test/contract`: 1232 passed. The module-mapping baseline dropped entries such as `bed.py`, `tracks.py`, `common_data.py` and `gene_annotation.py` that now have tests; new test files are named after modules (`test_load_edge_cases.py`, `test_export_findings.py`, `test_export_roundtrip.py`, `test_gene_annotation.py`, `test_common_data_recombination.py`).
+- Not run: `zensical build`, network tests.

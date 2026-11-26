@@ -27,7 +27,7 @@
   },
   "notes": "check_ref_fasta",
   "storage": {
-    "ref_path": "/home/user/work/gwaslab/test/ref/chr7.fasta.gz",
+    "ref_path": "/path/to/work/gwaslab/test/ref/chr7.fasta.gz",
     "ref_size_bytes": 51814979,
     "ref_kind": "fasta",
     "indexed": false,
@@ -39,7 +39,7 @@
     "mount_fstype": "ext4"
   },
   "workload": {
-    "sumstats_path": "/home/user/work/gwaslab/test/raw/realistic_sumstats.tsv",
+    "sumstats_path": "/path/to/work/gwaslab/test/raw/realistic_sumstats.tsv",
     "sumstats_rows": 12,
     "threads_requested": 2,
     "threads_effective": 2,

@@ -89,8 +89,8 @@ Process the VCF file and convert it to HDF5 files (one per chromosome) using `.p
 **Example:**
 
 ```python
-directory="/home/user/work/gwaslab/examples/vcf_hd5/"
-vcf = "/home/user/CommonData/Reference/ncbi_dbsnp/ncbi_dbsnp/db155/GCF_000001405.25.gz"
+directory="/path/to/work/gwaslab/examples/vcf_hd5/"
+vcf = "/path/to/CommonData/Reference/ncbi_dbsnp/ncbi_dbsnp/db155/GCF_000001405.25.gz"
 
 gl.process_vcf_to_hfd5(vcf=vcf,
                    directory=directory,
@@ -108,13 +108,13 @@ gl.process_vcf_to_hfd5(vcf=vcf,
     Chromosome format conversion is handled automatically by `ChromosomeMapper` when processing VCF files. No manual `chr_dict` parameter is needed.
 
 2025/12/24 14:35:36 Start to process VCF file to HDF5 using bcftools:
-2025/12/24 14:35:36 -Reference VCF path: /home/user/CommonData/dbsnp/GCF_000001405.25.gz
+2025/12/24 14:35:36 -Reference VCF path: /path/to/CommonData/dbsnp/GCF_000001405.25.gz
 2025/12/24 14:35:36 -Grouping method: modulo 10 (creating 10 groups per chromosome)
 2025/12/24 14:35:36 -Output format: separate HDF5 file per chromosome (no locking, true parallel writes)
 2025/12/24 14:35:36 -Compression level: 3
 2025/12/24 14:35:36 -Number of threads: 6
 2025/12/24 14:35:36 -Overwrite existing files: False
-2025/12/24 14:35:36 -HDF5 Output directory: /home/user/CommonData/dbsnp
+2025/12/24 14:35:36 -HDF5 Output directory: /path/to/CommonData/dbsnp
 2025/12/24 14:35:36 -HDF5 File pattern: GCF_000001405.25.chr{chr_num}.rsID_CHR_POS_mod10.h5
 2025/12/24 14:35:36 -Processing chromosomes in parallel...
 ```
@@ -292,13 +292,13 @@ mysumstats.data[['rsID', 'CHR', 'POS']].head()
 
 # Option 1: Direct path to HDF5 directory (contains chromosome-specific files)
 mysumstats.rsid_to_chrpos2(
-    path="/home/user/work/gwaslab/examples/vcf_hd5/",
+    path="/path/to/work/gwaslab/examples/vcf_hd5/",
     threads=6
 )
 
 # Option 2: Using ref_rsid_to_chrpos_hdf5 parameter
 mysumstats.rsid_to_chrpos2(
-    ref_rsid_to_chrpos_hdf5="/home/user/work/gwaslab/examples/vcf_hd5/",
+    ref_rsid_to_chrpos_hdf5="/path/to/work/gwaslab/examples/vcf_hd5/",
     threads=6
 )
 

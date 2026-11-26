@@ -1,7 +1,7 @@
 {
   "created_utc": "2026-06-01T09:11:50.014633+00:00",
-  "source_hg19": "/home/user/.gwaslab/PAN.hapmap3.hg19.EAF.tsv.gz",
-  "source_hg38": "/home/user/.gwaslab/PAN.hapmap3.hg38.EAF.tsv.gz",
+  "source_hg19": "~/.gwaslab/PAN.hapmap3.hg19.EAF.tsv.gz",
+  "source_hg38": "~/.gwaslab/PAN.hapmap3.hg38.EAF.tsv.gz",
   "params": {
     "maf_min": 0.05,
     "maf_max": 0.95,
@@ -13,12 +13,12 @@
   "selection_note": "Independent top-N per build (hg19/hg38 SNPID and coordinates differ)",
   "outputs": {
     "hg19": {
-      "path": "/home/user/work/gwaslab/eaf_tmp/out/PAN.hapmap3.hg19.EAF.core.tsv.gz",
+      "path": "/path/to/work/gwaslab/eaf_tmp/out/PAN.hapmap3.hg19.EAF.core.tsv.gz",
       "bytes_gzip": 1946675,
       "md5": "65c71df7fb8a0dd8ee26f5f92e1e8261"
     },
     "hg38": {
-      "path": "/home/user/work/gwaslab/eaf_tmp/out/PAN.hapmap3.hg38.EAF.core.tsv.gz",
+      "path": "/path/to/work/gwaslab/eaf_tmp/out/PAN.hapmap3.hg38.EAF.core.tsv.gz",
       "bytes_gzip": 1930640,
       "md5": "1d18272c01f618ecb8cb0cef5a10d420"
     }

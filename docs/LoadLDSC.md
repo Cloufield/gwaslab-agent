@@ -24,14 +24,14 @@ io.read_table(filelist, format="ldsc", mode="h2")
     ```python
     #mode=h2
     paths = [
-        '/home/user/work/GWASTutorial/08_LDSC/BBJ_HDLC.log',
-        '/home/user/work/GWASTutorial/08_LDSC/BBJ_LDLC.log'
+        '/path/to/work/GWASTutorial/08_LDSC/BBJ_HDLC.log',
+        '/path/to/work/GWASTutorial/08_LDSC/BBJ_LDLC.log'
     ]
     
     df = io.read_table(paths, format="ldsc", mode="h2")
     
-    Loading file 1 :/home/user/work/GWASTutorial/08_LDSC/BBJ_HDLC.log ...
-    Loading file 2 :/home/user/work/GWASTutorial/08_LDSC/BBJ_LDLC.log ...
+    Loading file 1 :/path/to/work/GWASTutorial/08_LDSC/BBJ_HDLC.log ...
+    Loading file 2 :/path/to/work/GWASTutorial/08_LDSC/BBJ_LDLC.log ...
     
     df
     Filename	h2_obs	h2_se	Lambda_gc	Mean_chi2	Intercept	Intercept_se	Ratio	Ratio_se
@@ -43,11 +43,11 @@ io.read_table(filelist, format="ldsc", mode="h2")
     #mode=rg
     
     paths = [
-        '/home/user/work/GWASTutorial/08_LDSC/BBJ_HDLC_LDLC.log',
+        '/path/to/work/GWASTutorial/08_LDSC/BBJ_HDLC_LDLC.log',
     ]
     
     df = io.read_table(paths, format="ldsc", mode="rg")
-    Loading file 1 :/home/user/work/GWASTutorial/08_LDSC/BBJ_HDLC_LDLC.log ...
+    Loading file 1 :/path/to/work/GWASTutorial/08_LDSC/BBJ_HDLC_LDLC.log ...
     
     df
     p1	p2	rg	se	z	p	h2_obs	h2_obs_se	h2_int	h2_int_se	gcov_int	gcov_int_se

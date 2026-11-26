@@ -41,14 +41,14 @@ class TestSumstatsObject(unittest.TestCase):
         self.gl = Sumstats(sumstats=self.df, chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
 
     def test_basic_check_sets_status(self):
-        # 测试basic_check：运行后应记录状态并设置已执行
+        # basic_check records its status and marks the step as run
         self.gl.basic_check(remove_dup=True, verbose=False)
         status = self.gl.check_sumstats_qc_status()
         self.assertIn("basic_check", status)
         self.assertTrue(status["basic_check"].get("performed", False))
 
     def test_fix_methods_and_remove_dup(self):
-        # 测试独立的fix与remove_dup方法
+        # standalone fix and remove_dup methods
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
         gl.fix_id(overwrite=True)
         gl.fix_chr(remove=False)
@@ -61,15 +61,15 @@ class TestSumstatsObject(unittest.TestCase):
         self.assertIn("qc_and_harmonization_status", status)
 
     def test_sort_and_fill_data(self):
-        # 测试排序与填充
+        # sorting and filling
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
         gl.sort_coordinate()
         gl.sort_column()
-        gl.fill_data(verbose=False, cols=["MAF"])  # 常见填充列
+        gl.fill_data(verbose=False, cols=["MAF"])  # a commonly filled column
         self.assertGreater(len(gl.data), 0)
 
     def test_filter_region_and_flanking(self):
-        # 测试区域过滤与侧翼过滤（返回新对象与inplace）
+        # region and flanking filters (new object and inplace)
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
         # filters mutate self and return it
         gl2 = gl.filter_region(region="1:1000-1500000")
@@ -79,29 +79,29 @@ class TestSumstatsObject(unittest.TestCase):
         self.assertGreaterEqual(len(gl.data), 0)
 
     def test_set_build_updates_meta(self):
-        # 测试set_build：设置build后meta应更新
+        # set_build updates meta
         self.gl.set_build(build="19", verbose=False)
         self.assertEqual(self.gl.meta["gwaslab"]["genome_build"], "19")
 
     def test_infer_build_no_external(self):
-        # 测试infer_build调用（在无匹配情况下也应返回字符串）
+        # infer_build returns a string even when nothing matches
         self.gl.infer_build(verbose=False)
         self.assertIsInstance(self.gl.meta["gwaslab"]["genome_build"], str)
 
     def test_plot_mqq_m_and_qq(self):
-        # 测试plot_mqq：mode="m"与mode="qq"均能返回图对象
+        # plot_mqq returns a figure for mode="m" and mode="qq"
         fig = self.gl.plot_mqq(verbose=False)
         self.assertIsNotNone(fig)
         self.assertEqual(len(fig.axes), 2)
 
     def test_plot_trumpet_quantitative(self):
-        # 使用Sumstats接口测试绘图：改为plot_manhattan以规避不兼容参数
+        # plot through the Sumstats API; plot_manhattan avoids incompatible arguments
         fig = self.gl.plot_manhattan(verbose=False)
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
 
     def test_plot_qq_via_sumstats(self):
-        # 使用Sumstats接口测试QQ图
+        # QQ plot through the Sumstats API
         fig = self.gl.plot_qq(verbose=False)
         self.assertIsNotNone(fig)
         self.assertGreaterEqual(len(fig.axes), 1)
@@ -123,16 +123,16 @@ class TestSumstatsObject(unittest.TestCase):
         self.assertEqual(study.meta["Genomic inflation factor"], lam)
 
     def test_get_ess_and_per_snp_r2(self):
-        # 测试ESS与每SNP R2派生量
+        # ESS and per-SNP R2 derived values
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
-        # 添加必要列
+        # add the required columns
         gl.data["N_CASE"] = 1000
         gl.data["N_CONTROL"] = 9000
         gl.get_ess()
         # 4 * 1000 * 9000 / 10000 = 3600
         self.assertEqual(gl.data["N_EFF"].unique().tolist(), [3600.0])
         gl.data["N"] = 10000
-        # 添加EAF与BETA以满足R2计算所需列
+        # add EAF and BETA, which the R2 calculation needs
         if "EAF" not in gl.data.columns:
             gl.data["EAF"] = 0.2
         if "BETA" not in gl.data.columns:
@@ -161,13 +161,13 @@ class TestSumstatsObject(unittest.TestCase):
         self.assertEqual(study.build, "38")
 
     def test_plot_daf_via_sumstats(self):
-        # 测试plot_daf：返回图对象与异常点
+        # plot_daf returns a figure and the outliers
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID", verbose=False)
         fig = gl.plot_daf(verbose=False)
         self.assertIsNotNone(fig)
 
     def test_plot_trumpet_via_sumstats_quantitative(self):
-        # 测试plot_trumpet：定量模式，线性xscale与高p_level以确保绘制
+        # plot_trumpet in quantitative mode; linear xscale and a high p_level so lines are drawn
         gl = Sumstats(sumstats=self.df.copy(), chrom="CHR", pos="POS", p="P", ea="EA", nea="NEA", snpid="SNPID",n="N", verbose=False)
         first_id = gl.data.iloc[0]["SNPID"]
         gl.fill_data(cols=["MLOG10P"], verbose=False)

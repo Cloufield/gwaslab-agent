@@ -1,179 +1,179 @@
-# L0 检查记录（2026-11-26）
+# L0 review record (2026-11-26)
 
-逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L0：`algorithm/`、`schema/`、`common/` 与 31 个计算页、ARCHITECTURE.md 和测试三方对照。
-五个只读审阅（计算页分四组，schema/common 一组）加上 4 个已知 xfail。每条标明处理：
+L0 of the layer-by-layer review (the plan has been deleted; see [REVIEW_OPEN.md](REVIEW_OPEN.md)): `algorithm/`, `schema/`, `common/` cross-checked against the 31 calculation pages, ARCHITECTURE.md and the tests.
+Five read-only reviews (calculation pages in four groups, schema/common in one) plus 4 known xfails. Each item is marked with its handling:
 
-- **已修**：本层修掉，附测试。
-- **待确认**：会改变已有公开结果，等维护者决定。
-- **转 Lx**：问题在更高层的代码里，到那一层处理。
+- **Fixed**: fixed in this layer, with tests.
+- **Needs confirmation**: would change existing public results; awaiting the maintainer's decision.
+- **To Lx**: the problem is in higher-layer code; handled at that layer.
 
-## 已确认并修复（维护者决定）
+## Confirmed and fixed (maintainer decision)
 
-| 问题 | 处理 |
+| Issue | Handling |
 |---|---|
-| λGC 三套实现结果不同：Z=[1,3] 时 P 路线 4.339、QQ 标签 10.445，正确值 10.99；`level=0.9` 只改分母；MLOG10P=400 得 ∞ | 已修。所有路线先转 χ²，取观测 χ² 的 `level` 分位数除以零分布同一分位数；MLOG10P 走对数尾部；QQ 标签调用同一函数；日志改为 "at quantile {level}" |
-| SE ≤ 0 时 Z 为 +∞ 或符号反转 | 已修。SE 非有限正数时 Z、P、MLOG10P 为缺失 |
+| The three λGC implementations disagree: for Z=[1,3] the P route gives 4.339 and the QQ label 10.445, while the correct value is 10.99; `level=0.9` changes only the denominator; MLOG10P=400 gives ∞ | Fixed. All routes first convert to χ², take the `level` quantile of the observed χ² and divide by the same quantile of the null distribution; MLOG10P uses the log tail; the QQ label calls the same function; the log now says "at quantile {level}" |
+| When SE ≤ 0, Z is +∞ or has its sign flipped | Fixed. When SE is not a finite positive number, Z, P and MLOG10P are missing |
 
-## 计算页
+## Calculation pages
 
 ### z-p-chi-square
-- 转 L2：`betap_to_se` 在 P=0 时得 SE=0（待确认：改为缺失）。
-- 转 L2：`fill_data(cols=["MLOG10P"])` 顺带写出没要的 Z 列（qc/fill.py:404）。
-- 转 L2：`fill_p` 把 DOF `astype(int)`，缺失 DOF 报错，DOF=1.5 截成 1；MLOG10P 路线不截断（qc/fill.py:241, 461）。
-- 转 L2：`test/qc/test_fill.py` 多处只查范围或符号；DOF≠1 未测。
-- 缺测试：`CHISQ=1600, DOF=2` 得 ∞ MLOG10P；`check_data_consistency` 把下溢的 P=0 报为不一致。
+- To L2: `betap_to_se` gives SE=0 when P=0 (needs confirmation: change to missing).
+- To L2: `fill_data(cols=["MLOG10P"])` also writes an unrequested Z column (qc/fill.py:404).
+- To L2: `fill_p` applies `astype(int)` to DOF, so missing DOF raises and DOF=1.5 is truncated to 1; the MLOG10P route does not truncate (qc/fill.py:241, 461).
+- To L2: `test/qc/test_fill.py` often checks only range or sign; DOF≠1 is untested.
+- Missing tests: `CHISQ=1600, DOF=2` gives ∞ MLOG10P; `check_data_consistency` reports an underflowed P=0 as inconsistent.
 
 ### genomic-inflation
-- 已修：见上。
-- 转 L4：`test/sumstats/test_sumstats.py:108/130` 两个同名 `test_get_gc_lambda_value`，后者遮蔽前者，只查类型。
-- 缺测试（L2）：`get_gc` 自动选列顺序、`include_xymt`。
+- Fixed: see above.
+- To L4: `test/sumstats/test_sumstats.py:108/130` has two tests both named `test_get_gc_lambda_value`; the latter shadows the former and only checks the type.
+- Missing tests (L2): `get_gc` automatic column-selection order, `include_xymt`.
 
 ### effective-sample-size
-- 转 L4：`test_sumstats.py:119` 只查列存在；`get_ess(value=...)` 与零计数未测。
+- To L4: `test_sumstats.py:119` only checks that the column exists; `get_ess(value=...)` and zero counts are untested.
 
 ### allele-frequency
-- 转 L2：`fill_eaf`（qc/fill.py:115-155）无测试；`check_af` 只查列存在。
-- 待确认：`eaf_to_maf` 不校验范围，EAF=1.2 得 MAF=−0.2（改为缺失？）。
+- To L2: `fill_eaf` (qc/fill.py:115-155) has no tests; `check_af` only checks that the column exists.
+- Needs confirmation: `eaf_to_maf` does not validate the range; EAF=1.2 gives MAF=−0.2 (change to missing?).
 
 ### hardy-weinberg
-- 缺测试（L1/L2）：`HWE_P` 的读入、`check_sanity` 和过滤行为没有任何测试；页面说法经脚本确认成立。
+- Missing tests (L1/L2): reading `HWE_P`, `check_sanity` and the filtering behavior have no tests at all; the page's claims were confirmed with a script.
 
 ### statistical-power
-- 弱测试：`test_power.py` 的 genotype-RR 和 Zhang–Yu 路线只和自身存下的基线比；页面例子 RR=1.2 → 0.809320 未测。审阅者用独立公式复现了 0.80932、0.86553、0.11521。
-- 文档不符：`power.py:241` 定量性状 NCP 引用 Skol et al. (2006)（两阶段病例对照设计）。
+- Weak tests: the genotype-RR and Zhang–Yu routes in `test_power.py` are compared only against their own stored baselines; the page example RR=1.2 → 0.809320 is untested. The reviewer reproduced 0.80932, 0.86553 and 0.11521 with independent formulas.
+- Doc mismatch: `power.py:241` cites Skol et al. (2006) (a two-stage case-control design) for the quantitative-trait NCP.
 
 ### heritability-scale
-- 文档不符：`api/ops.py:204` 写 "One-sided P"，代码用 |z|（双侧）；页面和核心 docstring 正确。
-- 缺陷：`h2_obs_to_liab` 只有一个患病率为 NaN 时返回 NaN 而不报错；`h2_se_to_p(0.2, 0.0)` 抛 ZeroDivisionError。
-- 缺测试：`h2_se_to_p`、`h2_obs_to_liab` 的 SE 输出、两个 NaN 时返回标量、`ValueError` 分支。
+- Doc mismatch: `api/ops.py:204` says "One-sided P", but the code uses |z| (two-sided); the page and the core docstring are correct.
+- Defect: `h2_obs_to_liab` returns NaN instead of raising when only one prevalence is NaN; `h2_se_to_p(0.2, 0.0)` raises ZeroDivisionError.
+- Missing tests: `h2_se_to_p`, the SE output of `h2_obs_to_liab`, returning a scalar when both are NaN, the `ValueError` branch.
 
 ### per-snp-r2
-- 测错模块：`test_two_sample_mr_core.py:32-40` 测的是 `mr_r2_from_bsen`（N−2），不是 `per_snp_r2_from_se`（N）。`per_snp_r2_*`、mode "b"、adjusted、F、单态返回 NaN 都没测。
-- 待确认：二分类 R² 卡片挂在 `population_allele_frequency` 上，实际在 `ops/h2.py:112-113` 用 V_G=β²p(1−p)（TwoSampleMR 约定，无因子 2），却引用 Lee et al. (2012)（2p(1−p)β²）。
-- 转 L2：`adjusted=True` 缺 N 时抛裸 `KeyError`，不是 `InputError`。
+- Wrong module tested: `test_two_sample_mr_core.py:32-40` tests `mr_r2_from_bsen` (N−2), not `per_snp_r2_from_se` (N). `per_snp_r2_*`, mode "b", adjusted, F, and returning NaN for monomorphic variants are all untested.
+- Needs confirmation: the binary-trait R² card is attached to `population_allele_frequency`, but `ops/h2.py:112-113` actually uses V_G=β²p(1−p) (the TwoSampleMR convention, no factor of 2) while citing Lee et al. (2012) (2p(1−p)β²).
+- To L2: `adjusted=True` with N missing raises a bare `KeyError` rather than `InputError`.
 
 ### meta-analysis
-- 转 L2（崩溃）：`ops/meta.py:137-138` 把 N 强转 Int64，非整数 N（有效样本量常见）使整个 meta 抛 TypeError。
-- 弱测试：页面例子只在 `algorithm.heterogeneity.meta` 上验证，不是 `meta_analyze_multi`；`TestMetaAnalyzeMulti` 多数断言在 `if len(...)>0` 后且只查范围；METAL 对照只跑本机二进制，没有存档输出。
+- To L2 (crash): `ops/meta.py:137-138` casts N to Int64, so a non-integer N (common for effective sample size) makes the whole meta-analysis raise TypeError.
+- Weak tests: the page example is verified only on `algorithm.heterogeneity.meta`, not `meta_analyze_multi`; most assertions in `TestMetaAnalyzeMulti` sit behind `if len(...)>0` and only check ranges; the METAL comparison only runs a local binary and has no archived output.
 
 ### mr-mega
-- 文档不符：系数 SE 按残差加权平方和/(K−p) 缩放且没有下限 1，页面没写；完美拟合时截距 SE≈4.8e-17，`Z=BETA/SE` 约 1e15，而 `P` 是联合检验，两列不一致。
-- 文档不符：输入以 float32 存储（为对齐 v0.2），精度约 1e-7，页面没说。
-- 缺测试：页面例子（截距 0.20、斜率 0.10）。
+- Doc mismatch: coefficient SEs are scaled by the weighted residual sum of squares/(K−p) with no floor of 1, which the page does not say; with a perfect fit the intercept SE≈4.8e-17 and `Z=BETA/SE` is about 1e15, while `P` is a joint test, so the two columns disagree.
+- Doc mismatch: inputs are stored as float32 (to match v0.2), with precision about 1e-7; the page does not say so.
+- Missing tests: the page example (intercept 0.20, slope 0.10).
 
 ### two-sample-mr
-- 缺测试：页面例子（−0.40、0.08、5.7330e-7）、等位基因整体反转不变；MR-Egger 暴露无变异、中位数/众数法工具变量少于 3 时返回空结果的两条路径。
+- Missing tests: the page example (−0.40, 0.08, 5.7330e-7), invariance under flipping all alleles; the two paths that return empty results when MR-Egger exposure has no variance and when the median/mode methods have fewer than 3 instruments.
 
 ### smr-heidi
-- 文档不符：`heidi_p` 最后的正态尾部用 Abramowitz–Stegun 26.2.17 近似（与 SMR 1.4.3 一致），docstring 没说；z=10 时相对误差 2%。
-- 缺测试：`_weighted_chi2_sf` 鞍点分支只经 SMR 金标准间接覆盖。
+- Doc mismatch: the final normal tail in `heidi_p` uses the Abramowitz–Stegun 26.2.17 approximation (consistent with SMR 1.4.3), which the docstring does not mention; relative error is 2% at z=10.
+- Missing tests: the saddle-point branch of `_weighted_chi2_sf` is covered only indirectly via the SMR golden output.
 
 ### winners-curse
-- 缺陷：数组 `beta` 配标量 `se` 时抛 IndexError，docstring 允许每个参数各自是标量或数组。
-- 缺测试：页面例子 0.228284；`sig_level=1e-20` 报错。转 L2：选中 lead 的 SE 为 NaN 时 `get_lead(wc_correction=True)` 整体中止。
+- Defect: an array `beta` with a scalar `se` raises IndexError, though the docstring allows each argument to be a scalar or an array.
+- Missing tests: page example 0.228284; the error for `sig_level=1e-20`. To L2: when the selected lead has NaN SE, `get_lead(wc_correction=True)` aborts entirely.
 
 ### cojo
-- 文档不符：沿用 GCTA 的主元规则（Cholesky 对角最大 > 30×最小，按频率缩放的协方差），会因等位基因频率差别大而拒绝不相关的条件集合；页面只说奇异或共线。
-- 缺测试：`phenotype_variance` 中位数公式；GCTA 对照只跑本机二进制，没有存档输出。
+- Doc mismatch: it keeps GCTA's pivot rule (Cholesky diagonal max > 30×min, on the frequency-scaled covariance), which rejects unrelated conditioning sets when allele frequencies differ widely; the page only mentions singularity or collinearity.
+- Missing tests: the `phenotype_variance` median formula; the GCTA comparison only runs a local binary and has no archived output.
 
 ### lead-variants-and-density
-- 转 L2（缺陷）：`ops/density.py:40-41` 在转数值前按 POS 排序，字符串位置按字典序，计数错误。
-- 缺陷：`density_summary.max_index` 索引的是去掉 NaN 后的数组（[nan,1,5] 得 1 而不是 2），测试只把 NaN 放在最大值之后；src 里没有调用者。
-- 文档不符：`window.py` 说 `window_bp` 是"簇内最大距离"，实为相邻最大间隔；`window.py`、`signal.py` docstring 引用 v4 路径。
-- 转 L2：无效位置在 signal 模式得 DENSITY 0、默认模式得 NA，没有文档和测试。
+- To L2 (defect): `ops/density.py:40-41` sorts by POS before converting to numeric, so string positions sort lexicographically and counts are wrong.
+- Defect: `density_summary.max_index` indexes into the array with NaN removed ([nan,1,5] gives 1 instead of 2); the tests only place NaN after the maximum; there are no callers in src.
+- Doc mismatch: `window.py` says `window_bp` is the "maximum distance within a cluster", but it is actually the maximum gap between neighbors; the `window.py` and `signal.py` docstrings cite v4 paths.
+- To L2: invalid positions give DENSITY 0 in signal mode and NA in default mode, with no docs or tests.
 
 ### abf-finemapping
-- 缺测试：`make_credible_set`、`run_abf_finemapping` 只有冒烟调用；页面例子、0.8/0.95 可信集大小、严格越过规则未测。
-- 转 L2：SE=0 或 BETA 为 NaN 时 PIP 静默为 NaN，其余位点重新归一化，没有报错或日志。
+- Missing tests: `make_credible_set` and `run_abf_finemapping` have only smoke calls; the page example, 0.8/0.95 credible-set sizes and the strict-crossing rule are untested.
+- To L2: when SE=0 or BETA is NaN, PIP silently becomes NaN and the remaining variants are renormalized, with no error or log.
 
 ### colocalization
-- 转 L3：`run_hyprcoloc` 无测试；`run_coloc_abf` 窗口为半开区间 `[POS−w, POS+w)`，没写也没测；页面暗示 `run_coloc_abf` 有后端选项，实际只有 `run_coloc_susie` 有；`test_finemapping_coloc.py:57-58` 的硬编码概率没注明来源。
+- To L3: `run_hyprcoloc` has no tests; the `run_coloc_abf` window is the half-open interval `[POS−w, POS+w)`, neither documented nor tested; the page implies `run_coloc_abf` has a backend option, but only `run_coloc_susie` does; the hard-coded probabilities in `test_finemapping_coloc.py:57-58` have no stated source.
 
 ### susie-finemapping
-- 缺测试：纯度过滤（`min_abs_corr`）、去重、`n_purity` 抽样；无 N 拟合只查 PIP 不查可信集。
-- 转 L3：`get_cs_lead` 的测试只有单变异可信集；选 lead 的 `sort_values` 不稳定。
+- Missing tests: purity filtering (`min_abs_corr`), deduplication, `n_purity` sampling; the no-N fit checks only PIP, not credible sets.
+- To L3: tests for `get_cs_lead` only cover single-variant credible sets; the `sort_values` used to pick the lead is not stable.
 
 ### linkage-disequilibrium
-- 文档不符：卡片 "Signed dosage correlation and squared LD" 指向只返回 r² 的 `ld_r2`；有符号 r 在 `ops/ld.py:_dosage_r`。
-- 转 L3：`RSQ > ld_threshold` 等号、窗口下限 1、VCF 矩阵单态 NaN、翻转后负 r、页面例子都没测；`TestGetProxy*` 的断言都在 `if len(result)` 后面。
+- Doc mismatch: the card "Signed dosage correlation and squared LD" points to `ld_r2`, which returns only r²; signed r is in `ops/ld.py:_dosage_r`.
+- To L3: equality in `RSQ > ld_threshold`, the window lower bound of 1, monomorphic NaN in the VCF matrix, negative r after flipping and the page example are all untested; the assertions in `TestGetProxy*` all sit behind `if len(result)`.
 
 ### ld-clumping
-- 文档不符：页面例子说相距 1 kb、半径 1 kb 时第二个变异进 SP2；代码 `radius = ceil(kb*1000) − 1`，1000 bp 在窗口外（999 bp 在内）。代码与 PLINK 2 对照测试一致，改文档。
-- 弱测试：PLINK 2 对照用本机 `plink2` 现场生成，不记版本、不存输出。
+- Doc mismatch: the page example says that with variants 1 kb apart and a 1 kb radius the second variant goes into SP2; the code uses `radius = ceil(kb*1000) − 1`, so 1000 bp is outside the window (999 bp is inside). The code agrees with the PLINK 2 comparison test; fix the docs.
+- Weak tests: the PLINK 2 comparison is generated on the fly with the local `plink2`, without recording the version or storing output.
 
 ### fst-and-ancestry
-- 文档不符：摘要写 "Wright's F_ST"，公式和文献是 Nei 的 G_ST（与 (H_T−H_S)/H_T 代数相等）。
-- 弱测试：`test_ancestry_infer.py:71-81` 的期望值按代码同样的约定构造；审阅者用 1kg EAS 面板独立确认代码正确。双方频率都为 1 的 NaN 未测。
+- Doc mismatch: the summary says "Wright's F_ST", but the formula and reference are Nei's G_ST (algebraically equal to (H_T−H_S)/H_T).
+- Weak tests: the expected values in `test_ancestry_infer.py:71-81` are built with the same convention as the code; the reviewer independently confirmed the code is correct using the 1kg EAS panel. NaN when both frequencies are 1 is untested.
 
 ### ld-score-regression
-- 转 L3：`test/golden/ldsc_v101.tsv` 只被 `scripts/ldsc_agreement.py` 用，没有 pytest 检查页面说的一致性；`test_ldsc.py` 标 `manual_io` 且只查非空；`_to_ldsc_columns` 的 Z=BETA/SE 和报错未测。
+- To L3: `test/golden/ldsc_v101.tsv` is used only by `scripts/ldsc_agreement.py`; no pytest checks the agreement the page claims; `test_ldsc.py` is marked `manual_io` and only checks non-emptiness; Z=BETA/SE and the errors in `_to_ldsc_columns` are untested.
 
-### cc-gwas、mtag、magma、scdrs（外部工具包装，转 L3）
-- cc-gwas：R 失败只记日志仍返回结果；`.R` 写到当前目录；患病率边界 K·1.1、K/1.1 未说明；只有可调用性测试。
-- mtag：生成的脚本以 `&` 结尾，退出码恒为 0，失败检测不到；`extra_args` 拼接缺空格；无测试。
-- magma：`sumstats.dropna()` 按所有列丢行（EAF 缺失的变异被静默丢掉）；失败只警告仍返回不存在的路径；`build` 参数没用到；删临时文件的说明不对；无测试。
-- scdrs：页面说输入是 MAGMA gene z 文件，代码原样传给 `munge-gs`，不做转换，不读 sumstats（中等把握）；失败只记日志；无测试。
-- 另：`analysis/genomicsem.py:326,421`、`analysis/ldsc.py:314,773` 直接算 `BETA / SE`，不经过 L0 的 SE 校验。
+### cc-gwas, mtag, magma, scdrs (external tool wrappers, to L3)
+- cc-gwas: an R failure is only logged and results are still returned; the `.R` file is written to the current directory; the prevalence bounds K·1.1 and K/1.1 are not explained; only callability tests exist.
+- mtag: the generated script ends with `&`, so the exit code is always 0 and failures go undetected; `extra_args` concatenation is missing a space; no tests.
+- magma: `sumstats.dropna()` drops rows on all columns (variants with missing EAF are silently dropped); on failure it only warns and still returns a nonexistent path; the `build` parameter is unused; the note about deleting temporary files is wrong; no tests.
+- scdrs: the page says the input is a MAGMA gene z file, but the code passes it unchanged to `munge-gs`, does no conversion and does not read sumstats (medium confidence); failures are only logged; no tests.
+- Also: `analysis/genomicsem.py:326,421` and `analysis/ldsc.py:314,773` compute `BETA / SE` directly, bypassing L0's SE validation.
 
-### genomic-sem、polygenic-scores
-- 无问题。genomic-sem 一处措辞：`ldsc_multi.py:203` 说两个患病率都给时才用 liability 因子，实际未给患病率的性状因子为 1，混合协方差仍会缩放。
+### genomic-sem, polygenic-scores
+- No issues. One wording issue in genomic-sem: `ldsc_multi.py:203` says the liability factor is used only when both prevalences are given, but actually a trait without a prevalence gets a factor of 1, so a mixed covariance is still scaled.
 
 ### prs-evaluation
-- 缺测试：默认 `standardize=True`（总体 SD，ddof=0）的数值；入口处的 `R2_LIAB_*`、`DELTA_R2_LIAB`。
+- Missing tests: values for the default `standardize=True` (population SD, ddof=0); `R2_LIAB_*` and `DELTA_R2_LIAB` at the entry point.
 
 ### phenotype-processing
-- 缺测试：PCA 的报错分支（样本或性状少于 2、常数列、超出数值秩）；`components` 小于秩时解释方差比例的分母。
+- Missing tests: PCA error branches (fewer than 2 samples or traits, constant columns, exceeding the numerical rank); the denominator of the explained-variance ratio when `components` is less than the rank.
 
-### summary-statistics-simulation（转 L2）
-- 待确认（疑似缺陷）：`ops/simulate_ld.py:28-38` 二分类 liability 缩放用 √(K(1−K)/φ(t))；标准的 liability→观测尺度系数是 φ(t)/√(K(1−K))，只在 K≈0.5 时接近（K=0.01 时 0.61 对 0.27）。
-- 弱测试：`test_global_h2_near_target` 从不计算 h2；`lambda_gc=1.1` 只查 >1.05；E[Z]、Cov(Z)、SE、BETA 的公式都没测。
+### summary-statistics-simulation (to L2)
+- Needs confirmation (suspected defect): `ops/simulate_ld.py:28-38` scales binary-trait liability by √(K(1−K)/φ(t)); the standard liability→observed scale factor is φ(t)/√(K(1−K)), and the two are close only when K≈0.5 (0.61 vs 0.27 at K=0.01).
+- Weak tests: `test_global_h2_near_target` never computes h2; `lambda_gc=1.1` only checks >1.05; the formulas for E[Z], Cov(Z), SE and BETA are all untested.
 
 ## schema / common
 
 ### schema/status
-- 缺陷：位字段写入不检查范围，溢出到下一个字段（`set(strand="forward")` 再 `set(fixed=0x100)` 得 strand='reverse'）。
-- 缺陷：保留位能写不能读：`fixed=0x40` 存进去后 `get` 返回 'none'，`is_(fixed='none')` 却是 False。
-- 缺陷：`is_(s, fixed=0)` 恒为 False，`fixed="none"` 为 True。
-- 文档不符：`to_legacy` 对小于 10⁷ 的任意数原样返回，`from_legacy` 对同样输入报错；`to_legacy` 把 align `no_ref` 变成 v4 的 "unchecked"，v5→v4 丢失的信息（no_ref、panel/dup/stats/filled）没有文档。
-- 文档不符：hm_code 15 在 `strand == 5` 时也产生，文档只写 panel 4；首次检查（unchecked→值）时不触发重置，文档只写"值改变时"；align 的所有者列表与代码不符；`from_hm_code` 丢掉输入索引。
-- 缺测试：§5.7 要求的 hypothesis 性质测试（`get(set(s,f=v),f)==v`、`from_legacy(to_legacy(v))==v`、`from_hm_code(to_hm_code(v))`）；溢出、保留位、`version` 只能 1–7（`new_status(version=8)` 抛 OverflowError 而不是 ValueError）。
-- 弱测试：`test_status.py:130-139` 的 `set(changed) <= set(range(3,8))` 恒真；STATUS 金标准是代码自身生成的快照。
+- Defect: bit-field writes do not check range and overflow into the next field (`set(strand="forward")` then `set(fixed=0x100)` gives strand='reverse').
+- Defect: reserved bits can be written but not read: after storing `fixed=0x40`, `get` returns 'none', yet `is_(fixed='none')` is False.
+- Defect: `is_(s, fixed=0)` is always False, while `fixed="none"` is True.
+- Doc mismatch: `to_legacy` returns any number below 10⁷ unchanged, while `from_legacy` raises on the same input; `to_legacy` turns align `no_ref` into v4's "unchecked"; the information lost in v5→v4 (no_ref, panel/dup/stats/filled) is undocumented.
+- Doc mismatch: hm_code 15 is also produced when `strand == 5`, but the docs mention only panel 4; the reset is not triggered on the first check (unchecked→value), while the docs say only "when the value changes"; the align owner list does not match the code; `from_hm_code` drops the input index.
+- Missing tests: the hypothesis property tests required by §5.7 (`get(set(s,f=v),f)==v`, `from_legacy(to_legacy(v))==v`, `from_hm_code(to_hm_code(v))`); overflow, reserved bits, `version` limited to 1–7 (`new_status(version=8)` raises OverflowError rather than ValueError).
+- Weak tests: `set(changed) <= set(range(3,8))` in `test_status.py:130-139` is always true; the STATUS golden output is a snapshot generated by the code itself.
 
 ### schema/headers
-- 文档不符：ARCHITECTURE.md:276 的 kind 表写的 `minor_freq`、`id`、`pos`、`enum` 不存在；实际是 `frequency`、`variant_id`、`position`、`integer`、`real`、`allele_freq_difference`、`status`。
-- 缺陷（测试支持）：`test/_support/compare.py` 的 `KIND_TOLERANCE` 没有 `allele_freq_difference`，DAF 按精确比较；没有测试保证每个浮点 kind 都有容差。
-- 文档不符：`cast_frame` 原地修改输入（§5.3 说 L4 以下不改输入）。
-- 弱测试：`canonical_dtype(header) == h.dtype` 按定义恒真。
+- Doc mismatch: the kind table at ARCHITECTURE.md:276 lists `minor_freq`, `id`, `pos` and `enum`, which do not exist; the actual kinds are `frequency`, `variant_id`, `position`, `integer`, `real`, `allele_freq_difference`, `status`.
+- Defect (test support): `KIND_TOLERANCE` in `test/_support/compare.py` lacks `allele_freq_difference`, so DAF is compared exactly; no test ensures every floating-point kind has a tolerance.
+- Doc mismatch: `cast_frame` modifies its input in place (§5.3 says layers below L4 do not modify inputs).
+- Weak tests: `canonical_dtype(header) == h.dtype` is true by definition.
 
-### 其他 schema
-- 文档不符：ARCHITECTURE.md:220 把 `patterns.py` 列在 schema/，实际在 common/；§5.3 说 schema 不记日志、`log` 无默认值，实际多个函数有 `log=None` 参数，`ensure_status_int`、`write_status` 原地修改。
+### Other schema
+- Doc mismatch: ARCHITECTURE.md:220 lists `patterns.py` under schema/, but it is actually in common/; §5.3 says schema does not log and `log` has no default, but several functions have a `log=None` parameter, and `ensure_status_int` and `write_status` modify in place.
 
 ### common
-- 文档不符：`check_requires` 接受 `ref:` 和 `network` 但从不检查（§5.4 第 1 步说入口处检查）；`@op` 仍接受文档说已不用的 `name=`、`params_from=`；错误类的 `hint_op`/`hint_command` 与文档的 `hint` 写法不同。
-- 缺测试：每个错误类到退出码的映射；只有最外层 `@op` 记录步骤。
-- Log：与 §5.4 一致，测试完整。
+- Doc mismatch: `check_requires` accepts `ref:` and `network` but never checks them (§5.4 step 1 says they are checked at the entry point); `@op` still accepts `name=` and `params_from=`, which the docs say are no longer used; the error classes' `hint_op`/`hint_command` differ from the docs' `hint` naming.
+- Missing tests: the mapping from each error class to an exit code; only the outermost `@op` records a step.
+- Log: consistent with §5.4, fully tested.
 
-## 处理状态（2026-11-26）
+## Handling status (2026-11-26)
 
-**维护者确认后改变结果的修改**
-- λGC 统一到 χ² 尺度（见上）。
-- SE 非有限正数时 Z、P、MLOG10P 为缺失。
-- `betap_to_se`：P=0，或 BETA=0 且 P<1 时 SE 为缺失。
-- `eaf_to_maf`：EAF 超出 [0,1] 时 MAF 为缺失。
+**Result-changing modifications confirmed by the maintainer**
+- λGC unified on the χ² scale (see above).
+- When SE is not a finite positive number, Z, P and MLOG10P are missing.
+- `betap_to_se`: SE is missing when P=0, or when BETA=0 and P<1.
+- `eaf_to_maf`: MAF is missing when EAF is outside [0,1].
 
-**不改变有效结果的修复**
-- schema/status：未定义的字段值（含溢出、保留位）和 1–7 以外的版本报 `ValueError`；`is_(fixed=0)` 等同 `"none"`；`from_hm_code` 保留索引；`to_legacy` 与 `from_legacy` 共用输入检查（v4 七位码照常放行）。新增 hypothesis 性质测试（`test/schema/test_status_properties.py`），修正恒真断言。
-- `test/_support/compare.py`：DAF（`allele_freq_difference`）加绝对容差，并测试每个浮点 kind 都有容差。
-- `winners_curse_correct` 支持标量与数组混用；`density_summary.max_index` 按原数组索引；`h2_obs_to_liab` 只给一个患病率时报错；`h2_se_to_p` 在 SE 非有限正数时返回缺失。
-- 文档：ARCHITECTURE.md 的 kind 表、`patterns.py` 位置、align/source 所有者、重置规则、v5→v4 丢失的信息、hm_code 15；`docs/StatusCode.md`；power 定量 NCP 去掉错误引用、改写推导；fst 写明 Nei G_ST；LD 卡片挂到 `ops.ld._dosage_r`；window/density 的 v4 路径；HEIDI 正态尾近似；MR-MEGA 的 SE 缩放与 float32；COJO 主元规则；clumping 窗口 |Δx| < 1000·kb 及例子；coloc 后端说明；ldsc_multi 的 liability 因子；`api/ops.h2_se_to_p` 说明实际算的是 1−Φ(|h2/SE|)。
-- 新测试（独立期望值）：h2 与 per-SNP R²（含 adjusted、F）、power 三条路线（独立公式，替换自存基线）、winners' curse 页面例子与报错、two-sample MR 页面例子与等位基因反转、MR-MEGA 页面例子与 statsmodels WLS、ABF 页面例子、PCA 报错分支、density NaN 位置。
+**Fixes that do not change valid results**
+- schema/status: undefined field values (including overflow and reserved bits) and versions outside 1–7 raise `ValueError`; `is_(fixed=0)` is equivalent to `"none"`; `from_hm_code` keeps the index; `to_legacy` and `from_legacy` share input checks (v4 seven-digit codes still pass). Added hypothesis property tests (`test/schema/test_status_properties.py`) and fixed the always-true assertion.
+- `test/_support/compare.py`: added an absolute tolerance for DAF (`allele_freq_difference`), and a test that every floating-point kind has a tolerance.
+- `winners_curse_correct` supports mixing scalars and arrays; `density_summary.max_index` indexes into the original array; `h2_obs_to_liab` raises when only one prevalence is given; `h2_se_to_p` returns missing when SE is not a finite positive number.
+- Docs: the kind table in ARCHITECTURE.md, the location of `patterns.py`, align/source owners, the reset rule, information lost in v5→v4, hm_code 15; `docs/StatusCode.md`; removed the wrong citation for the power quantitative NCP and rewrote the derivation; fst now states Nei's G_ST; the LD card is attached to `ops.ld._dosage_r`; v4 paths in window/density; the HEIDI normal-tail approximation; MR-MEGA SE scaling and float32; the COJO pivot rule; the clumping window |Δx| < 1000·kb and its example; coloc backend notes; the ldsc_multi liability factor; `api/ops.h2_se_to_p` now states that it actually computes 1−Φ(|h2/SE|).
+- New tests (independent expected values): h2 and per-SNP R² (including adjusted and F), the three power routes (independent formulas, replacing self-stored baselines), the winners' curse page example and errors, the two-sample MR page example and allele flipping, the MR-MEGA page example and statsmodels WLS, the ABF page example, PCA error branches, NaN positions in density.
 
-**维护者决定（2026-11-26）**
-- `h2_se_to_p` 改为单侧检验 H₁: h2>0，P = 1−Φ(h2/SE)：h2=−0.2、SE=0.05 由 3.2e-5 变为 0.99997；正的估计值不变。
+**Maintainer decision (2026-11-26)**
+- `h2_se_to_p` changed to a one-sided test H₁: h2>0, P = 1−Φ(h2/SE): h2=−0.2, SE=0.05 changes from 3.2e-5 to 0.99997; positive estimates are unchanged.
 
-**本层未做，留待之后**
-- schema：`cast_frame`、`ensure_status_int`、`write_status` 原地修改输入；多个 schema 函数带 `log=None`（§5.3 说不记日志）；STATUS 金标准是代码自身生成的快照。
-- common：`check_requires` 不检查 `ref:`、`network`；`@op` 仍接受 `name=`、`params_from=`；`hint` 命名；错误类到退出码的映射和"只有最外层 op 记步骤"缺直接测试。
-- 缺测试：SMR `_weighted_chi2_sf` 鞍点分支、COJO `phenotype_variance`、SuSiE 纯度过滤、F_ST 双方频率为 1、`CHISQ=1600, DOF=2`。
-- 二分类 per-SNP R²：代码与 TwoSampleMR `get_r_from_lor` 一致（V_G=β²p(1−p)，无因子 2）；只需把引用和页面说明改成 TwoSampleMR 约定。
-- 标"转 L2/L3/L4"的各项在对应层处理。
+**Not done in this layer, left for later**
+- schema: `cast_frame`, `ensure_status_int` and `write_status` modify their inputs in place; several schema functions take `log=None` (§5.3 says no logging); the STATUS golden output is a snapshot generated by the code itself.
+- common: `check_requires` does not check `ref:` or `network`; `@op` still accepts `name=` and `params_from=`; `hint` naming; the mapping from error classes to exit codes and "only the outermost op records a step" lack direct tests.
+- Missing tests: the SMR `_weighted_chi2_sf` saddle-point branch, COJO `phenotype_variance`, SuSiE purity filtering, F_ST with both frequencies equal to 1, `CHISQ=1600, DOF=2`.
+- Binary-trait per-SNP R²: the code matches TwoSampleMR `get_r_from_lor` (V_G=β²p(1−p), no factor of 2); only the citation and the page description need to change to the TwoSampleMR convention.
+- Items marked "to L2/L3/L4" are handled at the corresponding layer.

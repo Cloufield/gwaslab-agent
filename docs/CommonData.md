@@ -171,7 +171,7 @@ gl.get_number_to_chr(prefix="chr")
 ```python
 gl.get_high_ld("19")
 
-'/home/user/anaconda3/envs/gwaslab/lib/python3.8/site-packages/gwaslab/data/high_ld/high_ld_hla_hg19.bed.gz'
+'/path/to/site-packages/gwaslab/data/high_ld/high_ld_hla_hg19.bed.gz'
 ```
 
 ## Sumstats Format list

@@ -162,7 +162,7 @@ Datasets you need to download explicitly if needed.
     gl.download_ref("1kg_eas_hg19")
 
     gl.get_path("1kg_eas_hg19")
-    '/Users/user/work/gwaslab/src/gwaslab_agent/data/EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz'
+    '/path/to/gwaslab/src/gwaslab_agent/data/EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz'
     ```
 
 !!! example "Download to a custom directory"

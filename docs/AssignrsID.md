@@ -280,7 +280,7 @@ The log output shows the annotation process:
 ```python
 Start to assign rsID using reference file...
  -Current Dataframe shape : 10000 x 12
- -SNPID-rsID text file: /home/user/.gwaslab/1kg_dbsnp151_hg19_auto.txt.gz
+ -SNPID-rsID text file: ~/.gwaslab/1kg_dbsnp151_hg19_auto.txt.gz
  -10000 rsID could be possibly fixed...
  -Setting block size: 5000000
  -Loading block: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
