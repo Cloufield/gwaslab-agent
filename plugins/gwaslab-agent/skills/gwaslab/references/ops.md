@@ -2433,7 +2433,7 @@ input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--mode` | str | "dm" | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). |
+| `--mode` | str | "dm" | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). With EA and NEA present, SNPID and rsID duplicates must also have the same allele pair (in either order); rows that share an ID but carry different alleles are left to 'm' (multiallelic). |
 | `--keep` | str ['first', 'last', 'none'] | "first" | Which record of a duplicated group to keep; 'none' removes all of them. |
 | `--keep-col` | str | "P" | Column to sort by before removing duplicates (P by default); none keeps the order. With P and two or more P = 0, rows are ranked by -log10(P) (MLOG10P, or a temporary value from Z, BETA/SE or P); no column is written. |
 | `--remove-na` | bool | false | Remove rows with NA in the columns used for deduplication. |

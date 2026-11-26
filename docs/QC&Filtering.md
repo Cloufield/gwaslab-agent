@@ -71,11 +71,14 @@ ss.check_data_consistency()
 ```
 
 Compares, where the columns exist: MLOG10P with −log10 P from BETA/SE, P with P from BETA/SE,
-P with 10^−MLOG10P, and N with N_CASE + N_CONTROL. P pairs pass when the fold change is at
-most 1 + `rtol` or the values are close within `rtol`/`atol`; MLOG10P pairs use `rtol`/`atol`.
+P with 10^−MLOG10P, and N with N_CASE + N_CONTROL. P pairs are compared on the −log10 scale:
+a pair passes when the fold change is at most 1 + `rtol` or the two −log10 P values differ by
+at most `rtol` of the larger one, so significant variants are checked as closely as others and
+P below the float64 range (P = 0) is compared through BETA/SE. MLOG10P pairs use `rtol`/`atol`.
 A pair with one missing value is not counted. The log gives the number of inconsistent
-variants and the one with the largest difference, named by SNPID or rsID (by row label when
-neither exists). Small differences usually come from rounding. Nothing is removed.
+variants and the one with the largest difference, named by SNPID, else rsID, else CHR:POS
+(by row label when none exists). For P it also splits the count into differences within 5 %
+on the −log10 scale (likely rounding of BETA/SE) and larger ones. Nothing is removed.
 
 ## Remove duplicated or multiallelic variants: `remove_dup()`
 
