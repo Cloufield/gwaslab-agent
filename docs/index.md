@@ -28,7 +28,7 @@ Prepare individual phenotypes for GWAS, find loci in summary statistics and comp
 
 !!! note "A note from the maintainer"
 
-    GWASLab v5 builds on v4 and was developed through vibe coding. I designed the architecture and planned the features. AI generated all the code for v5.
+    GWASLab v5 builds on v4 and was developed through vibe coding. I designed the architecture and planned the features. AI generated all the code for v5, using Claude, ChatGPT, Cursor and DeepSeek.
 
 ## GWASLab v5 architecture
 
