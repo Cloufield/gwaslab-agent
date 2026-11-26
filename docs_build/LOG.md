@@ -3,7 +3,7 @@
 Errors found while rewriting the docs (running every example against the current code),
 and every revision made. Newest first. Status: **fixed** · **open** · **upstream** (needs a
 change outside this repo). Problems that also trip up agents using GWASLab are copied to
-`AGENT_FEEDBACK.md` at the repo root.
+`development/AGENT_FEEDBACK.md`.
 
 ## Errors found
 

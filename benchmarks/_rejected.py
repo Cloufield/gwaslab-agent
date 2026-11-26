@@ -3,7 +3,7 @@
 ``remove_dup_polars``: duplicate masks computed with polars on the key columns, applied by
 pandas so the intermediate tables logged by ``check_dataframe_shape`` stay identical. The row
 takes are the same as in pandas and dominate, so the speedup stays near 2x while the key
-frames add memory (V5_PLAN.md step 8). Output is identical to ``qc.fix_sumstats.remove_dup``.
+frames add memory (development/V5_PLAN.md step 8). Output is identical to ``qc.fix_sumstats.remove_dup``.
 
 ``normalize_allele_polars``: indel mask and trimming in polars. The frame matches
 ``qc.fix_sumstats.normalize_allele``; the log is abridged (no chunk progress or examples).
@@ -324,7 +324,7 @@ def normalize_allele_polars(sumstats, *, chunk=3000000, threads=1, log, verbose=
     return sumstats
 
 
-#### Rejected: polars text reader for io/sumstats/load (V5_PLAN.md step 8) ###############################
+#### Rejected: polars text reader for io/sumstats/load (development/V5_PLAN.md step 8) ###############################
 # ``_read_table`` returns what ``pd.read_table(path, usecols=set(usecols), dtype=dtype_dictionary,
 # **readargs)`` returns, column dtypes included: undeclared columns are int64 (float64 when they have
 # missing values), float64 or object, "category" columns get sorted string categories, "string"

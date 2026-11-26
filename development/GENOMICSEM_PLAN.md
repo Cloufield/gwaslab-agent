@@ -195,7 +195,7 @@ estimator from de la Fuente et al. (2026). It supports the common factor and fir
 models with free latent SNP effects. The no-SNP measurement fit runs once, and weighted
 regression, sandwich SEs and omnibus Q are computed in batches. BETA, SE and Q were checked
 against R `userGWAS(analytic=TRUE)` on a four-trait simulation.
-[Estimator and benchmark](docs/guides/analysis/genomic-sem.md#closed-form-estimation-on-simulated-traits)
+[Estimator and benchmark](../docs/guides/analysis/genomic-sem.md#closed-form-estimation-on-simulated-traits)
 
 ## Design in GWASLab
 

@@ -6,10 +6,10 @@ approach and what has to be true before starting. Add new items as new sections.
 ## Post-GWAS calculations
 
 1. **Native SMR/HEIDI.** Run single-instrument cis-SMR and HEIDI from molecular-QTL long
-   tables or BESD files. See the [SMR and HEIDI guide](docs/guides/analysis/smr.md).
+   tables or BESD files. See the [SMR and HEIDI guide](../docs/guides/analysis/smr.md).
 2. **Native low-memory COJO.** Support fixed-SNP conditioning and stepwise signal selection
    with batched PLINK hardcalls. Compare estimates, runtime and peak RSS against GCTA 1.95.3.
-   See the [COJO guide](docs/guides/loci/cojo.md).
+   See the [COJO guide](../docs/guides/loci/cojo.md).
 
 Items 2–4 are kept but deferred by the user (2026-11-25): not started until asked.
 

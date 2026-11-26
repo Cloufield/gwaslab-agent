@@ -1,6 +1,6 @@
 # GWASLab v5 implementation plan
 
-Executes [ARCHITECTURE.md §8](ARCHITECTURE.md#8-migration-order) on branch `version5`.
+Executes [ARCHITECTURE.md §8](../ARCHITECTURE.md#8-migration-order) on branch `version5`.
 Each item is one commit (or a short commit series) that leaves the suite at or above the
 current baseline. Tick items as they land; record the baseline after each step.
 
@@ -377,7 +377,7 @@ ruff `B006,B008,E722,BLE001,T201,TID252,F403,F821,F401`, before → after:
 ### 8d design goal 12 audit (2026-11-17)
 
 Places that assume human, one build, one ancestry or GWAS-only data
-([ARCHITECTURE §1](ARCHITECTURE.md#1-design-goals) goal 12). Done so far:
+([ARCHITECTURE §1](../ARCHITECTURE.md#1-design-goals) goal 12). Done so far:
 `Chromosomes.xymt_numbers()` (sex/MT numbered after the last autosome), and species-aware
 λGC, `exclude_sexchr`, `chrom_as_number` and QQ λ (c15ccb4f).
 

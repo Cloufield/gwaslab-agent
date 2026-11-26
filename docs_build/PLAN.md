@@ -62,7 +62,7 @@ No fact is written in two of these places.
 |---|---|---|
 | `docs_build/AUDIT.md` | one row per op: contract · steps · maths · edges · params · page, ✅/⬜/n.a., LOG ids | descriptions of problems |
 | `docs_build/LOG.md` | every error found and every revision | status per op |
-| `AGENT_FEEDBACK.md` | traps an agent falls into, pointing to the LOG id | a second copy of the LOG entry |
+| `development/AGENT_FEEDBACK.md` | traps an agent falls into, pointing to the LOG id | a second copy of the LOG entry |
 
 `AUDIT.md` is kept by `gwaslab-agent dev docs` (`gwaslab_agent_cli/audit.py`): one row per op under its owner
 page, a summary, and hand-edited cells (tier, six checks, LOG ids) that survive regeneration.
