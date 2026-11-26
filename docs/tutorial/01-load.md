@@ -16,13 +16,13 @@ a GWAS.
 ```
 
 `fmt="auto"` matches the header against the known formats. The log says which
-format won and how each column was renamed:
+format won. It also lists the columns read and their new names (in no fixed order, so
+those two lines are left out here):
 
 ```text
  -Top 3 inferred source formats:
-   1. gwaslab [DETECTED] (score: 41.237) | 2. saige (score: 17.112) | 3. pheweb (score: 15.726)
+   1. gwaslab [DETECTED] (score: 41.839) | 2. saige (score: 17.322) | 3. pheweb (score: 15.936)
  -Exclude columns :STATUS
- -Reading columns          : SNPID,CHR,POS,EA,rsID,N,P,NEA,EAF,BETA,SE,DIRECTION
  -Current Dataframe shape : 1103020  x  12
  -Genomic coordinates are based on GRCh37/hg19...
  -Initiating a status column: STATUS ...

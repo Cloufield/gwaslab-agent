@@ -35,7 +35,7 @@ HapMap3 variants. In that case give the build yourself. To convert between build
 
 ## Fill in rsIDs
 
-Chapter 2 found 10,590 variants without an rsID. `assign_rsid` looks them up by
+After the QC of chapter 2, 9,816 variants have no rsID. `assign_rsid` looks them up by
 chromosome, position and alleles in a table or a dbSNP VCF:
 
 ```python

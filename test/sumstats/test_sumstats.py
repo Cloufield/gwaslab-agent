@@ -176,5 +176,21 @@ class TestSumstatsObject(unittest.TestCase):
         self.assertGreaterEqual(len(fig.axes), 1)
 
 
+def test_infer_build_keeps_a_known_build_when_inconclusive():
+    """No HapMap3 matches decide nothing: the build given at load stays in _build, meta and STATUS."""
+    import pandas as pd
+
+    import gwaslab as gl
+    from gwaslab.schema.status import build_summary
+
+    df = pd.DataFrame({"SNPID": ["1:5:A:G", "2:7:C:T"], "CHR": [1, 2], "POS": [5, 7], "EA": ["A", "C"],
+                       "NEA": ["G", "T"], "BETA": [0.1, -0.2], "SE": [0.05, 0.05], "P": [0.05, 0.01]})
+    s = gl.Sumstats(df, fmt="gwaslab", build="19", verbose=False)
+    s.infer_build(verbose=False)
+    assert s.build == "19"
+    assert s.meta["gwaslab"]["genome_build"] == "19"
+    assert build_summary(s.data["STATUS"]) == "19"
+
+
 if __name__ == "__main__":
     unittest.main()

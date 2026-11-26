@@ -332,7 +332,7 @@ gwaslab/  [L5] 390 modules, 167 ops
 │   ├── pickle.py                          Load a Sumstats or SumstatsMulti object from a pickle fi…
 │   ├── report.py                          runs the report steps on a Sumstats object
 │   ├── summary.py                         Generate a structured quality-control summary for GWAS s…
-│   ├── sumstats.py                        Load GWAS sumstats from GSF (GWASLab Standard Format) fi…
+│   ├── sumstats.py                        Numpydoc parameter entries of a Parameters section body,…
 │   ├── viz_data.py                        Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule …
 │   └── viz_support.py                     L4 helper for forwarding plot keyword dictionaries to pl…
 └── viz/                                   [L3] 99 modules — plotting
@@ -1333,7 +1333,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - functions: `generate_qc_report`
 - **`gwaslab.sumstats.summary`** — Generate a structured quality-control summary for GWAS summary statistics
     - functions: `summarize`, `to_python`, `lookupstatus`
-- **`gwaslab.sumstats.sumstats`** — Load GWAS sumstats from GSF (GWASLab Standard Format) file
+- **`gwaslab.sumstats.sumstats`** — Numpydoc parameter entries of a ``Parameters`` section body, by name (in order)
     - functions: `load_gsf`, `sumstats_from_frame`
     - class `Sumstats`: `species`, `trait`, `study_type`, `tissue`, `ancestry`, `build`, `copy`, `update_meta`, `summary`, `check_sumstats_qc_status`, `validate_meta`, `check_id`, `to_pickle`, `offload`, `reload`
 - **`gwaslab.sumstats.viz_data`** — Op-layer data for plots (ARCHITECTURE.md §3 L3 viz rule 3): statistics and file reads a
@@ -1783,6 +1783,7 @@ Lightweight launcher package for GWASLab CLI.
     - functions: `add_global_flags`, `build_op_parser`, `op_params`
     - class `CliUsageError`: `to_dict`
     - class `Parser`: `error`
+    - class `NoneArg`
 - **`gwaslab_cli.calculations`** — Render the calculations reference from topic sources and function docstrings
     - functions: `render_calculations`
 - **`gwaslab_cli.catalog_build`** — Add public query and invocation metadata to the generated op manifest

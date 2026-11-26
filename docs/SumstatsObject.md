@@ -14,13 +14,15 @@ print(s.meta["gwaslab"])
 - `s.data` is a pandas DataFrame with one row per variant and
   [reserved column names](reserved_header.md) such as `CHR`, `POS`, `EA` and `P`.
 - `s.meta` holds study metadata and provenance. Use `s.history()` to inspect
-  the recorded operations.
+  the recorded operations; `history()` is itself an op, so each call appends an
+  `io.history` step to the record.
 - `s.log` holds progress messages, warnings and errors for the session.
 
 ## Work on a study
 
 Operations such as `basic_check()` update the object. Use `copy()` to keep the
-original. Operations that produce a table or plot return that result.
+original: it is a deep copy of the data, metadata, step records and log. Operations
+that produce a table or plot return that result.
 
 ```python
 checked = s.copy()
@@ -31,6 +33,17 @@ checked.save(fmt="gsf", out="checked.gsf")
 
 Use GSF to reopen the data, metadata and history in a later session. The same
 `save()` method writes formats such as LDSC or GWAS-SSF.
+
+## Several studies
+
+`SumstatsMulti.copy()` copies the metadata, log and wide table, but the copy shares
+the component studies (`.studies`) with the original: changing a component study
+changes it in both.
+
+`merge()` rebuilds the wide table from the component studies. For an object built in
+memory, filters applied to the wide table are dropped. After reloading a multi GSF,
+the component studies are rebuilt from the saved wide table, so `merge()` starts from
+that table as saved, including any filter applied before saving.
 
 ## Read and save logs
 

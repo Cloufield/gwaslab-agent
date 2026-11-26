@@ -73,9 +73,18 @@ for formats used by external tools.
 After a step with `checkpoint: true`, the runner saves the current study
 objects as `checkpoints/step<step>.<input>.gsf` in the output directory.
 The corresponding step in `run.json` maps each named input to its
-checkpoint path. Use the same pipeline, inputs, parameters and output
+checkpoint path under `checkpoint`. A merged object that later multi-input
+steps carry forward is saved as `checkpoints/step<step>.<a>+<b>.gsf` and
+listed under `checkpoint_multi`. Use the same pipeline, inputs, parameters and output
 directory with `--resume` to reload the latest completed checkpoint and
 continue at the next step.
+
+`run.json` is rewritten after every step, through a temporary file, so it is
+always complete. It records the pipeline name and source, a fingerprint of the
+resolved steps and inputs, the run `status` (`running`, `ok` or `error`), the
+input paths, `params` (the value of every pipeline parameter used in the run:
+`--set` values and defaults), and one entry per step with its status, outputs,
+rows in and out, elapsed time and, on failure, the error.
 
 ```bash
 gwaslab run qc-standard --in study.gsf --out-dir qc-run

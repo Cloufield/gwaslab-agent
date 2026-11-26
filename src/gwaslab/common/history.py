@@ -6,6 +6,7 @@ exploratory chain of CLI calls becomes a reproducible pipeline.
 
 from __future__ import annotations
 
+from pathlib import PurePath
 from typing import Any
 
 
@@ -20,8 +21,11 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
     A leading ``io.load`` record becomes the pipeline input ``sumstats``: its ``fmt`` becomes
     the input format and its other parameters (``build``, column mappings, ...) the input's
     ``load`` mapping; the ``path`` is left to ``--in sumstats=PATH``. Records of
-    ops that take no input, and ``io.history`` reads, are skipped. The pipeline stops before the first record that
-    cannot be replayed (a ``manual_edit``), and its description says so.
+    ops that take no input, and ``io.history`` reads, are skipped. An ``out`` parameter becomes
+    ``${out_dir}/<file name>``, so a replay writes into its output directory; other path
+    parameters are recorded as absolute paths. The pipeline stops before the first record that
+    cannot be replayed (a ``manual_edit``, or a parameter value with no plain-data form), and
+    its description says so.
     """
     fmt = "gsf"
     load: dict[str, Any] = {}
@@ -29,8 +33,10 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
     description = "Replay of recorded steps."
     for r in records:
         if r.get("replayable", True) is False:
-            description += (f" Stopped before step {r.get('index', '?')} ({r['op']}): the table was changed"
-                            " outside an op, so later steps cannot be replayed.")
+            why = ("the table was changed outside an op" if r["op"] == "manual_edit"
+                   else "a parameter value was recorded only by its type")
+            description += (f" Stopped before step {r.get('index', '?')} ({r['op']}): {why},"
+                            " so this and later steps cannot be replayed.")
             break
         if r["op"] == "io.load":
             params = r.get("params", {})
@@ -44,6 +50,8 @@ def as_pipeline(records: list[dict[str, Any]], *, name: str = "replay") -> dict[
             continue  # reading the records changes nothing to replay
         step = {"op": r["op"]}
         step.update({k: v for k, v in r.get("params", {}).items() if k not in ("verbose",)})
+        if isinstance(step.get("out"), str) and step["out"]:
+            step["out"] = "${out_dir}/" + PurePath(step["out"]).name
         steps.append(step)
     return {
         "pipeline": name,

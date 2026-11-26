@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from gwaslab_cli.build_parser import CliUsageError, build_op_parser, op_params
+from gwaslab_cli.build_parser import CliUsageError, NoneArg, build_op_parser, op_params
 
 
 def _resolve(qualname: str) -> tuple[Any, list[str]]:
@@ -24,6 +24,42 @@ def _resolve(qualname: str) -> tuple[Any, list[str]]:
     for part in parts[:-1]:
         obj = getattr(obj, part)
     return obj, parts
+
+
+def _accepts_none(entry: dict[str, Any], name: str) -> bool:
+    """Whether the op's Python signature allows ``None`` for ``name`` (``Optional[...]`` or default None)."""
+    import inspect
+    import typing
+
+    owner, parts = _resolve(entry["qualname"])
+    fn = inspect.unwrap(getattr(owner, parts[-1]))
+    param = inspect.signature(fn).parameters.get(name)
+    if param is None:
+        return False
+    if param.default is None:
+        return True
+    hint = param.annotation
+    if isinstance(hint, str):  # postponed annotations: read the text, other names may not resolve
+        import re
+
+        return re.search(r"\bOptional\[|\bNone\b", hint) is not None
+    return hint is type(None) or type(None) in typing.get_args(hint)
+
+
+def _resolve_none(entry: dict[str, Any], params: dict[str, Any]) -> None:
+    """Turn ``none``/``null`` (``NoneArg``) into ``None`` where the op accepts it; text stays text."""
+    by_name = {p["name"]: p for p in entry["params"]}
+    for name, value in list(params.items()):
+        is_list = isinstance(value, list)
+        if not (isinstance(value, NoneArg) or (is_list and any(isinstance(v, NoneArg) for v in value))):
+            continue
+        p = by_name[name]
+        if (not is_list or len(value) == 1) and _accepts_none(entry, name):
+            params[name] = None
+        elif p["type"] in ("str", "path", "list[str]", "list[path]") and not p["choices"]:
+            params[name] = [str(v) for v in value] if is_list else str(value)
+        else:
+            raise CliUsageError(f"{p['flag']} does not accept {value[0] if is_list else value!s}")
 
 
 def _rows(obj: Any) -> int | None:
@@ -97,21 +133,28 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
         raise CliUsageError(f"{entry['id']} takes no --in")
     if entry["input"] != "none" and not in_paths:
         raise CliUsageError(f"{entry['id']} needs --in")
+    if ns.g_threads is not None:
+        if ns.g_threads < 1:
+            raise CliUsageError(f"--threads must be at least 1, got {ns.g_threads}")
+        os.environ["POLARS_MAX_THREADS"] = str(ns.g_threads)  # before gwaslab (and polars) is imported
+        if any(p["name"] == "threads" for p in entry["params"]):
+            params["threads"] = ns.g_threads
+    _resolve_none(entry, params)
     load = _load_settings(entry, in_paths, ns)
     if entry["output"] in ("sumstats", "multi") and out is None:
         raise CliUsageError(f"{entry['id']} writes a GSF; --out is required")
     if ns.g_dry_run:
         missing = [p for p in in_paths if not Path(p).exists()]
         if missing:
-            raise CliUsageError(f"input file not found: {', '.join(missing)}")
+            from gwaslab.common.errors import InputError
+
+            raise InputError(f"input file not found: {', '.join(missing)}")
         call = {"qualname": entry["qualname"], "inputs": in_paths, "out": out, "params": params}
         if load:
             call["load"] = load
         return {"op": entry["id"], "status": "ok", "dry_run": True,
                 "call": call,
                 "outputs": {}, "value": None, "warnings": []}
-    if ns.g_threads:
-        os.environ["POLARS_MAX_THREADS"] = str(ns.g_threads)
 
     log_stream: Any = io.StringIO() if ns.g_quiet else sys.stderr
     start = time.perf_counter()

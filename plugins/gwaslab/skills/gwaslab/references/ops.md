@@ -1332,7 +1332,7 @@ input `none`, output `table`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--filelist` | list[str] | null | GREML ``.hsq`` files to parse. |
+| `--filelist` | list[str] | null | GREML ``.hsq`` files to parse (required; ``UsageError`` when empty). |
 
 ### `gwaslab io read-gtf`
 
@@ -1361,7 +1361,7 @@ input `none`, output `table`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--filelist` | list[str] | null | LDSC ``.log`` files to parse. |
+| `--filelist` | list[str] | null | LDSC ``.log`` files to parse (required; ``UsageError`` when empty). |
 | `--mode` | str | "h2" | ``h2`` for heritability logs or ``rg`` for genetic correlation logs. |
 
 ### `gwaslab finemap read-pipcs`
@@ -1392,7 +1392,7 @@ input `none`, output `table`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--filelist` | list[str] | null | Popcorn output files to parse. |
+| `--filelist` | list[str] | null | Popcorn output files to parse (required; ``UsageError`` when empty). |
 
 ### `gwaslab prs read-prs`
 
@@ -1424,7 +1424,7 @@ input `sumstats`, output `files`
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--fmt` | str | required | ``gsf`` (parquet with meta, the format the CLI passes between steps) or a formatbook format (``gwaslab``, ``ldsc``, ``ssf``, ``vcf``, ``bed``, ``vep``, ``annovar``, ...; ``gwaslab list formats``). |
-| `--out` | path | required | For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome. |
+| `--out` | path | required | For ``gsf``: the output file (any other suffix is replaced by ``.gsf``) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome. |
 | `--tab-fmt` | str ['tsv', 'csv', 'parquet'] | "tsv" | Table layout for formatbook formats other than vcf, bed, vep and annovar. |
 | `--gzip` | bool | true | Gzip-compress tabular output (level 6). |
 | `--bgzip` | bool | false | BGzip-compress output (vcf, bed-like formats). |

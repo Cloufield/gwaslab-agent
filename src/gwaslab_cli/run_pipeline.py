@@ -50,6 +50,8 @@ def run_pipeline(argv: list[str]) -> dict[str, Any]:
         inputs = _pairs(ns.inputs, "--in")
     overrides = _pairs(ns.sets, "--set")
     out_dir = ns.out_dir or "."
+    if ns.threads is not None and ns.threads < 1:
+        raise CliUsageError(f"--threads must be at least 1, got {ns.threads}")
     if ns.threads:
         os.environ["POLARS_MAX_THREADS"] = str(ns.threads)
 
@@ -57,11 +59,15 @@ def run_pipeline(argv: list[str]) -> dict[str, Any]:
     from gwaslab.pipeline.runner import run
 
     source = raw["source"]
+    if ns.threads and "threads" not in overrides and "threads" in spec.load(source).params:
+        overrides["threads"] = str(ns.threads)  # the pipeline passes ${threads} to its steps
     if ns.dry_run:
         pipe = spec.resolve(spec.load(source), inputs=inputs, out_dir=out_dir, overrides=overrides)
         missing = [p for p in inputs.values() if not Path(p).exists()]
         if missing:
-            raise CliUsageError(f"input file not found: {', '.join(missing)}")
+            from gwaslab.common.errors import InputError
+
+            raise InputError(f"input file not found: {', '.join(missing)}")
         return {"op": "run", "pipeline": pipe.name, "status": "ok", "dry_run": True, "outputs": {},
                 "value": {"steps": [{"index": s.index, "op": s.op, "params": s.params, "on": s.on,
                                      "checkpoint": s.checkpoint} for s in pipe.resolved_steps]},

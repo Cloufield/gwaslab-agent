@@ -67,11 +67,69 @@ def _init_results(obj: "Sumstats") -> None:
         setattr(obj, name, empty())
 
 
+def _param_entries(body: str) -> Dict[str, str]:
+    """Numpydoc parameter entries of a ``Parameters`` section body, by name (in order)."""
+    entries: Dict[str, List[str]] = {}
+    name = None
+    for line in body.splitlines():
+        if line and not line[0].isspace():
+            name = line.split(":")[0].strip()
+            entries[name] = [line]
+        elif name is not None:
+            entries[name].append(line)
+    return {k: "\n".join(v).rstrip() for k, v in entries.items()}
+
+
+def _extend_params(text: str):
+    """Set the summary and add or replace the parameter entries of ``text`` in a docstring
+    already built by ``add_doc`` (which keeps whole sections, not entries)."""
+    from gwaslab.common.numpy_doc import _split_sections, merge_numpy_docstrings
+
+    def deco(func):
+        summary, sections = _split_sections(func.__doc__ or "")
+        own_summary, own = _split_sections(text)
+        params = {**_param_entries(sections.get("Parameters", "")), **_param_entries(own.get("Parameters", ""))}
+        wrapper = f"{own_summary or summary}\n\nParameters\n----------\n" + "\n".join(params.values())
+        func.__doc__ = merge_numpy_docstrings(wrapper, func.__doc__ or "")
+        return func
+    return deco
+
+
+_INIT_DOC = """Load summary statistics into a Sumstats object (column names mapped to GWASLab ones).
+
+Parameters
+----------
+ref : str, optional
+    Column name for the reference allele in the input data. With ``alt`` and no EA/NEA,
+    NEA is taken from REF and EA from ALT; with EA, NEA is the one of REF/ALT that is not EA.
+alt : str, optional
+    Column name for the alternative allele in the input data.
+include : list of str, optional
+    Keep only these columns (GWASLab names in upper case such as BETA, or input names).
+exclude : list of str, optional
+    Drop these columns (GWASLab names in upper case such as BETA, or input names).
+verbose : bool, default True
+    Write progress to the log (the log keeps the records either way).
+study : str, default "Study_1"
+    Study name stored in ``meta["gwaslab"]["study_name"]``.
+trait : str, optional
+    Trait name stored in meta (``Sumstats.trait``); labels multi-study outputs.
+ancestry : str, optional
+    1000 Genomes superpopulation (``EUR``, ``EAS``, ``AMR``, ``SAS``, ``AFR``) or population
+    code, stored in meta (``Sumstats.ancestry``).
+study_type : str, optional
+    ``GWAS``, ``QTL``, ... (``Sumstats.study_type``); by default the format's.
+tissue : str, optional
+    Tissue or cell type of the study (``Sumstats.tissue``).
+"""
+
+
 class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMixin):
     _tracking = False  # set True at the end of __init__: data assignments while building are not edits
     qc = QCMixin.basic_check
     lead_variants = OpsMixin.get_lead
 
+    @_extend_params(_INIT_DOC)
     @add_doc(_preformat)
     def __init__(self,
              sumstats: Optional[Union[str, pd.DataFrame]] = None,
@@ -264,6 +322,10 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
 
     @property
     def build(self) -> str:
+        """Genome build of the study (``19``, ``38``, ...; ``99`` when unknown, with a warning).
+
+        Setting it updates ``_build``, the meta and the mapper (not the STATUS codes; use
+        ``set_build`` for those)."""
         if self._build in ("Unknown", "99"):
             self.log.warning(
                 "Build is unknown. Run .infer_build() or .set_build() explicitly.",
@@ -350,19 +412,41 @@ chrom_col : str, default "CHR"
             raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
 
     def __deepcopy__(self, memo: Dict[int, Any]) -> 'Sumstats':
-        """Custom deepcopy implementation to properly copy Sumstats objects.
+        """Deep copy of every attribute; the copy gets its own ``id`` and ``tmp_path``, so
+        ``offload``/``reload`` of the copy and the original do not share a file.
 """
         cls = self.__class__
         result = cls.__new__(cls)
         memo[id(self)] = result
         for k, v in self.__dict__.items():
             setattr(result, k, copy.deepcopy(v, memo))
+        if "tmp_path" in self.__dict__:
+            object.__setattr__(result, "id", id(result))
+            with result.log.muted():
+                object.__setattr__(result, "tmp_path", _path(pid=result.id, log=result.log))
         return result
 
     def copy(self) -> 'Sumstats':
         """Return a deep copy of the Sumstats object.
+
+Data, meta (including the recorded steps), log, results and chromosome helpers are copied;
+the copy has its own ``id`` and ``tmp_path``.
+
+Returns
+-------
+Sumstats
+    The independent copy.
 """
         return copy.deepcopy(self)
+
+    def _attach_chromosome_helpers(self) -> None:
+        """Build ``chromosomes`` and ``mapper`` for the species and build in meta (as ``__init__``)."""
+        raw = self.meta.get("gwaslab", {}).get("species")
+        species = canonical_species(None if str(raw).strip().lower() in ("none", "unknown", "") else raw)
+        object.__setattr__(self, "chromosomes", Chromosomes(species=species))
+        with self.log.muted():
+            object.__setattr__(self, "mapper", ChromosomeMapper(species=species, build=self._build, log=self.log))
+        self._update_mapper_from_data()
 #### healper #################################################################################
     @add_doc(_update_meta)
     def update_meta(self, verbose: bool = True, **kwargs: Any) -> None:
@@ -390,7 +474,11 @@ chrom_col : str, default "CHR"
 
 
     def check_id(self, **kwargs: Any) -> None:
-        """Validate variant identifiers (not yet implemented)."""
+        """No-op placeholder: variant identifiers are not validated here (yet).
+
+        It accepts any keyword arguments, changes nothing and returns None; use
+        ``basic_check`` (``fix_id``) to check and fix SNPID/rsID.
+        """
         pass
 
     
@@ -425,19 +513,59 @@ chrom_col : str, default "CHR"
 # Pickle checkpoints
 
 
-    def to_pickle(self, path="~/mysumstats.pickle", overwrite=False):
+    def to_pickle(self, path: str = "~/mysumstats.pickle", overwrite: bool = False) -> None:
+        """Pickle the whole object (data, meta with steps, log, results) for a quick checkpoint.
+
+GSF (``save(fmt="gsf")``) is the persistent format; a pickle needs the same GWASLab
+version to load (``gl.load_pickle``).
+
+Parameters
+----------
+path : str, default "~/mysumstats.pickle"
+    Output path; ``~`` is expanded.
+overwrite : bool, default False
+    Replace an existing file; otherwise an existing file is kept and a message logged.
+
+Returns
+-------
+None
+"""
         dump_pickle(self, path=path, overwrite=overwrite)
 
 
 ######################################################################################
-    def offload(self):
+    def offload(self) -> None:
+        """Write ``self.data`` to this object's temporary file (``tmp_path``) and drop it from memory.
+
+Call ``reload()`` to read it back; until then ``self.data`` does not exist. Each object
+(and each ``copy()``) has its own ``tmp_path``.
+
+Returns
+-------
+None
+"""
         _offload(self.data, self.tmp_path, self.log)
         del self.data
         gc.collect()
 
+    def reload(self, delete_files: Optional[List[str]] = None) -> None:
+        """Read the table written by ``offload()`` back into ``self.data`` and delete the temporary file.
 
-    @add_doc(_reload)
-    def reload(self, delete_files=None):
+Parameters
+----------
+delete_files : list of str, optional
+    Further files to delete after the table is read back.
+
+Returns
+-------
+None
+    ``self.data`` is restored in place (no step is recorded).
+
+Raises
+------
+FileNotFoundError
+    The object was not offloaded (no file at ``tmp_path``).
+"""
         object.__setattr__(self, "data", _reload(self.tmp_path, self.log, delete_files=delete_files))
 
 
@@ -445,7 +573,8 @@ def load_gsf(
     path: Union[str, Path],
     columns: Optional[List[str]] = None,
     filters: Optional[str] = None,
-    verbose: bool = True
+    verbose: bool = True,
+    nrows: Optional[int] = None,
 ) -> 'Sumstats':
     """Load GWAS sumstats from GSF (GWASLab Standard Format) file.
 
@@ -467,6 +596,8 @@ filters : str, optional
     "P < 5e-8 | P > 0.99"
 verbose : bool, default True
     Print progress messages
+nrows : int, optional
+    Read only the first ``nrows`` rows (after ``filters``); only the row batches needed are read.
 Returns
 -------
 Sumstats
@@ -482,17 +613,10 @@ Examples
 """
     log = Log()
     with log.muted_if(not verbose):
-        df, meta = read_sumstats(path, format="gsf", columns=columns, filters=filters, log=log)
+        options = {} if nrows is None else {"nrows": nrows}
+        df, meta = read_sumstats(path, format="gsf", columns=columns, filters=filters, log=log, **options)
         sumstats_obj = sumstats_from_frame(df, meta, log=log)
-
-        # Chromosome helpers, as in Sumstats.__init__ (liftover and plots need the mapper)
         sumstats_obj.verbose = verbose
-        species = sumstats_obj.meta.get("gwaslab", {}).get("species", "homo sapiens")
-        sumstats_obj.chromosomes = Chromosomes(species=species)
-        with sumstats_obj.log.muted():
-            sumstats_obj.mapper = ChromosomeMapper(species=species, build=sumstats_obj._build,
-                                                   log=sumstats_obj.log)
-        sumstats_obj._update_mapper_from_data()
 
         # Show version info if verbose
         if verbose:
@@ -518,7 +642,9 @@ log : Log, optional
 Returns
 -------
 Sumstats
-    The object holding ``data`` (not copied) and ``meta``.
+    The object holding ``data`` (not copied) and ``meta``, with the chromosome helpers
+    (``chromosomes``, ``mapper``) for the species and build in meta; later assignments
+    to ``data`` are recorded as ``manual_edit`` steps.
 """
     sumstats_obj = object.__new__(Sumstats)
     sumstats_obj.log = log if log is not None else Log()
@@ -532,4 +658,6 @@ Sumstats
     with sumstats_obj.log.muted():
         sumstats_obj.tmp_path = _path(pid=sumstats_obj.id, log=sumstats_obj.log)
     _init_results(sumstats_obj)
+    sumstats_obj._attach_chromosome_helpers()  # as Sumstats.__init__ (liftover and plots need the mapper)
+    sumstats_obj._tracking = True
     return sumstats_obj

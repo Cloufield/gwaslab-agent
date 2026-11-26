@@ -228,6 +228,8 @@ def _liftover_variant(
     species = mapper.species if mapper is not None else "homo sapiens"
     source_build = _process_build(from_build, log=log, species=species)
     target_build = _process_build(to_build, log=log, species=species)
+    if target_build == "99":
+        raise UsageError(f"Unknown target build {to_build!r} for {species}; use a build such as '19' or '38'")
     if bridge_chain and (source_build, target_build) != ("19", "38"):
         raise UsageError("bridge_chain is available only for GRCh37 to GRCh38")
 

@@ -75,7 +75,12 @@ def _load_gsf_with_options(path, options: dict) -> Sumstats:
     if given:
         raise InputError(f"{', '.join(given)} cannot be used with GSF input {path}: a GSF already has "
                          "GWASLab columns; load it without these options")
-    sumstats = load_gsf(path, verbose=options["verbose"])
+    from gwaslab.sumstats.multi import is_multi_gsf
+
+    if is_multi_gsf(path):
+        raise InputError(f"{path} is a multi-study GSF (written by SumstatsMulti.to_gsf); load it with load_multi",
+                         hint_op="io.load_multi")
+    sumstats = load_gsf(path, verbose=options["verbose"], nrows=options["nrows"])
     stored = sumstats.meta.setdefault("gwaslab", {})
     stored_species = stored.get("species")
     if str(stored_species).lower() in ("none", "unknown", ""):
@@ -86,11 +91,12 @@ def _load_gsf_with_options(path, options: dict) -> Sumstats:
         MetadataSource("caller", options["species"], build),
     )
     if options["species"] is not None and stored_species is None:
-        stored["species"] = options["species"]
+        from gwaslab.schema.chromosomes import canonical_species
+
+        stored["species"] = canonical_species(options["species"])
+        sumstats._attach_chromosome_helpers()  # chromosomes and mapper for the given species
     if build is not None and resolved.build is not None and sumstats._build in ("99", "Unknown", None):
         sumstats.set_build(build=build, verbose=options["verbose"])
-    if options["nrows"] is not None:
-        sumstats.data = sumstats.data.head(options["nrows"])
     labels = {"study_name": "study", "trait": "trait", "ancestry": "ancestry",
               "study_type": "study_type", "tissue": "tissue"}
     for key, name in labels.items():
@@ -372,14 +378,22 @@ SumstatsMulti
     return SumstatsMulti(studies, names=names, keep_all_variants=keep_all_variants, verbose=verbose)
 
 
+def _require_filelist(filelist: Optional[List[str]], name: str) -> None:
+    """Raise ``UsageError`` when no file is given to a result-log reader."""
+    from gwaslab.common.errors import UsageError
+
+    if filelist is None or (not isinstance(filelist, (str, Path)) and len(filelist) == 0):
+        raise UsageError(f"{name} needs filelist: one or more result files to parse")
+
+
 @op(group="io", input="none", output="table", topic="h2_rg")
 def read_ldsc(filelist: Optional[List[str]] = None, mode: str = "h2") -> "pd.DataFrame":
     """Read LDSC log files and parse heritability or genetic correlation results.
 
 Parameters
 ----------
-filelist : list of str, optional
-    LDSC ``.log`` files to parse.
+filelist : list of str
+    LDSC ``.log`` files to parse (required; ``UsageError`` when empty).
 mode : str
     ``h2`` for heritability logs or ``rg`` for genetic correlation logs.
 
@@ -390,6 +404,7 @@ pandas.DataFrame
 """
     from gwaslab.io import read_table
 
+    _require_filelist(filelist, "read_ldsc")
     return read_table(filelist, format="ldsc", mode=mode)
 
 
@@ -399,8 +414,8 @@ def read_popcorn(filelist: Optional[List[str]] = None) -> "pd.DataFrame":
 
 Parameters
 ----------
-filelist : list of str, optional
-    Popcorn output files to parse.
+filelist : list of str
+    Popcorn output files to parse (required; ``UsageError`` when empty).
 
 Returns
 -------
@@ -409,6 +424,7 @@ pandas.DataFrame
 """
     from gwaslab.io import read_table
 
+    _require_filelist(filelist, "read_popcorn")
     return read_table(filelist, format="popcorn")
 
 
@@ -418,8 +434,8 @@ def read_greml(filelist: Optional[List[str]] = None) -> "pd.DataFrame":
 
 Parameters
 ----------
-filelist : list of str, optional
-    GREML ``.hsq`` files to parse.
+filelist : list of str
+    GREML ``.hsq`` files to parse (required; ``UsageError`` when empty).
 
 Returns
 -------
@@ -428,6 +444,7 @@ pandas.DataFrame
 """
     from gwaslab.io import read_table
 
+    _require_filelist(filelist, "read_greml")
     return read_table(filelist, format="greml")
 
 
@@ -503,9 +520,12 @@ Returns
 pandas.DataFrame
     BED records.
 """
+    from gwaslab.common.log import Log
     from gwaslab.io import read_intervals
 
-    return read_intervals(bed_path, format="bed", usecols=usecols, header=header, comment=comment, log=log)
+    log = Log(verbose=verbose) if log is None else log
+    with log.muted_if(not verbose):
+        return read_intervals(bed_path, format="bed", usecols=usecols, header=header, comment=comment, log=log)
 
 
 @op(group="io", input="none", output="table", topic="load_save")
@@ -537,9 +557,12 @@ Returns
 pandas.DataFrame
     BEDPE records.
 """
+    from gwaslab.common.log import Log
     from gwaslab.io import read_intervals
 
-    return read_intervals(bedpe_path, format="bedpe", usecols=usecols, header=header, comment=comment, log=log)
+    log = Log(verbose=verbose) if log is None else log
+    with log.muted_if(not verbose):
+        return read_intervals(bedpe_path, format="bedpe", usecols=usecols, header=header, comment=comment, log=log)
 
 
 @op(group="io", input="none", output="table", topic="prs")

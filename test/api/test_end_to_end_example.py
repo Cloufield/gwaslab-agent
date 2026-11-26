@@ -33,8 +33,9 @@ def offline_workflow(tmp_path):
     out = tmp_path / "demo"
 
     def run(*args):
+        # about 60 s alone; allow for a loaded machine under pytest -n 8
         completed = subprocess.run([sys.executable, str(SCRIPT), "--out-dir", str(out), *args], cwd=tmp_path,
-                                   env=env, capture_output=True, check=False, text=True, timeout=180)
+                                   env=env, capture_output=True, check=False, text=True, timeout=600)
         assert completed.returncode == 0, completed.stdout[-2500:] + completed.stderr[-2500:]
     return run, out
 

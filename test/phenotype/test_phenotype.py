@@ -69,3 +69,30 @@ def test_prs_accepts_declared_fields():
     a = gl.evaluate_prs(scores, phenotypes=ph, **args)
     b = gl.evaluate_prs(scores, phenotypes=ph.data, covariates=ph.data, **args)
     pd.testing.assert_frame_equal(a.metrics, b.metrics)
+
+
+def test_export_writes_reference_coded_category_indicators(tmp_path):
+    frame = pd.DataFrame(
+        {
+            "IID": [f"s{i}" for i in range(6)],
+            "y": [0.5, 1.5, 2.0, 3.5, 1.0, 2.5],
+            "age": [40.0, 51.0, 62.0, 45.0, 58.0, 49.0],
+            "site": [1, 2, 10, 10, 1, 2],
+        }
+    )
+    ph = gl.Phenotype(frame, traits={"y": "quantitative"}, covariates={"age": "quantitative", "site": "categorical"})
+    fit = ph.residualize("y", covariates=["age", "site"], out="r")
+    assert fit.history[-1]["reference_levels"] == {"site": "1"}
+    paths = fit.export_gwas(tmp_path, trait="r", covariates=["age", "site"])
+    cov = pd.read_csv(paths["covariates"], sep="\t")
+    # Levels sort as labels (1 < 10 < 2); site 1 is the reference.
+    assert list(cov) == ["#IID", "age", "site_10", "site_2"]
+    assert cov.site_10.tolist() == [0, 0, 1, 1, 0, 0]
+    assert cov.site_2.tolist() == [0, 1, 0, 0, 0, 1]
+    assert cov.age.tolist() == frame.age.tolist()
+    phen = pd.read_csv(paths["phenotype"], sep="\t")
+    assert list(phen) == ["#IID", "r"]
+    patsy = pytest.importorskip("patsy")
+    design = patsy.dmatrix("C(site)", frame.assign(site=frame.site.astype(str)), return_type="dataframe")
+    assert list(design.columns[1:]) == ["C(site)[T.10]", "C(site)[T.2]"]
+    assert design.iloc[:, 1:].to_numpy().tolist() == cov[["site_10", "site_2"]].to_numpy().tolist()

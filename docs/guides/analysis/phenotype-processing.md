@@ -24,7 +24,10 @@ gwaslab phenotype prepare-gwas --data cohort.tsv --trait SBP \
 ```
 
 The second command creates PLINK 2 phenotype, covariate and keep files on the
-same sample. The outcome is named `SBP_resid_int`. The report includes sample
+same sample. In the covariate file each categorical covariate becomes 0/1
+indicator columns named `<field>_<level>`, one per level after the first sorted
+level, which is the reference used by `--residualize`. A site with levels A and
+B is written as `site_B`. The outcome is named `SBP_resid_int`. The report includes sample
 counts and a JSON `HISTORY` column with the fit coefficients and transformation parameters.
 
 ## Before you start
@@ -71,12 +74,13 @@ gwaslab phenotype plot-ancestry-pcs --data cohort.tsv \
 ```
 
 **Covariates on the exported sample.** Read the GWAS covariate file to view the
-age distribution by site on the exact sample used for association testing.
+age distribution by site on the exact sample used for association testing. The
+file holds the site indicator `site_B`, so group by it.
 
 ```bash
 gwaslab phenotype plot-covariates --data sbp_inputs/covariates.tsv \
-  --covariates '{"age":"quantitative","site":"categorical"}' \
-  --fields age --group site --out age_by_site.png
+  --covariates '{"age":"quantitative","site_B":"categorical"}' \
+  --fields age --group site_B --out age_by_site.png
 ```
 
 ## Key options

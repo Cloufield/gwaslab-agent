@@ -11,6 +11,7 @@ Convert summary statistics to specified output format with various processing op
 """
 
 from datetime import datetime
+from gwaslab.common.errors import UsageError
 from gwaslab.common.log import Log
 from gwaslab.schema.status.boundary import frame_for_output
 from gwaslab.common.version import gwaslab_info
@@ -31,14 +32,7 @@ from gwaslab.algorithm.core.conversions import p_to_mlog10p
 
 _FLOAT_DTYPES = frozenset({"Float32", "Float64", "float64", "float32", "float16", "float"})
 
-# to vcf
-# to fmt
-    ## vcf
-    ## vep
-    ## bed
-    ## annovar
-    ## general : ldsc, plink, plink2, saige, regenie 
-###################################################################################################################################################
+# Output formats: vcf, vep, bed, annovar and the formatbook tables (ldsc, plink, plink2, saige, regenie, ...)
 def _to_format(sumstats: pd.DataFrame,
               *,
               path="./sumstats",
@@ -162,15 +156,13 @@ str
     onetime_log.verbose = log.shows_info
     onetime_log.sink = log.sink
 
-    #######################################################################################################
-    
     formatlist= get_formats_list() + ["vep","bed","annovar","vcf"]
     if fmt in formatlist:
         onetime_log.write(" -Converting the output sumstats in: ",fmt, " format")
     else:
-        raise ValueError("Please select a format to output")
+        raise UsageError(f"unknown output format {fmt!r}; see `gwaslab list formats`", hint_command="gwaslab list formats")
     suffix = name_prefix + fmt
-    output = sumstats.copy(deep=False)
+    output = _sort_for_tabix(sumstats, onetime_log) if tabix else sumstats.copy(deep=False)
 
     # add a n column
     if n is not None:
@@ -178,7 +170,6 @@ str
 
     output = _derive_mlog10p_for_export(output, fmt, onetime_log)
 
-    #######################################################################################################
     #formatting float statistics
     if tab_fmt!="parquet":
         output = _format_float_statistics(output, fmt, float_formats, onetime_log)
@@ -221,7 +212,6 @@ str
             pass
 
     return output_file
-
 
 
 def default_xymt(chromosomes=None):
@@ -811,9 +801,17 @@ def _configure_ssf_meta(sumstats, fmt, ssfmeta, meta, meta_data, path, md5_value
             yaml.dump(sumstats_meta_copy, outfile)
 
 
+def _sort_for_tabix(sumstats, log):
+    """A copy sorted by CHR and POS: tabix needs each contig in one block, sorted by position."""
+    keys = [c for c in ("CHR", "POS") if c in sumstats.columns]
+    log.write(" -Sorting variants by {} for tabix indexing...".format(" and ".join(keys)))
+    return sumstats.sort_values(keys, kind="stable") if keys else sumstats.copy(deep=False)
+
 
 def _output_bed_like(sumstats, path, fmt, suffix, ouput_cols,to_csvargs,bgzip, tabix, tabix_indexargs, md5sum, log):
     sumstats = sumstats[ouput_cols]
+    if tabix:  # START shifts by variant type: re-sort START within each contig, keeping the contig order
+        sumstats = sumstats.iloc[np.lexsort((sumstats["START"].to_numpy(), pd.factorize(sumstats["CHR"])[0]))]
     path = path + "."+suffix
     log.write(" -Output columns: {}".format(",".join(sumstats.columns)))
     log.write(" -Writing sumstats to: {}...".format(path))

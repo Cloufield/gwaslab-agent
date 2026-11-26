@@ -262,8 +262,6 @@ Returns
         if tmp == True:
             path_list.insert(0, "_gwaslab")
 
-        log.write( "Path component detected: {}".format(path_list))
-
         path = "_".join(path_list)
     else:
         # use user-provided path, but sanitize it for safety
@@ -324,6 +322,4 @@ Returns
         if path != original_path:
             log.write("Path collision detected, using unique path: {}".format(path))
 
-    log.write( "Creating path: {}".format(path))
-
-    return path
+    return path  # only a name: nothing is created here (subdirectories above are logged when made)

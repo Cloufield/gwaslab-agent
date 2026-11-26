@@ -362,8 +362,12 @@ It replaces the v4 7-digit decimal code; old codes are converted at the boundari
 | STATUS | the discrete per-variant verdict of a gwaslab check or repair | align, strand, duplicate, panel match |
 
 STATUS values carry no parameters: the threshold behind `panel = af_discordant` is in the
-step record of the op that wrote it, the panel in `meta.references`. Derived table states
-(`is_harmonised`, `is_sorted`) are computed from step records, not stored (§4.9). No op
+step record of the op that wrote it, the panel in `meta.references`. The table-state flags
+`meta["is_harmonised"]` and `meta["is_sorted"]` (GWAS-SSF metadata fields, `"Unchecked"` in a
+new object) are stored, not computed: `harmonize` sets both to true, `basic_check` and
+`sort_coordinate` set `is_sorted` to true, `liftover` sets both to false and `rsid_to_chrpos`
+sets `is_sorted` to false. No op reads them; the step records (§4.9) are the authority on
+what ran. No op
 writes a second copy of a STATUS field as a column (the v4 `STRAND` column of
 `infer_strand` is removed; `status.decode` shows it).
 
@@ -945,14 +949,15 @@ gwaslab dev docs [--check]
 - `--out` is required for `sumstats`/`multi` outputs. For other outputs `--out` is the op's
   `out` parameter.
 - Global flags: `--quiet` (no log on stderr), `--log PATH`, `--threads N`, `--dry-run`
-  (validate and print the resolved call, run nothing).
+  (validate and print the resolved call, run nothing; a missing `--in` is an `InputError`,
+  exit 3, as in a real run).
 - Example chain, lossless through GSF:
   ```
   gwaslab io load --path raw.tsv.gz --fmt regenie --out s.gsf
   gwaslab qc basic-check --in s.gsf --remove --out s.gsf
   gwaslab harmonize harmonize --in s.gsf --ref-seq hg38.fa --ref-rsid-vcf dbsnp.vcf.gz --out s.gsf
   gwaslab viz plot-mqq --in s.gsf --out mqq.png
-  gwaslab io save --in s.gsf --fmt ldsc --out s.ldsc.tsv.gz
+  gwaslab io save --in s.gsf --fmt ldsc --out s        # prefix: writes s.ldsc.tsv.gz
   ```
 
 A chain of single-op calls gives the same data as the same steps in one pipeline.
@@ -994,7 +999,14 @@ Rules:
   checked against the manifest and substituted like step values; inputs are loaded with
   `io.load` before the first step. `load` is part of the resume fingerprint.
 - Step keys are the op's parameters plus `op`, `checkpoint` (bool) and, for multi-input
-  pipelines, `on` (input name or list of names).
+  pipelines, `on` (input name or list of names). A bare `on:` key, which YAML 1.1 reads as
+  `true`, is taken as `on`.
+- With several inputs, every step that reads a study sets `on`. A single-input op names one
+  input and changes it in place for later steps. A multi-input op names two or more inputs
+  (or one multi GSF input) and merges them; a later multi-input step whose `on` names the
+  same set of inputs runs on that merged object (e.g. `ops.filter_value_multi` then
+  `ops.run_meta_analysis` meta-analyses the filtered variants). The merged object is built
+  when the first step on that set runs and is checkpointed with the inputs.
 - Standalone ops that return a value, table or figure can run without an input binding.
   File-producing ops can run this way when the op declares an output path and the step
   supplies it. Phenotype workflows pass cohort paths as step parameters and return named
@@ -1002,9 +1014,13 @@ Rules:
 - Steps run in order on in-memory objects; no intermediate files unless a step writes one.
 - Substitution is `${name}` from `params`, `inputs` and `out_dir` only. No conditionals,
   loops or expressions; branching belongs in a shell script or Python.
-- The whole pipeline is validated before the first step: ops exist, parameters type-check,
-  required params are set, `needs` can be satisfied by earlier steps' `produces` or the
-  input, `requires` are met.
+- The pipeline is validated before the first step, and a malformed file is a `UsageError`:
+  the structure, ops exist, parameters type-check, required params are set, `on` and
+  `checkpoint` are valid, input and `io.save` formats are known, `requires` are met. After the
+  inputs load and before the first step, `needs` are checked against the input columns and
+  earlier steps' `produces`.
+- `run.json` in the output directory is rewritten atomically after every step; its
+  `params` are the resolved values of all pipeline params (`--set` values and defaults).
 
 Built-in pipelines (`gwaslab/data/pipelines/`, same schema): `qc-standard`,
 `harmonize-standard`, `liftover`, `format-convert`, `ldsc-munge`, `plot-standard`,
@@ -1058,7 +1074,7 @@ ss = gl.load("raw.tsv.gz", fmt="regenie")
 ss.basic_check(remove=True).harmonize(ref_seq="hg38.fa", ref_rsid_vcf="dbsnp.vcf.gz")
 leads = ss.get_lead(sig_level=5e-8, window_kb=500)            # table -> DataFrame
 fig = ss.plot_mqq(out="mqq.png")                               # figure -> Figure
-ss.save(fmt="ldsc", out="s.ldsc.tsv.gz")
+ss.save(fmt="ldsc", out="s")  # writes s.ldsc.tsv.gz
 
 multi = gl.SumstatsMulti([ss, ss2], names=["T2D", "BMI"])     # N >= 2
 multi.run_coloc_susie(...)                                     # pairwise op, N == 2
@@ -1122,28 +1138,34 @@ prose. Both come from the same calls, so they cannot disagree.
   | Field | Content |
   |---|---|
   | `index` | position in the list, also stamped on every log record written during the step |
-  | `op`, `params` | op id and the explicitly passed parameters |
+  | `op`, `params` | op id and the explicitly passed parameters: path parameters as absolute paths, numpy numbers as numbers, Series/arrays/Index as lists; any other object as `"<type>"` |
   | `inputs` | input file fingerprints (stdlib `blake2b` of size + first and last 1 MB) |
   | `gwaslab_version`, `start`, `end`, `elapsed_s` | version and timing |
   | `rows_in`, `rows_out` | table rows before and after |
   | `changes` | computed by `@op` from the table before and after: `columns_added`, `columns_removed`, `dtype_changed` (column → old, new) |
   | `events` | structured events from the `Log` helpers (§5.4), e.g. `{"kind": "rows_removed", "n": 12, "reason": "duplicate", "op": "qc.remove_dup"}`; events of nested ops carry the inner op id |
-  | `replayable` | false for `manual_edit` records |
+  | `replayable` | false for `manual_edit` records and for records with a `"<type>"` parameter |
 
 - Functions never write step records or events directly; they call the `Log` helpers and
   `@op` collects what they emit. Counts that other code needs (variants removed per
   sub-step, alleles flipped) are read from `events`, never parsed from log text.
-- Assigning `Sumstats.data` outside an op appends a `manual_edit` record (rows and columns
-  before and after, `replayable: false`). `--as-pipeline` stops at the first such record
-  and says so.
+- Assigning `Sumstats.data` or `s[...] = ...` outside an op appends a `manual_edit` record
+  (rows and columns before and after, `replayable: false`). Only these two are recorded: an
+  in-place edit of the frame (`s.data.loc[...] = ...`) leaves no record, and a replay gives
+  the table without it. `--as-pipeline` stops at the first record that is not replayable
+  and says so in the pipeline's `description`.
+- A multi-input op that returns a new object (`ops.run_meta_analysis`) records its step on
+  that object too, with the op's log lines, so a GSF written from it carries its history.
+  `SumstatsMulti` has no `history()` yet.
 - QC and harmonisation status (`basic_check` performed, which sub-steps ran) is derived
   from the step records by `sumstats/meta`; there is no second status store.
 - Per-variant history is the `STATUS` code (§3 `schema/`); step records stay table-level
   and never hold row-level diffs.
 - `gwaslab io history --in s.gsf` prints the records as JSON;
   `--as-pipeline steps.yaml` writes them as a pipeline (the `io.load` record becomes the
-  input's `fmt` and `load`), so an exploratory chain of CLI calls
-  becomes a reproducible pipeline.
+  input's `fmt` and `load`; a recorded `out` becomes `${out_dir}/<file name>`), so an
+  exploratory chain of CLI calls becomes a reproducible pipeline that runs from any
+  directory and writes into its output directory.
 - `gwaslab run steps.yaml` with the original inputs reproduces the data; the run result
   includes a checksum of the output table for comparison.
 - Randomness (simulation, bootstrap, tie breaking) takes `seed: int` and records it.
@@ -1442,7 +1464,7 @@ v4 patterns that cause bugs, with counts from 2026-11-17, and the v5 rule:
 | Bare `except:` | 103 | swallows real errors | catch specific exceptions |
 | Return `(result, log)` tuples | 11 | inconsistent return shapes | return the result only |
 | `*_kwargs` dict parameters | 39 names | unvalidated pass-through | viz: `style_overrides` with schema; elsewhere explicit parameters |
-| `inplace=False` implemented as `copy.deepcopy(self)` then filter | all `filter_*` | 10M-row copy to keep a few rows | ops mutate; `copy()` is shallow under copy-on-write |
+| `inplace=False` implemented as `copy.deepcopy(self)` then filter | all `filter_*` | 10M-row copy to keep a few rows | ops mutate in place; call `copy()` (a deep copy) only when the original must be kept |
 
 Additional rules:
 - Units in names: `_kb`, `_bp`, `_mb`. No unitless windows or distances.
@@ -1582,7 +1604,11 @@ whole object before filtering.
 - Under copy-on-write, "return a new DataFrame, never mutate the input" (§5.3) copies
   nothing until a column is written. Defensive `.copy()` calls are removed; a `.copy()`
   stays only where the code then writes in place for speed, with a one-line comment.
-- `Sumstats.copy()` copies meta and log deeply and data shallowly.
+- `Sumstats.copy()` is a deep copy (`copy.deepcopy`): data, meta with its step records,
+  log, results and the chromosome helpers; the copy gets its own `id` and `tmp_path`.
+  The table is copied in full, so use it to keep an original, not as a cheap view.
+  `SumstatsMulti.copy()` copies meta, log and the wide table but shares the component
+  studies.
 
 ### 7.4 Budgets
 

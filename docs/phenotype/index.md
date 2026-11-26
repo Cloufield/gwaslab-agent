@@ -142,7 +142,7 @@ and Blom's offset of 3/8. Both methods return a new object and append a record t
 | Output | Use |
 | --- | --- |
 | `phenotype.tsv` | PLINK 2 `--pheno`. Binary traits use control 1 and case 2. |
-| `covariates.tsv` | PLINK 2 `--covar` when covariates are selected. |
+| `covariates.tsv` | PLINK 2 `--covar` when covariates are selected. Each categorical covariate is written as 0/1 indicators `<field>_<level>` against its first sorted level. |
 | `keep.tsv` | PLINK 2 `--keep`. Keys and order match both data files. |
 | `report.tsv` | Final N, selection counts and case/control counts for binary traits. |
 

@@ -105,7 +105,7 @@ def plot_power_x(*, binary: bool = False, x: str, values: Mapping[str, Sequence[
     st = resolve_style(style, style_overrides)
     curves = power_x_curves(binary=binary, x=x, values=values, x_range=x_range)
     name = curves.attrs["swept"]
-    groups = list(curves.groupby("CURVE", sort=False, dropna=False))
+    groups = list(curves.groupby("CURVE", sort=False)) if name else [(None, curves)]
     colors = ordered_colors(st, len(groups))
     with style_context(st):
         fig, (ax,) = make_figure(st, aspect=0.8)

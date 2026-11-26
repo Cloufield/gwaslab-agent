@@ -24,6 +24,16 @@ if TYPE_CHECKING:
 _PLOT_SAVE_KWARGS = {"dpi": 300, "bbox_inches": "tight", "facecolor": "white"}
 
 
+def _with_verbose(method: Any, kwargs: Dict[str, Any], verbose: bool) -> Dict[str, Any]:
+    """``kwargs`` with ``verbose`` set (unless given) when ``method`` takes it."""
+    import inspect
+
+    params = dict(kwargs)
+    if "verbose" in inspect.signature(inspect.unwrap(method)).parameters:
+        params.setdefault("verbose", verbose)
+    return params
+
+
 def _plot(method: Any, kwargs: Dict[str, Any], *, out: Path, **fixed: Any) -> None:
     """Call a plot op with keyword arguments, saving to ``out``.
 
@@ -102,7 +112,7 @@ output_kwargs : dict, optional
 report_title : str, default "GWAS Quality Control Report"
     Title shown in the HTML report.
 verbose : bool, default True
-    Print progress messages.
+    Print progress messages; also passed to every step unless its kwargs set ``verbose``.
 
 Returns
 -------
@@ -122,10 +132,11 @@ Examples
 """
     log = Log()
     with log.muted_if(not verbose):
-        basic_check_kwargs = dict(basic_check_kwargs or {})
-        harmonize_kwargs = None if harmonize_kwargs is None else dict(harmonize_kwargs)
-        get_lead_kwargs = dict(get_lead_kwargs or {})
-        mqq_plot_kwargs, regional_plot_kwargs = dict(mqq_plot_kwargs or {}), dict(regional_plot_kwargs or {})
+        basic_check_kwargs = _with_verbose(sumstats.basic_check, basic_check_kwargs or {}, verbose)
+        harmonize_kwargs = None if harmonize_kwargs is None else _with_verbose(sumstats.harmonize, harmonize_kwargs, verbose)
+        get_lead_kwargs = _with_verbose(sumstats.get_lead, get_lead_kwargs or {}, verbose)
+        mqq_plot_kwargs = _with_verbose(sumstats.plot_mqq, mqq_plot_kwargs or {}, verbose)
+        regional_plot_kwargs = _with_verbose(sumstats.plot_region, regional_plot_kwargs or {}, verbose)
 
         output_path_obj = Path(output_path)
         output_dir = output_path_obj.parent
@@ -138,8 +149,7 @@ Examples
         log.write(f"Generating QC Report: {report_title}", verbose=verbose)
         log.write("=" * 80, verbose=verbose)
 
-        processing_steps: List[str] = []
-        output_files: List[str] = []
+        processing_steps, output_files = [], []  # type: List[str], List[str]
 
         # Step 1: Basic QC
         step_num = 1
@@ -256,7 +266,7 @@ Examples
             if "out" not in output_kwargs:
                 log.write("WARNING: output_kwargs must include 'out' key. Skipping output.", verbose=verbose)
             else:
-                save_kwargs = {"fmt": "gwaslab", **output_kwargs}
+                save_kwargs = _with_verbose(sumstats.save, {"fmt": "gwaslab", **output_kwargs}, verbose)
                 output_path_sumstats = sumstats.save(**save_kwargs)["sumstats"]
                 log.write(f"Sumstats saved to: {output_path_sumstats}", verbose=verbose)
                 processing_steps.append("Output")

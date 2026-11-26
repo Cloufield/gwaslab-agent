@@ -156,7 +156,7 @@ fmt : str
     format (``gwaslab``, ``ldsc``, ``ssf``, ``vcf``, ``bed``, ``vep``, ``annovar``, ...;
     ``gwaslab list formats``).
 out : Path
-    For ``gsf``: the output file (``.gsf`` is appended when missing) or, with
+    For ``gsf``: the output file (any other suffix is replaced by ``.gsf``) or, with
     ``partition_cols``, a directory. Otherwise the path prefix: files are named
     ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome.
 tab_fmt : {"tsv", "csv", "parquet"}

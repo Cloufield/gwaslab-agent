@@ -32,6 +32,11 @@ gwaslab viz plot-mqq --in s.gsf --out mqq.png
 gwaslab io save --in s.gsf --fmt vcf --bgzip --tabix --out s_hg38
 ```
 
+`--out s.gsf` names the GSF written (another suffix is replaced: `--out s.tsv` writes `s.gsf`; the JSON result's
+`outputs` gives the path). `io save --out` is a prefix: the last command writes `s_hg38.vcf.gz` and
+`s_hg38.vcf.gz.tbi`. With `--tabix` the file is written sorted by CHR and POS, whatever the order
+of the table after liftover.
+
 ## The same chain as a pipeline
 
 ```yaml

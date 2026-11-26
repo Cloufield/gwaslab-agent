@@ -6,12 +6,15 @@ counts). A second run must give the same table checksum. Regenerate after an int
 change with ``python scripts/update_golden.py test/pipeline/test_runner_builtin_golden.py`` and
 review the diff.
 
-Not here: ``harmonize-standard`` and ``liftover`` need reference files (V5_PLAN T6);
-``plot-standard`` and ``report`` produce figures (snapshot tests).
+``liftover`` uses the UCSC hg19ToHg38 chain shipped in ``gwaslab/data/chains``; its positions
+are also checked against a direct walk of that chain file. Not here: ``harmonize-standard``
+needs a reference sequence (V5_PLAN T6); ``plot-standard`` and ``report`` produce figures
+(snapshot tests).
 """
 
 from __future__ import annotations
 
+import gzip
 from pathlib import Path
 
 import pandas as pd
@@ -83,3 +86,48 @@ def test_lead_and_novel(tmp_path):
     assert dict(zip(novel["CHR"], novel["NOVEL"])) == {1: False, 2: True, 7: True}
     assert_matches_golden(leads, "pipeline/lead-and-novel-leads", source=SOURCE)
     assert_matches_golden(novel, "pipeline/lead-and-novel-novel", source=SOURCE)
+
+
+def _chain_lift(chain: Path, positions: list[tuple[str, int]]) -> dict[tuple[str, int], tuple[str, int]]:
+    """Independent lift of 1-based ``(chrom, pos)`` through a UCSC chain file: the aligned block of
+    the highest-scoring chain that contains the position (+ strand targets only, as in this fixture)."""
+    want: dict[str, set[int]] = {}
+    for c, p in positions:
+        want.setdefault(f"chr{c}", set()).add(p)
+    best: dict[tuple[str, int], tuple[int, str, int]] = {}
+    header = None
+    with gzip.open(chain, "rt") as fh:
+        for line in fh:
+            f = line.split()
+            if not f:
+                header = None
+            elif f[0] == "chain":
+                header = (int(f[1]), f[2], f[7], f[9])  # score, tName, qName, qStrand
+                t, q = int(f[5]), int(f[10])
+            elif header is not None and header[1] in want:
+                size = int(f[0])
+                for p in want[header[1]]:
+                    if t <= p - 1 < t + size and header[3] == "+":
+                        key = (header[1][3:], p)
+                        if key not in best or best[key][0] < header[0]:
+                            best[key] = (header[0], header[2][3:], q + (p - 1 - t) + 1)
+                if len(f) == 3:
+                    t, q = t + size + int(f[1]), q + size + int(f[2])
+    return {k: (v[1], v[2]) for k, v in best.items()}
+
+
+def test_liftover(tmp_path):
+    from gwaslab.common.package_data import DATA_DIR
+    from gwaslab.sumstats.sumstats import load_gsf
+
+    _run("liftover", tmp_path, sumstats=HM3_SMALL, to_build="38", from_build="19")
+    lifted = load_gsf(tmp_path / "lifted.gsf", verbose=False)
+    assert lifted.build == "38"
+    raw = pd.read_csv(HM3_SMALL, sep="\t")
+    expected = _chain_lift(DATA_DIR / "chains" / "hg19ToHg38.over.chain.gz",
+                           [(str(c), int(p)) for c, p in zip(raw["CHR"], raw["POS"])])
+    got = lifted.data.set_index("SNPID")
+    assert len(got) == len(raw) == len(expected)
+    for snpid, c, p in zip(raw["SNPID"], raw["CHR"], raw["POS"]):
+        assert (str(got.at[snpid, "CHR"]), int(got.at[snpid, "POS"])) == expected[(str(c), int(p))], snpid
+    assert_matches_golden(lifted.data, "pipeline/liftover", source=SOURCE)

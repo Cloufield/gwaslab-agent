@@ -50,6 +50,30 @@ def _json_object(text: str) -> dict:
 
 
 _SCALAR = {"int": int, "float": float, "str": str, "path": str}
+NONE_WORDS = ("none", "null")
+
+
+class NoneArg(str):
+    """``none`` or ``null`` given for a parameter; ``execute`` turns it into ``None`` when the op accepts it."""
+
+
+def _value_type(convert: Any, choices: list[Any] | None) -> Any:
+    """Converter that reads ``none``/``null`` as :class:`NoneArg` and matches text choices case-insensitively."""
+    by_lower = {}
+    for c in choices or []:
+        if isinstance(c, str):
+            by_lower.setdefault(c.lower(), []).append(c)
+
+    def parse(text: str) -> Any:
+        matches = by_lower.get(text.lower(), [])
+        if text not in (choices or []) and len(matches) == 1:
+            return matches[0]
+        if text.lower() in NONE_WORDS and text not in (choices or []) and not matches:
+            return NoneArg(text)
+        return convert(text)
+
+    parse.__name__ = getattr(convert, "__name__", "value")  # argparse names the type in its messages
+    return parse
 
 
 def add_global_flags(parser: argparse.ArgumentParser, *, entry: dict[str, Any] | None) -> None:
@@ -87,21 +111,29 @@ def build_op_parser(entry: dict[str, Any]) -> Parser:
         if ptype == "bool":
             kwargs["action"] = argparse.BooleanOptionalAction
         elif ptype in _SCALAR:
-            kwargs["type"] = _SCALAR[ptype]
+            kwargs["type"] = _value_type(_SCALAR[ptype], p["choices"])
         elif ptype.startswith("list["):
             kwargs["nargs"] = "+"
-            kwargs["type"] = _SCALAR.get(ptype[5:-1], str)
+            kwargs["type"] = _value_type(_SCALAR.get(ptype[5:-1], str), p["choices"])
         elif ptype == "dict":
-            kwargs["type"] = _json_object
+            kwargs["type"] = _value_type(_json_object, None)
         else:
             kwargs["type"] = _json_value  # transitional: untyped v4 parameters take JSON or text
         if p["choices"]:
-            kwargs["choices"] = p["choices"]
+            # NoneArg is not among the choices: validated against the signature in execute
+            kwargs["choices"] = _Choices(p["choices"])
         if p["required"]:
             kwargs["required"] = True
         parser.add_argument(p["flag"], **kwargs)
     add_global_flags(parser, entry=entry)
     return parser
+
+
+class _Choices(list):
+    """Choice list that also lets :class:`NoneArg` through (``in`` is what argparse checks)."""
+
+    def __contains__(self, value: object) -> bool:
+        return isinstance(value, NoneArg) or list.__contains__(self, value)
 
 
 def op_params(namespace: argparse.Namespace) -> dict[str, Any]:

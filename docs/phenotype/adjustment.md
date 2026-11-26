@@ -72,7 +72,16 @@ The exported example has 23 people. When fitting on a table with incomplete
 records, their residuals remain missing and rows retain their original positions.
 A rank-deficient design or a fit with zero residual degrees of freedom raises an
 error. The exported example includes the original adjustment covariates in the
-association model. In two-stage GWAS, rank transformation can reintroduce
+association model. `covariates.tsv` keeps quantitative covariates as stored and
+writes each categorical covariate as 0/1 indicator columns named
+`<field>_<level>`, one per level after the same sorted reference level that
+`residualize` uses. Here the columns are `age`, `sex_M` and `site_South`,
+so PLINK 2, REGENIE and SAIGE fit the same covariate coding as the residual
+model. A missing category is missing in every indicator. Levels sort as text, so
+numeric codes 1, 2 and 10 use 1 as the reference and give `<field>_10` and
+`<field>_2`.
+
+In two-stage GWAS, rank transformation can reintroduce
 correlation with covariates, so the downstream adjustment is part of the method.
 [Sofer et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC6416071/) · [McCaw et al.](https://pubmed.ncbi.nlm.nih.gov/31883270/)
 

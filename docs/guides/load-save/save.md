@@ -172,7 +172,7 @@ sumstats already writes GSF with `--out s.gsf`.
 | Python | CLI | Default | Meaning |
 |---|---|---|---|
 | `fmt` | `--fmt` | required | `gsf` (parquet with meta, the format the CLI passes between steps) or a formatbook format (`gwaslab`, `ldsc`, `ssf`, `vcf`, `bed`, `vep`, `annovar`, ...; `gwaslab list formats`). |
-| `out` | `--out` | required | For `gsf`: the output file (`.gsf` is appended when missing) or, with `partition_cols`, a directory. Otherwise the path prefix: files are named `<out>.<fmt>.<tab_fmt>[.gz]`; `@` in the file name writes one file per chromosome. |
+| `out` | `--out` | required | For `gsf`: the output file (any other suffix is replaced by `.gsf`) or, with `partition_cols`, a directory. Otherwise the path prefix: files are named `<out>.<fmt>.<tab_fmt>[.gz]`; `@` in the file name writes one file per chromosome. |
 | `tab_fmt` | `--tab-fmt` | `"tsv"` | Table layout for formatbook formats other than vcf, bed, vep and annovar. |
 | `gzip` | `--gzip` | `true` | Gzip-compress tabular output (level 6). |
 | `bgzip` | `--bgzip` | `false` | BGzip-compress output (vcf, bed-like formats). |

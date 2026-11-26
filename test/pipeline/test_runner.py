@@ -46,11 +46,14 @@ def test_run_writes_outputs_and_run_json(pipe_file, tmp_path):
     assert state["status"] == "ok" and [s["op"] for s in state["steps"]] == ["qc.fix_chr", "ops.get_lead"]
     assert Path(state["steps"][0]["checkpoint"]["sumstats"]).exists()
     assert result["checksums"]["sumstats"]
+    assert state["params"] == {"remove": True}  # the resolved value, not the --set text
+    assert sorted(p.name for p in out.iterdir()) == ["checkpoints", "leads.tsv", "run.json"]  # no temp file left
 
 
 def test_resume_skips_checkpointed_steps(pipe_file, tmp_path):
     out = tmp_path / "o"
     first = run(pipe_file, inputs={"sumstats": str(RAW)}, out_dir=out, verbose=False)
+    assert json.loads((out / "run.json").read_text())["params"] == {"remove": False}  # the default
     again = run(pipe_file, inputs={"sumstats": str(RAW)}, out_dir=out, resume=True, verbose=False)
     assert again["resumed_from"] == 2
     assert again["checksums"] == first["checksums"]

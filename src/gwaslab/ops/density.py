@@ -41,6 +41,10 @@ def get_density(
         or non-numeric POS gets DENSITY ``<NA>`` by default and ``0`` with ``sig_sumstats``
         (it has no signal near it); it is never counted as a neighbour.
     """
+    if not window_kb > 0:
+        from gwaslab.common.errors import UsageError
+
+        raise UsageError(f"get_density: window_kb must be positive, got {window_kb!r}")
     wsize = window_kb * 1000
     data = sumstats.assign(POS=pd.to_numeric(sumstats["POS"], errors="coerce"))
     data = data.sort_values(["CHR", "POS"], ignore_index=True)

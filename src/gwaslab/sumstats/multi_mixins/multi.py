@@ -22,8 +22,12 @@ class MultiMixin:
 
 Variants are matched by CHR, POS and allele set; the alleles are those of the first
 study with the variant and the other studies are aligned (flipped) to them. Columns of
-study ``i`` get the suffix ``_i``. Re-merging starts again from the component studies,
-so earlier filters on the wide table are dropped.
+study ``i`` get the suffix ``_i``. Re-merging starts again from the component studies
+(``.studies``), so for an object built in memory earlier filters on the wide table are
+dropped. After a reload from a multi GSF the component studies are rebuilt from the saved
+wide table, so ``merge()`` starts from that table as saved (with any filter applied before
+saving). The meta (genome build, traits, tissues, study types) is refreshed from the
+studies; ``InputError`` when their known builds or species differ.
 
 Parameters
 ----------
@@ -39,7 +43,7 @@ SumstatsMulti
     ``self`` with the new wide table.
 """
         self.keep_all_variants = keep_all_variants
-        self.meta["gwaslab"]["keep_all_variants"] = keep_all_variants
+        self._refresh_meta()
         self.data = self._merge(verbose=verbose)
         return self
 

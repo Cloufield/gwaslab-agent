@@ -1,327 +1,121 @@
-"""
-Test cases for the report generation functionality.
+"""QC report generation (``Sumstats.report`` and ``generate_qc_report``) on the small test/raw fixture.
 
-Tests the Sumstats.report() method and generate_qc_report() function
-using a subset of the T2D BBJ dataset.
+The expected lead variants are read from the raw file: every variant has P < 5e-8 and no two
+lie within 500 kb, so each one is a lead with its own regional plot.
 """
 
-import os
-import sys
-import tempfile
-import unittest
+import contextlib
+import io
 from pathlib import Path
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
-SRC = os.path.join(ROOT, "src")
-if SRC not in sys.path:
-    sys.path.insert(0, SRC)
+import pandas as pd
+import pytest
 
 import gwaslab as gl
-from gwaslab.common.log import Log
+from gwaslab.sumstats.report import generate_qc_report
+
+RAW = Path(__file__).resolve().parents[1] / "raw" / "realistic_sumstats.tsv"
+LEADS = {"sig_level": 5e-8, "window_kb": 500, "anno": False}
 
 
-def _report_path(sumstats, **kwargs):
-    """Path of the HTML/PDF report written by ``Sumstats.report`` (which returns all output files)."""
-    return str(sumstats.report(**kwargs)["report"])
+@pytest.fixture
+def raw():
+    return pd.read_csv(RAW, sep="\t")
 
 
-class TestReportGeneration(unittest.TestCase):
-    """Test cases for QC report generation."""
-    
-    @classmethod
-    def setUpClass(cls):
-        """Set up test data once for all tests."""
-        cls.test_data_path = "examples/0_sample_data/t2d_bbj.txt.gz"
-        from gwaslab.reference.download import get_default_directory
-
-        cls.vcf_path = str(Path(get_default_directory()) / "EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz")
-        cls._tmp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls._tmp.cleanup)
-        cls.test_output_dir = Path(cls._tmp.name)
-        
-        # Check if required files exist
-        test_data_path_obj = Path(cls.test_data_path)
-        if not test_data_path_obj.exists():
-            raise unittest.SkipTest(f"Test data file not found: {cls.test_data_path}")
-        
-        vcf_path_obj = Path(cls.vcf_path)
-        if not vcf_path_obj.exists():
-            raise unittest.SkipTest(f"VCF file not found: {cls.vcf_path}")
-        
-        # Load 200,000 rows for testing
-        print("\nLoading test data (200,000 rows from t2d_bbj.txt.gz)...")
-        nrows_subset = 200000
-        cls.sumstats = gl.Sumstats(
-            cls.test_data_path,
-            snpid="SNP",
-            chrom="CHR",
-            pos="POS",
-            ea="ALT",
-            nea="REF",
-            neaf="Frq",
-            beta="BETA",
-            se="SE",
-            p="P",
-            direction="Dir",
-            build="19",
-            n="N",
-            nrows=nrows_subset,  # Load 200,000 rows for testing
-            verbose=False
-        )
-        print(f"Loaded {len(cls.sumstats.data):,} variants for testing")
-    
-    def setUp(self):
-        """Set up for each test."""
-        self.output_dir = self.test_output_dir
-    
-    def test_report_html_generation(self):
-        """Test HTML report generation."""
-        output_path = self.output_dir / "test_report.html"
-        
-        # Generate report
-        result_path = _report_path(self.sumstats,
-            out=output_path,
-            basic_check_kwargs={
-                "remove": False,
-                "remove_dup": False,
-                "normalize": True,
-                "verbose": False
-            },
-            get_lead_kwargs={
-                "sig_level": 5e-8,
-                "window_kb": 500,
-                "anno": False,
-                "verbose": False
-            },
-            mqq_plot_kwargs={
-                "sig_level": 5e-8,
-                "style_overrides": {"save.dpi": 200},
-                "verbose": False
-            },
-            report_title="Test QC Report (HTML)",
-            verbose=False
-        )
-        
-        # Check that report was generated
-        self.assertTrue(Path(result_path).exists(), "HTML report file should exist")
-        self.assertTrue(result_path.endswith('.html'), "Report should be HTML format")
-        
-        # Check that plots directory was created
-        plots_dir = Path(result_path).parent / f"{Path(result_path).stem}_plots"
-        self.assertTrue(plots_dir.exists(), "Plots directory should exist")
-        
-        # Check that MQQ plot exists
-        mqq_plot = plots_dir / "mqq_plot.png"
-        self.assertTrue(mqq_plot.exists(), "MQQ plot should exist")
-    
-    def test_report_pdf_generation(self):
-        """Test PDF report generation (if weasyprint is available)."""
-        output_path = self.output_dir / "test_report.pdf"
-        
-        # Generate report
-        result_path = _report_path(self.sumstats,
-            out=output_path,
-            basic_check_kwargs={
-                "remove": False,
-                "remove_dup": False,
-                "normalize": True,
-                "verbose": False
-            },
-            get_lead_kwargs={
-                "sig_level": 5e-8,
-                "window_kb": 500,
-                "anno": False,
-                "verbose": False
-            },
-            mqq_plot_kwargs={
-                "sig_level": 5e-8,
-                "style_overrides": {"save.dpi": 200},
-                "verbose": False
-            },
-            report_title="Test QC Report (PDF)",
-            verbose=False
-        )
-        
-        # Check that report was generated (may be HTML if PDF library not available)
-        self.assertTrue(Path(result_path).exists(), "Report file should exist")
-        
-        # If PDF was generated, check it
-        if result_path.endswith('.pdf'):
-            self.assertTrue(Path(result_path).stat().st_size > 0, "PDF file should not be empty")
-    
-    def test_report_with_regional_plots(self):
-        """Test report generation with regional plots and VCF LD reference."""
-        output_path = self.output_dir / "test_report_with_regional.html"
-        
-        # Generate report with regional plots
-        result_path = _report_path(self.sumstats,
-            out=output_path,
-            basic_check_kwargs={
-                "remove": False,
-                "remove_dup": False,
-                "normalize": True,
-                "verbose": False
-            },
-            get_lead_kwargs={
-                "sig_level": 5e-8,
-                "window_kb": 500,
-                "anno": False,
-                "verbose": False
-            },
-            mqq_plot_kwargs={
-                "sig_level": 5e-8,
-                "style_overrides": {"save.dpi": 200},
-                "verbose": False
-            },
-            regional_plot_kwargs={
-                "ld_vcf": self.vcf_path,
-                "show_recombination": True,
-                "build": "19",
-                "save.dpi": 200,
-                "verbose": False
-            },
-            report_title="Test QC Report with Regional Plots",
-            verbose=False
-        )
-        
-        # Check that report was generated
-        self.assertTrue(Path(result_path).exists(), "Report file should exist")
-        
-        # Check plots directory
-        plots_dir = Path(result_path).parent / f"{Path(result_path).stem}_plots"
-        if plots_dir.exists():
-            # Check for regional plots if lead variants were found
-            regional_plots = list(plots_dir.glob("regional_plot_*.png"))
-            # Regional plots may or may not exist depending on whether lead variants were found
-            # This is acceptable - we just check that the report was generated
-    
-    def test_report_method_chaining(self):
-        """Test that report can be called after other methods."""
-        output_path = self.output_dir / "test_report_chained.html"
-        
-        # Chain methods: basic_check -> report
-        outputs = (self.sumstats
-                   .basic_check(remove=False, remove_dup=False, normalize=True, verbose=False)
-                   .report(out=output_path, verbose=False))
-        result_path = str(outputs["report"])
-        
-        self.assertTrue(Path(result_path).exists(), "Report should be generated after chaining")
-    
-    def test_report_custom_title(self):
-        """Test report generation with custom title."""
-        output_path = self.output_dir / "test_report_custom_title.html"
-        custom_title = "Custom Test Report Title"
-        
-        result_path = _report_path(self.sumstats,
-            out=output_path,
-            report_title=custom_title,
-            verbose=False
-        )
-        
-        # Read the HTML and check for custom title
-        with open(result_path, 'r', encoding='utf-8') as f:
-            html_content = f.read()
-            self.assertIn(custom_title, html_content, "HTML should contain custom title")
-    
-    def test_report_with_no_lead_variants(self):
-        """Test report generation when no lead variants are found."""
-        output_path = self.output_dir / "test_report_no_leads.html"
-        
-        # Use very strict significance threshold to ensure no lead variants
-        result_path = _report_path(self.sumstats,
-            out=output_path,
-            get_lead_kwargs={
-                "sig_level": 1e-20,  # Very strict threshold
-                "window_kb": 500,
-                "verbose": False
-            },
-            verbose=False
-        )
-        
-        # Report should still be generated even without lead variants
-        self.assertTrue(Path(result_path).exists(), "Report should be generated even without lead variants")
-        
-        # MQQ plot should still exist
-        plots_dir = Path(result_path).parent / f"{Path(result_path).stem}_plots"
-        if plots_dir.exists():
-            mqq_plot = plots_dir / "mqq_plot.png"
-            self.assertTrue(mqq_plot.exists(), "MQQ plot should exist even without lead variants")
-    
-    def test_report_with_output(self):
-        """Test report generation with output step."""
-        output_path = self.output_dir / "test_report_with_output.html"
-        output_sumstats_path = self.output_dir / "test_output_sumstats"
-        
-        outputs = self.sumstats.report(
-            out=output_path,
-            basic_check_kwargs={
-                "remove": False,
-                "remove_dup": False,
-                "normalize": True,
-                "verbose": False
-            },
-            get_lead_kwargs={
-                "sig_level": 5e-8,
-                "window_kb": 500,
-                "verbose": False
-            },
-            output_kwargs={
-                "out": output_sumstats_path,
-                "gzip": True,
-                "verbose": False
-            },
-            verbose=False
-        )
-        result_path = outputs["report"]
-        
-        # Check that report was generated
-        self.assertTrue(Path(result_path).exists(), "Report should be generated")
-        
-        # Check that output file was created (gwaslab format creates .gwaslab.tsv.gz)
-        output_file = Path(f"{output_sumstats_path}.gwaslab.tsv.gz")
-        self.assertEqual(outputs["sumstats"], output_file)
-        self.assertTrue(output_file.exists(), "Output sumstats file should exist")
-        
-        # Check that report mentions output in HTML
-        with open(result_path, 'r', encoding='utf-8') as f:
-            html_content = f.read()
-            self.assertIn(str(output_file), html_content)
-    
-    def test_report_with_harmonization(self):
-        """Test report generation with harmonization step."""
-        output_path = self.output_dir / "test_report_with_harmonization.html"
-        
-        # Note: This test may skip if harmonization references are not available
-        # We'll use empty harmonize_kwargs to test the code path
-        result_path = _report_path(self.sumstats,
-            out=output_path,
-            basic_check_kwargs={
-                "remove": False,
-                "remove_dup": False,
-                "normalize": True,
-                "verbose": False
-            },
-            harmonize_kwargs={
-                "basic_check": False,  # Skip basic_check since we already did it
-                "verbose": False
-            },
-            get_lead_kwargs={
-                "sig_level": 5e-8,
-                "window_kb": 500,
-                "verbose": False
-            },
-            verbose=False
-        )
-        
-        # Check that report was generated
-        self.assertTrue(Path(result_path).exists(), "Report should be generated with harmonization")
-        
-        # Check that report mentions harmonization in HTML
-        with open(result_path, 'r', encoding='utf-8') as f:
-            html_content = f.read()
-            self.assertIn("Harmonization", html_content, "HTML should mention harmonization")
+@pytest.fixture
+def sumstats():
+    return gl.Sumstats(str(RAW), fmt="gwaslab", build="19", verbose=False)
 
 
-if __name__ == "__main__":
-    unittest.main()
+def _expected_regional_plots(raw: pd.DataFrame) -> set:
+    significant = raw[raw["P"] < 5e-8]
+    return {f"regional_plot_chr{c}_{p}.png" for c, p in zip(significant["CHR"], significant["POS"])}
 
+
+def test_report_html_writes_mqq_and_one_regional_plot_per_lead(tmp_path, sumstats, raw):
+    out = sumstats.report(out=tmp_path / "r.html", get_lead_kwargs=LEADS,
+                          report_title="Test QC Report (HTML)", verbose=False)
+    report = Path(out["report"])
+    assert report == tmp_path / "r.html" and report.exists()
+    assert out["plots"] == tmp_path / "r_plots"
+    plots = {p.name for p in out["plots"].iterdir()}
+    assert plots == {"mqq_plot.png"} | _expected_regional_plots(raw)
+    assert len(plots) == 13
+    assert "regional_plot_errors" not in out
+    html = report.read_text(encoding="utf-8")
+    assert "Test QC Report (HTML)" in html
+    assert "Basic QC" in html
+
+
+def test_report_verbose_false_prints_nothing_and_keeps_logs(tmp_path, sumstats):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        generate_qc_report(sumstats, output_path=tmp_path / "q.html", get_lead_kwargs=LEADS, verbose=False)
+    assert buf.getvalue() == ""
+    ops = [step["op"] for step in sumstats.meta["gwaslab"]["steps"]]
+    assert ops[:2] == ["qc.basic_check", "ops.get_lead"]
+    assert "qc.basic_check" in sumstats.log.log_text
+    assert "ops.get_lead" in sumstats.log.log_text
+
+
+def test_report_step_verbose_given_in_kwargs_wins(tmp_path, sumstats):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        generate_qc_report(sumstats, output_path=tmp_path / "q.html", get_lead_kwargs=LEADS,
+                           basic_check_kwargs={"verbose": True}, verbose=False)
+    printed = buf.getvalue()
+    assert "qc.basic_check" in printed
+    assert "ops.get_lead" not in printed
+
+
+def test_report_pdf_or_html_fallback(tmp_path, sumstats):
+    out = sumstats.report(out=tmp_path / "r.pdf", get_lead_kwargs=LEADS, verbose=False)
+    report = Path(out["report"])
+    assert report.exists() and report.stat().st_size > 0
+    assert report.suffix in (".pdf", ".html")
+
+
+def test_report_custom_title(tmp_path, sumstats):
+    out = sumstats.report(out=tmp_path / "t.html", report_title="Custom Test Report Title", verbose=False)
+    assert "Custom Test Report Title" in Path(out["report"]).read_text(encoding="utf-8")
+
+
+def test_report_method_chaining(tmp_path, sumstats, raw):
+    out = sumstats.basic_check(verbose=False).report(out=tmp_path / "c.html", get_lead_kwargs=LEADS, verbose=False)
+    assert Path(out["report"]).exists()
+    assert {p.name for p in out["plots"].iterdir()} == {"mqq_plot.png"} | _expected_regional_plots(raw)
+
+
+def test_report_with_no_lead_variants(tmp_path, sumstats):
+    out = sumstats.report(out=tmp_path / "n.html", get_lead_kwargs={**LEADS, "sig_level": 1e-20}, verbose=False)
+    assert Path(out["report"]).exists()
+    assert {p.name for p in out["plots"].iterdir()} == {"mqq_plot.png"}
+
+
+def test_report_with_output(tmp_path, sumstats, raw):
+    stem = tmp_path / "out_sumstats"
+    out = sumstats.report(out=tmp_path / "o.html", get_lead_kwargs=LEADS,
+                          output_kwargs={"out": stem, "gzip": True}, verbose=False)
+    written = Path(f"{stem}.gwaslab.tsv.gz")
+    assert out["sumstats"] == written and written.exists()
+    back = pd.read_csv(written, sep="\t")
+    assert sorted(zip(back["CHR"], back["POS"])) == sorted(zip(raw["CHR"], raw["POS"]))
+    assert str(written) in Path(out["report"]).read_text(encoding="utf-8")
+
+
+def test_report_with_harmonization(tmp_path, sumstats):
+    out = sumstats.report(out=tmp_path / "h.html", get_lead_kwargs=LEADS,
+                          harmonize_kwargs={"basic_check": False}, verbose=False)
+    assert "Harmonization" in Path(out["report"]).read_text(encoding="utf-8")
+
+
+def test_report_with_regional_ld_from_vcf(tmp_path, sumstats):
+    from gwaslab.reference.download import get_default_directory
+
+    vcf = Path(get_default_directory()) / "EAS.ALL.split_norm_af.1kgp3v5.hg19.vcf.gz"
+    if not vcf.exists():
+        pytest.skip(f"VCF file not found: {vcf}")
+    out = sumstats.report(out=tmp_path / "v.html", get_lead_kwargs=LEADS,
+                          regional_plot_kwargs={"ld_vcf": str(vcf), "build": "19"}, verbose=False)
+    assert Path(out["report"]).exists()

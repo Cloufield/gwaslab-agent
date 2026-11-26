@@ -526,3 +526,45 @@ def test_custom_float_formats_take_precedence(tmp_path):
     path = s.save(out=str(tmp_path / "study"), fmt="plink", float_formats={"BETA": "{:.4f}"}, verbose=False)
     table = pd.read_csv(path["sumstats"], sep="\t", dtype=str)
     assert table["BETA"].iloc[0] == "0.0000"
+
+
+def test_tabix_export_sorts_a_copy_after_liftover(tmp_path):
+    """bgzip + tabix sorts by CHR/POS before indexing; the caller's row order is kept."""
+    import pytest
+
+    import gwaslab as gl
+
+    pysam = pytest.importorskip("pysam")
+
+    s = gl.load(str(Path(ROOT) / "test" / "raw" / "target_sumstats.tsv"), fmt="gwaslab", build="19", verbose=False)
+    s.basic_check(remove=True, verbose=False)
+    s.liftover(to_build="38", verbose=False)
+    s.data = s.data.iloc[::-1].reset_index(drop=True)  # descending CHR: tabix rejects this order unsorted
+    before = s.data.copy()
+    expected = {}
+    for chrom, pos in zip(before["CHR"], before["POS"]):
+        expected.setdefault(str(chrom), []).append(int(pos))
+    for fmt in ("vcf", "bed"):
+        files = s.save(fmt=fmt, bgzip=True, tabix=True, out=str(tmp_path / f"lifted_{fmt}"), verbose=False)
+        assert Path(files["tbi"]).is_file()
+        with pysam.TabixFile(str(files["sumstats"])) as tbx:
+            assert sorted(tbx.contigs, key=int) == sorted(expected, key=int)
+            for chrom, positions in expected.items():
+                starts = [int(line.split("\t")[1]) for line in tbx.fetch(chrom)]
+                assert starts == sorted(starts)
+                if fmt == "vcf":
+                    assert starts == sorted(positions)
+                else:
+                    assert len(starts) == len(positions)
+    pd.testing.assert_frame_equal(s.data, before)
+
+
+def test_unknown_output_format_is_usage_error(tmp_path):
+    import pytest
+
+    from gwaslab.common.errors import UsageError
+
+    s = Sumstats(make_sumstats_indels(), fmt="gwaslab", verbose=False)
+    with pytest.raises(UsageError, match="unknown output format 'nonsense'"):
+        s.save(fmt="nonsense", out=str(tmp_path / "x"), verbose=False)
+    assert list(tmp_path.iterdir()) == []

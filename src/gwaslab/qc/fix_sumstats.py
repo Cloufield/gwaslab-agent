@@ -559,6 +559,7 @@ pd.DataFrame
 """
     chrom, pos, snpid, ea, nea, rsid = "CHR", "POS", "SNPID", "EA", "NEA", "rsID"
     by = ["TRAIT"] if "TRAIT" in sumstats.columns else []  # QTL tables: one record per variant and phenotype
+    _check_remove_dup_args(mode, keep)
     keep = False if keep == "none" else keep
 
     log.write(" -Removing mode:{}".format(mode))
@@ -632,6 +633,18 @@ pd.DataFrame
         log.log_variants_removed(pre_number - after_number, reason="with NA values in {}".format(specified_columns))  
 
     return sumstats
+
+
+def _check_remove_dup_args(mode, keep) -> None:
+    """``UsageError`` for a ``mode`` with unknown rules or a ``keep`` other than first, last or none."""
+    from gwaslab.common.errors import UsageError
+
+    unknown = sorted(set(str(mode)) - set("dsrcmn")) if isinstance(mode, str) else [mode]
+    if unknown or not mode:
+        raise UsageError(f"remove_dup: mode {mode!r} must combine the rules d, s, r, c, m and n "
+                         f"(unknown: {''.join(map(str, unknown)) or 'empty mode'})")
+    if keep not in ("first", "last", "none"):
+        raise UsageError(f"remove_dup: keep must be 'first', 'last' or 'none' (remove every copy), got {keep!r}")
 
 
 def _sort_for_keep(sumstats: pd.DataFrame, *, keep_col: Optional[str], keep_ascend: bool, log: Log) -> pd.DataFrame:

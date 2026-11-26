@@ -170,7 +170,9 @@ def test_skill_task_has_no_site_markup():
     pytest.param("load", marks=pytest.mark.manual_io),
     pytest.param("save", marks=pytest.mark.manual_io),
 ])
-def test_guide_examples_run(script, tmp_path, *, timeout=120):
+def test_guide_examples_run(script, tmp_path, *, timeout=None):
+    # "save" writes and reads back the 1.1 M-variant sample; allow for pytest -n 8 load
+    timeout = timeout or {"save": 600}.get(script, 120)
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT / "src"), os.environ.get("PYTHONPATH", "")])}
     proc = subprocess.run([sys.executable, str(ROOT / "examples/guides" / f"{script}.py")],
                           cwd=tmp_path, env=env, capture_output=True, text=True, timeout=timeout)

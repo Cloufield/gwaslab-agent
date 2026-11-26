@@ -3,7 +3,7 @@
     "tool": "gwaslab",
     "command": "pipeline.runner.run on test/raw (see the test)",
     "version": "5.0.0",
-    "commit": "5524bc80"
+    "commit": "daf79d60"
   },
   "n_rows": 33,
   "columns": [

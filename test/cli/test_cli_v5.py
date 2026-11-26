@@ -342,3 +342,58 @@ def test_cli_get_beta_writes_table(tmp_path):
     rows = target.read_text().splitlines()
     assert rows[0] == "0\t1"
     assert len(rows) == 11
+
+
+# --- global flags, none values and reported outputs -----------------------------------
+
+def test_threads_flag_reaches_ops_and_pipelines(gsf, tmp_path):
+    call = ok("qc", "basic-check", "--in", str(gsf), "--out", str(tmp_path / "o.gsf"), "--threads", "4",
+              "--dry-run")["call"]
+    assert call["params"] == {"threads": 4}
+    call = ok("qc", "fix-chr", "--in", str(gsf), "--out", str(tmp_path / "o.gsf"), "--threads", "4",
+              "--dry-run")["call"]
+    assert call["params"] == {}  # fix_chr takes no threads: the flag only limits polars
+    steps = ok("run", "qc-standard", "--in", str(RAW), "--out-dir", str(tmp_path), "--threads", "3",
+               "--dry-run")["value"]["steps"]
+    assert steps[0]["op"] == "qc.basic_check" and steps[0]["params"]["threads"] == 3
+    steps = ok("run", "qc-standard", "--in", str(RAW), "--out-dir", str(tmp_path), "--threads", "3",
+               "--set", "threads=2", "--dry-run")["value"]["steps"]
+    assert steps[0]["params"]["threads"] == 2  # an explicit --set wins
+    code, result, _ = run("qc", "basic-check", "--in", str(gsf), "--out", str(tmp_path / "o.gsf"),
+                          "--threads", "0", "--dry-run")
+    assert (code, result["error"]["type"]) == (2, "UsageError")
+
+
+@pytest.mark.parametrize("args, expected", [
+    (["qc", "remove-dup", "--keep-col", "none"], {"keep_col": None}),
+    (["qc", "remove-dup", "--keep-col", "NULL"], {"keep_col": None}),
+    (["qc", "remove-dup", "--keep", "NONE"], {"keep": "none"}),  # a choice, not None
+    (["qc", "remove-dup", "--keep", "Last"], {"keep": "last"}),
+    (["ops", "get-gc", "--mode", "z"], {"mode": "Z"}),
+    (["ops", "get-gc", "--mode", "none"], {"mode": None}),
+    (["ops", "filter-value", "--expr", "none"], {"expr": "none"}),  # text where None is not accepted
+])
+def test_none_values_and_case_insensitive_choices(gsf, tmp_path, args, expected):
+    assert ok(*args, "--in", str(gsf), "--out", str(tmp_path / "o.gsf"), "--dry-run")["call"]["params"] == expected
+
+
+def test_none_for_a_parameter_that_needs_a_value_is_usage_error(gsf):
+    code, result, _ = run("ops", "get-lead", "--in", str(gsf), "--sig-level", "none", "--dry-run")
+    assert (code, result["error"]["type"]) == (2, "UsageError")
+    assert "--sig-level" in result["error"]["message"]
+
+
+def test_reported_outputs_are_the_files_written(gsf, tmp_path):
+    result = ok("qc", "fix-chr", "--in", str(gsf), "--out", str(tmp_path / "fixed.tsv"), "--quiet")
+    written = Path(result["outputs"]["out"])
+    assert written.suffix == ".gsf" and written.is_file()  # GSF output is named .gsf, the path says which
+    assert not (tmp_path / "fixed.tsv").exists()
+    pipeline = tmp_path / "p.yaml"
+    pipeline.write_text("pipeline: p\nversion: 1\ninputs:\n  sumstats: {kind: sumstats, fmt: auto}\nsteps:\n"
+                        "  - op: qc.fix_chr\n    out: ${out_dir}/fixed.tsv\n"
+                        "  - op: io.save\n    fmt: ldsc\n    out: ${out_dir}/s\n", encoding="utf-8")
+    run_result = ok("run", str(pipeline), "--in", str(RAW), "--out-dir", str(tmp_path / "run"), "--quiet")
+    assert Path(run_result["outputs"]["step1.out"]).suffix == ".gsf"
+    assert run_result["outputs"]["step2.sumstats"] == str(tmp_path / "run" / "s.ldsc.tsv.gz")
+    for path in run_result["outputs"].values():
+        assert Path(path).is_file(), path

@@ -86,3 +86,14 @@ def test_plot_power_binary_calculates_signed_branches():
     assert shared.any()
     assert np.all(pos[shared] > 0) and np.all(neg[shared] < 0)
     assert not np.allclose(pos[shared], -neg[shared])
+
+
+def test_plot_power_x_single_curve_draws_one_unlabelled_curve():
+    """With no quantity swept (defaults, or one value of each) there is one curve and no legend."""
+    for kwargs in ({}, {"x": "maf", "maf": [0.1]}):
+        fig = gl.plot_power_x(verbose=False, **kwargs)
+        ax = fig.axes[0]
+        curves = [line for line in ax.lines if line.get_label() and not line.get_label().startswith("_")]
+        assert curves == []
+        assert sum(len(line.get_xdata()) > 2 for line in ax.lines) == 1
+        assert ax.get_legend() is None

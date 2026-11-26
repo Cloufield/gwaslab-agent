@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -87,6 +88,98 @@ def _write_checkpoints(objects: dict[str, Any], directory: Path, step: int, *, v
     return files
 
 
+def _multi_key(names: list[str]) -> str:
+    """Key of a carried multi object: its input names, sorted, joined by ``+`` (§4.4)."""
+    return "+".join(sorted(names))
+
+
+def _write_json_atomic(path: Path, state: dict[str, Any]) -> None:
+    """Write ``state`` to ``path`` through a temporary file, so a reader never sees half a file."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(state, indent=1, default=str), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _resume_point(run_path: Path, fingerprint: str) -> tuple[list[dict[str, Any]], int, dict[str, str], dict[str, str]]:
+    """Records kept, first step to run, and the checkpoint files of the last checkpoint of a previous run."""
+    previous = json.loads(run_path.read_text(encoding="utf-8"))
+    if previous.get("fingerprint") != fingerprint:
+        raise UsageError(f"{run_path} belongs to a different pipeline or inputs; cannot resume")
+    records: list[dict[str, Any]] = []
+    last_ckpt = None
+    for r in previous.get("steps", []):
+        if r.get("status") != "ok" or r["index"] != len(records) + 1:
+            break
+        records.append(r)
+        if "checkpoint" in r:
+            last_ckpt = r
+    if last_ckpt is None:
+        return [], 1, {}, {}
+    records = [r for r in records if r["index"] <= last_ckpt["index"]]
+    return records, last_ckpt["index"] + 1, last_ckpt["checkpoint"], last_ckpt.get("checkpoint_multi", {})
+
+
+def _step_object(step: spec_mod.Step, entry: dict[str, Any], objects: dict[str, Any],
+                 carried: dict[str, Any], verbose: bool) -> Any:
+    """The object a step runs on: one input, or the multi object of the inputs in ``on``.
+
+    A multi-input step on the same set of inputs as an earlier multi-input step uses that
+    step's multi object (carried forward, like single-input steps that change their input).
+    """
+    names = step.on or list(objects)[:1]
+    if entry["input"] == "none":
+        return None
+    if entry["input"] == "sumstats":
+        obj = objects[names[0]]
+        if isinstance(obj, SumstatsMulti):
+            raise UsageError(f"{step.op} runs on one study, but input {names[0]!r} is a multi GSF")
+        return obj
+    if len(names) == 1 and isinstance(objects[names[0]], SumstatsMulti):
+        return objects[names[0]]
+    if len(names) < 2:
+        raise UsageError(f"{step.op} needs at least 2 inputs in 'on' (or one multi GSF)")
+    key = _multi_key(names)
+    if key not in carried:
+        carried[key] = SumstatsMulti([objects[n] for n in names], verbose=verbose)
+    return carried[key]
+
+
+def _run_step(step: spec_mod.Step, entry: dict[str, Any], objects: dict[str, Any], carried: dict[str, Any],
+              record: dict[str, Any], verbose: bool) -> None:
+    """Run one step, update ``objects``/``carried`` with its result and fill ``record``."""
+    names = step.on or list(objects)[:1]
+    owner, attr = _resolve_attr(entry["qualname"])
+    obj = _step_object(step, entry, objects, carried, verbose)
+    params = {p["name"] for p in entry["params"]}
+    rows_in = len(obj.data) if obj is not None else None
+    call = dict(step.params)
+    if "out" not in params:
+        call.pop("out", None)  # written below from the result
+    if "verbose" in params and not verbose:
+        call["verbose"] = False  # also quiets objects the op creates, which have their own log
+    if obj is None:
+        result = getattr(owner, attr)(**call)
+    else:
+        with obj.log.muted_if(not verbose):
+            result = getattr(obj, attr)(**call)
+    outputs: dict[str, str] = {}
+    value = save_output(entry, obj, result, step.params.get("out"), outputs,
+                        require_sumstats_out=False, verbose=verbose)
+    new = result[0] if isinstance(result, tuple) else result
+    rows_out = None
+    if entry["output"] == "sumstats" and entry["input"] == "sumstats" and new is not None and hasattr(new, "data"):
+        objects[names[0]] = new
+    if entry["input"] == "sumstats":
+        rows_out = len(objects[names[0]].data)
+    elif entry["output"] == "multi" and isinstance(new, SumstatsMulti):
+        if len(names) == 1:
+            objects[names[0]] = new
+        else:
+            carried[_multi_key(names)] = new
+        rows_out = len(new.data)
+    record.update(status="ok", outputs=outputs, value=value, rows_in=rows_in, rows_out=rows_out)
+
+
 def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
         overrides: Optional[dict[str, Any]] = None, resume: bool = False,
         verbose: bool = True) -> dict[str, Any]:
@@ -120,92 +213,38 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
     started = time.perf_counter()
 
     records: list[dict[str, Any]] = []
-    start_index = 1
-    checkpoint_files: dict[str, str] = {}
+    start_index, checkpoint_files, checkpoint_multi = 1, {}, {}
     if resume and run_path.exists():
-        previous = json.loads(run_path.read_text(encoding="utf-8"))
-        if previous.get("fingerprint") != fingerprint:
-            raise UsageError(f"{run_path} belongs to a different pipeline or inputs; cannot resume")
-        done = [r for r in previous.get("steps", []) if r.get("status") == "ok"]
-        last_ckpt = None
-        for r in done:
-            if r["index"] != len(records) + 1:
-                break
-            records.append(r)
-            if "checkpoint" in r:
-                last_ckpt = r
-        if last_ckpt is None:
-            records = []
-        else:
-            records = [r for r in records if r["index"] <= last_ckpt["index"]]
-            checkpoint_files = last_ckpt["checkpoint"]
-            start_index = last_ckpt["index"] + 1
-
+        records, start_index, checkpoint_files, checkpoint_multi = _resume_point(run_path, fingerprint)
     if checkpoint_files:
         objects = {name: _load_input(p, "gsf", verbose) for name, p in checkpoint_files.items()}
     else:
         objects = {name: _load_input(path, verbose=verbose, **pipe.inputs[name]) for name, path in inputs.items()}
+    carried = {key: _load_input(p, "gsf", verbose) for key, p in checkpoint_multi.items()}
     _check_needs_chain(pipe, objects, by_id, start_index)
 
-    def write_state(status: str) -> dict[str, Any]:
-        state = {"pipeline": pipe.name, "source": pipe.source, "fingerprint": fingerprint,
-                 "status": status, "inputs": inputs, "params": overrides or {}, "steps": records}
-        run_path.write_text(json.dumps(state, indent=1, default=str), encoding="utf-8")
-        return state
+    def write_state(status: str) -> None:
+        _write_json_atomic(run_path, {"pipeline": pipe.name, "source": pipe.source, "fingerprint": fingerprint,
+                                      "status": status, "inputs": inputs, "params": pipe.resolved_params,
+                                      "steps": records})
 
     for step in pipe.resolved_steps:
         if step.index < start_index:
             continue
-        entry = by_id[step.op]
-        names = step.on or list(objects)[:1]
-        owner, attr = _resolve_attr(entry["qualname"])
         t0 = time.perf_counter()
         record: dict[str, Any] = {"index": step.index, "op": step.op, "status": "running"}
         try:
-            if entry["input"] == "none":
-                obj = None
-            elif entry["input"] == "sumstats":
-                obj = objects[names[0]]
-                if isinstance(obj, SumstatsMulti):
-                    raise UsageError(f"{step.op} runs on one study, but input {names[0]!r} is a multi GSF")
-            elif len(names) == 1 and isinstance(objects[names[0]], SumstatsMulti):
-                obj = objects[names[0]]
-            else:
-                if len(names) < 2:
-                    raise UsageError(f"{step.op} needs at least 2 inputs in 'on' (or one multi GSF)")
-                obj = SumstatsMulti([objects[n] for n in names], verbose=verbose)
-            params = {p["name"] for p in entry["params"]}
-            rows_in = len(obj.data) if obj is not None else None
-            call = dict(step.params)
-            if "out" not in params:
-                call.pop("out", None)  # written below from the result
-            if obj is None:
-                if "verbose" in params and not verbose:
-                    call["verbose"] = False
-                result = getattr(owner, attr)(**call)
-            else:
-                with obj.log.muted_if(not verbose):
-                    result = getattr(obj, attr)(**call)
-            outputs: dict[str, str] = {}
-            value = save_output(entry, obj, result, step.params.get("out"), outputs,
-                                require_sumstats_out=False, verbose=verbose)
-            if entry["output"] == "sumstats" and entry["input"] == "sumstats":
-                new = result[0] if isinstance(result, tuple) else result
-                if new is not None and hasattr(new, "data"):
-                    objects[names[0]] = new
-            record.update(status="ok", outputs=outputs, value=value, rows_in=rows_in,
-                          rows_out=len(objects[names[0]].data) if entry["input"] == "sumstats" else None,
-                          elapsed_s=round(time.perf_counter() - t0, 3))
+            _run_step(step, by_id[step.op], objects, carried, record, verbose)
+            record["elapsed_s"] = round(time.perf_counter() - t0, 3)
             if step.checkpoint:
-                record["checkpoint"] = _write_checkpoints(objects, out_dir / "checkpoints", step.index, verbose=verbose)
-        except GwaslabError as exc:
-            record.update(status="error", error=exc.to_dict(), elapsed_s=round(time.perf_counter() - t0, 3))
-            records.append(record)
-            write_state("error")
-            raise
+                ckpt_dir = out_dir / "checkpoints"
+                record["checkpoint"] = _write_checkpoints(objects, ckpt_dir, step.index, verbose=verbose)
+                if carried:
+                    record["checkpoint_multi"] = _write_checkpoints(carried, ckpt_dir, step.index, verbose=verbose)
         except Exception as exc:
-            record.update(status="error", error={"type": type(exc).__name__, "message": str(exc)},
-                          elapsed_s=round(time.perf_counter() - t0, 3))
+            error = exc.to_dict() if isinstance(exc, GwaslabError) else {"type": type(exc).__name__,
+                                                                          "message": str(exc)}
+            record.update(status="error", error=error, elapsed_s=round(time.perf_counter() - t0, 3))
             records.append(record)
             write_state("error")
             raise

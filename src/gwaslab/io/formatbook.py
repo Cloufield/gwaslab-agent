@@ -22,6 +22,17 @@ def _read_formatbook_entry(fmt: str) -> dict:
         return json.load(handle)[fmt]
 
 
+def _known_format_entry(fmt: str) -> dict:
+    """The formatbook entry of ``fmt``; ``UsageError`` for a name the book does not have."""
+    try:
+        return _read_formatbook_entry(fmt)
+    except (KeyError, TypeError):
+        from gwaslab.common.errors import UsageError
+
+        raise UsageError(f"unknown format {fmt!r}; run `gwaslab list formats` for the available names",
+                         hint_command="gwaslab list formats") from None
+
+
 def _format_dict_mapped_entries(dic_dict: dict) -> dict:
     """Keep only raw→canonical pairs with a real canonical name (exclude JSON ``null`` / non-strings).
 """
@@ -40,7 +51,7 @@ Returns
     - dict: Metadata associated with the format
     - dict: Format dictionary mapping fields, or inverted mapping if specified
 """
-    entry = _read_formatbook_entry(fmt)
+    entry = _known_format_entry(fmt)
     dic_meta = entry["meta_data"]
     mapped = _format_dict_mapped_entries(entry["format_dict"])
     if inverse is True:
@@ -58,7 +69,7 @@ Returns
     - dict: inverse rename map (canonical→raw) excluding canonicals merged via coalesce
     - list: ``[{"raw": str, "canon_order": [primary, secondary, ...]}, ...]``
 """
-    entry = _read_formatbook_entry(fmt)
+    entry = _known_format_entry(fmt)
     dic_meta = entry["meta_data"]
     dic_dict = entry["format_dict"]
     mapped = _format_dict_mapped_entries(dic_dict)

@@ -1,9 +1,10 @@
 """Golden outputs (ARCHITECTURE.md §5.7 "Golden outputs").
 
 A golden is a structured summary of a result, not a file copy and not log text:
-``test/golden/<name>/table.tsv`` (the chosen columns, sorted on the variant key) and
-``test/golden/<name>/meta.json`` (row count, columns, dtypes, STATUS counts per field, and
-where the expected values come from).
+``test/golden/<name>/table.tsv`` (the chosen columns, sorted on the variant key; STATUS per
+row when the table has it) and ``test/golden/<name>/meta.json`` (row count, columns, dtypes,
+STATUS counts per field, and where the expected values come from). A golden written before
+STATUS was stored per row is compared on its STATUS counts only, until it is regenerated.
 
     assert_matches_golden(out, "pipeline/qc_basic", source={"tool": "gwaslab"})
     assert_matches_golden(out, "algorithm/gc_lambda", source=R_SOURCE, overrides={"P": (1e-4, 0)})
@@ -51,8 +52,8 @@ def _status_counts(df: pd.DataFrame) -> dict[str, dict[str, int]]:
 
 def summarize(df: pd.DataFrame, columns: Optional[Sequence[str]] = None,
               key: Sequence[str] = DEFAULT_KEY) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """The table and meta a golden stores for ``df``."""
-    columns = list(columns) if columns is not None else [c for c in df.columns if c != "STATUS"]
+    """The table and meta a golden stores for ``df`` (all columns by default, STATUS included)."""
+    columns = list(columns) if columns is not None else list(df.columns)
     sort_key = [c for c in key if c in columns]
     table = df[columns].reset_index(drop=True)
     if len(table.columns):
@@ -138,4 +139,13 @@ def assert_matches_golden(
         assert meta[field] == want_meta[field], (
             f"golden {name}: {field} differs\n  actual={meta[field]}\n  expected={want_meta[field]}"
         )
+    if "STATUS" in table.columns and "STATUS" not in want_table.columns:
+        table = table.drop(columns="STATUS")  # older golden: STATUS counts only (checked above)
+    elif "STATUS" in want_table.columns:
+        got, want = table["STATUS"].astype("Int64"), want_table["STATUS"].astype("Int64")
+        differ = (got != want).fillna(got.isna() != want.isna())
+        assert not differ.any(), (f"golden {name}: STATUS differs in {int(differ.sum())} rows, first:\n"
+                                  + pd.concat([table[differ], want_table.loc[differ, ["STATUS"]]
+                                               .rename(columns={"STATUS": "STATUS_expected"})], axis=1)
+                                  .head().to_string())
     assert_stats_close(table, want_table, check_dtype=False, overrides=overrides)

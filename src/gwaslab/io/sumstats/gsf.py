@@ -324,6 +324,20 @@ def _filter_after_cast(table, cast_info, filter_str, log) -> pd.DataFrame:
     return df
 
 
+def _read_head(dataset, nrows: int, *, columns=None, filter_expr=None) -> pd.DataFrame:
+    """The first ``nrows`` rows of ``dataset`` (in file order), reading batches only until enough rows are in."""
+    scanner = dataset.scanner(columns=columns, filter=filter_expr, batch_size=max(1, min(nrows, 65536)),
+                              batch_readahead=0, fragment_readahead=0, use_threads=False)
+    batches, total = [], 0
+    if nrows > 0:
+        for batch in scanner.to_batches():
+            batches.append(batch)
+            total += batch.num_rows
+            if total >= nrows:
+                break
+    return pa.Table.from_batches(batches, schema=scanner.projected_schema).slice(0, nrows).to_pandas()
+
+
 def _version_tuple(version: str) -> Tuple[int, ...]:
     return tuple(int(part) for part in str(version).split("."))
 
@@ -372,6 +386,7 @@ def read_gsf(
     *,
     columns: Optional[List[str]] = None,
     filters: Optional[str] = None,
+    nrows: Optional[int] = None,
     log: Log
 ) -> Tuple[pd.DataFrame, Optional[Dict]]:
     """Read the DataFrame and meta of a GSF (GWASLab Standard Format) file.
@@ -392,6 +407,9 @@ filters : str, optional
     "P < 5e-8 & CHR == 1"
     "CHR in [1, 2, 3]"
     "P < 5e-8 | P > 0.99"
+nrows : int, optional
+    Keep only the first ``nrows`` rows (after ``filters``); row batches are read in file
+    order and reading stops once ``nrows`` rows are collected.
 log : Log
     Log object
 Returns
@@ -451,6 +469,11 @@ tuple of (pd.DataFrame, dict or None)
         if needs_type_cast:
             log.write("  -Reading data with type casting (predicate pushdown limited)...")
             df = _filter_after_cast(dataset.to_table(columns=columns), cast_info, filter_str, log)
+            if nrows is not None:
+                df = df.head(int(nrows))
+        elif nrows is not None:
+            log.write(f"  -Reading the first {int(nrows):,} rows...")
+            df = _read_head(dataset, int(nrows), columns=columns, filter_expr=filter_expr)
         else:
             if log.shows_info:
                 if filter_expr is not None:

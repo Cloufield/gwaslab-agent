@@ -22,8 +22,9 @@ class OpsMixin:
         """Infer the genome build (19 or 38) from the positions of HapMap3 variants.
 
         Sets ``self.build`` and the STATUS ``build`` field (rows whose build is unknown or
-        unchecked). The build stays unknown (``99``) only when both builds match equally many
-        variants; fewer than 10,000 matches give a build with ``low`` confidence.
+        unchecked). When both builds match equally many variants nothing is inferred and the
+        current build (``99`` if unknown) is kept; fewer than 10,000 matches give a build with
+        ``low`` confidence.
 
         Parameters
         ----------
@@ -40,6 +41,9 @@ class OpsMixin:
         from gwaslab.sumstats.meta import _sync_build
         require_human(self.species, "ops.infer_build")
         self.data, build, confidence = infer_build(self.data, log=self.log)
+        if build == "99" and self._build != "99":
+            self.log.warning(f"Build not inferred; keeping build {self._build}.", verbose=verbose)
+            return self
         _sync_build(self, build, update_status=False, source="infer", confidence=confidence,
                     log=self.log, verbose=verbose and build != "99")
         return self

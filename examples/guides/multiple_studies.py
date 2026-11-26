@@ -24,7 +24,7 @@ def main():
     m = gl.load_multi(paths, fmt="ssf", names=["BMI", "HEIGHT"],
                       build="19")
     # --8<-- [end:quick]
-    assert len(m.data) == 13_774_476
+    assert len(m.data) == 13_479_295
     del m
 
     # --8<-- [start:checked]

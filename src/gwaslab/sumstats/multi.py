@@ -59,9 +59,29 @@ def study_labels(studies: Sequence["Sumstats"]) -> List[str]:
     return [f"{n}_{i + 1}" if raw.count(n) > 1 else n for i, n in enumerate(raw)]
 
 
-def _common_build(metas: Sequence[Dict[str, Any]]) -> str:
-    builds = {str(m.get("gwaslab", {}).get("genome_build", "99")) for m in metas} - {"99", "Unknown", "None"}
-    return builds.pop() if len(builds) == 1 else "99"
+def _common_build(metas: Sequence[Dict[str, Any]], names: Optional[Sequence[str]] = None) -> str:
+    """The known genome build shared by the studies (``99`` when none is known).
+
+    Raises ``InputError`` when two studies have different known builds; unknown builds
+    (``99``) are ignored.
+    """
+    builds = [str(m.get("gwaslab", {}).get("genome_build", "99")) for m in metas]
+    known = sorted(set(builds) - {"99", "Unknown", "None"})
+    if len(known) > 1:
+        labels = names if names is not None else [f"study {i + 1}" for i in range(len(builds))]
+        detail = ", ".join(f"{n}: {b}" for n, b in zip(labels, builds))
+        raise InputError(f"studies have different genome builds ({detail}); bring them to one build "
+                         "(liftover) before merging", hint_op="harmonize.liftover")
+    return known[0] if known else "99"
+
+
+def _common_species(studies: Sequence["Sumstats"], names: Sequence[str]) -> str:
+    """The species shared by the studies; ``InputError`` when they differ."""
+    species = [str(s.species).strip().lower().replace("_", " ") for s in studies]
+    if len(set(species)) > 1:
+        detail = ", ".join(f"{n}: {sp}" for n, sp in zip(names, species))
+        raise InputError(f"studies have different species ({detail}); SumstatsMulti merges studies of one species")
+    return species[0]
 
 
 class SumstatsMulti(MultiMixin, MultiOpsMixin, MultiAnalysisMixin, MultiVizMixin):
@@ -70,7 +90,8 @@ class SumstatsMulti(MultiMixin, MultiOpsMixin, MultiAnalysisMixin, MultiVizMixin
 Parameters
 ----------
 studies : list of Sumstats
-    The component studies (not modified); at least two.
+    The component studies (not modified; kept by reference in ``.studies``); at least two,
+    of one species and one known genome build (unknown builds, ``99``, are ignored).
 names : list of str, optional
     Study names; by default each study's trait when all traits are known and distinct,
     else the ``study_name`` in its meta (made unique).
@@ -78,6 +99,14 @@ keep_all_variants : bool
     Keep the union of variants; otherwise only variants present in every study.
 verbose : bool
     Write progress to the log.
+
+Raises
+------
+UsageError
+    Fewer than two studies, a study that is not a ``Sumstats``, or ``names`` of the wrong
+    length or with duplicates.
+InputError
+    The studies have different known genome builds or different species.
 """
 
     lead_variants = MultiOpsMixin.get_lead_multi
@@ -119,16 +148,26 @@ verbose : bool
         meta["gwaslab"].update({
             "group_name": group,
             "study_name": group,
-            "number_of_studies": len(self.studies),
             "study_names": list(self.names),
             "study_names_in_group": ",".join(self.names),
+        })
+        self._refresh_meta(meta)
+        return meta
+
+    def _refresh_meta(self, meta: Optional[Dict[str, Any]] = None) -> None:
+        """Set the per-study fields of the meta (build, species, traits, tissues, ...) from the studies.
+
+        Raises ``InputError`` when the studies' known builds or species differ."""
+        meta = self.meta if meta is None else meta
+        meta["gwaslab"].update({
+            "number_of_studies": len(self.studies),
             "traits": [s.trait or "Unknown" for s in self.studies],
             "tissues": [s.tissue or "Unknown" for s in self.studies],
             "study_types": [s.study_type or "Unknown" for s in self.studies],
             "keep_all_variants": self.keep_all_variants,
-            "genome_build": _common_build([s.meta for s in self.studies]),
+            "genome_build": _common_build([s.meta for s in self.studies], self.names),
+            "species": _common_species(self.studies, self.names),
         })
-        return meta
 
     def _merge(self, *, verbose: bool = True) -> pd.DataFrame:
         from gwaslab.ops.merge import merge_studies
@@ -234,7 +273,17 @@ verbose : bool
                 f"{len(self.data):,} variants x {self.data.shape[1]} columns)")
 
     def copy(self) -> "SumstatsMulti":
-        """Copy: meta and log deeply, the wide table and the component studies shallowly (§7.3)."""
+        """Copy: meta, log and the wide table are copied; the component studies are shared.
+
+``new.studies`` is a new list holding the same ``Sumstats`` objects, so changing a
+component study (``copy.studies[0].data = ...``) changes it in the original too.
+Filtering or re-merging the copy's wide table does not touch the original's.
+
+Returns
+-------
+SumstatsMulti
+    The copy.
+"""
         new = object.__new__(type(self))
         new.__dict__.update(self.__dict__)
         new.meta = copy.deepcopy(self.meta)

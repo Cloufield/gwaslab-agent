@@ -181,9 +181,11 @@ class TestPreformatInputGlobAndFileColumn(unittest.TestCase):
         self.assertEqual((result["FILE"] == path2).sum(), 2)
 
     def test_glob_pattern_no_match_raises(self):
-        """Glob pattern with no matching files raises an error (FileNotFoundError or ValueError)."""
+        """Glob pattern with no matching files raises InputError."""
+        from gwaslab.common.errors import InputError
+
         glob_path = os.path.join(self.temp_dir, "nonexistent_*.tsv")
-        with self.assertRaises((FileNotFoundError, ValueError)):
+        with self.assertRaisesRegex(InputError, "no input file matches"):
             _preformat(log=Log(), 
                 sumstats=glob_path,
                 chrom="CHR",

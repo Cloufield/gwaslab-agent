@@ -107,7 +107,7 @@ dict
     h5_dir = _process_vcf_to_hfd5(
         str(vcf), directory=None if directory is None else str(directory), chr_dict=chr_dict,
         complevel=complevel, threads=threads, chr_list=chr_list, overwrite=overwrite,
-        log=Log(),
+        log=Log(verbose=verbose),
     )
     return {"directory": Path(h5_dir)}
 

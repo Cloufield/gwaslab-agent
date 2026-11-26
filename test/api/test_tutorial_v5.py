@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +16,36 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "examples" / "tutorial" / "render_all.py"
 BBJ_SAMPLE = ROOT / "examples" / "0_sample_data"
+PAGES = ROOT / "docs" / "tutorial"
+TUTORIAL_DATA = os.environ.get("GWASLAB_TUTORIAL_DATA_DIR")
+# Chapters 5-6 download the GRCh37 GTF and recombination maps unless the data folder has them.
+DOWNLOADS_CACHED = bool(TUTORIAL_DATA) and all(
+    (Path(TUTORIAL_DATA) / name).exists() for name in ("Homo_sapiens.GRCh37.87.chr.gtf.gz", "recombination/hg19"))
+needs_downloads = (lambda test: test) if DOWNLOADS_CACHED else pytest.mark.network
+
+
+def _normalize(line):
+    """A log or table line without timestamp, timing, set order or column padding."""
+    line = re.sub(r"^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d", "", line)
+    line = re.sub(r" in [0-9.]+s", "", line)
+    line = re.sub(r"\{([^{}]*)\}", lambda m: "{" + ", ".join(sorted(m.group(1).split(", "))) + "}", line)
+    return " ".join(line.split())
+
+
+def _page_block(page, marker):
+    """The text code block of a tutorial page that contains ``marker``."""
+    text = (PAGES / page).read_text(encoding="utf-8")
+    blocks = re.findall(r"```text\n(.*?)```", text, flags=re.S)
+    found = [b for b in blocks if marker in b]
+    assert len(found) == 1, (page, marker)
+    return [line for line in found[0].splitlines() if line.strip()]
+
+
+def _assert_page_shows_output(page, marker, output):
+    """Every line of the page block appears in the captured output."""
+    produced = {_normalize(line) for line in output.splitlines()}
+    missing = [line for line in _page_block(page, marker) if _normalize(line) not in produced]
+    assert not missing, (page, missing)
 
 
 
@@ -35,14 +67,52 @@ def _render(tmp_path, *chapters):
     return run
 
 
+def test_tutorial_messy_file_matches_page(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    shutil.copy(ROOT / "test" / "raw" / "dirty_sumstats.tsv", tmp_path / "messy.tsv")
+    import ch02_qc
+
+    flagged, remaining = ch02_qc.messy()
+    output = capsys.readouterr().out + "\n" + flagged.to_string()
+    _assert_page_shows_output("02-qc.md", "invalid chromosome notations", output)
+    _assert_page_shows_output("02-qc.md", "0x1000011011100000", output)
+    assert int(flagged["Count"].sum()) == 36
+    assert remaining == 19
+    assert "19 rows remain." in (PAGES / "02-qc.md").read_text(encoding="utf-8")
+
+
+def _assert_chapters_1_2(output):
+    _assert_page_shows_output("01-load.md", "Top 3 inferred", output)
+    _assert_page_shows_output("02-qc.md", "0x1100011111100000", output)
+    _assert_page_shows_output("02-qc.md", "1.33320", output)
+    _assert_page_shows_output("02-qc.md", "1,059,330", output)
+    _assert_page_shows_output("02-qc.md", "invalid chromosome notations", output)
+    _assert_page_shows_output("02-qc.md", "0x1000011011100000", output)
+    assert "messy rows 19" in output
+
+
+@pytest.mark.slow
+@pytest.mark.extra("matplotlib")
+def test_tutorial_chapters_1_2_match_pages(tmp_path):
+    """Offline, bundled data only: about 25 s."""
+    run = _render(tmp_path, "ch01_load", "ch02_qc")
+    _assert_chapters_1_2(run.stdout)
+
+
 @pytest.mark.tool("bcftools", "tabix")
 @pytest.mark.extra("matplotlib", "allel", "pysam")
-@pytest.mark.network
+@needs_downloads
 @pytest.mark.manual_io
 def test_tutorial_chapters_run(tmp_path):
     run = _render(tmp_path, "ch01_load", "ch02_qc", "ch03_harmonize", "ch04_genome", "ch05_loci",
                   "ch06_locus", "ch07_finemap", "ch08_h2")
     assert (tmp_path / "work" / "t2d_qc.gsf").exists()
+    _assert_chapters_1_2(run.stdout)
+    _assert_page_shows_output("03-harmonize.md", "num_hg19", run.stdout)
+    _assert_page_shows_output("03-harmonize.md", "Filled 7260 rsIDs", run.stdout)
+    _assert_page_shows_output("08-heritability.md", "h2_liab_se", run.stdout)
+    _assert_page_shows_output("08-heritability.md", "h2_obs", run.stdout)
     for name in ("qq_by_maf.png", "daf.png", "mqq.png", "mqq_tuned.png", "snp_density.png",
                  "mqq_anno.png", "phenogram.png", "sankey_loci.png", "region_ld.png", "ld_block.png",
                  "trumpet.png", "power_by_cases.png"):
@@ -108,7 +178,12 @@ def test_tutorial_chapter_9_mr_renders_sensitivity_plots(tmp_path):
         ivw, egger = DictReader(table)
     assert ivw["method"] == "Inverse variance weighted"
     assert float(ivw["b"]) == pytest.approx(0.3182, abs=0.00005)
+    assert float(ivw["se"]) == pytest.approx(0.0429, abs=0.00005)
     assert egger["method"] == "MR Egger"
+    # the page: 0.2952 (SE 0.1437, P = 0.109)
+    assert float(egger["b"]) == pytest.approx(0.2952, abs=0.00005)
+    assert float(egger["se"]) == pytest.approx(0.1437, abs=0.00005)
+    assert float(egger["pval"]) == pytest.approx(0.109, abs=0.0005)
     assert ivw["nsnp"] == egger["nsnp"] == "6"
     checklist_path, = results.glob("*.strobe_mr.tsv")
     with checklist_path.open() as table:

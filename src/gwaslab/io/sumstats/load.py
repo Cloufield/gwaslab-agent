@@ -99,7 +99,7 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, study=None, vcf_usecols=No
         usecols = sumstats.columns
     
     # Log column information
-    usecols_set = set(usecols)
+    usecols_set = list(dict.fromkeys(usecols))  # header order, duplicates removed
     converted_columns = [rename_dictionary[x] for x in usecols_set]
     log.write(" -Reading columns          :", ",".join(usecols_set))
     log.write(" -Renaming columns to      :", ",".join(converted_columns))
@@ -217,6 +217,24 @@ def _ensure_snpid_column(*, sumstats=None, log=None):
 
 
 #20221030
+def _check_input_exists(sumstats):
+    """``InputError`` for a path that names no file (the reader also tries with and without ``.gz``)."""
+    if not isinstance(sumstats, str) or "@" in sumstats:
+        return  # a DataFrame, or a per-chromosome pattern resolved by the reader
+    from glob import glob, has_magic
+    from pathlib import Path
+
+    from gwaslab.common.errors import InputError
+
+    if has_magic(sumstats):
+        if not glob(sumstats):
+            raise InputError(f"no input file matches {sumstats}")
+        return
+    alternative = sumstats[:-3] if sumstats.endswith(".gz") else sumstats + ".gz"
+    if not Path(sumstats).exists() and not Path(alternative).exists():
+        raise InputError(f"input file not found: {sumstats}")
+
+
 def _preformat(sumstats,
           *,
           fmt=None,
@@ -436,7 +454,7 @@ Raises
     )
     if fmt == "cojo" and tab_fmt == "tsv":
         readargs.setdefault("sep", r"\s+")
-    
+    _check_input_exists(sumstats)
     # Step 2: Handle parquet format (must be done before other processing)
     if tab_fmt == "parquet":
         sumstats, readargs = _read_parquet_input(sumstats, readargs, log), {}

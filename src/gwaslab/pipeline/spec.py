@@ -47,6 +47,7 @@ class Pipeline:
     steps: list[dict[str, Any]]
     source: Optional[str] = None
     resolved_steps: list[Step] = field(default_factory=list)
+    resolved_params: dict[str, Any] = field(default_factory=dict)
 
 
 def builtin_names() -> list[str]:
@@ -82,13 +83,17 @@ def from_dict(raw: Any, *, source: Optional[str] = None) -> Pipeline:
     for key in ("pipeline", "steps"):
         if key not in raw:
             raise UsageError(f"{where}: missing '{key}'")
-    params = raw.get("params") or {}
+    try:
+        version = int(raw.get("version", 1))
+    except (TypeError, ValueError):
+        raise UsageError(f"{where}: version must be an integer, got {raw.get('version')!r}") from None
+    params = _mapping(raw, "params", where)
     for name, p in params.items():
         if not isinstance(p, dict) or p.get("type") not in PARAM_TYPES:
             raise UsageError(f"{where}: param {name} needs type in {PARAM_TYPES}")
         if not p.get("required") and "default" not in p:
             p["default"] = None
-    inputs = raw.get("inputs") or {}
+    inputs = _mapping(raw, "inputs", where)
     for name, spec in inputs.items():
         if not isinstance(spec, dict) or spec.get("kind") not in ("sumstats", "multi"):
             raise UsageError(f"{where}: input {name} needs kind sumstats or multi")
@@ -104,9 +109,29 @@ def from_dict(raw: Any, *, source: Optional[str] = None) -> Pipeline:
     for i, s in enumerate(steps, 1):
         if not isinstance(s, dict) or "op" not in s:
             raise UsageError(f"{where}: step {i} needs 'op'")
-    return Pipeline(name=str(raw["pipeline"]), version=int(raw.get("version", 1)),
+        if any(k is True for k in s) and "on" not in s:  # YAML 1.1 reads an unquoted `on:` key as true
+            s["on"] = s.pop(True)
+        bad_keys = [k for k in s if not isinstance(k, str)]
+        if bad_keys:
+            raise UsageError(f"{where}: step {i}: keys must be names, got {bad_keys}")
+        if not isinstance(s["op"], str):
+            raise UsageError(f"{where}: step {i}: op must be an op id such as qc.basic_check, got {s['op']!r}")
+        if not isinstance(s.get("checkpoint", False), bool):
+            raise UsageError(f"{where}: step {i}: checkpoint must be true or false, got {s['checkpoint']!r}")
+        on = s.get("on")
+        if on is not None and not (isinstance(on, str) or (isinstance(on, list) and on
+                                                          and all(isinstance(n, str) for n in on))):
+            raise UsageError(f"{where}: step {i}: 'on' must be an input name or a list of input names, got {on!r}")
+    return Pipeline(name=str(raw["pipeline"]), version=version,
                     description=str(raw.get("description", "")), params=params, inputs=inputs,
                     steps=steps, source=source)
+
+
+def _mapping(raw: dict[str, Any], key: str, where: str) -> dict[str, Any]:
+    value = raw.get(key) or {}
+    if not isinstance(value, dict):
+        raise UsageError(f"{where}: {key} must be a mapping of name to spec, got {value!r}")
+    return value
 
 
 def _coerce(name: str, kind: str, value: Any) -> Any:
@@ -212,13 +237,19 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
     unknown_inputs = set(inputs) - set(pipe.inputs)
     if unknown_inputs:
         raise UsageError(f"unknown pipeline inputs {sorted(unknown_inputs)}; declared: {sorted(pipe.inputs)}")
-    variables: dict[str, Any] = dict(resolve_params(pipe, overrides or {}))
+    pipe.resolved_params = resolve_params(pipe, overrides or {})
+    variables: dict[str, Any] = dict(pipe.resolved_params)
     variables.update(inputs)
     variables["out_dir"] = str(out_dir)
     errors: list[str] = []
     load_schema = {p["name"]: p for p in by_id["io.load"]["params"]}
     for name, spec in pipe.inputs.items():
-        spec["fmt"] = substitute(spec.get("fmt", "auto"), variables)
+        try:
+            spec["fmt"] = substitute(spec.get("fmt", "auto"), variables)
+        except UsageError as exc:
+            errors.append(f"input {name}: {exc}")
+            continue
+        errors += _check_fmt(f"input {name}", spec["fmt"], save=False)
         errors += _resolve_load(name, spec, variables, load_schema)
 
     steps: list[Step] = []
@@ -257,25 +288,52 @@ def resolve(pipe: Pipeline, *, inputs: dict[str, str], out_dir: str | Path,
         for p in entry["params"]:
             if p.get("required") and p["name"] not in values:
                 errors.append(f"step {i} ({op_id}): missing required parameter {p['name']}")
+        if op_id == "io.save" and isinstance(values.get("fmt"), str):
+            errors += _check_fmt(f"step {i} ({op_id})", values["fmt"], save=True)
         on = raw.get("on")
-        if on is not None and entry["input"] == "none":
-            errors.append(f"step {i}: {op_id} takes no study input; omit 'on'")
-        elif on is not None:
-            on = [on] if isinstance(on, str) else list(on)
-            bad = [n for n in on if n not in pipe.inputs]
-            if bad:
-                errors.append(f"step {i}: 'on' names unknown inputs {bad}")
-        elif len(pipe.inputs) > 1 and entry["input"] == "sumstats":
-            errors.append(f"step {i}: pipeline has several inputs; set 'on'")
+        on = [on] if isinstance(on, str) else on
+        errors += _check_on(i, op_id, entry["input"], on, pipe.inputs)
         try:
             check_requires(entry.get("requires", []), given=values)
         except DependencyError as exc:  # reported with the other problems
             errors.append(f"step {i} ({op_id}): {exc}")
-        steps.append(Step(index=i, op=op_id, params=values, checkpoint=bool(raw.get("checkpoint")), on=on))
+        steps.append(Step(index=i, op=op_id, params=values, checkpoint=raw.get("checkpoint", False), on=on))
     if errors:
         raise UsageError("invalid pipeline:\n  " + "\n  ".join(errors))
     pipe.resolved_steps = steps
     return pipe
+
+
+def _check_on(i: int, op_id: str, kind: str, on: list[str] | None,
+              inputs: dict[str, dict[str, Any]]) -> list[str]:
+    """Problems with a step's ``on`` (§4.4): which declared inputs the step runs on."""
+    if kind == "none":
+        return [f"step {i}: {op_id} takes no study input; omit 'on'"] if on is not None else []
+    if on is None:
+        if len(inputs) > 1:
+            return [f"step {i}: pipeline has several inputs; set 'on' ({op_id} runs on "
+                    + ("one input)" if kind == "sumstats" else "two or more inputs or one multi GSF input)")]
+        return []
+    bad = [n for n in on if n not in inputs]
+    if bad:
+        return [f"step {i}: 'on' names unknown inputs {bad}"]
+    if kind == "sumstats" and (len(on) != 1 or inputs[on[0]]["kind"] == "multi"):
+        return [f"step {i}: {op_id} runs on one sumstats input; 'on' gives {on}"]
+    if kind == "multi" and len(on) == 1 and inputs[on[0]]["kind"] != "multi":
+        return [f"step {i}: {op_id} needs at least 2 inputs in 'on' or one multi input"]
+    return []
+
+
+def _check_fmt(where: str, fmt: Any, *, save: bool) -> list[str]:
+    """Problems with an input or ``io.save`` format name (``gwaslab list formats``)."""
+    from gwaslab.io.formatbook import get_formats_list
+    from gwaslab.io.registry import FORMATS
+
+    known = get_formats_list() + [f.name for f in FORMATS
+                                  if f.kind == "sumstats" and (f.writable if save else f.readable)]
+    if isinstance(fmt, str) and fmt in known and not (save and fmt == "auto"):  # auto detects on reading only
+        return []
+    return [f"{where}: unknown format {fmt!r}; see `gwaslab list formats`"]
 
 
 def _resolve_load(name: str, spec: dict[str, Any], variables: dict[str, Any],

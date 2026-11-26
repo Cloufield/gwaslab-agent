@@ -15142,7 +15142,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "GREML ``.hsq`` files to parse."
+     "description": "GREML ``.hsq`` files to parse (required; ``UsageError`` when empty)."
     }
    ],
    "cli": {
@@ -15165,7 +15165,7 @@
       "default": null,
       "required": true,
       "choices": null,
-      "description": "GREML ``.hsq`` files to parse.",
+      "description": "GREML ``.hsq`` files to parse (required; ``UsageError`` when empty).",
       "kind": "positional_or_keyword"
      },
      {
@@ -15392,7 +15392,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "LDSC ``.log`` files to parse."
+     "description": "LDSC ``.log`` files to parse (required; ``UsageError`` when empty)."
     },
     {
      "name": "mode",
@@ -15424,7 +15424,7 @@
       "default": null,
       "required": true,
       "choices": null,
-      "description": "LDSC ``.log`` files to parse.",
+      "description": "LDSC ``.log`` files to parse (required; ``UsageError`` when empty).",
       "kind": "positional_or_keyword"
      },
      {
@@ -15657,7 +15657,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "Popcorn output files to parse."
+     "description": "Popcorn output files to parse (required; ``UsageError`` when empty)."
     }
    ],
    "cli": {
@@ -15680,7 +15680,7 @@
       "default": null,
       "required": true,
       "choices": null,
-      "description": "Popcorn output files to parse.",
+      "description": "Popcorn output files to parse (required; ``UsageError`` when empty).",
       "kind": "positional_or_keyword"
      },
      {
@@ -15899,7 +15899,7 @@
      "default": null,
      "required": true,
      "choices": null,
-     "description": "For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome."
+     "description": "For ``gsf``: the output file (any other suffix is replaced by ``.gsf``) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome."
     },
     {
      "name": "tab_fmt",
@@ -16208,7 +16208,7 @@
       "default": null,
       "required": true,
       "choices": null,
-      "description": "For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome.",
+      "description": "For ``gsf``: the output file (any other suffix is replaced by ``.gsf``) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome.",
       "kind": "keyword_only"
      },
      {

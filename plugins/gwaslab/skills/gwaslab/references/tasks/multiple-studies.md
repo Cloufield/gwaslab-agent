@@ -50,7 +50,7 @@ their alleles swapped to match:
 ```text
 -Study 1 (BMI): 13,479,178 variants
 -Study 2 (HEIGHT): 13,479,295 variants
--Variants in the merged table: 13,774,476 (in all studies: 13,183,997)
+-Variants in the merged table: 13,479,295 (in all studies: 13,479,178)
 -Aligning study 1: 13,479,178 variants matched, 0 with swapped alleles
 -Aligning study 2: 13,479,295 variants matched, 0 with swapped alleles
 ```
@@ -58,8 +58,8 @@ their alleles swapped to match:
 The merged table:
 
 ```text
-CHR  POS     EA  NEA  STATUS_1  EAF_1     BETA_1     SE_1      P_1   STATUS_2  EAF_2     BETA_2     SE_2      P_2
-1    751343  A   T    1999999   0.148008  -0.000594  0.004687  0.90  1999999   0.147979  -0.002072  0.002948  0.48
+CHR  POS     EA  NEA  STATUS_1             EAF_1     BETA_1     SE_1      P_1   STATUS_2             EAF_2     BETA_2     SE_2      P_2
+1    751343  A   T    1152922604118474752  0.148008  -0.000594  0.004687  0.90  1152922604118474752  0.147979  -0.002072  0.002948  0.48
 ```
 
 `SNPID` and `rsID` come first when the studies have them (these SSF files have neither).
@@ -67,7 +67,9 @@ CHR  POS     EA  NEA  STATUS_1  EAF_1     BETA_1     SE_1      P_1   STATUS_2  E
 ## Before you start
 
 - Two or more studies: `gwaslab io merge` (Python `gl.SumstatsMulti`).
-- All studies on the same genome build: liftover first if not.
+- All studies on the same genome build and of the same species: studies with different
+  known builds or species raise an `InputError` (liftover first);
+  an unknown build (`99`) is ignored.
 - Each study checked with [basic check](basic-check.md), so chromosomes,
   positions and alleles are written the same way. `load_multi` loads the files as they are.
 - Memory for all studies at once: two 13.5 M-variant studies need about 8 GB.
@@ -155,6 +157,9 @@ m = gl.load_multi(["bmi_height.gsf"])
 ```
 
 A multi GSF holds the merged table and the full metadata of every study in one file.
+Open it with `gl.load_multi`; `gl.load` raises an `InputError` for a multi GSF. After
+reopening, the studies are rebuilt from the saved table, so `merge()` starts from the
+table as saved (with any earlier filter).
 Every CLI op on several studies takes it as `--in bmi_height.gsf`, or one `--in` per
 single-study GSF.
 

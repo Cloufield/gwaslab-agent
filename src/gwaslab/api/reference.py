@@ -66,7 +66,9 @@ dict
 """
     from gwaslab.reference.download import check_available_ref as _check_available_ref
 
-    return _check_available_ref(**_log_kw(log), show_all=show_all)
+    from gwaslab.common.log import Log
+
+    return _check_available_ref(log=log if log is not None else Log(verbose=verbose), show_all=show_all)
 
 
 @op(group="reference", input="none", output="value", topic="reference")
@@ -188,7 +190,7 @@ str or bool
     from gwaslab.common.log import Log
     from gwaslab.reference.download import get_path as _get_path
 
-    _log = log if log is not None else Log()
+    _log = log if log is not None else Log(verbose=verbose)
     return _get_path(name, log=_log, raise_on_missing=raise_on_missing)
 
 
@@ -284,7 +286,10 @@ bool
 """
     from gwaslab.reference.download import scan_downloaded_files as _scan_downloaded_files
 
-    return _scan_downloaded_files(**_log_kw(log), directory=directory, recursive=recursive)
+    from gwaslab.common.log import Log
+
+    return _scan_downloaded_files(log=log if log is not None else Log(verbose=verbose), directory=directory,
+                                  recursive=recursive)
 
 
 @op(group="reference", input="none", output="value", requires=["network"], topic="reference")

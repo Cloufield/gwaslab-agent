@@ -38,15 +38,30 @@ def main():
     s.save(fmt="gsf", out="t2d_qc")
     # --8<-- [end:save]
 
+    flagged, remaining = messy()
+    print(flagged.to_string())
+    print("messy rows", remaining)
+
+    collect_figures("qq_by_maf.png")
+
+
+def messy():
+    """The page's messy-file example (``messy.tsv`` in the working folder).
+
+    Returns the STATUS table after the first call and the number of rows the second keeps.
+    """
+    import gwaslab as gl
+
     # --8<-- [start:messy]
     m = gl.load("messy.tsv", fmt="auto", build="19")
     m.basic_check()            # fix and flag, keep the rows
     m.lookup_status()
-    m.basic_check(remove=True, remove_dup=True)
     # --8<-- [end:messy]
-    print(len(m.data))
-
-    collect_figures("qq_by_maf.png")
+    flagged = m.lookup_status()
+    # --8<-- [start:messy_remove]
+    m.basic_check(remove=True, remove_dup=True)
+    # --8<-- [end:messy_remove]
+    return flagged, len(m.data)
 
 
 if __name__ == "__main__":

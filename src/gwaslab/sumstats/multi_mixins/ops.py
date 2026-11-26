@@ -46,7 +46,7 @@ Sumstats
         results = meta_analyze_multi(self.data, nstudy=self.n, random_effects=random_effects,
                                      log=self.log)
         return Sumstats(results, fmt="gwaslab", other=[c for c in RANDOM_EFFECTS_COLUMNS if c in results.columns],
-                        study=f"{self.group_name}_meta", build=self.build, verbose=verbose)
+                        study=f"{self.group_name}_meta", build=self.build, species=self.species, verbose=verbose)
 
     @op(group="ops", input="multi", n_inputs=">=2", output="multi", topic="select")
     def filter_value_multi(self, *, expr: str, verbose: bool = True) -> "SumstatsMulti":

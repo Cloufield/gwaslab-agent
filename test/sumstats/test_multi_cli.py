@@ -126,6 +126,36 @@ def test_meta_analysis_from_three_gsfs(gsfs):
     assert code == 0, result
     pd.testing.assert_frame_equal(gl.load_gsf(str(from_merged), verbose=False).data, meta.data)
 
+    studies = [gl.load_gsf(str(p), verbose=False) for p in paths]
+    api = gl.SumstatsMulti(studies, verbose=False).run_meta_analysis(verbose=False)
+    expected = api.data.reset_index(drop=True)
+    written = meta.data.reset_index(drop=True)
+    assert list(written.columns) == list(expected.columns)
+    for col in expected.columns:
+        if pd.api.types.is_float_dtype(expected[col]):
+            assert written[col].to_numpy(dtype=float) == pytest.approx(
+                expected[col].to_numpy(dtype=float), rel=1e-12, nan_ok=True), col
+        else:
+            assert written[col].astype(str).tolist() == expected[col].astype(str).tolist(), col
+
+
+@pytest.mark.parametrize("random_effects", [False, True])
+def test_meta_analysis_cli_matches_python(gsfs, tmp_path, random_effects):
+    import gwaslab as gl
+    from gwaslab.pipeline.outputs import table_checksum
+
+    _d, paths = gsfs
+    out = tmp_path / "meta.gsf"
+    flag = "--random-effects" if random_effects else "--no-random-effects"
+    code, result = run("ops", "run-meta-analysis", *[x for p in paths for x in ("--in", str(p))], flag,
+                       "--out", str(out), "--quiet")
+    assert code == 0, result
+    cli = gl.load_gsf(result["outputs"]["out"], verbose=False)
+    api = gl.SumstatsMulti([gl.load_gsf(str(p), verbose=False) for p in paths],
+                           verbose=False).run_meta_analysis(random_effects=random_effects, verbose=False)
+    assert list(cli.data.columns) == list(api.data.columns)
+    assert table_checksum(cli) == table_checksum(api)
+
 
 def test_pipeline_multi_steps(gsfs, tmp_path):
     from gwaslab.pipeline.runner import run as run_pipeline

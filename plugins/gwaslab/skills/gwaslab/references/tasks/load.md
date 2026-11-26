@@ -166,8 +166,9 @@ s = gl.load("t2d.gsf")
 GSF stores the data as parquet with the meta (build, STATUS codes) and the history of
 every step, so a reloaded file needs no `fmt` or column mapping.
 
-For a GSF, `load` applies `nrows` and the labels `study`, `trait`, `ancestry`, `study_type`
-and `tissue`. A `build` or `species` that differs from the stored one raises an
+For a GSF, `load` applies `nrows` (reading only the first row groups it needs) and the
+labels `study`, `trait`, `ancestry`, `study_type` and `tissue`. A multi GSF (written by
+`SumstatsMulti.to_gsf`) raises an `InputError`: open it with `gl.load_multi`. A `build` or `species` that differs from the stored one raises an
 `InputError`; a `build` given for a file whose build is unknown is set. Column parameters,
 `other`, `include`, `exclude`, `chrom_pat`, `snpid_pat` and `sep` do not apply to a GSF and
 raise an `InputError`.

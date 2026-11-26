@@ -254,13 +254,13 @@ input `none`; output `table`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | list[str] | `null` | GREML ``.hsq`` files to parse. |
+| `filelist` | `--filelist` | list[str] | `null` | GREML ``.hsq`` files to parse (required; ``UsageError`` when empty). |
 
 ### Python parameters
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `path` | any | required | GREML ``.hsq`` files to parse. |
+| `path` | any | required | GREML ``.hsq`` files to parse (required; ``UsageError`` when empty). |
 | `format` | any | `null` |  |
 
 ## io.read_gtf
@@ -327,14 +327,14 @@ input `none`; output `table`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | list[str] | `null` | LDSC ``.log`` files to parse. |
+| `filelist` | `--filelist` | list[str] | `null` | LDSC ``.log`` files to parse (required; ``UsageError`` when empty). |
 | `mode` | `--mode` | str | `"h2"` | ``h2`` for heritability logs or ``rg`` for genetic correlation logs. |
 
 ### Python parameters
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `path` | any | required | LDSC ``.log`` files to parse. |
+| `path` | any | required | LDSC ``.log`` files to parse (required; ``UsageError`` when empty). |
 | `format` | any | `null` |  |
 | `mode` | str | `"h2"` | ``h2`` for heritability logs or ``rg`` for genetic correlation logs. |
 
@@ -389,13 +389,13 @@ input `none`; output `table`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | list[str] | `null` | Popcorn output files to parse. |
+| `filelist` | `--filelist` | list[str] | `null` | Popcorn output files to parse (required; ``UsageError`` when empty). |
 
 ### Python parameters
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `path` | any | required | Popcorn output files to parse. |
+| `path` | any | required | Popcorn output files to parse (required; ``UsageError`` when empty). |
 | `format` | any | `null` |  |
 
 ## io.read_prs
@@ -448,7 +448,7 @@ input `sumstats`; output `files`.
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `fmt` | `--fmt` | str | required | ``gsf`` (parquet with meta, the format the CLI passes between steps) or a formatbook format (``gwaslab``, ``ldsc``, ``ssf``, ``vcf``, ``bed``, ``vep``, ``annovar``, ...; ``gwaslab list formats``). |
-| `out` | `--out` | path | required | For ``gsf``: the output file (``.gsf`` is appended when missing) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome. |
+| `out` | `--out` | path | required | For ``gsf``: the output file (any other suffix is replaced by ``.gsf``) or, with ``partition_cols``, a directory. Otherwise the path prefix: files are named ``<out>.<fmt>.<tab_fmt>[.gz]``; ``@`` in the file name writes one file per chromosome. |
 | `tab_fmt` | `--tab-fmt` | str ['tsv', 'csv', 'parquet'] | `"tsv"` | Table layout for formatbook formats other than vcf, bed, vep and annovar. |
 | `gzip` | `--gzip` | bool | `true` | Gzip-compress tabular output (level 6). |
 | `bgzip` | `--bgzip` | bool | `false` | BGzip-compress output (vcf, bed-like formats). |

@@ -104,6 +104,65 @@ def test_invalid_parameters_raise_gwaslab_errors(oid, kwargs):
     _assert_untouched(s, state)
 
 
+USAGE = [
+    ("qc.remove_dup", {"mode": "zz"}),
+    ("qc.remove_dup", {"mode": ""}),
+    ("qc.remove_dup", {"keep": None}),
+    ("qc.remove_dup", {"keep": "middle"}),
+    ("ops.get_density", {"window_kb": 0}),
+    ("ops.get_density", {"window_kb": -5}),
+    ("harmonize.liftover", {"from_build": "19", "to_build": "77"}),
+]
+
+
+@pytest.mark.parametrize("oid, kwargs", USAGE, ids=[f"{o}-{i}" for i, (o, _) in enumerate(USAGE)])
+def test_invalid_arguments_are_usage_errors(oid, kwargs, monkeypatch):
+    from gwaslab.common.errors import UsageError
+    import gwaslab.harmonize.liftover as liftover
+
+    def no_download(**_):
+        raise AssertionError("an unknown target build must not fetch a chain file")
+
+    monkeypatch.setattr(liftover, "get_chain", no_download)
+    s = _sumstats(edge_cases.make("clean"))
+    state = _state(s)
+    method = MANIFEST[oid]["qualname"].split(".")[-1]
+    with pytest.raises(UsageError):
+        getattr(s, method)(verbose=False, **kwargs)
+    _assert_untouched(s, state)
+
+
+def test_io_errors_have_gwaslab_classes(tmp_path):
+    import gwaslab as gl
+    from gwaslab.common.errors import InputError, UsageError
+
+    with pytest.raises(InputError, match="input file not found"):
+        gl.load(str(tmp_path / "missing.tsv"), verbose=False)
+    with pytest.raises(UsageError, match="unknown format 'nonsense'"):
+        gl.get_format_dict("nonsense")
+    s = _sumstats(edge_cases.make("clean"))
+    with pytest.raises(UsageError, match="unknown output format"):
+        s.save(fmt="nonsense", out=str(tmp_path / "x"), verbose=False)
+
+
+@pytest.mark.parametrize("argv", [
+    ["qc", "fix-chr", "--in", "{missing}", "--out", "{tmp}/o.gsf"],
+    ["qc", "fix-chr", "--in", "{missing}", "--out", "{tmp}/o.gsf", "--dry-run"],
+    ["run", "qc-standard", "--in", "{missing}", "--out-dir", "{tmp}/run"],
+    ["run", "qc-standard", "--in", "{missing}", "--out-dir", "{tmp}/run", "--dry-run"],
+], ids=["op", "op-dry-run", "pipeline", "pipeline-dry-run"])
+def test_cli_missing_input_is_input_error_with_or_without_dry_run(argv, tmp_path, capsys):
+    import json
+
+    from gwaslab_cli import v5
+
+    args = [a.format(missing=tmp_path / "missing.tsv", tmp=tmp_path) for a in argv]
+    capsys.readouterr()
+    code = v5.main([*args, "--quiet"])
+    result = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert (code, result["error"]["type"]) == (3, "InputError")
+
+
 def test_reading_history_is_not_replayed(tmp_path):
     from gwaslab.common.history import as_pipeline
 

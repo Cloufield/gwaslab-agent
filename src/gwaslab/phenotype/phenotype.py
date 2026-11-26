@@ -238,7 +238,14 @@ class Phenotype:
         return phenotype_pca(self.data, fields, components)
 
     def export_gwas(self, out, *, trait, covariates=(), include_history=False):
-        """Export PLINK 2 inputs with 1/2 binary coding and optional JSON history in report.tsv."""
+        """Export PLINK 2 inputs with 1/2 binary coding and optional JSON history in report.tsv.
+
+        Quantitative covariates are written as stored. Each categorical covariate
+        becomes 0/1 indicator columns ``<field>_<level>``, one per non-reference
+        level, with the first sorted observed level as reference (the coding used
+        by :meth:`residualize`), so PLINK 2, REGENIE and SAIGE fit the same
+        covariate model. A missing category is missing in every indicator.
+        """
         covariates = self._check_selection(trait, covariates)
         frame = self.data
         if frame.empty or frame[[trait, *covariates]].isna().any().any():
@@ -259,7 +266,7 @@ class Phenotype:
             pheno[trait] = frame[trait] + 1
         tables = {
             "phenotype": pheno,
-            "covariates": frame[keys + covariates].rename(columns=header),
+            "covariates": _covariate_design(frame, keys, covariates, self.covariates).rename(columns=header),
             "keep": keep,
             "report": pd.DataFrame([report]),
         }
@@ -403,3 +410,19 @@ class Phenotype:
         style = resolve_style(style, style_overrides)
         fig = covariate_heatmap(correlations, annotations, scale=(-1, 1), label="Pearson r", style=style)
         return finish_figure(fig, style, out=out, title=title, xlabel=xlabel, ylabel=ylabel)
+
+
+def _covariate_design(frame, keys, covariates, kinds):
+    """Sample keys plus covariates, with categorical fields as reference-coded 0/1 indicators."""
+    columns = {key: frame[key] for key in keys}
+    for name in covariates:
+        if kinds.get(name) != "categorical":
+            columns[name] = frame[name]
+            continue
+        values = frame[name]
+        for level in sorted(values.dropna().unique())[1:]:
+            label = f"{name}_{level}"
+            if label in columns or label in covariates:
+                raise InputError(f"Indicator column {label} clashes with an existing field")
+            columns[label] = values.eq(level).astype("Int64").mask(values.isna())
+    return pd.DataFrame(columns, index=frame.index)

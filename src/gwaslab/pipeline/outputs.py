@@ -58,8 +58,8 @@ def save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None,
             if require_sumstats_out:
                 raise UsageError(f"{entry['id']} writes sumstats; --out is required")
             return None
-        target.save(fmt="gsf", out=out, verbose=verbose)
-        outputs["out"] = str(out)
+        files = target.save(fmt="gsf", out=out, verbose=verbose)
+        outputs["out"] = str(files["sumstats"])  # the file written (save names it ``.gsf``)
         return None
     if kind == "multi":
         target = result if result is not None and hasattr(result, "studies") else obj
@@ -68,8 +68,8 @@ def save_output(entry: dict[str, Any], obj: Any, result: Any, out: str | None,
                 raise UsageError(f"{entry['id']} writes a multi-study object; --out is required (a multi GSF)")
             return None
         Path(out).parent.mkdir(parents=True, exist_ok=True)
-        target.to_gsf(out, verbose=False)
-        outputs["out"] = str(out)
+        written = target.to_gsf(out, verbose=False)
+        outputs["out"] = str(written if written is not None else out)
         return None
     if kind == "table":
         if out is not None and not has_out_param and result is not None:

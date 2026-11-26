@@ -12,6 +12,9 @@ sample before fitting a regression or transforming residuals.
 `Phenotype.residualize` uses complete observations for the outcome and
 requested covariates. It includes an intercept and uses the first sorted
 observed level as the reference for each categorical covariate.
+`Phenotype.export_gwas` writes each categorical covariate with the same
+coding: 0/1 indicator columns `<field>_<level>` for the levels after the
+reference.
 With a grouping field, regression and `Phenotype.transform` define
 separate fitting samples per group. `prepare_gwas` selects the analysis
 sample, then applies any requested residualization, then transformation.

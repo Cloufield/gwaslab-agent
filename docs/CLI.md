@@ -52,10 +52,13 @@ gwaslab run harmonize-standard --in sumstats.tsv.gz --set ref_seq=hg19.fa.gz --o
   Use `io load` for custom column mapping or files split by chromosome.
 - Multi-study commands take one multi-study GSF or several single-study GSFs;
   `io load-multi` combines raw tables. GSF inputs carry their own metadata.
-- Ops whose output is `sumstats` write a GSF to `--out` (the input file may be overwritten).
+- Ops whose output is `sumstats` write a GSF to `--out` (the input file may be overwritten);
+  another suffix is replaced by `.gsf`, and `outputs.out` in the result gives the file written.
   Tables (`.tsv`, `.tsv.gz`, `.parquet`), figures (format from the extension) and other files
   are written to the op's `--out`.
 - `io save --fmt NAME --out PREFIX` writes `PREFIX.<fmt>.tsv.gz` (or `.vcf.gz`, ...) plus a log.
+- `none` or `null` sets an optional parameter to None. Choices are matched without regard to
+  case (`--mode z` is `Z`).
 
 ## Discovering ops
 
@@ -88,8 +91,8 @@ schemas, input and output types, requirements and example links.
 |---|---|
 | `--quiet` | no log on stderr |
 | `--log PATH` | also write the log to a file |
-| `--threads N` | worker threads (sets `POLARS_MAX_THREADS` before `gwaslab` is imported) |
-| `--dry-run` | resolve the op call or pipeline steps and check the existence of `--in` paths without executing |
+| `--threads N` | worker threads: sets `POLARS_MAX_THREADS` before `gwaslab` is imported and is passed to ops that take a `threads` parameter (`gwaslab run` sets a pipeline's `threads` param, when it declares one) |
+| `--dry-run` | resolve the op call or pipeline steps and check the existence of `--in` paths without executing; a missing input is an `InputError` (exit 3), as in a real run |
 
 Verify paths passed as op parameters, such as `io.load --path`, and check actual
 columns, tools, extras and reference data separately before running.
@@ -215,7 +218,7 @@ gwaslab plot manhattan --in s.gsf --out manhattan.png
 gwaslab plot qq --in s.gsf --out qq.png
 gwaslab plot mqq --in s.gsf --sig-level 1e-5 --out mqq.pdf
 gwaslab plot region --in s.gsf --region 7:126253550-128253550 --ld-vcf 1kg_eas_hg19.vcf.gz --out region.png
-gwaslab plot manhattan --in s.gsf --style-overrides '{"ylim": [0, 50]}' --out manhattan.png
+gwaslab plot manhattan --in s.gsf --style-overrides '{"axes.ylim": [0, 50]}' --out manhattan.png
 gwaslab run plot-standard --in raw.tsv --out-dir plots/
 ```
 
@@ -251,7 +254,10 @@ gwaslab reference update-formatbook
 ## Pipelines
 
 A pipeline is a YAML file of ops run in memory, in order, with substitution from `params`,
-`inputs` and `out_dir`. The whole file is validated before the first step.
+`inputs` and `out_dir`. The file is validated before the first step: its structure, every
+op and parameter (names, types, choices, required values), `on`, `checkpoint`, input and
+`io.save` formats, and `requires`. Columns an op `needs` are checked after the inputs are
+loaded, still before the first step. A malformed file is a usage error (exit 2).
 
 ```yaml
 pipeline: my-qc
@@ -290,6 +296,28 @@ An input can pass further `io.load` parameters in `load`, e.g.
 
 `run` writes `<out_dir>/run.json` after every step and a GSF checkpoint after steps with
 `checkpoint: true`. With several inputs, name them: `--in sumstats=raw.tsv`.
+
+With several inputs every step that reads a study sets `on` (quote it as `"on"` or write it
+bare; both read as the key `on`). A single-input op takes one input name and changes that
+input in place for later steps. A multi-input op takes a list of two or more names (or one
+multi GSF input) and merges them; a later multi-input step whose `on` names the same set of
+inputs (in any order) runs on that merged object, so its changes carry forward:
+
+```yaml
+inputs:
+  a: {kind: sumstats, fmt: auto}
+  b: {kind: sumstats, fmt: auto}
+steps:
+  - op: ops.filter_value_multi
+    "on": [a, b]
+    expr: "P_1 < 5e-8"
+  - op: ops.run_meta_analysis      # meta-analyses only the filtered variants
+    "on": [a, b]
+    out: ${out_dir}/meta.gsf
+```
+
+The merged object is built when the first step on that set runs; single-input steps that
+change `a` or `b` after that do not reach it.
 See [Resume a pipeline](concepts/intermediate-files.md#resume-a-pipeline) for
 the checkpoint layout and the files to keep.
 
@@ -302,6 +330,14 @@ gwaslab io history --in s.gsf                              # step records as JSO
 gwaslab io history --in s.gsf --as-pipeline steps.yaml     # the same steps as a pipeline
 gwaslab run steps.yaml --in raw.tsv --out-dir replay/      # replay from the original input
 ```
+
+Path parameters are recorded as absolute paths, so the pipeline runs from any directory;
+an `out` parameter becomes `${out_dir}/<file name>`, so the replay writes into its output
+directory. Numpy numbers and pandas Series are recorded as plain values. Only `s[...] = ...`
+and assigning `s.data` record a change made outside an op (a `manual_edit`); an in-place edit
+such as `s.data.loc[...] = ...` is not recorded, and a replay gives the table without it.
+The pipeline stops before a `manual_edit` or a step with a parameter value that has no plain
+form (a DataFrame, an object); its `description` names that step.
 
 ## Migrating from the v4 CLI
 

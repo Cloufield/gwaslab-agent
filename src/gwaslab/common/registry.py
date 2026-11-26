@@ -147,6 +147,7 @@ def op(
         verbose_param = inspect.signature(fn).parameters.get("verbose")
         verbose_default = True if verbose_param is None or verbose_param.default is inspect.Parameter.empty \
             else bool(verbose_param.default)
+        path_params = _path_params(fn, meta.params_from)
 
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -164,12 +165,25 @@ def op(
                 check_needs(args[0], meta.needs, op_name=op_id)
             obj = args[0] if meta.input in ("sumstats", "multi") and args else None
             return _call(fn, args, kwargs, obj=obj, op_id=op_id, summary=summary, requires=meta.requires,
-                         verbose=bool(kwargs.get("verbose", verbose_default)))
+                         verbose=bool(kwargs.get("verbose", verbose_default)), path_params=path_params,
+                         multi_input=meta.input == "multi")
 
         setattr(wrapper, OP_ATTR, meta)
         return wrapper
 
     return decorate
+
+
+def _path_params(fn: Callable[..., Any], params_from: Callable[..., Any] | None) -> frozenset[str]:
+    """Names of the op's parameters typed as paths (recorded as absolute paths, §4.9)."""
+    names = set()
+    for target in (fn, params_from):
+        if target is None:
+            continue
+        for name, p in inspect.signature(inspect.unwrap(target)).parameters.items():
+            if _type_of(p.annotation, None)[0] == "path":
+                names.add(name)
+    return frozenset(names)
 
 
 def _op_title(fn: Callable[..., Any]) -> str:
@@ -178,7 +192,8 @@ def _op_title(fn: Callable[..., Any]) -> str:
 
 
 def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: Any, op_id: str, summary: str,
-          requires: Sequence[str], verbose: bool) -> Any:
+          requires: Sequence[str], verbose: bool, path_params: frozenset[str] = frozenset(),
+          multi_input: bool = False) -> Any:
     """Run one op call inside its log section; the outermost call on an object records a step (§4.9, §5.4)."""
     from gwaslab.common.log import Log
     from gwaslab.common.version import _get_version
@@ -194,6 +209,7 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
     if index is not None:
         log.step = index
     before = table_shape(obj)
+    first_record = len(log.records)
     started = time.time()
     token = _DEPTH.set(_DEPTH.get() + 1)
     resolved_token = _RESOLVED.set({}) if outer else None
@@ -218,10 +234,33 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
         events = [e for e in log.events if e.get("step") == index] if index is not None else []
         if index is not None:
             log.events = [e for e in log.events if e.get("step") != index]
-        record_step(target, op_id, {**_bound_params(fn, args, kwargs), **resolved}, started=started,
+        params = {**_bound_params(fn, args, kwargs), **resolved}
+        record_step(target, op_id, params, started=started,
                     rows_in=before[0] if before else None, rows_out=after[0] if after else None,
-                    changes=table_changes(before, after), events=events)
+                    changes=table_changes(before, after), events=events, path_params=path_params)
+        if multi_input and result is not obj and not own_log:
+            _record_on_result(result, log.records[first_record:], op_id, params, started=started,
+                              rows_in=before[0] if before else None, events=events, path_params=path_params)
     return result
+
+
+def _record_on_result(result: Any, records: list[dict[str, Any]], op_id: str, params: dict[str, Any], *,
+                      started: float, rows_in: int | None, events: list[dict[str, Any]],
+                      path_params: frozenset[str]) -> None:
+    """A multi-input op that returns a new object (``run_meta_analysis``): the new object gets the
+    step record and the op's log lines too, so a GSF written from it has its history (§4.9)."""
+    from gwaslab.common.log import Log
+
+    result_log = getattr(result, "log", None)
+    steps = _steps_of(result)
+    if steps is None or not isinstance(result_log, Log):
+        return
+    index = len(steps)
+    lines = [{**r, "step": index} for r in records]
+    result_log.records = lines[:1] + result_log.records + lines[1:]
+    after = table_shape(result)
+    record_step(result, op_id, params, started=started, rows_in=rows_in, rows_out=after[0] if after else None,
+                events=events, path_params=path_params)
 
 
 def record_resolved(**params: Any) -> None:
@@ -309,24 +348,45 @@ def fingerprint(path: str | Path) -> Optional[str]:
     return h.hexdigest()
 
 
-def _record_value(value: Any) -> Any:
+def _record_value(value: Any, unrecorded: list[str] | None = None) -> Any:
+    """``value`` as plain JSON data; a value that has no such form becomes ``"<type>"`` and its
+    type name is appended to ``unrecorded`` (the step then cannot be replayed)."""
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, Path):
         return str(value)
     if isinstance(value, dict):
-        return {str(k): _record_value(v) for k, v in value.items()}
+        return {str(k): _record_value(v, unrecorded) for k, v in value.items()}
     if isinstance(value, (list, tuple, set)):
-        return [_record_value(v) for v in value]
+        return [_record_value(v, unrecorded) for v in value]
+    import numpy as np
+    import pandas as pd
+
+    if isinstance(value, np.generic):
+        return _record_value(value.item(), unrecorded)
+    if isinstance(value, (pd.Series, pd.Index, np.ndarray)) and getattr(value, "ndim", 1) == 1:
+        return [_record_value(v, unrecorded) for v in value.tolist()]
+    if unrecorded is not None:
+        unrecorded.append(type(value).__name__)
     return f"<{type(value).__name__}>"
+
+
+def _absolute(value: Any) -> Any:
+    """A local path given as a parameter, made absolute so a replay finds it from any directory."""
+    if isinstance(value, Path) or (isinstance(value, str) and value and "://" not in value):
+        return os.path.abspath(os.path.expanduser(str(value)))
+    return value
 
 
 def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
                 rows_in: Optional[int], rows_out: Optional[int], changes: Optional[dict[str, Any]] = None,
-                events: Optional[list[dict[str, Any]]] = None, replayable: bool = True) -> None:
+                events: Optional[list[dict[str, Any]]] = None, replayable: bool = True,
+                path_params: frozenset[str] = frozenset()) -> None:
     """Append a step record to ``obj.meta["gwaslab"]["steps"]`` (ARCHITECTURE.md §4.9).
 
-    Objects without a ``meta`` dict (DataFrames, figures) are left alone.
+    Objects without a ``meta`` dict (DataFrames, figures) are left alone. Parameters in
+    ``path_params`` are recorded as absolute paths. A parameter value with no plain-data form
+    (a DataFrame, an object) is recorded as ``"<type>"`` and marks the step not replayable.
     """
     meta_dict = getattr(obj, "meta", None)
     if not isinstance(meta_dict, dict):
@@ -335,7 +395,9 @@ def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
 
     from gwaslab.common.version import gwaslab_info
 
-    resolved = {k: _record_value(v) for k, v in params.items() if k not in IMPLEMENTATION_ONLY}
+    unrecorded = [type(v).__name__ for k, v in params.items() if k in IMPLEMENTATION_ONLY and isinstance(v, DataFrame)]
+    params = {k: _absolute(v) if k in path_params else v for k, v in params.items() if k not in IMPLEMENTATION_ONLY}
+    resolved = {k: _record_value(v, unrecorded) for k, v in params.items()}
     inputs = {}
     for k, v in params.items():
         if isinstance(v, (str, Path)) and len(str(v)) < 4096 and k not in ("out", "fmt"):
@@ -357,7 +419,7 @@ def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
         "rows_out": rows_out,
         "changes": changes or {},
         "events": [_record_value(e) for e in events or []],
-        "replayable": replayable and not any(isinstance(value, DataFrame) for value in params.values()),
+        "replayable": replayable and not unrecorded,
     }
     steps.append(record)
 

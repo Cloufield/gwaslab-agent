@@ -114,7 +114,8 @@ def test_external_pcs_group_and_binary_files(cohort, tmp_path, capsys):
         transform="zscore",
     )
     cov = pd.read_csv(paths["covariates"], sep="\t")
-    assert len(cov) == 21 and list(cov) == ["#IID", "site", "PC1"]
+    assert len(cov) == 21 and list(cov) == ["#IID", "site_B", "PC1"]
+    assert cov.site_B.tolist() == (pd.read_csv(keep, sep="\t").IID.astype(int) % 2).tolist()
     records = json.loads(pd.read_csv(paths["report"], sep="\t").HISTORY.iloc[0])
     assert records[-2]["covariates"] == ["PC1"] and records[-2]["n"] == 21
     case = gl.prepare_gwas(
@@ -153,11 +154,11 @@ def test_external_pcs_group_and_binary_files(cohort, tmp_path, capsys):
             "--data",
             str(paths["covariates"]),
             "--covariates",
-            '{"site":"categorical","PC1":"quantitative"}',
+            '{"site_B":"categorical","PC1":"quantitative"}',
             "--fields",
             "PC1",
             "--group",
-            "site",
+            "site_B",
             "--out",
             str(image),
             "--title", "Covariate QC",

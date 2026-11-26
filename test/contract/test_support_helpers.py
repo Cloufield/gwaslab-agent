@@ -194,3 +194,17 @@ def test_options_leak_part2():
     from gwaslab.common.settings import options
 
     assert "__leak_probe__" not in options.paths
+
+
+def test_golden_compares_status_per_row(tmp_path, monkeypatch):
+    """Swapping STATUS between two rows keeps the counts but must fail the golden."""
+    df = pd.DataFrame({"CHR": [1, 1], "POS": [10, 20], "EA": ["A", "C"], "NEA": ["G", "T"],
+                       "STATUS": pd.array([1980000, 1960000], dtype="Int64")})
+    monkeypatch.setattr(golden, "GOLDEN_DIR", tmp_path)
+    monkeypatch.setenv(golden.UPDATE_ENV, "1")
+    golden.assert_matches_golden(df, "swap", source={"tool": "test"})
+    monkeypatch.setenv(golden.UPDATE_ENV, "0")
+    golden.assert_matches_golden(df, "swap", source={"tool": "test"})
+    swapped = df.assign(STATUS=pd.array(df["STATUS"].iloc[::-1].to_numpy(), dtype="Int64"))
+    with pytest.raises(AssertionError, match="STATUS differs in 2 rows"):
+        golden.assert_matches_golden(swapped, "swap", source={"tool": "test"})
