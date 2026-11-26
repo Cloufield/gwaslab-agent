@@ -269,7 +269,7 @@ def render_objects_page(manifest: dict[str, Any]) -> str:
         methods = {name for o in manifest["ops"] if o["input"] == kind
                    for name in (o["qualname"].rsplit(".", 1)[-1], o["python"]["name"].rsplit(".", 1)[-1])}
         members = _public_non_ops(cls, methods)
-        lines += [f"## {cls.__name__}", "", f"::: gwaslab.{cls.__name__}"] + _OBJECT_OPTIONS
+        lines += [f"## {cls.__name__}", "", f"::: gwaslab_agent.{cls.__name__}"] + _OBJECT_OPTIONS
         lines += ["      members:", "        - __init__"] + [f"        - {m}" for m in members] + [""]
     lines += ["## File I/O", "", "Typed file interfaces exported by `from gwaslab_agent import io`.", ""]
     for name in gl.io.__all__:
@@ -280,7 +280,7 @@ def render_objects_page(manifest: dict[str, Any]) -> str:
     lines += ["## Other `gwaslab` functions", "",
               "Functions exported by `import gwaslab_agent as gl` that are not ops.", ""]
     for n in funcs:
-        lines += [f"### `gl.{n}`", "", f"::: gwaslab.{n}", "    options:", "      show_root_heading: false",
+        lines += [f"### `gl.{n}`", "", f"::: gwaslab_agent.{n}", "    options:", "      show_root_heading: false",
                   "      heading_level: 4", ""]
     return "\n".join(lines).rstrip() + "\n"
 

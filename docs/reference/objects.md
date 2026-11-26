@@ -8,7 +8,7 @@ A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), 
 
 ## Sumstats
 
-::: gwaslab.Sumstats
+::: gwaslab_agent.Sumstats
     options:
       show_root_heading: false
       show_root_full_path: false
@@ -35,7 +35,7 @@ A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), 
 
 ## SumstatsMulti
 
-::: gwaslab.SumstatsMulti
+::: gwaslab_agent.SumstatsMulti
     options:
       show_root_heading: false
       show_root_full_path: false
@@ -57,7 +57,7 @@ A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), 
 
 ## Phenotype
 
-::: gwaslab.Phenotype
+::: gwaslab_agent.Phenotype
     options:
       show_root_heading: false
       show_root_full_path: false
@@ -85,7 +85,7 @@ A `Sumstats` holds one study: `data` (a pandas DataFrame, one row per variant), 
 
 ## PhenotypeStudy
 
-::: gwaslab.PhenotypeStudy
+::: gwaslab_agent.PhenotypeStudy
     options:
       show_root_heading: false
       show_root_full_path: false
@@ -235,189 +235,189 @@ Functions exported by `import gwaslab_agent as gl` that are not ops.
 
 ### `gl.check_and_download`
 
-::: gwaslab.check_and_download
+::: gwaslab_agent.check_and_download
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.dump_pickle`
 
-::: gwaslab.dump_pickle
+::: gwaslab_agent.dump_pickle
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.ensure_user_layout`
 
-::: gwaslab.ensure_user_layout
+::: gwaslab_agent.ensure_user_layout
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.filter_downloaded_registry`
 
-::: gwaslab.filter_downloaded_registry
+::: gwaslab_agent.filter_downloaded_registry
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.generate_qc_report`
 
-::: gwaslab.generate_qc_report
+::: gwaslab_agent.generate_qc_report
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_NC_to_chr`
 
-::: gwaslab.get_NC_to_chr
+::: gwaslab_agent.get_NC_to_chr
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_NC_to_number`
 
-::: gwaslab.get_NC_to_number
+::: gwaslab_agent.get_NC_to_number
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_chr_list`
 
-::: gwaslab.get_chr_list
+::: gwaslab_agent.get_chr_list
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_chr_to_NC`
 
-::: gwaslab.get_chr_to_NC
+::: gwaslab_agent.get_chr_to_NC
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_chr_to_number`
 
-::: gwaslab.get_chr_to_number
+::: gwaslab_agent.get_chr_to_number
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_format_dict`
 
-::: gwaslab.get_format_dict
+::: gwaslab_agent.get_format_dict
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_formats_list`
 
-::: gwaslab.get_formats_list
+::: gwaslab_agent.get_formats_list
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_high_ld`
 
-::: gwaslab.get_high_ld
+::: gwaslab_agent.get_high_ld
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_number_to_NC`
 
-::: gwaslab.get_number_to_NC
+::: gwaslab_agent.get_number_to_NC
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.get_number_to_chr`
 
-::: gwaslab.get_number_to_chr
+::: gwaslab_agent.get_number_to_chr
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.gwaslab_info`
 
-::: gwaslab.gwaslab_info
+::: gwaslab_agent.gwaslab_info
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.infer_registry_kind`
 
-::: gwaslab.infer_registry_kind
+::: gwaslab_agent.infer_registry_kind
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.list_formats_with_descriptions`
 
-::: gwaslab.list_formats_with_descriptions
+::: gwaslab_agent.list_formats_with_descriptions
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.load_gsf`
 
-::: gwaslab.load_gsf
+::: gwaslab_agent.load_gsf
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.load_pickle`
 
-::: gwaslab.load_pickle
+::: gwaslab_agent.load_pickle
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.plot_ld_block`
 
-::: gwaslab.plot_ld_block
+::: gwaslab_agent.plot_ld_block
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.plot_sankey`
 
-::: gwaslab.plot_sankey
+::: gwaslab_agent.plot_sankey
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.rank_based_int`
 
-::: gwaslab.rank_based_int
+::: gwaslab_agent.rank_based_int
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.remove_file`
 
-::: gwaslab.remove_file
+::: gwaslab_agent.remove_file
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.run_susie_rss`
 
-::: gwaslab.run_susie_rss
+::: gwaslab_agent.run_susie_rss
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.show_version`
 
-::: gwaslab.show_version
+::: gwaslab_agent.show_version
     options:
       show_root_heading: false
       heading_level: 4
 
 ### `gl.update_record`
 
-::: gwaslab.update_record
+::: gwaslab_agent.update_record
     options:
       show_root_heading: false
       heading_level: 4

@@ -11,6 +11,9 @@
 * Each process is modularized and can be customized to your needs.
 * Sumstats-specific manipulations are designed as methods of a Python object, `gwaslab_agent.Sumstats`.
 
+> **Under development.** GWASLab v5 has not been released yet; operations and outputs may still change.
+> Documentation: https://cloufield.github.io/gwaslab-agent/
+
 ## Package name
 
 GWASLab v5 is published as **`gwaslab-agent`** because it is not compatible with

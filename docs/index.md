@@ -3,9 +3,19 @@ hide:
   - navigation
 ---
 
+!!! warning "Under development"
+
+    GWASLab v5 is under active development and has not been released yet. Operations,
+    options and outputs may still change between commits. For the stable release, use
+    [GWASLab 4.x](https://cloufield.github.io/gwaslab/) (`pip install gwaslab`).
+
 <div class="gl-home-intro" markdown>
 
 # GWASLab v5
+
+Published as `gwaslab-agent`: install with `pip install gwaslab-agent`, import with
+`import gwaslab_agent as gl` and run `gwaslab-agent` on the command line. It is a separate
+package from GWASLab 4.x ([details](get-started/install.md#coming-from-gwaslab-4x)).
 
 Prepare individual phenotypes for GWAS, find loci in summary statistics and compare results across studies. Researchers and coding agents can run the same analyses and draw figures in Python or from the command line.
 
