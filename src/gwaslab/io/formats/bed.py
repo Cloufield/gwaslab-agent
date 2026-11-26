@@ -20,6 +20,7 @@ from gwaslab.io.formats.tabular import read_delimited
 from gwaslab.io.formats.compress import open_text
 import os
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
 if TYPE_CHECKING:
@@ -50,7 +51,8 @@ def read_bed(
 Parameters
 ----------
 bed_path : str
-    Path to BED file. Supports uncompressed (.bed) and gzipped (.bed.gz) files.
+    Path to BED file. Supports uncompressed (.bed), gzip/BGZF (.bed.gz, .bed.bgz) and
+    Zstandard (.bed.zst, needs the zstandard package) files.
 usecols : list of int, optional
     Column indices to read (0-based). If None, reads all columns.
     Default columns: chrom (0), chromStart (1), chromEnd (2), and optional fields.
@@ -89,7 +91,7 @@ References
     UCSC BED format: https://genome.ucsc.edu/FAQ/FAQformat.html#format1
 """
     if not os.path.exists(bed_path):
-        raise FileNotFoundError(f"BED file not found: {bed_path}")
+        raise InputError(f"BED file not found: {bed_path}")
     
     if log:
         log.write(f" -Reading BED file: {bed_path}")

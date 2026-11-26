@@ -1,5 +1,6 @@
 import copy
 import gc
+import os
 import time
 from typing import TYPE_CHECKING, Optional, Union, Dict, Any, List
 from pathlib import Path
@@ -316,9 +317,13 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
         """``value``, or for ``"auto"`` the 1000 Genomes panel of the study's ancestry and build."""
         if not (isinstance(value, str) and value == "auto"):
             return value
+        from gwaslab.common.registry import record_input
         from gwaslab.reference.ancestry import population_panel
 
-        return population_panel(self.ancestry, self._build, species=self.species, log=self.log)
+        panel = population_panel(self.ancestry, self._build, species=self.species, log=self.log)
+        if isinstance(panel, (str, os.PathLike)):
+            record_input("ref_panel", panel)
+        return panel
 
     @property
     def build(self) -> str:

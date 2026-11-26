@@ -6,6 +6,7 @@ from functools import lru_cache
 
 import pandas as pd
 
+from gwaslab.io.files import chr_path
 from gwaslab.analysis.ld_matrix import (
     _single_ld_inputs,
     _single_ld_loci,
@@ -59,7 +60,7 @@ def _to_finemapping_using_ld(
             add_transpose=ld_if_add_T, species=species, build=build, statistic=statistic or "r", log=log)
 
     def prepare_source(region):
-        panel = load_source(str(ld_path).replace("@", region.contig), str(ld_map_path).replace("@", region.contig))
+        panel = load_source(chr_path(ld_path, region.contig), chr_path(ld_map_path, region.contig))
         return panel, ""
 
     # These options are used only for genotype sources.

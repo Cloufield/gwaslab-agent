@@ -26,8 +26,11 @@ class ChainHeader:
 
 def read_chain_sequence_names(path, *, limit=None):
     """Return source and destination sequence names from UCSC chain headers in order."""
-
-    with open_text(path) as stream:
+    try:
+        stream = open_text(path)
+    except FileNotFoundError as exc:
+        raise InputError(f"Chain file not found: {path}") from exc
+    with stream:
         headers = (fields for line in stream if (fields := line.split()) and fields[0] == "chain"
                    and len(fields) == 13)
         return [(fields[2], fields[7]) for fields in islice(headers, limit)]

@@ -1,6 +1,6 @@
 # L1 检查记录（2026-11-26）
 
-[REVIEW_PLAN.md](REVIEW_PLAN.md) 的 L1：`io/`（含 `io/sumstats/`、`io/formats/`）和 `reference/`，代码、文档、测试三方对照。
+逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L1：`io/`（含 `io/sumstats/`、`io/formats/`）和 `reference/`，代码、文档、测试三方对照。
 三个只读审阅（sumstats 读写、基因组文件格式、reference），加上 7 个已知 xfail。修复分给三个代理按文件分头做，reference 部分自己做。每条标明处理：
 
 - **已修**：本层修掉，附测试（期望值由输入直接写出，不由被测代码算）。

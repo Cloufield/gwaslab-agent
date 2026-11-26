@@ -21,7 +21,7 @@ and without each score on the same individuals.
 - Requires `plink2` on `PATH`
 - All parameters: `gwaslab describe analysis.score_pgs`
 
-- Op `io.read_prs`: CLI `gwaslab prs read-prs`, Python `gl.read_prs()`
+- Op `io.read_prs`: CLI `gwaslab io read-prs`, Python `gl.read_prs()`
 - Input none → output table; needs —
 - All parameters: `gwaslab describe io.read_prs`
 

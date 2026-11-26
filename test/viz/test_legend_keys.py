@@ -114,3 +114,59 @@ def test_plot_uses_style_keys(tmp_path):
     leg = find_keys(fig)["power"]
     assert _box(leg, fig).x0 >= fig.axes[0].get_window_extent().x1
     plt.close(fig)
+
+
+def _warnings(sink):
+    return [line for line in sink.getvalue().splitlines() if "#WARNING!" in line]
+
+
+def test_hide_unknown_key_name_warns_once_per_figure():
+    from io import StringIO
+
+    from gwaslab.common.log import log_to
+
+    with log_to(StringIO()) as sink:
+        style, fig, (ax,) = _axes({"legend.hide": ["maf", "nosuchkey"]})
+        _key(ax, style, "maf")
+        _key(ax, style, "hue")
+        from gwaslab.viz.layers.legend import arrange_all
+
+        arrange_all(fig, style)
+        plt.close(fig)
+    (line,) = _warnings(sink)
+    assert "'nosuchkey'" in line and "'maf'" not in line
+    assert "maf, model, power, r2" in line  # the valid names are listed
+
+
+def test_hide_valid_key_absent_from_figure_does_not_warn():
+    """r2 is a key name of regional plots; hiding it on a figure without LD is silent."""
+    from io import StringIO
+
+    from gwaslab.common.log import log_to
+    from gwaslab.viz.layers.legend import arrange_all
+
+    with log_to(StringIO()) as sink:
+        style, fig, (ax,) = _axes({"legend.hide": ["r2", "credible_set"]})
+        assert _key(ax, style, "hue") is not None
+        arrange_all(fig, style)
+        plt.close(fig)
+    assert _warnings(sink) == []
+
+
+def test_key_names_cover_every_drawn_key():
+    """KEY_NAMES lists every literal key name passed to draw_key / register_key / key_hidden."""
+    import re
+    from pathlib import Path
+
+    import gwaslab
+    from gwaslab.viz.layers.legend import KEY_NAMES
+
+    root = Path(gwaslab.__file__).parent / "viz"
+    patterns = [r'draw_key\([^)]*?name="(\w+)"', r'register_key\(\w+, "(\w+)"', r'key_hidden\("(\w+)"',
+                r'_key\(ax, "(\w+)"']
+    found = {name for path in root.rglob("*.py") for pattern in patterns
+             for name in re.findall(pattern, path.read_text(), flags=re.S)}
+    # computed names: phenogram uses the lower-cased legend titles "Color"/"Shape" (or "group")
+    found |= {"color", "shape", "group"}
+    assert {"r2", "maf", "credible_set", "model", "arc_score"} <= found
+    assert found == set(KEY_NAMES)

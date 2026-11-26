@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from gwaslab.io.files import chr_path, has_chr_placeholder
 from gwaslab.common.errors import InputError, OpError, UsageError
 from gwaslab.common.process import run_process
 from gwaslab.common.tools import require_tool
@@ -28,13 +29,13 @@ def _calculate_prs(sumstats, *, bfile=None, pfile=None, vcf=None, out, id_to_use
     modifiers = shlex.split(mode or "")
     se = "se" in modifiers
     query = _score_weights(sumstats, id_to_use, se)
-    chroms = sorted(query["CHR"].dropna().unique()) if "@" in pattern else [None]
+    chroms = sorted(query["CHR"].dropna().unique()) if has_chr_placeholder(pattern) else [None]
     work = Path(out)
     source = MetadataSource("sumstats", species, build)
     match_key = "ID" if id_to_use is not None else "POS"
     filesets, candidates, ids = {}, [], []
     for chrom in chroms:
-        path = pattern.replace("@", str(chrom))
+        path = chr_path(pattern, chrom)
         files = _score_fileset(fmt, path, work / f"target-{chrom}", plink2, threads, memory)
         target = PlinkDataset(files, source).variant_table.data
         if chrom is not None:

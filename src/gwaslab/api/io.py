@@ -378,21 +378,21 @@ SumstatsMulti
     return SumstatsMulti(studies, names=names, keep_all_variants=keep_all_variants, verbose=verbose)
 
 
-def _require_filelist(filelist: Optional[List[str]], name: str) -> None:
+def _require_paths(path: List[str], name: str) -> None:
     """Raise ``UsageError`` when no file is given to a result-log reader."""
     from gwaslab.common.errors import UsageError
 
-    if filelist is None or (not isinstance(filelist, (str, Path)) and len(filelist) == 0):
-        raise UsageError(f"{name} needs filelist: one or more result files to parse")
+    if path is None or (not isinstance(path, (str, Path)) and len(path) == 0):
+        raise UsageError(f"{name} needs path: one or more result files to parse")
 
 
 @op(group="io", input="none", output="table", topic="h2_rg")
-def read_ldsc(filelist: Optional[List[str]] = None, mode: str = "h2") -> "pd.DataFrame":
+def read_ldsc(path: List[str], mode: str = "h2") -> "pd.DataFrame":
     """Read LDSC log files and parse heritability or genetic correlation results.
 
 Parameters
 ----------
-filelist : list of str
+path : list of str
     LDSC ``.log`` files to parse (required; ``UsageError`` when empty).
 mode : str
     ``h2`` for heritability logs or ``rg`` for genetic correlation logs.
@@ -404,17 +404,17 @@ pandas.DataFrame
 """
     from gwaslab.io import read_table
 
-    _require_filelist(filelist, "read_ldsc")
-    return read_table(filelist, format="ldsc", mode=mode)
+    _require_paths(path, "read_ldsc")
+    return read_table(path, format="ldsc", mode=mode)
 
 
 @op(group="io", input="none", output="table", topic="h2_rg")
-def read_popcorn(filelist: Optional[List[str]] = None) -> "pd.DataFrame":
+def read_popcorn(path: List[str]) -> "pd.DataFrame":
     """Read Popcorn output files and parse cross-population genetic correlation results.
 
 Parameters
 ----------
-filelist : list of str
+path : list of str
     Popcorn output files to parse (required; ``UsageError`` when empty).
 
 Returns
@@ -424,17 +424,17 @@ pandas.DataFrame
 """
     from gwaslab.io import read_table
 
-    _require_filelist(filelist, "read_popcorn")
-    return read_table(filelist, format="popcorn")
+    _require_paths(path, "read_popcorn")
+    return read_table(path, format="popcorn")
 
 
 @op(group="io", input="none", output="table", topic="h2_rg")
-def read_greml(filelist: Optional[List[str]] = None) -> "pd.DataFrame":
+def read_greml(path: List[str]) -> "pd.DataFrame":
     """Read GCTA GREML ``.hsq`` files and parse heritability estimates.
 
 Parameters
 ----------
-filelist : list of str
+path : list of str
     GREML ``.hsq`` files to parse (required; ``UsageError`` when empty).
 
 Returns
@@ -444,8 +444,8 @@ pandas.DataFrame
 """
     from gwaslab.io import read_table
 
-    _require_filelist(filelist, "read_greml")
-    return read_table(filelist, format="greml")
+    _require_paths(path, "read_greml")
+    return read_table(path, format="greml")
 
 
 @op(group="io", input="none", output="table", topic="load_save")

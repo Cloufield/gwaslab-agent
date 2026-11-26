@@ -151,6 +151,10 @@ fig = mysumstats.plot_trumpet(...)
 find_keys(fig)["power"].set_visible(False)
 ```
 
+A `legend.hide` name that no plot draws (a typo such as `pwer`) logs a warning that lists
+the key names. A valid name that this figure does not draw, such as `r2` on a regional
+plot without LD, is ignored without a warning.
+
 ## Title and axis titles
 
 Every plot takes `title`, `xlabel` and `ylabel`:

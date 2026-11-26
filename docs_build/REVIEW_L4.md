@@ -1,6 +1,6 @@
 # L4 检查记录（2026-11-26）
 
-[REVIEW_PLAN.md](REVIEW_PLAN.md) 的 L4：`sumstats/`、`phenotype/`、`api/`、`pipeline/`，要证明工作流稳定。
+逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L4：`sumstats/`、`phenotype/`、`api/`、`pipeline/`，要证明工作流稳定。
 四个只读审阅（Sumstats/SumstatsMulti 对象、Python API 与 CLI 对照、pipeline 与 replay、phenotype 与教程），加上 L0、L1 转来的各项。修复分给四个代理按文件分头做，共用文件（`ARCHITECTURE.md` 其余段落、`docs/CLI.md` 两处、`DataValidationChecklist.md`、`io/sumstats/load.py` 日志、`mixins/io.py` 文档、`viz/plots/power.py`、基线、生成文件、pipeline golden）自己改。每条标明处理：
 
 - **已修**：本层修掉，附测试（期望值由公式或输入直接写出，不由被测代码算）。

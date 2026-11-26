@@ -146,7 +146,7 @@ def test_gwas_checksum_versions_and_no_clobber(local_registry, gwas_server):
     assert entries[f"{GCST}:raw"]["md5_file"] != entries[f"{GCST}:harmonised"]["md5_file"]
     previous = Path(harmonised).read_bytes()
     files[harmonised_url] = b"corrupt data"
-    with pytest.raises(RuntimeError, match="MD5 mismatch"):
+    with pytest.raises(InputError, match="MD5 mismatch for downloaded file .*: expected [0-9a-f]{32}, actual [0-9a-f]{32}"):
         gl.download_sumstats(GCST, overwrite=True)
     assert Path(harmonised).read_bytes() == previous
     assert gl.check_downloaded_ref(kind="sumstats") == entries

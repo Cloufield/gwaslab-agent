@@ -471,41 +471,44 @@ def _check_file_type(bfile: Optional[str] = None,
                 if (bgen is None) or (sample is None):
                     raise UsageError("Provide a bfile, pfile, VCF or BGEN reference. BGEN also requires a sample file.")
                 else:
-                    if "@" in bgen:
+                    if _has_chr_placeholder(bgen):
                         is_wild_card = True
                     return "bgen",  bgen, is_wild_card
             else:
-                if "@" in vcf:
+                if _has_chr_placeholder(vcf):
                     is_wild_card = True
                 return "vcf",  vcf, is_wild_card
         else:
-            if "@" in pfile:
+            if _has_chr_placeholder(pfile):
                 is_wild_card = True
             return "pfile",  pfile, is_wild_card
     else:
-        if "@" in bfile:
+        if _has_chr_placeholder(bfile):
             is_wild_card = True
         return "bfile",  bfile, is_wild_card
     
+from gwaslab.io.files import chr_path as _chr_path, has_chr_placeholder as _has_chr_placeholder  # noqa: E402
+
+
 def _process_bfile(chrlist: List[int], ref_file_prefix: str, ref_bims: List[pd.DataFrame], is_wild_card: bool, log: Log, load_bim: bool = False) -> Tuple[str, List[pd.DataFrame]]:
     if is_wild_card==False:
         is_bim_exist = os.path.exists(ref_file_prefix+".bim")
         is_bed_exist = os.path.exists(ref_file_prefix+".bed")
         is_fam_exist = os.path.exists(ref_file_prefix+".fam")
         if not (is_bim_exist and is_bed_exist  and is_fam_exist):
-            raise ValueError("PLINK bfiles are missing : {} ".format(ref_file_prefix))
+            raise InputError("PLINK bfiles are missing : {} ".format(ref_file_prefix))
         if load_bim==True:  
             ref_bims = _load_single_bim_to_ref_bims(ref_file_prefix, ref_bims, log)    
         log.write(" -Single PLINK bfile as LD reference panel: {}".format(ref_file_prefix))   
 
     else:
         for i in chrlist:
-            single_chr_ref_file_prefix = ref_file_prefix.replace("@",str(i))
+            single_chr_ref_file_prefix = _chr_path(ref_file_prefix, i)
             is_bim_exist = os.path.exists(single_chr_ref_file_prefix+".bim")
             is_bed_exist = os.path.exists(single_chr_ref_file_prefix+".bed")
             is_fam_exist = os.path.exists(single_chr_ref_file_prefix+".fam")
             if not (is_bim_exist and is_bed_exist  and  is_fam_exist):
-                raise ValueError("PLINK bfiles for CHR {} are missing...".format(i))
+                raise InputError("PLINK bfiles for CHR {} are missing: {}".format(i, single_chr_ref_file_prefix))
             if load_bim==True:  
                 ref_bims = _load_single_bim_to_ref_bims(single_chr_ref_file_prefix, ref_bims, log)    
         log.write(" -Split PLINK bfiles for each CHR as LD reference panel: {}".format(ref_file_prefix))  
@@ -518,18 +521,18 @@ def _process_pfile(chrlist: List[int], ref_file_prefix: str, ref_bims: List[pd.D
         is_bed_exist = os.path.exists(ref_file_prefix+".pgen")
         is_fam_exist = os.path.exists(ref_file_prefix+".psam")
         if not (is_bim_exist and is_bed_exist  and is_fam_exist):
-            raise ValueError("PLINK pfiles are missing : {} ".format(ref_file_prefix))
+            raise InputError("PLINK pfiles are missing : {} ".format(ref_file_prefix))
         if load_bim==True:  
             ref_bims = _load_single_pvar_to_ref_bims(ref_file_prefix, ref_bims, log) 
         log.write(" -Single PLINK bfile as LD reference panel: {}".format(ref_file_prefix))   
     else:
         for i in chrlist:
-            single_chr_ref_file_prefix = ref_file_prefix.replace("@",str(i))
+            single_chr_ref_file_prefix = _chr_path(ref_file_prefix, i)
             is_bim_exist = os.path.exists(single_chr_ref_file_prefix+".pvar") or os.path.exists(single_chr_ref_file_prefix+".pvar.zst")
             is_bed_exist = os.path.exists(single_chr_ref_file_prefix+".pgen")
             is_fam_exist = os.path.exists(single_chr_ref_file_prefix+".psam")
             if not (is_bim_exist and is_bed_exist  and  is_fam_exist):
-                raise ValueError("PLINK pfiles for CHR {} are missing...".format(i))
+                raise InputError("PLINK pfiles for CHR {} are missing: {}".format(i, single_chr_ref_file_prefix))
             if load_bim==True:  
                 ref_bims = _load_single_pvar_to_ref_bims(single_chr_ref_file_prefix, ref_bims, log)  
         log.write(" -Split PLINK pfiles for each CHR as LD reference panel: {}".format(ref_file_prefix))  
@@ -568,7 +571,7 @@ def _process_vcf(
         
         # if multiple bfiles
         if is_wild_card==True:
-            vcf_to_load = ref_file_prefix.replace("@",str(i))
+            vcf_to_load = _chr_path(ref_file_prefix, i)
              # output bpfile prefix for each chr : chr to chr
             bpfile_prefix = vcf_to_load.replace(".vcf.gz","")
         else:
@@ -690,7 +693,7 @@ def _process_bgen(
         
         # if multiple bfiles
         if is_wild_card==True:
-            bgen_to_load = ref_file_prefix.replace("@",str(i))
+            bgen_to_load = _chr_path(ref_file_prefix, i)
             bpfile_prefix = bgen_to_load.replace(".bgen","")
         else:
             bgen_to_load = ref_file_prefix

@@ -24,8 +24,8 @@ These columns are shared across studies in a `SumstatsMulti`.
 
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
-| `START` | start position | Supplied region table for [`check_cis()`](ops.md#opscheck_cis) | — | `Int64`<br><small>`position`</small> | — | — |
-| `END` | end position | Supplied region table for [`check_cis()`](ops.md#opscheck_cis) | — | `Int64`<br><small>`position`</small> | — | — |
+| `START` | start position | Input (`gwaslab`)<br>Supplied region table for [`check_cis()`](ops.md#opscheck_cis) | — | `Int64`<br><small>`position`</small> | — | — |
+| `END` | end position | Input (`gwaslab`)<br>Supplied region table for [`check_cis()`](ops.md#opscheck_cis) | — | `Int64`<br><small>`position`</small> | — | — |
 
 ## Effect alleles { #allele }
 
@@ -54,16 +54,16 @@ These columns are shared across studies in a `SumstatsMulti`.
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
 | `EAF` | effect allele frequency | Input (`plink2`, `regenie`)<br>[`load()`](io.md#ioload), [`infer_af()`](harmonize.md#harmonizeinfer_af), [`fill_data()`](qc.md#qcfill_data), [`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | `eaf=` | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
-| `NEAF` | non-effect allele frequency | Explicit input mapping<br>[`load()`](io.md#ioload) can convert this input to `EAF` | `neaf=` | `float64`<br><small>`allele_freq`</small> | — | 1 − x |
+| `NEAF` | non-effect allele frequency | Input (`gwaslab`)<br>[`load()`](io.md#ioload) can convert this input to `EAF` | `neaf=` | `float64`<br><small>`allele_freq`</small> | — | 1 − x |
 | `EAF_CASE` | effect allele frequency in cases | Input (`plink2`, `pheweb`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
 | `EAF_CONTROL` | effect allele frequency in controls | Input (`plink2`, `pheweb`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
-| `NEAF_CASE` | non-effect allele frequency in cases | Supplied column (`other=`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
-| `NEAF_CONTROL` | non-effect allele frequency in controls | Supplied column (`other=`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
+| `NEAF_CASE` | non-effect allele frequency in cases | Input (`gwaslab`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
+| `NEAF_CONTROL` | non-effect allele frequency in controls | Input (`gwaslab`) | — | `float64`<br><small>`allele_freq`</small> | [0, 1] | 1 − x |
 | `MAF` | minor allele frequency | Input (`eqtl_catalogue`, `genomicsem`)<br>[`fill_data()`](qc.md#qcfill_data) | `maf=` | `float64`<br><small>`frequency`</small> | [0, 0.5] | — |
 | `MAF_CASE` | minor allele frequency in cases | Input (`snptest`) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
 | `MAF_CONTROL` | minor allele frequency in controls | Input (`snptest`) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
-| `RAF` | reference allele frequency (from reference VCF/BCF file) | [`infer_strand()`](harmonize.md#harmonizeinfer_strand) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
-| `DAF` | Difference between study EAF and the allele-matched reference frequency | [`check_af()`](harmonize.md#harmonizecheck_af) | — | `float64`<br><small>`allele_freq_difference`</small> | [-1, 1] | negated |
+| `RAF` | reference allele frequency (from reference VCF/BCF file) | Input (`gwaslab`)<br>[`infer_strand()`](harmonize.md#harmonizeinfer_strand) | — | `float64`<br><small>`frequency`</small> | [0, 1] | — |
+| `DAF` | Difference between study EAF and the allele-matched reference frequency | Input (`gwaslab`)<br>[`check_af()`](harmonize.md#harmonizecheck_af) | — | `float64`<br><small>`allele_freq_difference`</small> | [-1, 1] | negated |
 
 ## Effect sizes and confidence intervals { #effect }
 
@@ -107,10 +107,10 @@ These columns are shared across studies in a `SumstatsMulti`.
 | `N` | total sample size | Input (`plink2`, `regenie`)<br>[`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | `n=` | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
 | `N_CASE` | number of cases | Input (`pheweb`, `snptest`) | `ncase=` | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
 | `N_CONTROL` | number of controls | Input (`pheweb`, `snptest`) | `ncontrol=` | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
-| `N_EFF` | Effective sample size | Explicit input mapping<br>[`get_ess()`](ops.md#opsget_ess) | `neff=` | `float64`<br><small>`real`</small> | — | — |
-| `MAC` | minor allele count | Supplied column (`other=`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
-| `EAC` | effect allele count | Supplied column (`other=`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | swapped with `NEAC` |
-| `NEAC` | non-effect allele count | Supplied column (`other=`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | swapped with `EAC` |
+| `N_EFF` | Effective sample size | Input (`gwaslab`)<br>[`get_ess()`](ops.md#opsget_ess) | `neff=` | `float64`<br><small>`real`</small> | — | — |
+| `MAC` | minor allele count | Input (`gwaslab`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | — |
+| `EAC` | effect allele count | Input (`gwaslab`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | swapped with `NEAC` |
+| `NEAC` | non-effect allele count | Input (`gwaslab`) | — | `Int64`<br><small>`count`</small> | [0, 2147483647] | swapped with `EAC` |
 
 ## Quality and per-variant metrics { #quality }
 
@@ -118,7 +118,7 @@ These columns are shared across studies in a `SumstatsMulti`.
 |---|---|---|---|---|---|---|
 | `INFO` | imputation INFO/RSQ | Input (`plink2`, `regenie`) | `info=` | `float64`<br><small>`real`</small> | [0, 2] | — |
 | `SNPR2` | per variant R2 | Input (`gwaslab`)<br>[`get_per_snp_r2()`](ops.md#opsget_per_snp_r2) | `snpr2=` | `float64`<br><small>`real`</small> | — | — |
-| `HWE_P` | Hardy-Weinberg Equilibrium P value | Supplied column (`other=`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
+| `HWE_P` | Hardy-Weinberg Equilibrium P value | Input (`gwaslab`) | — | `float64`<br><small>`pvalue`</small> | [0, 1] | — |
 
 ## Meta-analysis and heterogeneity { #heterogeneity }
 
@@ -129,10 +129,10 @@ These columns are shared across studies in a `SumstatsMulti`.
 | `P_HET` | heterogeneity test P value | Input (`genomicsem`)<br>[`run_meta_analysis()`](ops.md#opsrun_meta_analysis), [`run_meta_regression()`](analysis.md#analysisrun_meta_regression) | `phet=` | `float64`<br><small>`pvalue`</small> | — | — |
 | `I2_HET` | heterogeneity I2 | Input (`gwaslab`)<br>[`run_meta_analysis()`](ops.md#opsrun_meta_analysis), [`run_meta_regression()`](analysis.md#analysisrun_meta_regression) | `i2=` | `float64`<br><small>`real`</small> | — | — |
 | `I2` | **Deprecated.** Use `I2_HET`. | Legacy heterogeneity results | — | `float64`<br><small>`real`</small> | — | — |
-| `BETA_RANDOM` | random effects beta | [`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`effect_additive`</small> | — | negated |
-| `SE_RANDOM` | random effects standard error | [`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`se`</small> | — | — |
-| `Z_RANDOM` | random effects z score | [`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`stat_signed`</small> | — | negated |
-| `P_RANDOM` | random effects P value | [`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`pvalue`</small> | — | — |
+| `BETA_RANDOM` | random effects beta | Input (`gwaslab`)<br>[`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`effect_additive`</small> | — | negated |
+| `SE_RANDOM` | random effects standard error | Input (`gwaslab`)<br>[`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`se`</small> | — | — |
+| `Z_RANDOM` | random effects z score | Input (`gwaslab`)<br>[`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`stat_signed`</small> | — | negated |
+| `P_RANDOM` | random effects P value | Input (`gwaslab`)<br>[`run_meta_analysis()`](ops.md#opsrun_meta_analysis) | — | `float64`<br><small>`pvalue`</small> | — | — |
 
 ## QTL statistics { #qtl }
 
@@ -171,40 +171,40 @@ These columns are shared across studies in a `SumstatsMulti`.
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
 | `PIP` | Posterior Inclusion Probability | Input (`eqtl_catalogue_susie`)<br>[`read_pipcs()`](io.md#ioread_pipcs), [`run_abf_finemapping()`](ops.md#opsrun_abf_finemapping), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss) | — | `float64`<br><small>`real`</small> | — | — |
-| `CREDIBLE_SET_INDEX` | the index of credible set for a locus | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `Int64`<br><small>`integer`</small> | — | — |
-| `CS_CATEGORY` | which group the analysis belongs to, like EAS or EUR | [`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `string`<br><small>`label`</small> | — | — |
-| `N_SNP` | Variant index in SuSiE-style results imported from `variable` | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss) | — | `Int64`<br><small>`integer`</small> | — | — |
-| `LOCUS` | locus name, usually the lead variant of the locus | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `string`<br><small>`label`</small> | — | — |
+| `CREDIBLE_SET_INDEX` | the index of credible set for a locus | Input (`gwaslab`)<br>[`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `Int64`<br><small>`integer`</small> | — | — |
+| `CS_CATEGORY` | which group the analysis belongs to, like EAS or EUR | Input (`gwaslab`)<br>[`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `string`<br><small>`label`</small> | — | — |
+| `N_SNP` | Variant index in SuSiE-style results imported from `variable` | Input (`gwaslab`)<br>[`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss) | — | `Int64`<br><small>`integer`</small> | — | — |
+| `LOCUS` | locus name, usually the lead variant of the locus | Input (`gwaslab`)<br>[`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`run_mesusie()`](analysis.md#analysisrun_mesusie) | — | `string`<br><small>`label`</small> | — | — |
 
 ## Gene, locus and variant-set annotation { #annotation }
 
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
-| `GENENAME` | nearest gene symbol | Supplied gene-label column. See [gene annotation outputs](../reserved_header.md#additional-workflow-columns) | — | `string`<br><small>`label`</small> | — | — |
+| `GENENAME` | nearest gene symbol | Input (`gwaslab`)<br>Supplied gene-label column. See [gene annotation outputs](../reserved_header.md#additional-workflow-columns) | — | `string`<br><small>`label`</small> | — | — |
 | `GENEID` | gene ID | Input (`eqtl_catalogue`) | — | `string`<br><small>`label`</small> | — | — |
-| `CIS/TRANS` | Relationship to the reference region (`Cis`, `Trans` or `NoReference`) | [`check_cis()`](ops.md#opscheck_cis) | — | `string`<br><small>`label`</small> | — | — |
-| `DISTANCE_TO_KNOWN` | distance to nearest known variants | [`get_novel()`](analysis.md#analysisget_novel) | — | `Int64`<br><small>`integer`</small> | — | — |
-| `DISTANCE_TO_START` | distance to start position | Supplied column (`other=`) | — | `Int64`<br><small>`integer`</small> | — | — |
-| `DISTANCE_TO_END` | distance to end position | Supplied column (`other=`) | — | `Int64`<br><small>`integer`</small> | — | — |
-| `LOCATION_OF_KNOWN` | Position relative to the nearest known locus. `NoneOnThisChr` means there was no known locus on the same chromosome | [`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
-| `KNOWN_ID` | nearest known variant ID | [`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
-| `KNOWN_PUBMED_ID` | pubmed ID of the known variant | [`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
-| `KNOWN_AUTHOR` | author of the study | [`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
-| `KNOWN_SET_VARIANT` | Members of the matched known set | [`check_novel_set()`](ops.md#opscheck_novel_set), [`check_cs_overlap()`](ops.md#opscheck_cs_overlap) | — | `string`<br><small>`label`</small> | — | — |
-| `KNOWN_VARIANT` | known variant overlapping with the variant | Supplied column (`other=`) | — | `string`<br><small>`label`</small> | — | — |
-| `KNOWN_SET` | variant set of the known variant | [`check_novel_set()`](ops.md#opscheck_novel_set), [`check_cs_overlap()`](ops.md#opscheck_cs_overlap) | — | `string`<br><small>`label`</small> | — | — |
-| `NOVEL` | Novelty flag returned as a boolean by `get_novel()` | [`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
-| `DENSITY` | signal density | [`get_density()`](ops.md#opsget_density) | — | `Int64`<br><small>`integer`</small> | — | — |
+| `CIS/TRANS` | Relationship to the reference region (`Cis`, `Trans` or `NoReference`) | Input (`gwaslab`)<br>[`check_cis()`](ops.md#opscheck_cis) | — | `string`<br><small>`label`</small> | — | — |
+| `DISTANCE_TO_KNOWN` | distance to nearest known variants | Input (`gwaslab`)<br>[`get_novel()`](analysis.md#analysisget_novel) | — | `Int64`<br><small>`integer`</small> | — | — |
+| `DISTANCE_TO_START` | distance to start position | Input (`gwaslab`) | — | `Int64`<br><small>`integer`</small> | — | — |
+| `DISTANCE_TO_END` | distance to end position | Input (`gwaslab`) | — | `Int64`<br><small>`integer`</small> | — | — |
+| `LOCATION_OF_KNOWN` | Position relative to the nearest known locus. `NoneOnThisChr` means there was no known locus on the same chromosome | Input (`gwaslab`)<br>[`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
+| `KNOWN_ID` | nearest known variant ID | Input (`gwaslab`)<br>[`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
+| `KNOWN_PUBMED_ID` | pubmed ID of the known variant | Input (`gwaslab`)<br>[`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
+| `KNOWN_AUTHOR` | author of the study | Input (`gwaslab`)<br>[`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
+| `KNOWN_SET_VARIANT` | Members of the matched known set | Input (`gwaslab`)<br>[`check_novel_set()`](ops.md#opscheck_novel_set), [`check_cs_overlap()`](ops.md#opscheck_cs_overlap) | — | `string`<br><small>`label`</small> | — | — |
+| `KNOWN_VARIANT` | known variant overlapping with the variant | Input (`gwaslab`) | — | `string`<br><small>`label`</small> | — | — |
+| `KNOWN_SET` | variant set of the known variant | Input (`gwaslab`)<br>[`check_novel_set()`](ops.md#opscheck_novel_set), [`check_cs_overlap()`](ops.md#opscheck_cs_overlap) | — | `string`<br><small>`label`</small> | — | — |
+| `NOVEL` | Novelty flag returned as a boolean by `get_novel()` | Input (`gwaslab`)<br>[`get_novel()`](analysis.md#analysisget_novel) | — | `string`<br><small>`label`</small> | — | — |
+| `DENSITY` | signal density | Input (`gwaslab`)<br>[`get_density()`](ops.md#opsget_density) | — | `Int64`<br><small>`integer`</small> | — | — |
 
 ## Study and file labels { #provenance }
 
 | Header | Meaning | Typical sources | `load()` keyword | pandas dtype / kind | Sanity range | EA/NEA swap |
 |---|---|---|---|---|---|---|
-| `STUDY` | study name | [`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`to_long()`](multi.md#multito_long) | — | `string`<br><small>`label`</small> | — | — |
+| `STUDY` | study name | Input (`gwaslab`)<br>[`read_pipcs()`](io.md#ioread_pipcs), [`run_susie_rss()`](analysis.md#analysisrun_susie_rss), [`to_long()`](multi.md#multito_long) | — | `string`<br><small>`label`</small> | — | — |
 | `TRAIT` | trait name | Input (`eqtl_catalogue`, `eqtl_catalogue_permuted`) | — | `string`<br><small>`label`</small> | — | — |
-| `ANCESTRY` | ancestry or population group | Supplied ancestry label. `load(ancestry=…)` sets study metadata | — | `string`<br><small>`label`</small> | — | — |
+| `ANCESTRY` | ancestry or population group | Input (`gwaslab`)<br>Supplied ancestry label. `load(ancestry=…)` sets study metadata | — | `string`<br><small>`label`</small> | — | — |
 | `TEST` | test type | Input (`regenie_gene`, `regenie_htp`) | `test=` | `string`<br><small>`label`</small> | — | — |
-| `FILE` | source file path | [`load()`](io.md#ioload)<br>Added for input paths with `*` or `?` | — | `string`<br><small>`label`</small> | — | — |
+| `FILE` | source file path | Input (`gwaslab`)<br>[`load()`](io.md#ioload)<br>Added for input paths with `*` or `?` | — | `string`<br><small>`label`</small> | — | — |
 
 ## Kinds
 

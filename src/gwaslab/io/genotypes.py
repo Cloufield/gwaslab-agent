@@ -92,6 +92,9 @@ def open_genotypes(path, *, format=None, species="homo sapiens", build=None, pop
     format = resolve_format(path, "genotypes", format)
     source = MetadataSource("caller", species, build, population)
     if format in ("vcf", "bcf"):
+        from gwaslab.io.files import require_input_file
+
+        require_input_file(path, format.upper())
         # Check the file and its header now without reading genotype records.
         with open_variant_file(path):
             pass

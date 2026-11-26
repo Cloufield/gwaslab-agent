@@ -1,10 +1,30 @@
 """Publish single files or new data directories after successful encoding."""
 
+import os
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from gwaslab.common.errors import InputError
+
+
+def has_chr_placeholder(path) -> bool:
+    """True when the file name (not a parent directory) contains the ``@`` chromosome placeholder."""
+    return "@" in os.path.basename(str(path))
+
+
+def chr_path(path, chrom) -> str:
+    """``path`` with ``chrom`` substituted for ``@`` in the file name only (directories may contain ``@``)."""
+    head, tail = os.path.split(str(path))
+    return os.path.join(head, tail.replace("@", str(chrom)))
+
+
+def require_input_file(path, label: str = "Input") -> None:
+    """Raise ``InputError`` naming ``path`` when a local input path does not exist."""
+    from os import PathLike
+
+    if isinstance(path, (str, PathLike)) and "://" not in str(path) and not Path(path).exists():
+        raise InputError(f"{label} file not found: {path}")
 
 
 @contextmanager

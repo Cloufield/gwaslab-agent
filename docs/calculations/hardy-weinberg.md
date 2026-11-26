@@ -41,9 +41,10 @@ $5/462\approx 0.01082251$.
 
 ## Using HWE results in GWASLab
 
-GWASLab accepts an upstream `HWE_P` column. For a tabular GWASLab-format
-file containing that header, select it with
-`gl.load(path, fmt="gwaslab", other=["HWE_P"])`. The reserved column has
+GWASLab accepts an upstream `HWE_P` column. A tabular GWASLab-format file
+containing that header keeps it with `gl.load(path, fmt="gwaslab")`, as it
+keeps every reserved column; other formats select it with `other=["HWE_P"]`.
+The reserved column has
 canonical type `float64` and represents a probability in $[0,1]$.
 GSF preserves the loaded values, including missing entries. Use
 `ss.filter_value(expr="HWE_P < 0.05")` to select rows below a chosen cutoff.

@@ -44,7 +44,7 @@ and without each score on the same individuals.
 </div>
 
 <div class="gl-opcard" markdown>
-<div class="gl-opcard__calls"><code>gwaslab prs read-prs</code><code>gl.read_prs()</code></div>
+<div class="gl-opcard__calls"><code>gwaslab io read-prs</code><code>gl.read_prs()</code></div>
 <div class="gl-opcard__pills"><span class="gl-pill gl-pill--out">out · table</span></div>
 
 [All parameters →](../../reference/io.md#ioread_prs){ .gl-opcard__link }

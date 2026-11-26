@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from gwaslab.io.files import stage_output
+from gwaslab.io.files import require_input_file, stage_output
 from gwaslab.io.registry import resolve_format
 from gwaslab.schema.region import GenomicInterval
 
@@ -44,6 +44,7 @@ class SequenceDataset:
 def open_sequence(path, *, format=None):
     """Open a FASTA source without loading its sequence data."""
     resolve_format(path, "sequences", format)
+    require_input_file(path, "FASTA")
     return SequenceDataset(Path(path))
 
 
@@ -127,7 +128,9 @@ class TrackDataset:
 
 def open_track(path, *, format=None, species="homo sapiens", build=None):
     """Open a BED, GTF, bigWig or bigBed track."""
-    return TrackDataset(Path(path), resolve_format(path, "tracks", format), species, build)
+    format = resolve_format(path, "tracks", format)
+    require_input_file(path, "Track")
+    return TrackDataset(Path(path), format, species, build)
 
 
 def write_track(path, table, *, format=None, **options):

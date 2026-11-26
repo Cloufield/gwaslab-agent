@@ -112,19 +112,19 @@ def _expected_mean_z(table, lookup, beta):
     return expected
 
 
-CAUSALS = [("1", 20000, "T"), ("1", 21000, "G"), ("1", 5000, "G"), ("2", 3000, "G")]
+CAUSALS = [("1", 20000, "T"), ("1", 21000, "G"), ("1", 21000, "C"), ("1", 5000, "G"), ("2", 3000, "G")]
 
 
 def test_region_none_matches_alleles_per_chromosome(panel):
     """No noise: Z equals sqrt(N) R beta with R per chromosome from (POS, REF, ALT)-matched dosages."""
     path, lookup = panel
     table, _ = _simulate(path, n_causal=0)
-    assert table.groupby("CHR").size().to_dict() == {"1": 15, "2": 13}
+    assert table.groupby("CHR").size().to_dict() == {"1": 16, "2": 13}
     idx = _causal_rows(table, CAUSALS)
     beta = np.zeros(len(table))
-    beta[idx] = [0.03, -0.02, 0.025, 0.04]
+    beta[idx] = [0.03, -0.02, 0.035, 0.025, 0.04]
     out, causal_ids = _simulate(path, causal_idx=idx, causal_beta=beta[idx], lambda_gc=0.0)
-    assert sorted(causal_ids) == sorted(["1_20000_T", "1_21000_G_C", "1_5000_G", "2_3000_G"])
+    assert sorted(causal_ids) == sorted(["1_20000_T", "1_21000_G_C", "1_21000_G_C", "1_5000_G", "2_3000_G"])
     np.testing.assert_allclose(out["Z"].to_numpy(), _expected_mean_z(out, lookup, beta), rtol=1e-9, atol=1e-12)
     # chromosome 2 shares positions with chromosome 1 but gets its own genotypes
     z1 = out.loc[out["CHR"] == "1"].set_index("POS")["Z"]
@@ -142,14 +142,14 @@ def test_unmatched_or_monomorphic_variant_gets_null_statistics(panel):
 
 
 def test_split_and_unsplit_multiallelic_dosages(panel):
-    """Each split record keeps its own genotypes; an unsplit record counts only the matched ALT."""
+    """Each split record keeps its own genotypes; an unsplit record gives one row per ALT."""
     path, lookup = panel
     log = Log(verbose=False)
     df = _read_vcf_variants(path, region=("1", 19000, 21000), log=log)
     X, _, idx = _get_standardized_genotypes_for_block(path, df, 0, df.height, log=log)
     rows = _rows(df.to_pandas())
     np.testing.assert_allclose(X, _expected_x(lookup, [rows[i] for i in idx]), atol=1e-12)
-    assert sorted(rows[i][3] for i in idx) == ["G", "G", "T"]
+    assert sorted(rows[i][3] for i in idx) == ["C", "G", "G", "T"]
 
 
 def test_missing_calls_are_mean_imputed(panel):
@@ -232,4 +232,43 @@ def test_public_entry_region_none(panel):
 
     path, _ = panel
     obj = gl.simulate_sumstats_region(path, n_samples=N_GWAS, n_causal=1, maf_min=0.0, seed=2, verbose=False)
-    assert obj.data.groupby("CHR").size().to_dict() == {1: 15, 2: 13}
+    assert obj.data.groupby("CHR").size().to_dict() == {1: 16, 2: 13}
+
+
+def test_unsplit_multiallelic_record_gives_one_row_per_alt(tmp_path):
+    """REF C, ALT A,T: one row per ALT with its own AF; dosage counts that ALT only."""
+    gt = np.array([[0, 1], [1, 2], [2, 2], [0, 0], [1, 1], [0, 2], [1, 0], [2, 0]])
+    records = [("1", 100, "G", ["A"], np.array([[0, 1], [1, 1], [0, 0], [0, 1], [1, 0], [0, 0], [1, 1], [0, 1]])),
+               ("1", 200, "C", ["A", "T"], gt)]
+    lines = ["##fileformat=VCFv4.2", "##contig=<ID=1,length=1000000>",
+             '##INFO=<ID=AF,Number=A,Type=Float,Description="AF">',
+             '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+             "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t" + "\t".join(f"s{i}" for i in range(8))]
+    afs = {100: "0.5", 200: "0.3125,0.3125"}
+    for chrom, pos, ref, alts, calls in records:
+        lines.append(f"{chrom}\t{pos}\tv{pos}\t{ref}\t{','.join(alts)}\t.\tPASS\tAF={afs[pos]}\tGT\t"
+                     + "\t".join(f"{a}|{b}" for a, b in calls))
+    path = tmp_path / "multi.vcf"
+    path.write_text("\n".join(lines) + "\n")
+    log = Log(verbose=False)
+    df = _read_vcf_variants(str(path), log=log).to_pandas()
+    assert _rows(df) == [("1", 100, "G", "A"), ("1", 200, "C", "A"), ("1", 200, "C", "T")]
+    # Per-ALT AF from INFO; written so that it equals the allele count / 16 haplotypes
+    np.testing.assert_allclose(df["EAF"], [0.5, 5 / 16, 5 / 16])
+    assert df["SNPID"].tolist() == ["v100", "v200", "v200"]
+    dosage = np.array([[1, 2, 0, 1, 1, 0, 2, 1],    # copies of A at 100
+                       [1, 1, 0, 0, 2, 0, 1, 0],    # copies of A (allele 1) at 200
+                       [0, 1, 2, 0, 0, 1, 0, 1]],   # copies of T (allele 2) at 200
+                      dtype=float).T
+    expected = (dosage - dosage.mean(axis=0)) / dosage.std(axis=0)
+    X, p, idx = _get_standardized_genotypes_for_block(str(path), df, 0, len(df), log=log)
+    assert idx.tolist() == [0, 1, 2]
+    np.testing.assert_allclose(X, expected, atol=1e-12)
+    np.testing.assert_allclose(p, [0.5, 5 / 16, 5 / 16])
+    # Noiseless Z with one causal ALT T: sqrt(N) R beta, R from the hand-written dosages
+    out, causal = simulate_sumstats_region(str(path), region=None, n_samples=N_GWAS, use_info=False,
+                                           info_mean=1.0, info_sd=0.0, maf_min=0.0, seed=1, causal_idx=[2],
+                                           causal_beta=[0.05], lambda_gc=0.0, log=log)
+    assert causal == ["v200"] and _rows(out) == _rows(df)
+    R = expected.T @ expected / 8
+    np.testing.assert_allclose(out["Z"], np.sqrt(out["N_EFF"]) * (R @ [0, 0, 0.05]), rtol=1e-9)

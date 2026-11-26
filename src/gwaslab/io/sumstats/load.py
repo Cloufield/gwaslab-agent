@@ -5,6 +5,7 @@ Reading files and headers: ``io/sumstats/read_table``; format configs and column
 """
 
 import gc
+import os
 from collections import Counter
 
 import pandas as pd
@@ -219,8 +220,8 @@ def _ensure_snpid_column(*, sumstats=None, log=None):
 #20221030
 def _check_input_exists(sumstats):
     """``InputError`` for a path that names no file (the reader also tries with and without ``.gz``)."""
-    if not isinstance(sumstats, str) or "@" in sumstats:
-        return  # a DataFrame, or a per-chromosome pattern resolved by the reader
+    if not isinstance(sumstats, str) or "@" in os.path.basename(sumstats):
+        return  # a DataFrame, or a per-chromosome pattern resolved by the reader (@ in the file name only)
     from glob import glob, has_magic
     from pathlib import Path
 

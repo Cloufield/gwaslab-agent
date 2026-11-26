@@ -7,6 +7,7 @@ share one effect allele, so no allele flips are needed here.
 """
 from __future__ import annotations
 
+from gwaslab.io.files import chr_path, has_chr_placeholder
 from gwaslab.io.formats.tabular import read_delimited
 from gwaslab.io.files import read_json, read_text, write_json
 
@@ -21,7 +22,7 @@ from gwaslab.common.log import Log
 
 def _sub_chr(prefix: str, chrom: int) -> str:
     # LDSC convention: "@" is the chromosome, else the chromosome is appended
-    return prefix.replace("@", str(chrom)) if "@" in prefix else f"{prefix}{chrom}"
+    return chr_path(prefix, chrom) if has_chr_placeholder(prefix) else f"{prefix}{chrom}"
 
 
 def read_ld_scores(prefix: str, *, log: Log) -> tuple[pd.DataFrame, float]:

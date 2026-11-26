@@ -30,6 +30,9 @@ def read_table(path, *, format=None, **options):
         }[format]
         return reader(str(path), **options)
     options.setdefault("sep", "," if format == "csv" else "\t")
+    from gwaslab.io.files import require_input_file
+
+    require_input_file(path, format.upper())
     return read_delimited(path, **options)
 
 

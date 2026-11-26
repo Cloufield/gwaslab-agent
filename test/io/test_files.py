@@ -42,3 +42,17 @@ def test_replace_fileset_rolls_back_partial_publication(tmp_path, monkeypatch):
         replace_fileset([(replacement_index, index), (replacement, primary)])
     assert primary.read_text() == "old data"
     assert index.read_text() == "old index"
+
+
+def test_chr_placeholder_is_only_in_the_file_name():
+    """``@`` in a directory name is not the chromosome placeholder (maintainer request 2026-11-26)."""
+    from gwaslab.analysis.genomicsem import _sub_chr
+    from gwaslab.io.files import chr_path, has_chr_placeholder
+
+    assert has_chr_placeholder("/data/ld/chr@.l2")
+    assert not has_chr_placeholder("/data/user@lab/panel")
+    assert chr_path("/data/user@lab/chr@.bim", 7) == "/data/user@lab/chr7.bim"
+    assert chr_path("/data/user@lab/panel", 7) == "/data/user@lab/panel"
+    # LDSC prefixes: "@" in the file name is replaced, otherwise the chromosome is appended
+    assert _sub_chr("/data/user@lab/eur/", 3) == "/data/user@lab/eur/3"
+    assert _sub_chr("/data/user@lab/eur/chr@.", 3) == "/data/user@lab/eur/chr3."

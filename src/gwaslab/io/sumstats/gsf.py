@@ -422,7 +422,7 @@ tuple of (pd.DataFrame, dict or None)
     
     # Check if path exists
     if not path.exists():
-        raise FileNotFoundError(f"GSF file or directory not found: {path}")
+        raise InputError(f"GSF file or directory not found: {path}")
     
     if log.shows_info:
         if path.is_dir():

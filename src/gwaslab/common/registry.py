@@ -230,6 +230,7 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
     started = time.time()
     token = _DEPTH.set(_DEPTH.get() + 1)
     resolved_token = _RESOLVED.set({}) if outer else None
+    inputs_token = _INPUTS.set({}) if outer else None
     try:
         with log.section(f"{op_id}: {summary}" if summary else op_id, op=op_id,
                          version=_get_version() if outer else None, verbose=verbose) as section:
@@ -239,10 +240,13 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
             after = table_shape(obj if obj is not None else result)
             section.detail = _shape_detail(before, after)
         resolved = _RESOLVED.get() or {}
+        chosen_inputs = _INPUTS.get() or {}
     finally:
         _DEPTH.reset(token)
         if resolved_token is not None:
             _RESOLVED.reset(resolved_token)
+        if inputs_token is not None:
+            _INPUTS.reset(inputs_token)
         log.step = previous_step
     if own_log and isinstance(getattr(result, "log", None), Log):
         result.log.records = log.records[:1] + result.log.records + log.records[1:]
@@ -254,7 +258,8 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
         params = {**_bound_params(fn, args, kwargs), **resolved}
         record_step(target, op_id, params, started=started,
                     rows_in=before[0] if before else None, rows_out=after[0] if after else None,
-                    changes=table_changes(before, after), events=events, path_params=path_params)
+                    changes=table_changes(before, after), events=events, path_params=path_params,
+                    chosen_inputs=chosen_inputs)
         if multi_input and result is not obj and not own_log:
             _record_on_result(result, log.records[first_record:], op_id, params, started=started,
                               rows_in=before[0] if before else None, events=events, path_params=path_params)
@@ -288,6 +293,18 @@ def record_resolved(**params: Any) -> None:
     resolved = _RESOLVED.get()
     if resolved is not None and _DEPTH.get() == 1:
         resolved.update(params)
+
+
+def record_input(name: str, path: str | Path) -> None:
+    """Inside an op: record a file the op chose itself (a bundled chain, a registry reference)
+    under ``inputs`` of the step record, with its path and fingerprint, so ``history()`` shows
+    which file was read. Parameters are unchanged, so a replay chooses again. Nested ops record
+    into the outermost op's step; the first file recorded under a name is kept."""
+    chosen = _INPUTS.get()
+    if chosen is not None and name not in chosen:
+        fp = fingerprint(path)
+        if fp:
+            chosen[name] = {"path": os.path.abspath(str(path)), "blake2b": fp}
 
 
 def in_op() -> bool:
@@ -347,6 +364,8 @@ def _log_tool_versions(requires: Sequence[str], log: Any, verbose: bool) -> None
 _DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("gwaslab_op_depth", default=0)
 # values an op chose itself during the outermost call (a drawn seed), merged into its step record
 _RESOLVED: contextvars.ContextVar[Optional[dict]] = contextvars.ContextVar("gwaslab_op_resolved", default=None)
+# files an op chose itself during the outermost call (record_input), merged into ``inputs``
+_INPUTS: contextvars.ContextVar[Optional[dict]] = contextvars.ContextVar("gwaslab_op_inputs", default=None)
 _FINGERPRINT_CHUNK = 1 << 20
 
 
@@ -398,12 +417,14 @@ def _absolute(value: Any) -> Any:
 def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
                 rows_in: Optional[int], rows_out: Optional[int], changes: Optional[dict[str, Any]] = None,
                 events: Optional[list[dict[str, Any]]] = None, replayable: bool = True,
-                path_params: frozenset[str] = frozenset()) -> None:
+                path_params: frozenset[str] = frozenset(),
+                chosen_inputs: Optional[dict[str, dict[str, str]]] = None) -> None:
     """Append a step record to ``obj.meta["gwaslab"]["steps"]`` (ARCHITECTURE.md §4.9).
 
     Objects without a ``meta`` dict (DataFrames, figures) are left alone. Parameters in
     ``path_params`` are recorded as absolute paths. A parameter value with no plain-data form
     (a DataFrame, an object) is recorded as ``"<type>"`` and marks the step not replayable.
+    ``chosen_inputs`` (from ``record_input``) adds files the op chose itself to ``inputs``.
     """
     meta_dict = getattr(obj, "meta", None)
     if not isinstance(meta_dict, dict):
@@ -421,6 +442,8 @@ def record_step(obj: Any, op_id: str, params: dict[str, Any], *, started: float,
             fp = fingerprint(v) if os.path.sep in str(v) or Path(str(v)).suffix else None
             if fp:
                 inputs[k] = {"path": str(v), "blake2b": fp}
+    for k, v in (chosen_inputs or {}).items():
+        inputs.setdefault(k, dict(v))
     finished = time.time()
     steps = meta_dict.setdefault("gwaslab", {}).setdefault("steps", [])
     record = {

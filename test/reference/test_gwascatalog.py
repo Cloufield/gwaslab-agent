@@ -1,7 +1,12 @@
-"""
-Test suite for GWAS Catalog API v2 extension module.
+"""Live smoke tests of the GWAS Catalog REST API v2 client.
 
-Tests for GWAS Catalog API functionality.
+Every test here queries https://www.ebi.ac.uk/gwas/rest/api, so the module is marked
+``network`` (deselected with ``-m 'not network'``): it detects upstream API and schema
+changes that canned payloads cannot. The offline behaviour of the same client methods
+(request URLs and parameters, paging, rate limiting, DataFrame conversion, errors) is
+tested with a fake HTTP layer in ``test_gwascatalog_client.py``; the analysis entry points
+(``gwascatalog_trait``, ``get_associations_from_gwascatalog``) in
+``test/analysis/test_gwascatalog_regressions.py``.
 """
 
 import os
@@ -10,8 +15,8 @@ import unittest
 import time
 import pytest
 
-# Skip this entire test file when running with pytest
-pytestmark = pytest.mark.skip(reason="Skipping test_gwascatalog.py")
+# Needs internet access to the live GWAS Catalog API (see the module docstring).
+pytestmark = pytest.mark.network
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".."))
 SRC = os.path.join(ROOT, "src")

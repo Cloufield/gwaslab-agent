@@ -22,6 +22,7 @@ if SRC not in sys.path:
 import gwaslab as gl
 from gwaslab.sumstats.sumstats import Sumstats
 from gwaslab.io.sumstats.gsf import read_gsf
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
 
@@ -315,7 +316,7 @@ class TestGSFIO(unittest.TestCase):
         """Test that loading non-existent file raises error."""
         gsf_path = self.temp_dir / "nonexistent.gsf"
         
-        with self.assertRaises(FileNotFoundError):
+        with self.assertRaisesRegex(InputError, "GSF file or directory not found: .*nonexistent.gsf"):
             gl.load_gsf(str(gsf_path), verbose=False)
     
     def test_load_gsf_invalid_filter(self):

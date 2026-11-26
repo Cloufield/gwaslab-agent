@@ -1,7 +1,10 @@
 """Formatbook-driven readers for tabular resource files (bim, fam, psam, pvar, bgen sample)."""
 from typing import Any, Dict, Mapping, Union
 
+import os
+
 import pandas as pd
+from gwaslab.common.errors import InputError
 from gwaslab.io.formats.compress import open_text
 
 from gwaslab.io.formats.tabular import (
@@ -33,7 +36,7 @@ def _pre_rename_dtype_map(
 
 
 def _read_tabular(path: str, fmt: str, **kwargs: Any) -> pd.DataFrame:
-    
+    _require_file(path, fmt)
     # default
     load_kwargs_dict = {"sep":"\t",
                       "header":None}
@@ -69,7 +72,10 @@ def _read_tabular(path: str, fmt: str, **kwargs: Any) -> pd.DataFrame:
     _multiline_header_skiprows(meta_data, load_kwargs_dict, kwargs)
 
     #######################################################################################
-    df = read_delimited(path, **load_kwargs_dict)
+    try:
+        df = read_delimited(path, **load_kwargs_dict)
+    except pd.errors.EmptyDataError as exc:
+        raise InputError(f"{fmt} file is empty: {path}") from exc
     #######################################################################################
 
     # format_datatype keys = on-disk names before rename; only cast columns that exist
@@ -95,14 +101,21 @@ def _read_tabular(path: str, fmt: str, **kwargs: Any) -> pd.DataFrame:
 
     return df
 
+def _require_file(path, fmt: str) -> None:
+    """Raise InputError naming ``path`` when a file path does not exist."""
+    if isinstance(path, (str, os.PathLike)) and not os.path.exists(path):
+        raise InputError(f"{fmt} file not found: {path}")
+
+
 def _plink_header(path: str, header_starts: tuple[str, ...]) -> tuple[int, list[str]]:
     """Find the header or first data row, including in compressed PVAR files."""
+    _require_file(path, "PLINK")
     with open_text(path) as stream:
         for index, line in enumerate(stream):
             fields = line.split()
             if fields and (fields[0] in header_starts or not fields[0].startswith("#")):
                 return index, fields
-    raise pd.errors.EmptyDataError(f"No PLINK metadata in {path}")
+    raise InputError(f"No PLINK metadata in {path}")
 
 
 def read_bim(path: str) -> pd.DataFrame:

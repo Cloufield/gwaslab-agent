@@ -1,6 +1,6 @@
 # L2 检查记录（2026-11-26）
 
-[REVIEW_PLAN.md](REVIEW_PLAN.md) 的 L2：`qc/`、`harmonize/`、`ops/`，代码、文档、测试三方对照。
+逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L2：`qc/`、`harmonize/`、`ops/`，代码、文档、测试三方对照。
 四个只读审阅（qc、harmonize、统计类 ops、signals/LD/模拟），加上 L0 转来的各项。修复分给四个代理按文件分头做，共用文件（checklist、StatusCode 源头、基线、生成文件、`api/ops.py`、`analysis/clumping.py`）自己改。每条标明处理：
 
 - **已修**：本层修掉，附测试（期望值由公式或输入直接写出，不由被测代码算）。

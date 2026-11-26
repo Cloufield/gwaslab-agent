@@ -15126,7 +15126,7 @@
    "name": "read_greml",
    "group": "io",
    "id": "io.read_greml",
-   "command": "gwaslab heritability read-greml",
+   "command": "gwaslab io read-greml",
    "qualname": "gwaslab.api.io:read_greml",
    "summary": "Read GCTA GREML ``.hsq`` files and parse heritability estimates.",
    "input": "none",
@@ -15140,22 +15140,22 @@
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "filelist",
-     "flag": "--filelist",
+     "name": "path",
+     "flag": "--path",
      "type": "list[str]",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
      "description": "GREML ``.hsq`` files to parse (required; ``UsageError`` when empty)."
     }
    ],
    "cli": {
     "aliases": [
-     "gwaslab io read-greml"
+     "gwaslab heritability read-greml"
     ],
     "input_formats": [],
     "input_options": [],
-    "example": "gwaslab heritability read-greml --out result.tsv"
+    "example": "gwaslab io read-greml --path PATH --out result.tsv"
    },
    "python": {
     "name": "gwaslab.io.read_table",
@@ -15200,8 +15200,8 @@
     "reference": "reference/io/#ioread_greml",
     "example": "reference/io/#ioread_greml"
    },
-   "search_names": "io read greml gwaslab heritability read greml gwaslab io read greml gwaslab io read table",
-   "search_text": "io read greml gwaslab heritability read greml gwaslab io read greml gwaslab io read table read gcta greml `` hsq`` files and parse heritability estimates h2 rg heritability and genetic correlation"
+   "search_names": "io read greml gwaslab io read greml gwaslab io read greml gwaslab heritability read greml gwaslab io read table",
+   "search_text": "io read greml gwaslab io read greml gwaslab io read greml gwaslab heritability read greml gwaslab io read table read gcta greml `` hsq`` files and parse heritability estimates h2 rg heritability and genetic correlation"
   },
   {
    "name": "read_gtf",
@@ -15376,7 +15376,7 @@
    "name": "read_ldsc",
    "group": "io",
    "id": "io.read_ldsc",
-   "command": "gwaslab heritability read-ldsc",
+   "command": "gwaslab io read-ldsc",
    "qualname": "gwaslab.api.io:read_ldsc",
    "summary": "Read LDSC log files and parse heritability or genetic correlation results.",
    "input": "none",
@@ -15390,11 +15390,11 @@
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "filelist",
-     "flag": "--filelist",
+     "name": "path",
+     "flag": "--path",
      "type": "list[str]",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
      "description": "LDSC ``.log`` files to parse (required; ``UsageError`` when empty)."
     },
@@ -15410,11 +15410,11 @@
    ],
    "cli": {
     "aliases": [
-     "gwaslab io read-ldsc"
+     "gwaslab heritability read-ldsc"
     ],
     "input_formats": [],
     "input_options": [],
-    "example": "gwaslab heritability read-ldsc --out result.tsv"
+    "example": "gwaslab io read-ldsc --path PATH --out result.tsv"
    },
    "python": {
     "name": "gwaslab.io.read_table",
@@ -15468,14 +15468,14 @@
     "reference": "reference/io/#ioread_ldsc",
     "example": "reference/io/#ioread_ldsc"
    },
-   "search_names": "io read ldsc gwaslab heritability read ldsc gwaslab io read ldsc gwaslab io read table",
-   "search_text": "io read ldsc gwaslab heritability read ldsc gwaslab io read ldsc gwaslab io read table read ldsc log files and parse heritability or genetic correlation results h2 rg heritability and genetic correlation"
+   "search_names": "io read ldsc gwaslab io read ldsc gwaslab io read ldsc gwaslab heritability read ldsc gwaslab io read table",
+   "search_text": "io read ldsc gwaslab io read ldsc gwaslab io read ldsc gwaslab heritability read ldsc gwaslab io read table read ldsc log files and parse heritability or genetic correlation results h2 rg heritability and genetic correlation"
   },
   {
    "name": "read_pipcs",
    "group": "io",
    "id": "io.read_pipcs",
-   "command": "gwaslab finemap read-pipcs",
+   "command": "gwaslab io read-pipcs",
    "qualname": "gwaslab.sumstats.sumstats:Sumstats.read_pipcs",
    "summary": "Read PIP and credible set files of this study written by a fine-mapping run.",
    "input": "sumstats",
@@ -15540,7 +15540,7 @@
    ],
    "cli": {
     "aliases": [
-     "gwaslab io read-pipcs"
+     "gwaslab finemap read-pipcs"
     ],
     "input_formats": [
      "gsf",
@@ -15573,7 +15573,7 @@
       "description": "Table layout for a raw input."
      }
     ],
-    "example": "gwaslab finemap read-pipcs --in s.gsf --prefix PREFIX --out result.tsv"
+    "example": "gwaslab io read-pipcs --in s.gsf --prefix PREFIX --out result.tsv"
    },
    "python": {
     "name": "gwaslab.Sumstats.read_pipcs",
@@ -15634,14 +15634,14 @@
     "reference": "reference/io/#ioread_pipcs",
     "example": "reference/io/#ioread_pipcs"
    },
-   "search_names": "io read pipcs gwaslab finemap read pipcs gwaslab io read pipcs gwaslab sumstats read pipcs",
-   "search_text": "io read pipcs gwaslab finemap read pipcs gwaslab io read pipcs gwaslab sumstats read pipcs read pip and credible set files of this study written by a fine mapping run finemap ld matrices and fine mapping"
+   "search_names": "io read pipcs gwaslab io read pipcs gwaslab io read pipcs gwaslab finemap read pipcs gwaslab sumstats read pipcs",
+   "search_text": "io read pipcs gwaslab io read pipcs gwaslab io read pipcs gwaslab finemap read pipcs gwaslab sumstats read pipcs read pip and credible set files of this study written by a fine mapping run finemap ld matrices and fine mapping"
   },
   {
    "name": "read_popcorn",
    "group": "io",
    "id": "io.read_popcorn",
-   "command": "gwaslab heritability read-popcorn",
+   "command": "gwaslab io read-popcorn",
    "qualname": "gwaslab.api.io:read_popcorn",
    "summary": "Read Popcorn output files and parse cross-population genetic correlation results.",
    "input": "none",
@@ -15655,22 +15655,22 @@
    "accepts_kwargs": false,
    "params": [
     {
-     "name": "filelist",
-     "flag": "--filelist",
+     "name": "path",
+     "flag": "--path",
      "type": "list[str]",
      "default": null,
-     "required": false,
+     "required": true,
      "choices": null,
      "description": "Popcorn output files to parse (required; ``UsageError`` when empty)."
     }
    ],
    "cli": {
     "aliases": [
-     "gwaslab io read-popcorn"
+     "gwaslab heritability read-popcorn"
     ],
     "input_formats": [],
     "input_options": [],
-    "example": "gwaslab heritability read-popcorn --out result.tsv"
+    "example": "gwaslab io read-popcorn --path PATH --out result.tsv"
    },
    "python": {
     "name": "gwaslab.io.read_table",
@@ -15715,14 +15715,14 @@
     "reference": "reference/io/#ioread_popcorn",
     "example": "reference/io/#ioread_popcorn"
    },
-   "search_names": "io read popcorn gwaslab heritability read popcorn gwaslab io read popcorn gwaslab io read table",
-   "search_text": "io read popcorn gwaslab heritability read popcorn gwaslab io read popcorn gwaslab io read table read popcorn output files and parse cross population genetic correlation results h2 rg heritability and genetic correlation"
+   "search_names": "io read popcorn gwaslab io read popcorn gwaslab io read popcorn gwaslab heritability read popcorn gwaslab io read table",
+   "search_text": "io read popcorn gwaslab io read popcorn gwaslab io read popcorn gwaslab heritability read popcorn gwaslab io read table read popcorn output files and parse cross population genetic correlation results h2 rg heritability and genetic correlation"
   },
   {
    "name": "read_prs",
    "group": "io",
    "id": "io.read_prs",
-   "command": "gwaslab prs read-prs",
+   "command": "gwaslab io read-prs",
    "qualname": "gwaslab.api.io:read_prs",
    "summary": "Read individual scores or combine chromosome-specific PLINK score files.",
    "input": "none",
@@ -15792,11 +15792,11 @@
    ],
    "cli": {
     "aliases": [
-     "gwaslab io read-prs"
+     "gwaslab prs read-prs"
     ],
     "input_formats": [],
     "input_options": [],
-    "example": "gwaslab prs read-prs --path PATH --out result.tsv"
+    "example": "gwaslab io read-prs --path PATH --out result.tsv"
    },
    "python": {
     "name": "gwaslab.read_prs",
@@ -15867,8 +15867,8 @@
     "example": "guides/analysis/prs/#quick-start",
     "guide": "guides/analysis/prs/"
    },
-   "search_names": "io read prs gwaslab prs read prs gwaslab io read prs gwaslab read prs",
-   "search_text": "io read prs gwaslab prs read prs gwaslab io read prs gwaslab read prs read individual scores or combine chromosome specific plink score files prs polygenic scores"
+   "search_names": "io read prs gwaslab io read prs gwaslab io read prs gwaslab prs read prs gwaslab read prs",
+   "search_text": "io read prs gwaslab io read prs gwaslab io read prs gwaslab prs read prs gwaslab read prs read individual scores or combine chromosome specific plink score files prs polygenic scores"
   },
   {
    "name": "save",

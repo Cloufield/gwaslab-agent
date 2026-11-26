@@ -20,13 +20,14 @@ import os
 from gwaslab.io.formats.tabular import read_delimited
 from gwaslab.io.formats.compress import open_text
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 
 if TYPE_CHECKING:
     pass
 
 # BEDPE file suffix definitions
-BEDPE_SUFFIXES = ('.bedpe', '.bedpe.gz')
+BEDPE_SUFFIXES = ('.bedpe', '.bedpe.gz', '.bedpe.bgz', '.bedpe.zst')
 
 # BEDPE field names (standard BEDPE10 format)
 BEDPE_REQUIRED_FIELDS = ['chrom1', 'chromStart1', 'chromEnd1', 'chrom2', 'chromStart2', 'chromEnd2']
@@ -89,7 +90,7 @@ References
     UCSC BEDPE format: https://genome.ucsc.edu/FAQ/FAQformat.html#format1
 """
     if not os.path.exists(bedpe_path):
-        raise FileNotFoundError(f"BEDPE file not found: {bedpe_path}")
+        raise InputError(f"BEDPE file not found: {bedpe_path}")
     
     if log:
         log.write(f" -Reading BEDPE file: {bedpe_path}")

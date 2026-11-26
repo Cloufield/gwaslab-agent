@@ -1,3 +1,4 @@
+from gwaslab.io.files import has_chr_placeholder
 from gwaslab.io.formats.tabular import read_delimited
 from typing import List, Optional
 
@@ -47,7 +48,7 @@ pandas.DataFrame
     log.write(" -Loading PIP and CREDIBLE_SET_INDEX from file...")
     log.write(" -File:{}".format(prefix))
 
-    if "@" in prefix:
+    if has_chr_placeholder(prefix):
         log.write(" -Detected @ in path: load all matching pipcs files ...")
         pipcs_path_list = []
         pipcs_loci_list = []

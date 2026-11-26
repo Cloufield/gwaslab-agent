@@ -23,6 +23,7 @@ if SRC not in sys.path:
 from gwaslab.common.errors import UsageError
 from gwaslab.io.formats.plink import _process_plink_input_files
 from gwaslab.common.log import Log
+from gwaslab.common.errors import InputError
 
 
 
@@ -288,7 +289,7 @@ class TestProcessPlinkInputFiles(unittest.TestCase):
     
     def test_error_missing_bfile(self):
         """Test error handling when bfile is missing."""
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaises(InputError) as context:
             _process_plink_input_files(
                 chrlist=self.chrlist,
                 bfile="/nonexistent/path/to/file",
@@ -299,7 +300,7 @@ class TestProcessPlinkInputFiles(unittest.TestCase):
     
     def test_error_missing_pfile(self):
         """Test error handling when pfile is missing."""
-        with self.assertRaises(ValueError) as context:
+        with self.assertRaises(InputError) as context:
             _process_plink_input_files(
                 chrlist=self.chrlist,
                 pfile="/nonexistent/path/to/file",

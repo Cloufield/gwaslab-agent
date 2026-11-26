@@ -4,10 +4,13 @@ This module provides simplified functions for reading and writing FASTA format f
 Uses pysam FastxFile for fast FASTA reading (3-4x faster than previous implementation).
 """
 
+import os
+
 from gwaslab.io.formats.compress import open_text
 import numpy as np
 import pandas as pd
 from typing import Any, Dict, Iterator, List, Optional, TextIO, Tuple, Union
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.algorithm.allele.complement import _maketrans
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
@@ -97,6 +100,8 @@ Raises
     ValueError
         If file extension is not recognized
 """
+    if not os.path.exists(path):
+        raise InputError(f"FASTA file not found: {path}")
     path_lower = path.lower()
     
     # BGZF (bgzip) detection - treat as gzip

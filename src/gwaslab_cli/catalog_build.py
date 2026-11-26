@@ -53,13 +53,21 @@ INPUT_OPTIONS = {
 }
 
 
-def _command(op: dict[str, Any]) -> str:
+def _task_group(op: dict[str, Any]) -> str:
     topic = op["topic"]
     if not topic:
         raise ValueError(f"{op['id']} needs a topic to generate its command")
-    group = "plot" if topic.startswith("plot_") else TASK_GROUPS.get(topic, topic)
-    if op["group"] == "config":
-        group = "config"
+    return "plot" if topic.startswith("plot_") else TASK_GROUPS.get(topic, topic)
+
+
+def _command(op: dict[str, Any], group: str | None = None) -> str:
+    """Task command of an op; ``config`` and ``io`` ops keep their op group.
+
+    File readers such as ``io.read_ldsc`` are found by topic but run as ``gwaslab io <name>``,
+    so the op id, the command and the Python ``gl.io`` route agree.
+    """
+    if group is None:
+        group = op["group"] if op["group"] in ("config", "io") else _task_group(op)
     name = op["name"].replace("_", "-")
     if group == "plot":
         name = name.removeprefix("plot-")
@@ -139,6 +147,14 @@ def _python_details(op: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _aliases(op: dict[str, Any], legacy: str) -> list[str]:
+    """Other accepted spellings: ``<group> <name>`` and the task-group command an io op had."""
+    spellings = [legacy]
+    if op["group"] == "io":
+        spellings.append(_command(op, _task_group(op)))
+    return list(dict.fromkeys(s for s in spellings if s != op["command"]))
+
+
 def _cli_details(op: dict[str, Any], legacy: str) -> dict[str, Any]:
     kind = op["input"]
     parts = [op["command"]]
@@ -159,7 +175,7 @@ def _cli_details(op: dict[str, Any], legacy: str) -> dict[str, Any]:
     if output:
         parts.append(f"--out {output}")
     return {
-        "aliases": [legacy] if legacy != op["command"] else [],
+        "aliases": _aliases(op, legacy),
         "input_formats": {"none": [], "sumstats": ["gsf", "raw"], "multi": ["gsf"]}[kind],
         "input_options": [{"loader_param": key, **option} for key, option in INPUT_OPTIONS.items()]
         if kind == "sumstats" else [],
@@ -193,7 +209,8 @@ def add_catalog(manifest: dict[str, Any], topics: list[dict[str, Any]], root: Pa
                 links["example"] = links["guide"] + "#" + EXAMPLE_ANCHORS.get(oid, "quick-start")
                 break
         op["links"] = links
-        names = [oid, op["command"], legacy, op["python"]["name"], SEARCH_TERMS.get(oid, "")]
+        retired = [alias for alias in op["cli"]["aliases"] if alias != legacy]
+        names = [oid, op["command"], legacy, *retired, op["python"]["name"], SEARCH_TERMS.get(oid, "")]
         op["search_names"] = normalize_query(" ".join(names))
         op["search_text"] = normalize_query(" ".join([
             *names, op["summary"], op["topic"],

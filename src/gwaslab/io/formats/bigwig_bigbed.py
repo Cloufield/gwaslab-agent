@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Union, Optional, List, Tuple, Dict
 import pandas as pd
 import numpy as np
 import os
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.schema.chromosomes import resolve_contig
@@ -130,7 +131,7 @@ Notes
         )
     
     if not os.path.exists(bw_path):
-        raise FileNotFoundError(f"bigWig file not found: {bw_path}")
+        raise InputError(f"bigWig file not found: {bw_path}")
     
     if log:
         log.write(f" -Reading bigWig file: {bw_path}")
@@ -233,7 +234,7 @@ pd.DataFrame
         )
     
     if not os.path.exists(bw_path):
-        raise FileNotFoundError(f"bigWig file not found: {bw_path}")
+        raise InputError(f"bigWig file not found: {bw_path}")
     
     if log:
         log.write(f" -Reading bigWig intervals from: {bw_path}")
@@ -298,7 +299,7 @@ float or list of float
         )
     
     if not os.path.exists(bw_path):
-        raise FileNotFoundError(f"bigWig file not found: {bw_path}")
+        raise InputError(f"bigWig file not found: {bw_path}")
     
     if log:
         log.write(f" -Computing {stat} from bigWig file: {bw_path}")
@@ -495,7 +496,7 @@ Notes
         )
     
     if not os.path.exists(bb_path):
-        raise FileNotFoundError(f"bigBed file not found: {bb_path}")
+        raise InputError(f"bigBed file not found: {bb_path}")
     
     if log:
         log.write(f" -Reading bigBed file: {bb_path}")

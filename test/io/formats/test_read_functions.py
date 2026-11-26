@@ -45,6 +45,7 @@ from gwaslab.io.formats.plink_tables import (
 from gwaslab.io.formats.bed import read_bed
 from gwaslab.io.formats.bedpe import read_bedpe
 from gwaslab.io.formats.gtf import read_gtf, read_gtf_file
+from gwaslab.common.errors import InputError
 
 # Optional bigwig/bigbed (requires pyBigWig)
 try:
@@ -362,8 +363,8 @@ class TestReadBed(unittest.TestCase):
         self.assertTrue(pd.api.types.is_integer_dtype(df["chromEnd"]))
 
     def test_read_bed_file_not_found(self):
-        """Should raise FileNotFoundError for missing file."""
-        with self.assertRaises(FileNotFoundError):
+        """Should raise InputError for missing file."""
+        with self.assertRaises(InputError):
             read_bed("/nonexistent/path/missing.bed")
 
     def test_read_bed_invalid_columns(self):
@@ -468,8 +469,8 @@ class TestReadBedpe(unittest.TestCase):
                             f"{col} should be integer")
 
     def test_read_bedpe_file_not_found(self):
-        """Should raise FileNotFoundError for missing file."""
-        with self.assertRaises(FileNotFoundError):
+        """Should raise InputError for missing file."""
+        with self.assertRaises(InputError):
             read_bedpe("/nonexistent/path/missing.bedpe")
 
     def test_read_bedpe_invalid_columns(self):
@@ -564,8 +565,8 @@ class TestReadGtf(unittest.TestCase):
         self.assertEqual(df.iloc[0]["gene_name"], "DDX11L1")
 
     def test_read_gtf_file_not_found(self):
-        """Should raise ValueError for missing file."""
-        with self.assertRaises(ValueError):
+        """Should raise InputError for missing file."""
+        with self.assertRaises(InputError):
             read_gtf("/nonexistent/path/missing.gtf")
 
     def test_read_gtf_file_wrapper(self):
@@ -631,8 +632,8 @@ class TestReadBigWig(unittest.TestCase):
         self.assertEqual(len(values), 10)
 
     def test_read_bigwig_file_not_found(self):
-        """Should raise FileNotFoundError."""
-        with self.assertRaises(FileNotFoundError):
+        """Should raise InputError."""
+        with self.assertRaises(InputError):
             read_bigwig("/nonexistent/test.bw")
 
     def test_read_bigwig_invalid_range(self):
@@ -675,8 +676,8 @@ class TestReadBigBed(unittest.TestCase):
         self.assertTrue(callable(io.open_track))
 
     def test_read_bigbed_file_not_found(self):
-        """Should raise FileNotFoundError."""
-        with self.assertRaises(FileNotFoundError):
+        """Should raise InputError."""
+        with self.assertRaises(InputError):
             read_bigbed("/nonexistent/test.bb")
 
 

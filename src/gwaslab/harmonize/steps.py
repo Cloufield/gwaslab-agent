@@ -71,9 +71,12 @@ required : bool
     if ref_path is not None:
         return str(ref_path)
     if ref_name is not None:
+        from gwaslab.common.registry import record_input
         from gwaslab.reference.download import get_path
 
-        return str(get_path(ref_name, log=log, raise_on_missing=True))
+        path = str(get_path(ref_name, log=log, raise_on_missing=True))
+        record_input("ref_path", path)  # the step record shows which file the name resolved to
+        return path
     if required:
         raise UsageError("A reference is required: give ref_path or ref_name.")
     return None

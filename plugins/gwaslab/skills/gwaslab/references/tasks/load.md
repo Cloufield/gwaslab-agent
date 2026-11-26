@@ -133,8 +133,9 @@ SNPID) column, loading stops with an `InputError`.
 s = gl.load("by_chr/t2d_chr@.tsv.gz", fmt="gwaslab", build="19")
 ```
 
-`@` in the path stands for the chromosome; every matching file in the folder is read and
-the tables are joined.
+`@` in the file name stands for the chromosome; every matching file in the folder is read and
+the tables are joined. An `@` in a folder name is part of the path. A missing file, or a
+pattern that matches no file, stops loading with an `InputError` naming the path.
 
 ### Record what the study is
 

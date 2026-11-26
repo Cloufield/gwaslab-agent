@@ -165,3 +165,39 @@ def test_typed_gtf_lookup_matches_cli(tmp_path, capsys):
     expected = gl.io.read_annotation(fixture, format="gtf", chrom="7")
     assert len(result) == len(expected) > 0
     assert result["feature"].tolist() == expected["feature"].tolist()
+
+
+def test_io_readers_keep_the_io_group_and_python_parameter_names():
+    from gwaslab_cli.catalog_build import _aliases, _command
+
+    op = {"id": "io.read_ldsc", "group": "io", "name": "read_ldsc", "topic": "h2_rg"}
+    op["command"] = _command(op)
+    assert op["command"] == "gwaslab io read-ldsc"
+    assert _aliases(op, "gwaslab io read-ldsc") == ["gwaslab heritability read-ldsc"]
+    # a task op keeps its task group; its <group> <name> spelling is the only alias
+    task = {"id": "ops.get_lead", "group": "ops", "name": "get_lead", "topic": "select"}
+    task["command"] = _command(task)
+    assert (task["command"], _aliases(task, "gwaslab ops get-lead")) == ("gwaslab loci lead",
+                                                                         ["gwaslab ops get-lead"])
+    for oid, fmt in (("io.read_ldsc", "ldsc"), ("io.read_popcorn", "popcorn"), ("io.read_greml", "greml")):
+        record = gl.catalog.describe(oid)
+        assert record["command"] == f"gwaslab io read-{fmt}"
+        assert f"gwaslab heritability read-{fmt}" in record["cli"]["aliases"]
+        assert record["params"][0]["name"] == record["python"]["params"][0]["name"] == "path"
+        assert record["python"]["fixed"] == {"format": fmt}
+
+
+def test_read_ldsc_cli_matches_python_under_both_spellings(tmp_path, capsys):
+    log = ROOT / "test" / "ref" / "ldsc_logs" / "simulated_h2_1.log"
+    outs = []
+    for i, group in enumerate(("io", "heritability")):
+        out = tmp_path / f"{group}.tsv"
+        assert _cli(capsys, group, "read-ldsc", "--path", log, "--out", out, "--quiet")["op"] == "io.read_ldsc"
+        outs.append(out)
+    assert outs[0].read_bytes() == outs[1].read_bytes()
+    table = pd.read_csv(outs[0], sep="\t")
+    # "Total Observed scale h2: 0.1583 (0.0281)" in the log
+    assert table["h2_obs"].tolist() == [pytest.approx(0.1583)]
+    assert table["h2_se"].tolist() == [pytest.approx(0.0281)]
+    python = gl.io.read_table([str(log)], format="ldsc", mode="h2")
+    assert table["h2_obs"].tolist() == pytest.approx(python["h2_obs"].astype(float).tolist())

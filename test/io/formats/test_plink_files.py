@@ -427,7 +427,7 @@ def test_process_bfile_single(tmp_path, log):
 def test_process_bfile_missing_file(tmp_path, log):
     make_fileset(tmp_path / "ref", "bfile")
     os.remove(tmp_path / "ref.fam")
-    with pytest.raises(ValueError, match="bfiles are missing"):
+    with pytest.raises(InputError, match="bfiles are missing"):
         P._process_bfile([1], str(tmp_path / "ref"), [], False, log)
 
 
@@ -436,8 +436,25 @@ def test_process_bfile_per_chromosome(tmp_path, log):
     make_fileset(tmp_path / "ref.chr2", "bfile")
     prefix, bims = P._process_bfile([1, 2], str(tmp_path / "ref.chr@"), [], True, log, load_bim=True)
     assert prefix == str(tmp_path / "ref.chr@") and len(bims) == 2
-    with pytest.raises(ValueError, match="CHR 3 are missing"):
+    with pytest.raises(InputError, match="CHR 3 are missing"):
         P._process_bfile([1, 3], str(tmp_path / "ref.chr@"), [], True, log)
+
+
+def test_chromosome_placeholder_only_in_file_name(tmp_path, log):
+    # "@" in a parent directory is part of the path, not the chromosome placeholder
+    folder = tmp_path / "a@b"
+    folder.mkdir()
+    make_fileset(folder / "ref", "bfile")
+    assert P._check_file_type(bfile=str(folder / "ref")) == ("bfile", str(folder / "ref"), False)
+    assert P._check_file_type(vcf=str(folder / "c@.vcf.gz"))[2] is True
+    assert P._has_chr_placeholder(str(folder / "ref")) is False
+    assert P._has_chr_placeholder(str(folder / "ref.chr@")) is True
+    assert P._chr_path(str(folder / "ref.chr@"), 7) == str(folder / "ref.chr7")
+    prefix, bims = P._process_bfile([1], str(folder / "ref"), [], False, log, load_bim=True)
+    assert prefix == str(folder / "ref") and bims[0]["SNPID"].tolist() == ["rs1", "rs2", "rs3"]
+    make_fileset(folder / "ref.chr2", "bfile")
+    _, bims = P._process_bfile([2], str(folder / "ref.chr@"), [], True, log, load_bim=True)
+    assert len(bims) == 1
 
 
 def test_process_pfile_single_plain_and_zst(tmp_path, log):
@@ -450,9 +467,9 @@ def test_process_pfile_single_plain_and_zst(tmp_path, log):
 
 def test_process_pfile_missing(tmp_path, log):
     touch(tmp_path / "a.pgen", tmp_path / "a.psam")
-    with pytest.raises(ValueError, match="pfiles are missing"):
+    with pytest.raises(InputError, match="pfiles are missing"):
         P._process_pfile([1], str(tmp_path / "a"), [], False, log)
-    with pytest.raises(ValueError, match="CHR 5 are missing"):
+    with pytest.raises(InputError, match="CHR 5 are missing"):
         P._process_pfile([5], str(tmp_path / "a@"), [], True, log)
 
 

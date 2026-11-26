@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import diags, issparse, tril, triu
 
+from gwaslab.io.files import chr_path
 from gwaslab.analysis.ld_validation import validate_correlation
 from gwaslab.common.errors import InputError, UsageError
 from gwaslab.common.process import run_process
@@ -108,7 +109,7 @@ def open_precomputed(path, *, species, build, statistic, map_path=None, fmt="npz
 
 
 def open_panel(path, kind, *, region, species, build) -> LDSource:
-    path = str(path).replace("@", region.contig)
+    path = chr_path(path, region.contig)
     if kind == "vcf":
         dataset = open_genotypes(path, species=species, build=build)
         if dataset.format not in ("vcf", "bcf"):
@@ -119,8 +120,12 @@ def open_panel(path, kind, *, region, species, build) -> LDSource:
         return LDSource(block.variants.data, kind, genotypes=block.values)
     dataset = open_genotypes(path, format={"bfile": "bed", "pfile": "pgen"}[kind], species=species, build=build)
     variants = dataset.variant_table.data
+    # The variant table numbers contigs the GWASLab way (X = 23); map the region label the same way.
+    chromosome = contig_number(str(region.contig), species, build)
+    if chromosome is None:
+        raise InputError(f"Unrecognised chromosome for the LD reference region: {region.contig}")
     variants = variants.loc[(variants["POS"] > region.start) & (variants["POS"] <= region.end) &
-                            (variants["CHR"] == int(region.contig))].reset_index(drop=True)
+                            (variants["CHR"] == chromosome).fillna(False)].reset_index(drop=True)
     if kind == "pfile":
         variants = variants.assign(**{_COUNTED: variants[_OTHER], _OTHER: variants[_COUNTED].where(
             variants["ALTS"].str.len() == 1)})

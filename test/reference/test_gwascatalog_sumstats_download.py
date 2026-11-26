@@ -1,11 +1,13 @@
 """Test GCST download discovery with the v2 study directory response."""
 
+import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from gwaslab.common.download import NetworkError
+from gwaslab.common.errors import DependencyError, InputError
 from gwaslab.common.settings import options
 from gwaslab.reference.gwascatalog import sumstats_download as download
 
@@ -56,6 +58,53 @@ def test_download_never_streams_an_unavailable_metadata_directory(monkeypatch, t
 
     monkeypatch.setattr(download, "http_get", get)
     monkeypatch.setattr(download, "stream_download", stream)
-    with pytest.raises(RuntimeError, match=f"Unable to locate downloadable summary statistics for {ACCESSION}"):
+    with pytest.raises(NetworkError, match=f"Unable to locate downloadable summary statistics for {ACCESSION}"):
         download.download_sumstats(ACCESSION, output_dir=tmp_path)
     assert list(tmp_path.rglob("*.*")) == []
+
+
+class _Response(SimpleNamespace):
+    def close(self):
+        pass
+
+
+def _no_study_metadata(status):
+    """Every metadata endpoint answers 404; the direct download endpoints answer ``status``."""
+    def get(url, **kwargs):
+        if url.endswith(("/download", "/downloads")):
+            return _Response(status_code=status, is_redirect=False, url=url, headers={})
+        if url.startswith("https://ftp.ebi.ac.uk/"):
+            raise NetworkError(f"HTTP 404 from {url}")
+        return _Response(status_code=404)
+    return get
+
+
+@pytest.mark.parametrize("status, error, exit_code", [(404, InputError, 3), (503, NetworkError, 4)])
+def test_missing_download_url_error_class(monkeypatch, tmp_path, status, error, exit_code):
+    # No URL (Catalog answers 404) is bad input; a server failure (5xx) is a network DependencyError.
+    monkeypatch.setattr(download, "http_get", _no_study_metadata(status))
+    monkeypatch.setattr(download, "stream_download", lambda *a, **k: pytest.fail("nothing to download"))
+    with pytest.raises(error, match=f"Unable to locate downloadable summary statistics for {ACCESSION}") as caught:
+        download.download_sumstats(ACCESSION, output_dir=tmp_path)
+    assert type(caught.value) is error
+    assert caught.value.exit_code == exit_code
+    assert issubclass(NetworkError, DependencyError)
+
+
+def test_md5_mismatch_names_file_expected_and_actual_digest(tmp_path):
+    data = tmp_path / "data.tsv.gz"
+    data.write_bytes(b"corrupt")
+    expected = hashlib.md5(b"intact").hexdigest()
+    actual = hashlib.md5(b"corrupt").hexdigest()
+    with pytest.raises(InputError) as caught:
+        download._verify_catalog_md5(data, {"md5sum": expected}, HARMONISED, 4)
+    assert str(caught.value) == (f"MD5 mismatch for downloaded file {HARMONISED}: expected {expected}, "
+                                 f"actual {actual}; the download is corrupt or incomplete")
+
+
+def test_md5_match_marks_metadata_verified_case_insensitively(tmp_path):
+    data = tmp_path / "data.tsv.gz"
+    data.write_bytes(b"intact")
+    metadata = {"md5sum": hashlib.md5(b"intact").hexdigest().upper()}
+    download._verify_catalog_md5(data, metadata, HARMONISED, 4)
+    assert metadata["md5_verified"] is True

@@ -11,7 +11,9 @@ the entries, outside the axes. ``legend.position``:
 - ``right`` — a column beside the axes (clear of a right y axis), keys stacked downward.
 - ``below`` — under the x-axis label.
 - ``inside`` — in the axes at ``legend.inside_loc``.
-- ``none`` — no legends; ``legend.hide`` drops single keys by name.
+- ``none`` — no legends; ``legend.hide`` drops single keys by name. A name no plot draws
+  (not in :data:`KEY_NAMES`) gets a warning, once per figure, when a key is drawn or the
+  figure is saved.
 
 Each key is a :class:`matplotlib.legend.Legend` with ``gid="gl-key:<name>"``, so the keys
 of a returned figure can be found (:func:`find_keys`) and moved or restyled.
@@ -25,6 +27,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, List, Optional, Sequence
 
+from gwaslab.common.log import Log
 from gwaslab.viz.themes import Style
 
 #: Where :func:`draw_key` can put a key (``legend.position``).
@@ -32,6 +35,13 @@ POSITIONS = ("above", "right", "below", "inside")
 #: Gap between the axes (or its decorations) and the keys, and between stacked keys (pt).
 GAP_PT = 4.0
 _ATTR = "_gl_keys"
+_CHECKED_ATTR = "_gl_hide_checked"
+#: Every key name a plot can draw (``legend.hide`` entries). Which of them a figure draws
+#: depends on its data (r2 only with LD), so names are checked against this global set.
+KEY_NAMES = frozenset({
+    "arc_score", "chromatin", "color", "contact", "credible_set", "curve", "difference", "flagged",
+    "group", "hue", "maf", "model", "power", "r2", "scale", "series", "shape", "significance", "size",
+})
 _EXTRA_ATTR = "_gl_extra_keys"
 
 
@@ -83,6 +93,7 @@ def draw_key(ax, handles: Sequence[Any], labels: Sequence[str], *, name: str, st
         from gwaslab.viz.themes import active_style
 
         style = active_style()
+    _check_hidden(ax.figure, style)
     if not len(handles) or name in (style["legend.hide"] or []):
         return None
     if (slot or style["legend.position"]) == "none":
@@ -114,6 +125,21 @@ def key_hidden(name: str, style: Optional[Style] = None) -> bool:
     return name in (style["legend.hide"] or []) or style["legend.position"] == "none"
 
 
+def _check_hidden(fig, style: Style) -> None:
+    """Warn once per figure about ``legend.hide`` names that no plot draws.
+
+    Plots do not pass their Log to the legend layer, so the warning goes through a new
+    :class:`~gwaslab.common.log.Log` (shown in the same stream, or the active ``log_to`` sink).
+    """
+    if fig is None or getattr(fig, _CHECKED_ATTR, False):
+        return
+    setattr(fig, _CHECKED_ATTR, True)
+    unknown = [name for name in style["legend.hide"] or [] if name not in KEY_NAMES]
+    if unknown:
+        Log().warning(f"legend.hide: no plot draws a key named {', '.join(map(repr, unknown))}; "
+                      f"key names are {', '.join(sorted(KEY_NAMES))}")
+
+
 def register_key(ax, name: str, artist) -> None:
     """Record ``artist`` (an inset axes or other artist) as the key ``name`` of ``ax`` for
     :func:`find_keys`; for keys not drawn by :func:`draw_key`, such as colour bars."""
@@ -124,6 +150,7 @@ def register_key(ax, name: str, artist) -> None:
 
 def arrange_all(fig, style: Style) -> None:
     """Place the keys of every axes again with the final layout (called before saving)."""
+    _check_hidden(fig, style)
     for ax in fig.axes:
         if getattr(ax, _ATTR, None):
             arrange_keys(ax, style)
@@ -312,4 +339,4 @@ def _lift_title(ax, specs: List[_KeySpec], renderer) -> None:
     ax._set_title_offset_trans(pad)
 
 
-__all__ = ["POSITIONS", "arrange_all", "covered", "draw_key", "find_keys", "key_hidden", "register_key"]
+__all__ = ["KEY_NAMES", "POSITIONS", "arrange_all", "covered", "draw_key", "find_keys", "key_hidden", "register_key"]

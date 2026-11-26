@@ -44,6 +44,8 @@ def fill_data(
     stays 1.5; a missing DOF gives a missing value). P-to-CHISQ uses one degree of freedom.
     EAF is inferred from MAF with a reference VCF: EAF = 1 - MAF where the reference
     frequency of EA is >= 0.5, otherwise EAF = MAF.
+    With ``overwrite``, rows without an inferred EAF (not in the reference, or MAF missing)
+    keep their existing EAF.
 
 Parameters
 ----------
@@ -149,7 +151,9 @@ def fill_eaf(
     """Fill EAF from MAF and the reference ALT frequency (in place on ``sumstats``).
 
     Only variants with standardised CHR/POS (STATUS ``coords_ok``, when STATUS exists) and
-    non-missing MAF are looked up; variants not found in the reference keep EAF missing.
+    non-missing MAF are looked up. Variants with no inferred EAF (not found in the reference,
+    or MAF missing) keep their existing EAF (missing when there was no EAF column); STATUS
+    ``filled`` gets ``eaf`` only on the rows whose EAF was inferred.
     Raises ``InputError`` when CHR, POS, EA, NEA or MAF is absent and ``UsageError`` without
     ``ref_path``.
 """
@@ -175,12 +179,17 @@ def fill_eaf(
     flipped = ref_ea_af >= 0.5
     eaf = pd.Series(np.where(flipped, 1 - maf, maf), index=maf.index)
     eaf[ref_ea_af.isna()] = np.nan
-    sumstats["EAF"] = np.nan
-    sumstats.loc[to_check, "EAF"] = eaf
-    write_status(sumstats, sumstats["EAF"].notna(), filled="eaf")  # EAF from the panel, per row
+    inferred = pd.Series(False, index=sumstats.index)
+    inferred.loc[to_check] = eaf.notna().to_numpy()
+    had_eaf = "EAF" in sumstats.columns
+    kept = int((~inferred & sumstats["EAF"].notna()).sum()) if had_eaf else 0
+    if not had_eaf:
+        sumstats["EAF"] = np.nan
+    sumstats.loc[inferred, "EAF"] = eaf[inferred.loc[to_check].to_numpy()]
+    write_status(sumstats, inferred, filled="eaf")  # EAF from the panel, per row
     log.write("    Flipping MAF to obtain EAF for {} variants".format(int((flipped & ref_ea_af.notna()).sum())))
-    log.write("    Inferred EAF for {} variants; EAF is missing for {} variants".format(
-        int(sumstats["EAF"].notna().sum()), int(sumstats["EAF"].isna().sum())))
+    log.write("    Inferred EAF for {} variants; kept the existing EAF for {} variants; EAF is missing for {} variants".format(
+        int(inferred.sum()), kept, int(sumstats["EAF"].isna().sum())))
     return 1, 1
 
 

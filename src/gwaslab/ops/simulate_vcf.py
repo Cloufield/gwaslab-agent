@@ -39,6 +39,30 @@ def _make_blocks_by_bp(pos: np.ndarray, window_bp: int) -> List[Tuple[int, int]]
 # VCF reading helpers
 # =============================================================================
 
+def _alt_alleles(vcf_data: dict) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Expand VCF records to one entry per ALT allele.
+
+    Returns the record row of each entry, its ALT and its AF (NaN when the VCF has no AF for
+    that ALT). A record without any ALT keeps one entry (its first, empty or ``.``, ALT).
+    A one-value AF belongs to the first ALT only.
+    """
+    alts = _decode_text(vcf_data["variants/ALT"])
+    if alts.ndim == 1:
+        alts = alts[:, np.newaxis]
+    af = vcf_data.get("variants/AF")
+    info = vcf_data.get("variants/INFO")
+    if af is None and info is not None and "AF" in (getattr(info.dtype, "names", None) or ()):
+        af = info["AF"]
+    freq = np.full(alts.shape, np.nan)
+    if af is not None:
+        af = np.asarray(af, dtype=float).reshape(len(alts), -1)[:, :alts.shape[1]]
+        freq[:, :af.shape[1]] = af
+    keep = ~np.isin(alts, ["", "."])
+    keep[:, 0] = True
+    rows, cols = np.nonzero(keep)
+    return rows, alts[rows, cols], freq[rows, cols]
+
+
 def _read_vcf_variants(
     vcf_path: str,
     region: Optional[Tuple[Union[int, str], int, int]] = None,
@@ -69,7 +93,6 @@ Returns
 pl.DataFrame
     Polars DataFrame with columns: CHR, POS, EA, NEA, EAF, INFO (if available)
 """
-    from allel import GenotypeArray
     from gwaslab.io.formats.vcf import read_vcf_arrays as read_vcf
     import polars as pl
     
@@ -154,50 +177,14 @@ pl.DataFrame
     else:
         ref_data = np.asarray(ref_data, dtype=object)
     
-    alt_data = vcf_data["variants/ALT"]
-    # ALT can be 2D array (multiple ALT alleles per variant)
-    if alt_data.ndim == 2:
-        # Take first ALT allele
-        alt_data = alt_data[:, 0]
-    if isinstance(alt_data[0], (bytes, np.bytes_)):
-        alt_data = np.char.decode(alt_data.astype("S"), "utf-8")
-    else:
-        alt_data = np.asarray(alt_data, dtype=object)
-    
-    # Extract EAF from INFO field (AF) if available, otherwise compute from genotypes
-    # Note: scikit-allel automatically extracts standard INFO fields like AF as variants/AF,
-    # not as variants/INFO["AF"]. Check both locations for compatibility.
-    eaf_data = np.full(n_variants, np.nan, dtype=float)
-    
-    # First, try variants/AF (scikit-allel's automatic extraction)
-    if "variants/AF" in vcf_data:
-        af_info = vcf_data["variants/AF"]
-        if af_info.ndim == 2:
-            eaf_data = af_info[:, 0].astype(float)
-        else:
-            eaf_data = af_info.astype(float)
-    # Fallback: try variants/INFO["AF"] (structured array access)
-    elif "variants/INFO" in vcf_data and hasattr(vcf_data["variants/INFO"].dtype, 'names') and "AF" in vcf_data["variants/INFO"].dtype.names:
-        af_info = vcf_data["variants/INFO"]["AF"]
-        if af_info.ndim == 2:
-            eaf_data = af_info[:, 0].astype(float)
-        else:
-            eaf_data = af_info.astype(float)
-    
-    # If EAF still missing, try to compute from genotypes (vectorized)
-    if np.any(np.isnan(eaf_data)) and "calldata/GT" in vcf_data:
-        # Compute AF from genotypes for missing values (vectorized)
-        gt_array = GenotypeArray(vcf_data["calldata/GT"])
-        n_alt = gt_array.to_n_alt(fill=-1)  # -1 for a missing call
-        # Convert to float and handle missing genotypes (scikit-allel uses -1 for missing, not NaN)
-        n_alt = n_alt.astype(float)
-        n_alt[n_alt < 0] = np.nan  # Map missing genotypes (-1) to NaN
-        # Vectorized: compute allele frequency: mean of alt allele counts / 2 (NaN-aware)
-        computed_eaf = np.nanmean(n_alt, axis=1) / 2.0
-        # Vectorized: fill in missing values using boolean indexing
-        nan_mask = np.isnan(eaf_data)
-        eaf_data[nan_mask] = computed_eaf[nan_mask]
-    
+    # One row per ALT allele: an unsplit multi-allelic record gives one row per ALT,
+    # each with its own AF; the genotypes of each row count copies of that ALT only.
+    rows, alt_data, eaf_data = _alt_alleles(vcf_data)
+    chr_data, pos_data, ref_data = chr_data[rows], pos_data[rows], ref_data[rows]
+    if snpid_data is not None:
+        snpid_data = snpid_data[rows]
+    n_variants = len(rows)
+
     # If still missing, use a default (0.5 for common variants) - vectorized
     nan_count = np.isnan(eaf_data).sum()
     if nan_count > 0:
@@ -207,7 +194,7 @@ pl.DataFrame
     # Extract INFO score if available
     info_data = np.full(n_variants, np.nan, dtype=float)
     if "variants/INFO" in vcf_data and "INFO" in vcf_data["variants/INFO"].dtype.names:
-        info_data = vcf_data["variants/INFO"]["INFO"].astype(float)
+        info_data = vcf_data["variants/INFO"]["INFO"].astype(float)[rows]
     
     # Create Polars DataFrame directly for better performance
     # Convert object arrays to proper types for Polars
@@ -245,7 +232,7 @@ pl.DataFrame
     
     # Sort by position (Polars is much faster)
     # All columns are now properly typed (Utf8, Int64, Float64), so sorting will work
-    df = df.sort(["CHR", "POS"])
+    df = df.sort(["CHR", "POS"], maintain_order=True)
     
     log.write(f" -Loaded {df.height} variants")
     return df

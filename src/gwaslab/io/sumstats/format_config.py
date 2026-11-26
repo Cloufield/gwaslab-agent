@@ -50,16 +50,16 @@ def _load_format_config(*, fmt=None, readargs=None, other=None, log=None, sumsta
             expanded = sorted(glob.glob(sumstats_path))
             if expanded:
                 detection_path = expanded[0]
-        elif "@" in sumstats_path:
-            # Try to find the first matching file
-            dirname = os.path.dirname(sumstats_path)
+        elif "@" in os.path.basename(sumstats_path):
+            # Try to find the first matching file (@ in the file name stands for the chromosome)
+            dirname = os.path.dirname(sumstats_path) or "."
             basename = os.path.basename(sumstats_path)
-            pat = basename.replace("@", r"(\w+)")
+            pat = r"(\w+)".join(re.escape(part) for part in basename.split("@"))
             if os.path.exists(dirname):
                 files = os.listdir(dirname)
                 files.sort()
                 for file in files:
-                    result = re.match(pat, file)
+                    result = re.fullmatch(pat, file)
                     if result:
                         detection_path = os.path.join(dirname, file)
                         break

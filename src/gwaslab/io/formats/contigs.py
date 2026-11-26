@@ -13,7 +13,7 @@ VCF_BCF_SUFFIXES = (".vcf.gz", ".vcf.bgz", ".vcf.bgzf", ".bcf", ".vcf")
 GTF_GFF_SUFFIXES = (".gtf.gz", ".gff.gz", ".gtf", ".gff")
 FASTA_SUFFIXES = (".fa.gz", ".fasta.gz", ".fa.bgz", ".fasta.bgz", ".fa", ".fasta")
 PLINK_SUFFIXES = (".bim", ".map", ".pvar", ".pvar.zst")
-BED_SUFFIXES = (".bed", ".bed.gz")
+BED_SUFFIXES = (".bed", ".bed.gz", ".bed.bgz", ".bed.zst")
 
 
 def open_variant_file(path):

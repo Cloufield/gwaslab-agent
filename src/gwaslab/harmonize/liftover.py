@@ -13,6 +13,7 @@ from gwaslab.algorithm.allele.complement import _COMPLEMENT
 from gwaslab.algorithm.core.liftover import index_blocks, lift_points
 from gwaslab.common.errors import DependencyError, UsageError
 from gwaslab.common.log import Log
+from gwaslab.common.registry import record_input
 from gwaslab.io.formats.chain import iter_chain_blocks
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.reference.common_data import get_bridge_chain, get_chain
@@ -198,6 +199,7 @@ def _bridge_pass(chromosomes, positions, valid, lifted, multiple, reverse_strand
             pending[rows] = False
     if pending.any():
         bridge = get_bridge_chain(log=log)
+        record_input("bridge_chain_path", bridge)
         index, _ = _load_index(bridge, source_mapper=source_mapper, target_mapper=target_mapper, log=log)
         indexed_chromosomes.update(index)
         started = perf_counter()
@@ -245,6 +247,7 @@ def _liftover_variant(
             chain_path = get_chain(from_build=source_build, to_build=target_build, log=log)
         except (OSError, RuntimeError) as exc:
             raise DependencyError(f"Cannot obtain chain for {source_build} to {target_build}: {exc}") from exc
+    record_input("chain_path", chain_path)  # the step record keeps which chain was read
 
     xymt = mapper.xymt_num if mapper is not None else None
     with log.muted():

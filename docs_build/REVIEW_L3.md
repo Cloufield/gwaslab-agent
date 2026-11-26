@@ -1,6 +1,6 @@
 # L3 检查记录（2026-11-26）
 
-[REVIEW_PLAN.md](REVIEW_PLAN.md) 的 L3：`analysis/`、`extension/`、`viz/`，代码、文档、测试三方对照。
+逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L3：`analysis/`、`extension/`、`viz/`，代码、文档、测试三方对照。
 五个只读审阅（LD/clumping/精细定位、MR/PRS/其他分析、extension、viz 数据、viz 外观），加上 L1、L2 转来的两项。修复分给四个代理按文件分头做，共用文件（`api/panels.py`、`qc/normalize_args.py`、`analysis_variants.py` 的 `get_proxy` 文档、`multi_mixins/analysis.py` 的 `run_mtag` 文档、`docs/CLI.md`、基线、生成文件、图库图片）自己改。每条标明处理：
 
 - **已修**：本层修掉，附测试（期望值由公式或输入直接写出，不由被测代码算）。

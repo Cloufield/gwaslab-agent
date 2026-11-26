@@ -10,6 +10,8 @@ study.flip_allele_stats()
 
 Use the FASTA for the **target build** to check the alleles after moving the coordinates. The reference check reports how many variants it compared and how many were skipped because their chromosomes were absent from the FASTA.
 
+The step record of `liftover` names the chain that was read under `inputs`: `chain_path` (the shipped chain, or the one you passed) and, with `bridge_chain=True`, `bridge_chain_path`, each with its path and `blake2b` fingerprint. `study.history()` and `gwaslab io history --in study.gsf` show them. A chain GWASLab chose is not added to the parameters, so a replay chooses the chain for the builds again.
+
 ## Recovering unmapped GRCh37 positions
 
 Set `bridge_chain=True` to try the UCSC bridge chain for eligible GRCh37 positions without a usable primary mapping to GRCh38. GWASLab downloads and caches the auxiliary chain when it needs it. The log reports the primary mapped, bridge recovered and final unmapped counts.

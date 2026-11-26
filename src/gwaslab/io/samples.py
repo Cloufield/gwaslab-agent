@@ -21,6 +21,9 @@ def sample_table(source, *, id_columns=()):
     elif ".parquet" in Path(source).suffixes:
         frame = read_table(source)
     else:
+        from gwaslab.io.files import require_input_file
+
+        require_input_file(source, "Sample table")
         suffixes = Path(source).suffixes
         sep = r"\s+"
         if ".csv" in suffixes:

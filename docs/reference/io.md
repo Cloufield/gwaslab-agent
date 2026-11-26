@@ -247,14 +247,14 @@ Read GCTA GREML ``.hsq`` files and parse heritability estimates.
 === "CLI"
 
     ```bash
-    gwaslab heritability read-greml --out result.tsv
+    gwaslab io read-greml --path PATH --out result.tsv
     ```
 
 input `none`; output `table`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | list[str] | `null` | GREML ``.hsq`` files to parse (required; ``UsageError`` when empty). |
+| `path` | `--path` | list[str] | required | GREML ``.hsq`` files to parse (required; ``UsageError`` when empty). |
 
 ### Python parameters
 
@@ -320,14 +320,14 @@ Read LDSC log files and parse heritability or genetic correlation results.
 === "CLI"
 
     ```bash
-    gwaslab heritability read-ldsc --out result.tsv
+    gwaslab io read-ldsc --path PATH --out result.tsv
     ```
 
 input `none`; output `table`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | list[str] | `null` | LDSC ``.log`` files to parse (required; ``UsageError`` when empty). |
+| `path` | `--path` | list[str] | required | LDSC ``.log`` files to parse (required; ``UsageError`` when empty). |
 | `mode` | `--mode` | str | `"h2"` | ``h2`` for heritability logs or ``rg`` for genetic correlation logs. |
 
 ### Python parameters
@@ -351,8 +351,7 @@ Read PIP and credible set files of this study written by a fine-mapping run.
 === "CLI"
 
     ```bash
-    gwaslab finemap read-pipcs --in s.gsf --prefix PREFIX \
-      --out result.tsv
+    gwaslab io read-pipcs --in s.gsf --prefix PREFIX --out result.tsv
     ```
 
 input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
@@ -382,14 +381,14 @@ Read Popcorn output files and parse cross-population genetic correlation results
 === "CLI"
 
     ```bash
-    gwaslab heritability read-popcorn --out result.tsv
+    gwaslab io read-popcorn --path PATH --out result.tsv
     ```
 
 input `none`; output `table`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
-| `filelist` | `--filelist` | list[str] | `null` | Popcorn output files to parse (required; ``UsageError`` when empty). |
+| `path` | `--path` | list[str] | required | Popcorn output files to parse (required; ``UsageError`` when empty). |
 
 ### Python parameters
 
@@ -413,7 +412,7 @@ Read individual scores or combine chromosome-specific PLINK score files.
 === "CLI"
 
     ```bash
-    gwaslab prs read-prs --path PATH --out result.tsv
+    gwaslab io read-prs --path PATH --out result.tsv
     ```
 
 input `none`; output `table`.

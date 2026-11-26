@@ -5,6 +5,7 @@ import pandas as pd
 from gwaslab.io.formats.tabular import read_delimited
 from os import path
 from os.path import exists
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.chromosome_mapper import ChromosomeMapper
 from gwaslab.io.formats.compress import PANDAS_GZIP_COMPRESSION
@@ -144,7 +145,7 @@ pandas.DataFrame
     import polars as pl
     
     if isinstance(filepath_or_buffer, str) and not exists(filepath_or_buffer):
-        raise ValueError("GTF file does not exist: %s" % filepath_or_buffer)
+        raise InputError(f"GTF file not found: {filepath_or_buffer}")
     
     if features is not None:
         features = set(features)

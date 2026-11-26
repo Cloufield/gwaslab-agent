@@ -1,3 +1,4 @@
+from gwaslab.io.files import chr_path, has_chr_placeholder
 from gwaslab.io.formats.tabular import read_delimited, write_delimited
 from typing import Optional, Tuple
 import numpy as np
@@ -226,7 +227,7 @@ Examples
     log.write(" -Created temporary directory: {}".format(temp_dir))
     
     chromosomes = sumstats["CHR"].unique()
-    split_panel = "@" in bfile
+    split_panel = has_chr_placeholder(bfile)
     shards = dict(zip(chromosomes, ref_bim)) if split_panel and len(ref_bim) == len(chromosomes) else {}
     whole_panel = not split_panel and len(ref_bim) == 1
     candidates = sumstats
@@ -242,7 +243,7 @@ Examples
                     ids = shards[chrom]["SNPID"]
                 else:
                     # A conversion may have returned sidecars for only some chromosomes.
-                    prefix = bfile.replace("@", str(chrom))
+                    prefix = chr_path(bfile, chrom)
                     if filetype == "bfile":
                         ids = read_delimited(prefix + ".bim", usecols=[1], header=None, sep=r"\s+",
                                              converters={1: str})[1]
@@ -329,7 +330,7 @@ def _run_plink_clumps(chromosomes, *, temp_dir, out, bfile, filetype, plink2, me
         log.write(" -Performing clumping for CHR {}...".format(chrom))
         require_tool(plink2, "PLINK2", log=log)
         attempted += 1
-        file_flag = "--{} {}".format("bfile" if filetype == "bfile" else "pfile", bfile.replace("@", str(chrom)))
+        file_flag = "--{} {}".format("bfile" if filetype == "bfile" else "pfile", chr_path(bfile, chrom))
         memory_flag = "--memory {}".format(memory) if memory is not None else ""
         script = (f"{plink2} {file_flag} --chr {_plink_chr_label(chrom)} --clump {clump} "
                   f"--clump-field {field} --clump-snp-field SNPID {p_flags.format(*thresholds)} "

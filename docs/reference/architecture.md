@@ -16,22 +16,22 @@ The graph covers 18 packages and 411 modules in six layers. Upward imports: 1. T
 <div class="arx-static gl-diagram-scroll" role="region" aria-label="Architecture layers" tabindex="0">
 <table><thead><tr><th>Layer</th><th>Package</th><th>Modules</th><th>Lines</th><th>Ops</th><th>Role</th></tr></thead><tbody>
 <tr><td>L5</td><td><code>gwaslab</code></td><td>3</td><td>215</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
-<tr><td>L5</td><td><code>gwaslab_cli</code></td><td>20</td><td>4285</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
+<tr><td>L5</td><td><code>gwaslab_cli</code></td><td>20</td><td>4302</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
 <tr><td>L5</td><td><code>_gwaslab_catalog</code></td><td>1</td><td>131</td><td></td><td>lightweight reader for the operation catalog and built-in pipelines</td></tr>
 <tr><td>L4</td><td><code>gwaslab.pipeline</code></td><td>4</td><td>787</td><td></td><td>YAML pipelines, runner and provenance</td></tr>
 <tr><td>L4</td><td><code>gwaslab.api</code></td><td>9</td><td>3701</td><td>55</td><td>gl.* functions registered as ops</td></tr>
-<tr><td>L4</td><td><code>gwaslab.sumstats</code></td><td>27</td><td>9371</td><td>112</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
+<tr><td>L4</td><td><code>gwaslab.sumstats</code></td><td>27</td><td>9376</td><td>112</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
 <tr><td>L4</td><td><code>gwaslab.phenotype</code></td><td>3</td><td>712</td><td></td><td>individual-level traits, covariates and analysis samples</td></tr>
-<tr><td>L3</td><td><code>gwaslab.analysis</code></td><td>48</td><td>11395</td><td></td><td>statistical analyses and external-tool runners</td></tr>
-<tr><td>L3</td><td><code>gwaslab.viz</code></td><td>99</td><td>14068</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
+<tr><td>L3</td><td><code>gwaslab.analysis</code></td><td>48</td><td>11407</td><td></td><td>statistical analyses and external-tool runners</td></tr>
+<tr><td>L3</td><td><code>gwaslab.viz</code></td><td>99</td><td>14095</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
 <tr><td>L3</td><td><code>gwaslab.extension</code></td><td>11</td><td>2898</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
-<tr><td>L2</td><td><code>gwaslab.ops</code></td><td>22</td><td>6197</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
-<tr><td>L2</td><td><code>gwaslab.harmonize</code></td><td>16</td><td>5981</td><td></td><td>alignment of sumstats against references</td></tr>
-<tr><td>L2</td><td><code>gwaslab.qc</code></td><td>13</td><td>3245</td><td></td><td>standardisation of one sumstats table</td></tr>
-<tr><td>L1</td><td><code>gwaslab.reference</code></td><td>11</td><td>3330</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
-<tr><td>L1</td><td><code>gwaslab.io</code></td><td>45</td><td>12278</td><td></td><td>readers and writers</td></tr>
+<tr><td>L2</td><td><code>gwaslab.ops</code></td><td>22</td><td>6184</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
+<tr><td>L2</td><td><code>gwaslab.harmonize</code></td><td>16</td><td>5987</td><td></td><td>alignment of sumstats against references</td></tr>
+<tr><td>L2</td><td><code>gwaslab.qc</code></td><td>13</td><td>3254</td><td></td><td>standardisation of one sumstats table</td></tr>
+<tr><td>L1</td><td><code>gwaslab.reference</code></td><td>11</td><td>3337</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
+<tr><td>L1</td><td><code>gwaslab.io</code></td><td>45</td><td>12349</td><td></td><td>readers and writers</td></tr>
 <tr><td>L0</td><td><code>gwaslab.schema</code></td><td>18</td><td>3212</td><td></td><td>the sumstats data model: headers, dtypes, STATUS, builds, chromosomes</td></tr>
-<tr><td>L0</td><td><code>gwaslab.common</code></td><td>19</td><td>3074</td><td></td><td>infrastructure with no GWAS knowledge (registry, errors, log, settings)</td></tr>
+<tr><td>L0</td><td><code>gwaslab.common</code></td><td>19</td><td>3097</td><td></td><td>infrastructure with no GWAS knowledge (registry, errors, log, settings)</td></tr>
 <tr><td>L0</td><td><code>gwaslab.algorithm</code></td><td>42</td><td>7565</td><td></td><td>pure numerical functions on scalars and numpy arrays</td></tr>
 </tbody></table>
 </div>

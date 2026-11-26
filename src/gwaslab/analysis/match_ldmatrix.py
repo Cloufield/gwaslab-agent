@@ -8,6 +8,7 @@ from urllib.parse import quote
 import numpy as np
 import pandas as pd
 
+from gwaslab.io.files import chr_path
 from gwaslab.analysis.finemap_inputs import (
     VARIANT_COLUMNS,
     extract_variants_in_locus,
@@ -66,7 +67,7 @@ def _prepare_locus(sumstats, lead, references, suffixes, *, window_kb, species, 
     matched, matched_sources = [], {}
     for index, (kind, path) in enumerate(references, 1):
         try:
-            location = id(path) if kind == "precomputed" else Path(str(path).replace("@", interval.contig)).absolute()
+            location = id(path) if kind == "precomputed" else Path(chr_path(path, interval.contig)).absolute()
             key = kind, location
             if key not in matched_sources:
                 source = path if kind == "precomputed" else open_panel(location, kind, region=interval, species=species, build=build)

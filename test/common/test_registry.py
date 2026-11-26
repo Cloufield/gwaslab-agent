@@ -125,3 +125,45 @@ def test_explicit_tool_path_satisfies_requires():
             return 1
 
     assert T().run(plink2="/opt/custom/plink2") == 1
+
+
+class Chooser:
+    def __init__(self, files: list[Path]) -> None:
+        self.data = pd.DataFrame({"CHR": [1]})
+        self.meta: dict = {}
+        self.files = files
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def choose(self) -> "Chooser":
+        """Read files the op chose itself."""
+        from gwaslab.common.registry import record_input
+
+        for name, path in zip(("ref", "ref", "other"), self.files):
+            record_input(name, path)
+        return self
+
+    @op(group="ops", input="sumstats", output="sumstats")
+    def outer(self) -> "Chooser":
+        """Run choose as a nested op."""
+        return self.choose()
+
+
+def test_record_input_adds_chosen_files_to_the_outermost_step(tmp_path):
+    import hashlib
+
+    from gwaslab.common.registry import record_input
+
+    files = [tmp_path / name for name in ("a.txt", "b.txt", "c.txt")]
+    for i, path in enumerate(files):
+        path.write_bytes(b"x" * (i + 1))
+    record_input("ref", files[0])  # outside an op: nothing to record into
+    for call in ("choose", "outer"):
+        obj = Chooser(files)
+        getattr(obj, call)()
+        steps = obj.meta["gwaslab"]["steps"]
+        assert [s["op"] for s in steps] == [f"ops.{call}"]
+        expected = {name: {"path": str(path),
+                           "blake2b": hashlib.blake2b(str(i + 1).encode() + b"x" * (i + 1), digest_size=16).hexdigest()}
+                    for name, (i, path) in (("ref", (0, files[0])), ("other", (2, files[2])))}
+        assert steps[0]["inputs"] == expected  # the first file recorded under a name is kept
+        assert steps[0]["params"] == {}

@@ -8,6 +8,7 @@ byte keeps its ASCII value.
 
 import gzip
 import io
+import re
 import types
 import warnings
 
@@ -15,6 +16,7 @@ import numpy as np
 import pytest
 
 import gwaslab.io.formats.fasta as F
+from gwaslab.common.errors import InputError
 from gwaslab.common.log import Log
 from gwaslab.io.formats.fasta import (
     FastaRecord,
@@ -215,7 +217,7 @@ def test_fasta_parse_missing_file_raises(tmp_path, backend):
     missing = str(tmp_path / "missing.fa")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
-        with pytest.raises(FileNotFoundError):
+        with pytest.raises(InputError, match=f"FASTA file not found: {re.escape(missing)}"):
             parse_fasta(missing)
 
 

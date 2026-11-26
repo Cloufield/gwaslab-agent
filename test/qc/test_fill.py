@@ -1434,3 +1434,31 @@ def test_fill_eaf_orientation_with_multiallelic_reference(tmp_path):
     assert np.isnan(out["EAF"].iloc[4])
     assert status.get(out["STATUS"], "filled").tolist() == ["eaf"] * 4 + ["none"]
     assert "EAF" not in df.columns
+
+
+def test_fill_eaf_overwrite_keeps_existing_eaf_where_none_is_inferred(tmp_path):
+    """overwrite=True replaces EAF only where the reference gives one (maintainer decision 2026-11-26).
+
+    Reference: 1:100 A>G AF 0.8. Rows: 100 G/A MAF 0.2 -> inferred 0.8 (old 0.5 replaced);
+    400 not in the reference -> keeps 0.33; 100 with MAF missing -> keeps 0.7; 500 with no
+    old EAF and no reference -> missing. STATUS filled is eaf only on the replaced row.
+    """
+    import pysam
+
+    from gwaslab.schema import status
+
+    vcf = tmp_path / "ref.vcf"
+    vcf.write_text(
+        "##fileformat=VCFv4.2\n##contig=<ID=1,length=1000>\n"
+        '##INFO=<ID=AF,Number=A,Type=Float,Description="AF">\n'
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+        "1\t100\t.\tA\tG\t.\t.\tAF=0.8\n")
+    pysam.tabix_index(str(vcf), preset="vcf", force=True)
+    df = pd.DataFrame({"CHR": [1] * 4, "POS": [100, 400, 100, 500], "EA": ["G", "A", "G", "A"],
+                       "NEA": ["A", "C", "A", "C"], "MAF": [0.2, 0.1, np.nan, 0.1],
+                       "EAF": [0.5, 0.33, 0.7, np.nan]})
+    df["STATUS"] = status.set(status.set(status.new(4), chr="valid"), pos="valid")
+    out = fill_data(df, cols=["EAF"], overwrite=True, ref_path=str(vcf) + ".gz", log=Log(verbose=False))
+    np.testing.assert_allclose(out["EAF"].iloc[:3], [0.8, 0.33, 0.7], rtol=1e-12)
+    assert np.isnan(out["EAF"].iloc[3])
+    assert status.get(out["STATUS"], "filled").tolist() == ["eaf", "none", "none", "none"]

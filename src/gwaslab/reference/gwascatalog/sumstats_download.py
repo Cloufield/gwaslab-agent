@@ -312,7 +312,9 @@ def _find_sumstats_download_url(gcst_id: str, timeout: int, log: Log, harmonised
             log.write(f" -Trying direct download endpoint: {endpoint}")
             response = http_get(endpoint, stream=True, timeout=timeout, check=False, allow_redirects=False)
             try:
-                if response.status_code >= 400:
+                if 400 <= response.status_code < 500:
+                    continue  # the Catalog has no such file: not a network failure
+                if response.status_code >= 500:
                     raise NetworkError(f"HTTP {response.status_code} from {endpoint}")
                 url = urljoin(endpoint, response.headers["Location"]) if response.is_redirect else response.url
             finally:
@@ -326,16 +328,19 @@ def _find_sumstats_download_url(gcst_id: str, timeout: int, log: Log, harmonised
 
     message = f"Unable to locate downloadable summary statistics for {gcst_id}"
     if last_error is not None:
-        raise RuntimeError(f"{message}: {last_error}") from last_error
-    raise RuntimeError(message)
+        # the Catalog could not be reached or failed: a network problem (DependencyError)
+        raise NetworkError(f"{message}: {last_error}") from last_error
+    raise InputError(f"{message}: the GWAS Catalog lists no summary statistics file for this study")
 
 
 def _verify_catalog_md5(data_path, metadata, inferred_name, chunk_size):
+    """Raise InputError when the downloaded file does not match the Catalog MD5 checksum."""
     expected = metadata.get("md5sum")
     if expected is not None:
         observed = _compute_md5(str(data_path), chunk_size=chunk_size)
-        if observed != expected:
-            raise RuntimeError(f"MD5 mismatch for {inferred_name}: expected {expected}, observed {observed}")
+        if observed.lower() != expected.lower():
+            raise InputError(f"MD5 mismatch for downloaded file {inferred_name}: expected {expected}, "
+                             f"actual {observed}; the download is corrupt or incomplete")
         metadata["md5_verified"] = True
 
 
@@ -385,10 +390,12 @@ Raises
 ------
     InputError
         If GCST ID format is invalid.
-    RuntimeError
-        If no downloadable summary statistics URL can be found.
+    InputError
+        If the Catalog lists no downloadable file for the study, or the downloaded
+        file does not match its MD5 checksum.
     NetworkError
-        If the download request fails.
+        If the Catalog cannot be reached or a download request fails
+        (a ``DependencyError``, exit code 4).
 """
     logger = log if log is not None else Log()
     if not isinstance(gcst_id, str) or not GCST_ID.fullmatch(gcst_id.strip()):

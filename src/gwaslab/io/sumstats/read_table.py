@@ -200,7 +200,12 @@ def _check_path_and_header(sumstats=None,
                     log.write(" -Trying to load {}...".format(inpath))
                     raw_cols, inpath_chr_list, inpath_chr_num_list = _process_inpath_and_load_header(inpath, meta_data, readargs, log)
             except FileNotFoundError:
-                raise first_error  # neither the path nor its .gz twin exists: report the path given
+                # neither the path nor its .gz twin exists: report the path given
+                if isinstance(first_error, FileNotFoundError):
+                    from gwaslab.common.errors import InputError
+                    message = str(first_error) if "match pattern" in str(first_error) else f"Sumstats file not found: {sumstats}"
+                    raise InputError(message) from first_error
+                raise first_error
             except (OSError, ValueError, KeyError) as e:
                 raise ValueError("Please input a valid path, and make sure the separator is correct and the "
                                  f"columns you specified are in the file ({e}).") from e
@@ -283,7 +288,8 @@ def _process_inpath_and_load_header(inpath, meta_data, readargs, log):
         raw_cols = row_one.columns
         return raw_cols, inpath_chr_list, inpath_chr_num_list
 
-    if "@" in inpath:
+    # only an @ in the file name is a chromosome placeholder; a directory name may contain @
+    if "@" in os.path.basename(inpath):
         log.write(" -Detected @ in path: load sumstats by each chromosome...")
         inpath_chr_list=[]
         inpath_chr_num_list=[]
@@ -299,7 +305,7 @@ def _process_inpath_and_load_header(inpath, meta_data, readargs, log):
                 # get chr
                 chr_matched = str(result.group(1))
                 inpath_chr_num_list.append(chr_matched)
-                inpath_chr_list.append(inpath.replace("@",str(chr_matched))  )
+                inpath_chr_list.append(os.path.join(dirname, file))
         
         log.write(" -Chromosomes detected:",",".join(inpath_chr_num_list))
         if not inpath_chr_list:

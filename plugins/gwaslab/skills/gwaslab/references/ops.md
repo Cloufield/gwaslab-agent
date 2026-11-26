@@ -1322,7 +1322,7 @@ input `none`, output `table`
 | `--comment` | str | null | Prefix of comment lines to skip. |
 | `--verbose` | bool | false | Write progress to the log. |
 
-### `gwaslab heritability read-greml`
+### `gwaslab io read-greml`
 
 Op ID `io.read_greml` · Python `gwaslab.io.read_table`
 
@@ -1332,7 +1332,7 @@ input `none`, output `table`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--filelist` | list[str] | null | GREML ``.hsq`` files to parse (required; ``UsageError`` when empty). |
+| `--path` | list[str] | required | GREML ``.hsq`` files to parse (required; ``UsageError`` when empty). |
 
 ### `gwaslab io read-gtf`
 
@@ -1351,7 +1351,7 @@ input `none`, output `table`
 | `--expand-attribute-column` | bool | true | Expand the ``attribute`` column into separate columns. |
 | `--infer-biotype-column` | bool | false | Infer the biotype from the ``source`` column when biotype columns are missing. |
 
-### `gwaslab heritability read-ldsc`
+### `gwaslab io read-ldsc`
 
 Op ID `io.read_ldsc` · Python `gwaslab.io.read_table`
 
@@ -1361,10 +1361,10 @@ input `none`, output `table`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--filelist` | list[str] | null | LDSC ``.log`` files to parse (required; ``UsageError`` when empty). |
+| `--path` | list[str] | required | LDSC ``.log`` files to parse (required; ``UsageError`` when empty). |
 | `--mode` | str | "h2" | ``h2`` for heritability logs or ``rg`` for genetic correlation logs. |
 
-### `gwaslab finemap read-pipcs`
+### `gwaslab io read-pipcs`
 
 Op ID `io.read_pipcs` · Python `gwaslab.Sumstats.read_pipcs`
 
@@ -1382,7 +1382,7 @@ input `sumstats`, output `table`, needs SNPID, CHR, POS
 | `--out` | path | null | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
 | `--verbose` | bool | true | Write progress to the log. |
 
-### `gwaslab heritability read-popcorn`
+### `gwaslab io read-popcorn`
 
 Op ID `io.read_popcorn` · Python `gwaslab.io.read_table`
 
@@ -1392,9 +1392,9 @@ input `none`, output `table`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--filelist` | list[str] | null | Popcorn output files to parse (required; ``UsageError`` when empty). |
+| `--path` | list[str] | required | Popcorn output files to parse (required; ``UsageError`` when empty). |
 
-### `gwaslab prs read-prs`
+### `gwaslab io read-prs`
 
 Op ID `io.read_prs` · Python `gwaslab.read_prs`
 

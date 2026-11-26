@@ -1,6 +1,6 @@
 # L0 检查记录（2026-11-26）
 
-[REVIEW_PLAN.md](REVIEW_PLAN.md) 的 L0：`algorithm/`、`schema/`、`common/` 与 31 个计算页、ARCHITECTURE.md 和测试三方对照。
+逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L0：`algorithm/`、`schema/`、`common/` 与 31 个计算页、ARCHITECTURE.md 和测试三方对照。
 五个只读审阅（计算页分四组，schema/common 一组）加上 4 个已知 xfail。每条标明处理：
 
 - **已修**：本层修掉，附测试。

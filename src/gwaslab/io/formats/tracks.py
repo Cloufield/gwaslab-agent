@@ -19,7 +19,7 @@ from gwaslab.io.formats.tabular import read_delimited
 
 from gwaslab.common.log import Log
 from gwaslab.common.package_data import DATA_DIR
-from gwaslab.io.formats.bed import read_bed
+from gwaslab.io.formats.bed import BED_SUFFIXES, read_bed
 from gwaslab.io.formats.bedpe import read_bedpe
 from gwaslab.io.formats.bigwig_bigbed import (
     BIGBED_SUFFIXES,
@@ -68,7 +68,7 @@ def detect_track_format(path: str, log: Optional[Log] = None) -> str:
     lower = str(path).lower()
     if lower.endswith((".gtf", ".gtf.gz", ".gff", ".gff.gz")):
         return "gtf"
-    if lower.endswith((".bed", ".bed.gz")):
+    if lower.endswith(BED_SUFFIXES):
         return "bed"
     if lower.endswith(BIGWIG_SUFFIXES):
         return "bigwig"

@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+from gwaslab.io.files import chr_path, has_chr_placeholder
 from gwaslab.common.errors import DependencyError, InputError, UsageError
 from gwaslab.io.formats.genotypes import iter_vcf_rows, vcf_diploid_row
 from gwaslab.io.genotypes import open_genotypes
@@ -310,10 +311,10 @@ def clump_native(sumstats, *, bfile=None, pfile=None, vcf=None, species="homo sa
     if associations.empty:
         return sumstats.iloc[:0].copy(), pd.DataFrame(), ""
     fmt, template = references[0]
-    shards = associations.groupby("CHR", sort=False) if "@" in template else [(None, associations)]
+    shards = associations.groupby("CHR", sort=False) if has_chr_placeholder(template) else [(None, associations)]
     kept, reference_ids, reports = [], [], []
     for chrom, study in shards:
-        path = template if chrom is None else template.replace("@", str(chrom))
+        path = template if chrom is None else chr_path(template, chrom)
         dataset = open_genotypes(path, format=fmt, species=species, build=build)
         original, matched_ids, raw = _clump_panel(dataset, study, p1=clump_p1, p2=clump_p2, r2=clump_r2,
                                                    radius=radius, memory=budget, threads=threads, scaled=scaled,

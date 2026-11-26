@@ -936,8 +936,10 @@ Output kinds:
 | dict | `style_overrides={"labels.fontsize": 9}` | `--style-overrides '{"labels.fontsize": 9}'` (JSON) | mapping |
 | path | `Path` or `str` | path | path |
 
-The manifest assigns CLI groups by task and records the public Python entry point. Existing
-v5 command spellings resolve to the same ID. CLI parameter flags use `-` for `_`, and each
+The manifest assigns CLI groups by task, except that `io` and `config` ops keep their op
+group (`io.read_ldsc` → `gwaslab io read-ldsc`), and records the public Python entry point.
+Existing v5 command spellings, including the task-group spelling an `io` op had, resolve to
+the same ID as aliases. CLI parameter flags use `-` for `_`, and each
 record describes any Python adapter with a different signature.
 
 ### 4.3 CLI grammar
@@ -1164,7 +1166,7 @@ prose. Both come from the same calls, so they cannot disagree.
   |---|---|
   | `index` | position in the list, also stamped on every log record written during the step |
   | `op`, `params` | op id and the explicitly passed parameters: path parameters as absolute paths, numpy numbers as numbers, Series/arrays/Index as lists; any other object as `"<type>"` |
-  | `inputs` | input file fingerprints (stdlib `blake2b` of size + first and last 1 MB) |
+  | `inputs` | input file fingerprints (stdlib `blake2b` of size + first and last 1 MB): path parameters, and files the op chose itself (`record_input`: the bundled chain of `liftover` as `chain_path`, a bridge chain as `bridge_chain_path`), which stay out of `params` so a replay chooses again |
   | `gwaslab_version`, `start`, `end`, `elapsed_s` | version and timing |
   | `rows_in`, `rows_out` | table rows before and after |
   | `changes` | computed by `@op` from the table before and after: `columns_added`, `columns_removed`, `dtype_changed` (column → old, new) |

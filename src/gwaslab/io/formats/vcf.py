@@ -141,4 +141,7 @@ def read_vcf_arrays(path, **options):
         from allel import read_vcf
     except ImportError as exc:
         raise missing_extra("allel") from exc
+    from gwaslab.io.files import require_input_file
+
+    require_input_file(path, "VCF")
     return read_vcf(path, **options)

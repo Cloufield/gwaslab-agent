@@ -1,6 +1,6 @@
 # 第 0 步：基线（2026-11-26）
 
-[REVIEW_PLAN.md](REVIEW_PLAN.md) 第 0 步的结果。分支 `viz-gaps-stage7`，提交 `341b67cc`；工作区只有两个重新编译的 `.so` 未提交（另有本基线带来的修改：`pyproject.toml`、`scripts/coverage_by_layer.py`）。
+逐层检查第 0 步的结果（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）。分支 `viz-gaps-stage7`，提交 `341b67cc`；工作区只有两个重新编译的 `.so` 未提交（另有本基线带来的修改：`pyproject.toml`、`scripts/coverage_by_layer.py`）。
 
 ## 1. 覆盖率（CI 选择：`-m "not network and not manual_io"`）
 
@@ -64,4 +64,4 @@ bcftools、plink、plink2、tabix、bgzip 都装在 `gwaslab-v5` 环境里。之
 
 ## 下一步（L0）
 
-按 REVIEW_PLAN 的 L0 一节：先处理 4 个统计 xfail（会改变公开结果的先请维护者确认），再逐页对照 31 个计算页与 `algorithm/` 的 docstring 和测试。
+按检查计划的 L0 一节：先处理 4 个统计 xfail（会改变公开结果的先请维护者确认），再逐页对照 31 个计算页与 `algorithm/` 的 docstring 和测试。

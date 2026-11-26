@@ -63,10 +63,12 @@ for small effects, as in a GWAS of single variants.
 
 ## Panel matching and missing values
 
-Each simulated variant is a panel record: CHR, POS, NEA = REF and EA = ALT
-(the first ALT of an unsplit multi-allelic record). Genotypes are matched on
+Each simulated variant is a panel ALT allele: CHR, POS, NEA = REF and EA = ALT,
+with EAF from that ALT's `AF` (0.5 when the panel has no `AF`). An unsplit
+multi-allelic record gives one variant per ALT. Genotypes are matched on
 POS, REF and ALT, so split multi-allelic records keep their own genotypes and
-the dosage of an unsplit record counts only the matched ALT. Without a
+the dosage of each ALT of an unsplit record counts only copies of that ALT
+(GT allele index $k$ for the $k$-th ALT). Without a
 `region`, every chromosome is read and simulated separately. A missing call is
 set to the variant's observed mean dosage before standardizing, so it adds 0 to
 $X$ and $\operatorname{diag}(R)=1$. A variant without a panel match, or

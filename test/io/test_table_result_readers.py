@@ -1,5 +1,5 @@
 """Public result-file and interval readers of ``gwaslab.api.io``: ``read_ldsc``/``read_popcorn``/
-``read_greml`` need ``filelist``; ``read_bed``/``read_bedpe`` honour ``verbose``."""
+``read_greml`` need ``path``; ``read_bed``/``read_bedpe`` honour ``verbose``."""
 
 import contextlib
 import io
@@ -15,14 +15,14 @@ LOGS = Path(__file__).resolve().parents[1] / "ref" / "ldsc_logs"
 
 
 @pytest.mark.parametrize("reader", [read_ldsc, read_popcorn, read_greml])
-@pytest.mark.parametrize("filelist", [None, []])
-def test_result_readers_need_filelist(reader, filelist):
-    with pytest.raises(UsageError, match="needs filelist"):
-        reader(filelist=filelist)
+@pytest.mark.parametrize("path", [None, []])
+def test_result_readers_need_path(reader, path):
+    with pytest.raises(UsageError, match="needs path"):
+        reader(path=path)
 
 
 def test_read_ldsc_parses_given_log():
-    table = read_ldsc(filelist=[str(LOGS / "simulated_h2_1.log")])
+    table = read_ldsc(path=[str(LOGS / "simulated_h2_1.log")])
     # values as printed in the log: "Total Observed scale h2: 0.1583 (0.0281)", "Lambda GC: 1.1523",
     # "Intercept: 1.0563 (0.0114)"
     row = table.iloc[0]

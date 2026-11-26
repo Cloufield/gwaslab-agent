@@ -1,6 +1,6 @@
 # L5 检查记录（2026-11-26）
 
-[REVIEW_PLAN.md](REVIEW_PLAN.md) 的 L5：`gwaslab/__init__.py`、`gwaslab_cli/`、`_gwaslab_catalog/`、manifest 与生成文件、技能包，要证明对外入口（Python 名字空间、CLI JSON 契约、dev 工具、给代理的技能）与代码一致。
+逐层检查（计划已删除，见 [REVIEW_OPEN.md](REVIEW_OPEN.md)）的 L5：`gwaslab/__init__.py`、`gwaslab_cli/`、`_gwaslab_catalog/`、manifest 与生成文件、技能包，要证明对外入口（Python 名字空间、CLI JSON 契约、dev 工具、给代理的技能）与代码一致。
 四个只读审阅（CLI 运行时与 JSON 契约、dev 工具与 manifest、启动与公共 API、技能与生成文档）。修复分给三个代理按文件分头做（CLI 运行时；dev 工具、registry 与技能；启动、导入与 ARCHITECTURE 其余段落），共用文件（ARCHITECTURE §4.1/§4.5 余下句子、`docs/get-started/agents/reference.md`、`viz/prepare/variants.py` 提示、`ops/filter.py`、`extension/ldsc/ldsc_irwls.py`、基线、生成文件）自己改。每条标明处理：
 
 - **已修**：本层修掉，附测试。

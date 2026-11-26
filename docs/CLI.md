@@ -21,7 +21,10 @@ gwaslab dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]
 `--check` they write generated files and refuse a root that has no `docs/` folder (exit 2).
 
 Commands are grouped by task, including `qc`, `loci`, `plot`, `finemap`, `heritability`,
-`cross-trait`, `prs`, and `phenotype`. For individual-level sample tables, see the
+`cross-trait`, `prs`, and `phenotype`. File readers stay in `io`, the group of their op
+ID: `gwaslab io read-ldsc --path h2.log` (op `io.read_ldsc`, Python
+`gl.io.read_table(path, format="ldsc")`). The task-group spellings used before, such as
+`gwaslab heritability read-ldsc`, still run as aliases. For individual-level sample tables, see the
 [phenotype command guide](guides/analysis/phenotype-processing.md). See
 [built-in pipelines](reference/pipelines.md) for multi-step workflows.
 
