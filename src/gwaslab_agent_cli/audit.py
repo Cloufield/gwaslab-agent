@@ -332,6 +332,8 @@ def sample_run(op: dict[str, Any], root: Path) -> list[str]:
 
 def render_draft(op: dict[str, Any], root: Path, run: bool = True) -> str:
     """The draft audit notes of one op (``docs_build/audit/<op>.md``)."""
+    from gwaslab_agent.common.registry import needs_columns
+
     chain = call_chain(_resolve(op["qualname"]))
     named = columns_named([f for *_, f in chain])
     row = parse_rows((root / AUDIT).read_text(encoding="utf-8")).get(op["id"]) if (root / AUDIT).exists() else None
@@ -346,7 +348,7 @@ def render_draft(op: dict[str, Any], root: Path, run: bool = True) -> str:
              f"- requires: {', '.join(op['requires']) or 'none'}",
              f"- reserved columns named in the code below: {', '.join(named) or 'none'}",
              f"- named but not in needs or produces: "
-             f"{', '.join(c for c in named if c not in op['needs'] + op['produces']) or 'none'}"
+             f"{', '.join(c for c in named if c not in needs_columns(op['needs']) + op['produces']) or 'none'}"
              " (read, optional, or written: check which)"]
     if row:
         lines += [f"- AUDIT.md row: tier {row[0]}, "

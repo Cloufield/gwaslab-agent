@@ -272,6 +272,31 @@ def test_needs_hint_uses_the_task_command():
     assert (e.value.hint_op, e.value.hint_command) == ("ops.get_ess", "gwaslab-agent stats get-ess --in IN.gsf --out IN.gsf")
 
 
+def test_needs_alternatives_and_per_study_columns():
+    import pandas as pd
+
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.registry import check_needs, needs_columns, op
+
+    class Table:
+        data = pd.DataFrame({"CHR": [1], "P": [0.1]})
+
+    check_needs(Table(), ["CHR", "MLOG10P|P"], op_name="x.y")  # one alternative is enough
+    with pytest.raises(InputError, match="needs column\\(s\\) MLOG10P or Z"):
+        check_needs(Table(), ["MLOG10P|Z"], op_name="x.y")
+
+    class Multi:  # two studies; study 2 has no N
+        data = pd.DataFrame({"CHR": [1], "BETA_1": [0.1], "BETA_2": [0.2], "N_1": [10]})
+        n, suffixes = 2, ["_1", "_2"]
+
+    check_needs(Multi(), ["CHR", "BETA_*"], op_name="x.y")
+    with pytest.raises(InputError, match=r"x.y needs column\(s\) N_2$"):
+        check_needs(Multi(), ["BETA_*", "N_*"], op_name="x.y")
+    assert needs_columns(["CHR", "MLOG10P|P", "BETA_*"]) == ["CHR", "MLOG10P", "P", "BETA"]
+    with pytest.raises(ValueError, match="only valid with input='multi'"):
+        op(group="ops", input="sumstats", output="table", needs=["BETA_*"])
+
+
 def test_conditional_network_use_is_declared():
     manifest = json.loads((REPO / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
     declared = {o["id"] for o in manifest["ops"] if "network:optional" in o["requires"]}

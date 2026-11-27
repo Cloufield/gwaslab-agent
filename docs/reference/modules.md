@@ -905,7 +905,7 @@ logging, settings, decorators, tool detection, package data.
     - functions: `run_process`, `stream_process`
     - class `ProcessResult`: `ok`, `tail`
 - **`gwaslab_agent.common.registry`** — the ``@op`` decorator, op schemas and the ops manifest (ARCHITECTURE.md §4.1, §4.7)
-    - functions: `op`, `implementation_only`, `record_resolved`, `record_input`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
+    - functions: `op`, `implementation_only`, `record_resolved`, `record_input`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `needs_columns`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
     - class `OpMeta`
 - **`gwaslab_agent.common.settings`** — A class to manage and modify configuration paths for gwaslab
     - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `registry_transaction`, `update_description`
@@ -1112,7 +1112,7 @@ generic genomic file readers/writers.
 Data and metadata I/O for summary statistics.
 
 - **`gwaslab_agent.io.sumstats` (package)**
-    - functions: `read_sumstats`, `write_sumstats`, `write_mapped_sumstats`
+    - functions: `read_sumstats`, `sidecar_build`, `write_sumstats`, `write_mapped_sumstats`
     - class `SumstatsData`
 - **`gwaslab_agent.io.sumstats.detect`** — Format detection module for GWAS summary statistics files
     - functions: `norm_header`, `sniff_delimiter`, `read_header_and_rows`, `build_idf_weights`, `detect_sumstats_format`

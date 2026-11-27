@@ -90,7 +90,8 @@ $$
 
 Here $N$ is the sample size and $k$ the number of predictors.
 The regression F uses unadjusted $R^2$ and has degrees of
-freedom $k,N-k-1$. When `adjusted=True`, GWASLab substitutes
+freedom $k,N-k-1$. F is NA, with a warning, where $R^2 \ge 1$: a bad BETA or EAF, or a `var_y`
+off the trait's scale (`var_y=1` assumes a standardised trait). When `adjusted=True`, GWASLab substitutes
 $R^2_{\mathrm{adj}}$ into the same expression. That output differs from
 the ordinary regression F. Both formulas require $N>k+1$, and the F
 denominator vanishes at $R^2=1$.

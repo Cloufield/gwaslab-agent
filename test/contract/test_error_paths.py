@@ -52,9 +52,10 @@ def _missing_column_cases():
         kwargs = EDGE_ARGS.get(oid, CASE_ARGS.get(oid, {}))
         if any(p.get("required") and p["name"] not in kwargs for p in entry["params"]):
             continue  # needs files or ids this generic test cannot supply
-        for col in entry["needs"]:
-            if col in edge_cases.base_frame().columns:
-                out.append(pytest.param(oid, col, kwargs, id=f"{oid}-{col}"))
+        for entry_needs in entry["needs"]:
+            cols = entry_needs.split("|")  # "MLOG10P|P": missing only when every alternative is gone
+            if all(c in edge_cases.base_frame().columns for c in cols):
+                out.append(pytest.param(oid, cols, kwargs, id=f"{oid}-{entry_needs}"))
     return out
 
 
@@ -71,6 +72,40 @@ def test_missing_needed_column(oid, col, kwargs):
     except GwaslabError:
         _assert_untouched(s, state)
     # success is allowed: the op tolerates the absence (e.g. creates STATUS)
+
+
+def _any_column_cases():
+    """Every op that runs offline on the clean frame, with each statistic column removed in turn."""
+    out = []
+    offline = ("tool:", "ref:", "network")
+    for oid, entry in sorted(MANIFEST.items()):
+        if entry["input"] != "sumstats" or oid.startswith(("io.", "reference.", "config.")):
+            continue
+        if any(r.startswith(offline) and r != "network:optional" for r in entry["requires"]):
+            continue
+        kwargs = EDGE_ARGS.get(oid, CASE_ARGS.get(oid, {}))
+        if any(p.get("required") and p["name"] not in kwargs for p in entry["params"]):
+            continue
+        if any(p["name"] == "verbose" for p in entry["params"]):
+            kwargs = {**kwargs, "verbose": False}
+        out.append(pytest.param(oid, kwargs, id=oid))
+    return out
+
+
+@pytest.mark.parametrize("oid, kwargs", _any_column_cases())
+def test_missing_column_is_never_a_bare_exception(oid, kwargs, tmp_path, monkeypatch):
+    """A column the op reads but does not declare must still fail as a ``GwaslabError``: a ``KeyError``
+    from below L4 means ``needs`` is wrong (ARCHITECTURE.md §5.4)."""
+    monkeypatch.chdir(tmp_path)  # figures and tables an op writes by default
+    method = MANIFEST[oid]["qualname"].split(".")[-1]
+    for col in [c for c in edge_cases.base_frame().columns if c != "STATUS"]:
+        s = _sumstats(edge_cases.make("clean").drop(columns=col))
+        try:
+            getattr(s, method)(**kwargs)
+        except GwaslabError:
+            pass
+        except Exception as exc:  # noqa: BLE001 - the point of the test
+            pytest.fail(f"{oid} without {col}: {type(exc).__name__}: {exc}")
 
 
 INVALID = [

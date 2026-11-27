@@ -893,7 +893,7 @@ times the call and appends the step record to meta (§4.9).
 | `input` | `none`, `sumstats`, `multi` | what the op acts on |
 | `n_inputs` | `2` or `">=2"`, only with `input="multi"` | number of studies accepted |
 | `output` | `sumstats`, `multi`, `table`, `figure`, `value`, `files` | what it produces |
-| `needs` | reserved column names | checked before running; missing → `InputError` with a hint naming the producing op |
+| `needs` | reserved column names; `A\|B` = one of them; `BETA_*` (multi only) = that column in every study | checked before running; missing → `InputError` with a hint naming the producing op. A need that depends on a parameter is checked with `check_needs` at the top of the op body |
 | `produces` | reserved column names | columns the op creates or rewrites; the registry builds the column → op map for `needs` hints from it |
 | `requires` | `tool:<binary>`, `tool:R:<package>`, `extra:<name>`, `ref:<registry name or parameter>`, `network`, `network:optional` (only for some parameter values or uncached files) | checked before running; missing → `DependencyError` (exit 4); `tool:<name>` is skipped when the call passes a parameter of that name (an explicit binary path, `plink2=...`) |
 

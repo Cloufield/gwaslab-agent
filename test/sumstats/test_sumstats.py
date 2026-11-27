@@ -194,3 +194,34 @@ def test_infer_build_keeps_a_known_build_when_inconclusive():
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_assigning_a_table_without_status_is_refused():
+    import pytest
+
+    from gwaslab_agent.common.errors import InputError
+
+    s = Sumstats(pd.DataFrame({"SNPID": ["1:1"], "CHR": [1], "POS": [1], "EA": ["A"], "NEA": ["G"], "P": [0.1]}),
+                 fmt="gwaslab", verbose=False)
+    with pytest.raises(InputError, match="no STATUS column"):
+        s.data = s.data.drop(columns="STATUS")
+    assert "STATUS" in s.data.columns
+
+
+def test_summary_of_an_rsid_only_table():
+    # was KeyError 'CHR' (GCST005185, an rsID-only file)
+    s = Sumstats(pd.DataFrame({"rsID": ["rs1", "rs2"], "EA": ["A", "C"], "NEA": ["G", "T"], "P": [0.1, 1e-9]}),
+                 fmt="gwaslab", verbose=False)
+    out = s.summary()
+    assert "CHR" not in out and "chromosomes" not in s.meta["gwaslab"]["summary"]
+
+
+def test_qc_that_removes_every_variant_keeps_the_schema():
+    # GCST001255: every allele "?"; QC removed all rows and also dropped STATUS and P
+    s = Sumstats(pd.DataFrame({"SNPID": ["rs1", "rs2"], "CHR": [1, 1], "POS": [10, 20], "EA": ["?", "?"],
+                               "NEA": ["?", "?"], "P": [0.1, 0.2]}), fmt="gwaslab", verbose=False)
+    s.basic_check(remove=True, verbose=False)
+    assert len(s.data) == 0
+    assert {"STATUS", "P"} <= set(s.data.columns)
+    warnings = [str(r["message"]) for r in s.log.records if r["level"] == "warning"]
+    assert any("No variants are left" in m and "fix alleles" in m for m in warnings)

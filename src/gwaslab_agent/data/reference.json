@@ -199,6 +199,7 @@
         "suggested_use": "Genetic mapping and LD calculations",
         "related_files": "",
         "tbi": "",
+        "extract_dir": ".",
         "md5sum": "038255f22a8664d44f9fb907cfec3f4e"
     },
     "recombination_hg38": {
@@ -207,6 +208,7 @@
         "suggested_use": "Genetic mapping and LD calculations",
         "related_files": "",
         "tbi": "",
+        "extract_dir": ".",
         "md5sum": "dbeca47a92cfff4fd13aa217e21957e3"
     },
     "ensembl_hg19_gtf": {

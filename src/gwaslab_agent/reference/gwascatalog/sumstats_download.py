@@ -46,10 +46,13 @@ def _normalize_download_url(url: str) -> str:
 
 def _build_ftp_gcst_dir(gcst_id: str) -> str:
     """Build GWAS Catalog FTP directory URL for a GCST accession.
+
+    Blocks of 1000 accessions are padded to the accession's own width: GCST005528 is in
+    GCST005001-GCST006000 and GCST90013445 in GCST90013001-GCST90014000.
 """
     gcst_numeric = gcst_id.replace("GCST", "")
     gcst_number = int(gcst_numeric)
-    width = max(len(gcst_numeric), 8)
+    width = len(gcst_numeric)
     block_start = ((gcst_number - 1) // 1000) * 1000 + 1
     block_end = block_start + 999
     block_label = "GCST{start:0{w}d}-GCST{end:0{w}d}".format(
@@ -79,11 +82,15 @@ def _is_likely_sumstats_file(name: str) -> bool:
         return False
     if lowered.endswith(("-meta.yaml", ".md5", "md5sum.txt", ".sha256", ".tbi", ".log", ".f.tsv", ".f.tsv.gz")):
         return False
-    return lowered.endswith((".tsv.gz", ".txt.gz", ".vcf.gz", ".tsv", ".txt", ".vcf"))
+    return lowered.endswith((".tsv.gz", ".txt.gz", ".csv.gz", ".vcf.gz", ".tsv", ".txt", ".csv", ".vcf"))
 
 
-def _pick_best_sumstats_entry(entries: List[str], gcst_id: str, prefer_harmonised: bool) -> Optional[str]:
+def _pick_best_sumstats_entry(entries: List[str], gcst_id: str, prefer_harmonised: bool,
+                              log: Optional[Log] = None) -> Optional[str]:
     """Pick the best sumstats filename from directory entries.
+
+    Without a file named after the accession, the first candidate is taken; ``log`` is warned
+    when there were several to choose from.
 """
     candidates = [entry for entry in entries if _is_likely_sumstats_file(entry)
                   and (prefer_harmonised or ".h." not in entry.lower())]
@@ -113,9 +120,11 @@ def _pick_best_sumstats_entry(entries: List[str], gcst_id: str, prefer_harmonise
         preferred_patterns = [
             "{}.tsv.gz".format(gcst_lower),
             "{}.txt.gz".format(gcst_lower),
+            "{}.csv.gz".format(gcst_lower),
             "{}.vcf.gz".format(gcst_lower),
             "{}.tsv".format(gcst_lower),
             "{}.txt".format(gcst_lower),
+            "{}.csv".format(gcst_lower),
             "{}.vcf".format(gcst_lower),
         ]
         for pattern in preferred_patterns:
@@ -123,6 +132,9 @@ def _pick_best_sumstats_entry(entries: List[str], gcst_id: str, prefer_harmonise
                 if name == pattern:
                     return candidates[idx]
 
+    if len(candidates) > 1 and log is not None:
+        log.warning(f"{gcst_id} has {len(candidates)} candidate files ({', '.join(candidates)}); "
+                    f"downloading {candidates[0]}")
     return candidates[0]
 
 
@@ -209,14 +221,19 @@ def _discover_ftp_sumstats_url(
     harmonised: bool = True,
     *,
     study_dir_url: Optional[str] = None,
+    seen: Optional[List[str]] = None,
 ) -> Optional[str]:
     """Discover sumstats URL from FTP index, with optional harmonised preference.
+
+    The study directory's entries are appended to ``seen`` when it is given.
 """
     study_dir_url = study_dir_url or _build_ftp_gcst_dir(gcst_id)
     study_dir_url = study_dir_url.rstrip("/") + "/"
     try:
         log.write(" -Trying FTP directory: {}".format(study_dir_url))
         root_entries = _list_directory_entries(study_dir_url, timeout, log)
+        if seen is not None:
+            seen.extend(root_entries)
     except NetworkError as exc:
         log.write(f" -Could not list GWAS Catalog directory {study_dir_url}: {exc}")
         return None
@@ -240,7 +257,7 @@ def _discover_ftp_sumstats_url(
                 pass
 
     # 2) Raw files in the study directory (or fallback when harmonised missing).
-    picked = _pick_best_sumstats_entry(root_entries, gcst_id=gcst_id, prefer_harmonised=harmonised)
+    picked = _pick_best_sumstats_entry(root_entries, gcst_id=gcst_id, prefer_harmonised=harmonised, log=log)
     if picked is not None:
         return _normalize_download_url(urljoin(study_dir_url, picked))
 
@@ -299,7 +316,8 @@ def _discover_sumstats_url(gcst_id: str, timeout: int, log: Log, *, harmonised: 
 
 
 def _find_sumstats_download_url(gcst_id: str, timeout: int, log: Log, harmonised: bool) -> str:
-    selected = _discover_ftp_sumstats_url(gcst_id, timeout, log, harmonised)
+    seen: List[str] = []
+    selected = _discover_ftp_sumstats_url(gcst_id, timeout, log, harmonised, seen=seen)
     if selected is None:
         selected = _discover_sumstats_url(gcst_id, timeout, log, harmonised=harmonised)
     if selected is not None:
@@ -330,6 +348,10 @@ def _find_sumstats_download_url(gcst_id: str, timeout: int, log: Log, harmonised
     if last_error is not None:
         # the Catalog could not be reached or failed: a network problem (DependencyError)
         raise NetworkError(f"{message}: {last_error}") from last_error
+    files = [entry for entry in seen if not entry.endswith("/")]
+    if files:
+        raise InputError(f"{message}: none of the files in its GWAS Catalog directory ({', '.join(files)}) "
+                         "is a summary statistics file GWASLab can read")
     raise InputError(f"{message}: the GWAS Catalog lists no summary statistics file for this study")
 
 

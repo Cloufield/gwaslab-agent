@@ -6,7 +6,7 @@ from typing import List, Union
 import os
 import pandas as pd
 from os import path
-from gwaslab_agent.reference.download import download_ref
+from gwaslab_agent.reference.download import download_ref, get_path
 from gwaslab_agent.reference.download import check_and_download
 from gwaslab_agent.common.settings import options
 
@@ -103,12 +103,11 @@ Raises
     candidates = _recombination_chrom_candidates(chrom)
     recombination_rate = None
 
-    if build == "19":
-        base = options.paths["data_directory"] + "recombination/hg19/"
-        prefix, suffix = "genetic_map_GRCh37_chr", ".txt.gz"
-    elif build == "38":
-        base = options.paths["data_directory"] + "recombination/hg38/"
-        prefix, suffix = "genetic_map_GRCh38_chr", ".txt.gz"
+    if build in ("19", "38"):
+        # a map downloaded with download_ref(directory=...) is used where it was recorded
+        recorded = get_path(f"recombination_hg{build}", log=Log(verbose=False))
+        base = os.path.join(recorded, "") if recorded else options.paths["data_directory"] + f"recombination/hg{build}/"
+        prefix, suffix = f"genetic_map_GRCh{'37' if build == '19' else '38'}_chr", ".txt.gz"
     else:
         recombination_rate = pd.DataFrame(columns=["Rate(cM/Mb)", "Position(bp)"])
         _RECOMBINATION_RATE_CACHE[cache_key] = recombination_rate.copy()

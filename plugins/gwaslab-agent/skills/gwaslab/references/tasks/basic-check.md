@@ -41,7 +41,7 @@ s.basic_check(remove=True, remove_dup=True)
 The last log line counts the rows before and after:
 
 ```text
-Finished qc.basic_check in 5.191s: 63 → 19 rows, 18 → 18 columns
+Finished qc.basic_check in 5.191s: 63 → 16 rows, 20 → 20 columns
 ```
 
 ## Before you start

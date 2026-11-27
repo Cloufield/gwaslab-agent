@@ -1443,7 +1443,7 @@ input `sumstats`, output `files`
 | `--legacy-status` | bool | false | Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back. |
 | `--write-log` | bool | true | Write a companion ``.log`` file next to the output (formatbook formats; ``gsf`` writes none). |
 | `--cols` | list[str] | null | Extra columns to write in tabular formats. |
-| `--float-formats` | dict | null | Per-column format strings (``{"BETA": "{:.6f}"}``); defaults use ``{:.4e}`` where four decimals give 0. |
+| `--float-formats` | dict | null | Per-column format strings (``{"BETA": "{:.8g}"}``); defaults ``{:.6g}``, EAF ``{:.4g}``, P ``{:.4e}``. |
 | `--xymt-number` | bool | false | Write sex and mitochondrial chromosomes as numbers (23, 24, 25). |
 | `--xymt` | list[str] | null | Labels of X, Y and MT when ``xymt_number`` is False; from the species by default. |
 | `--chr-prefix` | str | "" | Prefix added to chromosome names (``chr``). |
@@ -1578,7 +1578,7 @@ Input files may be raw summary statistics or GSF.
 
 Keep the variants within ``window_kb`` of the given variants.
 
-input `sumstats`, output `sumstats`
+input `sumstats`, output `sumstats`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1594,7 +1594,7 @@ Input files may be raw summary statistics or GSF.
 
 Keep (or drop) the variants inside a region or the intervals of a BED file.
 
-input `sumstats`, output `sumstats`
+input `sumstats`, output `sumstats`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1698,7 +1698,7 @@ Input files may be raw summary statistics or GSF.
 
 Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
-input `sumstats`, output `sumstats`
+input `sumstats`, output `sumstats`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1763,7 +1763,7 @@ Input files may be raw summary statistics or GSF.
 
 Return the lead variants of the significant loci.
 
-input `sumstats`, output `table`, needs CHR, POS
+input `sumstats`, output `table`, needs CHR, POS, MLOG10P|P
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1853,7 +1853,7 @@ Input files may be raw summary statistics or GSF.
 
 Return the top variant of each locus ranked by a numeric score (signal density by default).
 
-input `sumstats`, output `table`
+input `sumstats`, output `table`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1953,7 +1953,7 @@ Op ID `ops.run_meta_analysis` · Python `gwaslab_agent.SumstatsMulti.meta_analys
 
 Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
-input `multi`, n_inputs >=2, output `sumstats`
+input `multi`, n_inputs >=2, output `sumstats`, needs BETA_*, SE_*, N_*, EAF_*
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2433,7 +2433,7 @@ input `sumstats`, output `sumstats`
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
-| `--mode` | str | "dm" | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). |
+| `--mode` | str | "dm" | Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA), 's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS), 'n' (also remove rows with NA in the columns used). With EA and NEA present, SNPID and rsID duplicates must also have the same allele pair (in either order); rows that share an ID but carry different alleles are left to 'm' (multiallelic). |
 | `--keep` | str ['first', 'last', 'none'] | "first" | Which record of a duplicated group to keep; 'none' removes all of them. |
 | `--keep-col` | str | "P" | Column to sort by before removing duplicates (P by default); none keeps the order. With P and two or more P = 0, rows are ranked by -log10(P) (MLOG10P, or a temporary value from Z, BETA/SE or P); no column is written. |
 | `--remove-na` | bool | false | Remove rows with NA in the columns used for deduplication. |
@@ -3081,7 +3081,7 @@ input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
 |---|---|---|---|
 | `--sig-level` | float | 5e-08 | Significance threshold on the P scale for lead variants. |
 | `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants. |
-| `--extract-leads` | bool | true | Mark the lead variants (needs MLOG10P); False marks every row (a table of loci). |
+| `--extract-leads` | bool | true | Mark the lead variants (needs MLOG10P or P); False marks every row (a table of loci). |
 | `--anno` | str | null | Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``. |
 | `--group` | str | null | Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend. |
 | `--shape` | str | null | Column encoded by marker shape (e.g. trait), instead of ``group``; the legend gets a Shape row. |

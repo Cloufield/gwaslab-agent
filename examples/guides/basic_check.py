@@ -18,7 +18,7 @@ def main():
     s = gl.load(path, fmt="auto", build="19")
     s.basic_check(remove=True, remove_dup=True)
     # --8<-- [end:quick]
-    assert len(s.data) == 19, len(s.data)
+    assert len(s.data) == 16, len(s.data)
 
     # --8<-- [start:flag_only]
     s = gl.load(path, fmt="auto", build="19")
@@ -27,7 +27,7 @@ def main():
     # the STATUS code records what was fixed
     s.data["STATUS"].value_counts()
     # --8<-- [end:flag_only]
-    assert len(s.data) == 36, len(s.data)
+    assert len(s.data) == 33, len(s.data)
 
     # --8<-- [start:custom]
     s = gl.load(path, fmt="auto", build="19")

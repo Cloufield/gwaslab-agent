@@ -169,7 +169,7 @@ Keep the variants within ``window_kb`` of the given variants.
       --variant-ids VARIANT_IDS --out result.gsf
     ```
 
-input `sumstats`; output `sumstats`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -195,7 +195,7 @@ Keep (or drop) the variants inside a region or the intervals of a BED file.
     gwaslab-agent loci filter-region --in s.gsf --out result.gsf
     ```
 
-input `sumstats`; output `sumstats`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -364,7 +364,7 @@ Add DENSITY: the number of other variants within ``window_kb`` of each variant.
     gwaslab-agent stats get-density --in s.gsf --out result.gsf
     ```
 
-input `sumstats`; output `sumstats`; produces `DENSITY`.
+input `sumstats`; output `sumstats`; needs `CHR`, `POS`; produces `DENSITY`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -470,7 +470,7 @@ Return the lead variants of the significant loci.
     gwaslab-agent loci lead --in s.gsf --out result.tsv
     ```
 
-input `sumstats`; output `table`; needs `CHR`, `POS`.
+input `sumstats`; output `table`; needs `CHR`, `POS`, `MLOG10P|P`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -603,7 +603,7 @@ Return the top variant of each locus ranked by a numeric score (signal density b
     gwaslab-agent loci get-top --in s.gsf --out result.tsv
     ```
 
-input `sumstats`; output `table`.
+input `sumstats`; output `table`; needs `CHR`, `POS`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -772,7 +772,7 @@ Meta-analyse the merged studies with inverse-variance weights (fixed and optiona
       --out result.gsf
     ```
 
-input `multi` (n_inputs >=2); output `sumstats`.
+input `multi` (n_inputs >=2); output `sumstats`; needs `BETA_*`, `SE_*`, `N_*`, `EAF_*`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

@@ -169,6 +169,27 @@ def _get_skip_rows(inpath, meta_data):
     return 0
 
 
+def _match_auto_headers(raw_cols, rename_dictionary, log):
+    """Extend the ``auto`` mapping in place for headers that differ from a known name only in case.
+
+    A confidence interval written as L95/U95 next to an OR (and no BETA) is the OR's interval.
+    """
+    lowered = {key.lower(): value for key, value in rename_dictionary.items()}
+    taken = {rename_dictionary[c] for c in raw_cols if c in rename_dictionary}
+    for col in raw_cols:
+        target = lowered.get(str(col).lower())
+        if col not in rename_dictionary and target is not None and target not in taken:
+            rename_dictionary[col] = target
+            taken.add(target)
+            log.write(f" -Matched header {col} to {target} ignoring case")
+    if "OR" in taken and "BETA" not in taken:
+        for col in raw_cols:
+            target = {"BETA_95L": "OR_95L", "BETA_95U": "OR_95U"}.get(rename_dictionary.get(col))
+            if target and target not in taken:
+                rename_dictionary[col] = target
+                log.write(f" -Reading {col} as {target}: the file has OR and no BETA")
+
+
 def _check_path_and_header(sumstats=None, 
                           fmt=None, 
                           meta_data=None, 
@@ -245,6 +266,8 @@ def _check_path_and_header(sumstats=None,
         ## loading data from dataframe
         raw_cols = sumstats.columns
 
+    if fmt == "auto":
+        _match_auto_headers(raw_cols, rename_dictionary, log)
     ################################################
     for key,value in rename_dictionary.items():
         # check available keys  key->raw header

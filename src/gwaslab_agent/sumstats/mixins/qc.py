@@ -298,7 +298,9 @@ Parameters
 mode : str
     Deduplication rules, any combination of: 'd' (SNPID, rsID and CHR/POS/EA/NEA),
     's' (SNPID), 'r' (rsID), 'c' (CHR, POS, EA, NEA), 'm' (multiallelic: same CHR and POS),
-    'n' (also remove rows with NA in the columns used).
+    'n' (also remove rows with NA in the columns used). With EA and NEA present, SNPID and
+    rsID duplicates must also have the same allele pair (in either order); rows that share an
+    ID but carry different alleles are left to 'm' (multiallelic).
 keep : {'first', 'last', 'none'}
     Which record of a duplicated group to keep; 'none' removes all of them.
 keep_col : str, optional

@@ -140,6 +140,9 @@ def op(
     for req in requires:
         if req not in REQUIRE_WORDS and not req.startswith(REQUIRE_PREFIXES):
             raise ValueError(f"bad requires entry {req!r}")
+    for entry in needs:
+        if entry.endswith(PER_STUDY) and input != "multi":
+            raise ValueError(f"per-study needs entry {entry!r} is only valid with input='multi'")
     meta = OpMeta(
         group=group, input=input, output=output, name=name,
         n_inputs=None if n_inputs is None else str(n_inputs),
@@ -502,12 +505,34 @@ def check_requires(requires: Sequence[str], given: Optional[dict[str, Any]] = No
                 raise missing_extra(req[6:])
 
 
+PER_STUDY = "_*"
+
+
+def needs_columns(needs: Sequence[str]) -> list[str]:
+    """Reserved column names in ``needs`` entries (alternatives split, per-study suffix dropped)."""
+    names = [alt for entry in needs for alt in entry.split("|")]
+    return [name.removesuffix(PER_STUDY) for name in names]
+
+
 def check_needs(obj: Any, needs: Sequence[str], *, op_name: str) -> None:
-    """Raise ``InputError`` when columns in ``needs`` are missing from ``obj.data``."""
+    """Raise ``InputError`` when columns in ``needs`` are missing from ``obj.data``.
+
+    An entry is a column (``CHR``), alternatives of which one must be present (``MLOG10P|P``), or,
+    for a multi-study object, a column every study must have (``BETA_*``: ``BETA_1`` ... ``BETA_N``).
+    """
     columns = set(getattr(getattr(obj, "data", None), "columns", ()))
-    missing = [c for c in needs if c not in columns]
+    n_studies = getattr(obj, "n", 0) if hasattr(obj, "suffixes") else 0
+    missing: list[str] = []
+    first: Optional[str] = None
+    for entry in needs:
+        alternatives = entry.split("|")
+        for i in range(1, n_studies + 1) if entry.endswith(PER_STUDY) else (None,):
+            names = [a[:-len(PER_STUDY)] + f"_{i}" for a in alternatives] if i else alternatives
+            if not any(name in columns for name in names):
+                missing.append(" or ".join(names))
+                first = first or needs_columns([alternatives[0]])[0]
     if missing:
-        producer = _producer_of(missing[0])
+        producer = _producer_of(first)
         command = _COMMANDS.get(producer) if producer else None
         raise InputError(
             f"{op_name} needs column(s) {', '.join(missing)}",
@@ -759,7 +784,7 @@ def check_manifest(manifest: dict[str, Any], *, reserved_columns: Optional[set[s
                 issues.append(f"{oid}: topic {o.get('topic')!r} is not in op_topics.yaml")
             if o.get("see_also") is not None and (o["see_also"] not in topics or o["see_also"] == o.get("topic")):
                 issues.append(f"{oid}: see_also {o['see_also']!r} is not another topic in op_topics.yaml")
-        for col in o["needs"] + o["produces"]:
+        for col in needs_columns(o["needs"]) + o["produces"]:
             if reserved_columns is not None and col not in reserved_columns:
                 issues.append(f"{oid}: {col} is not a reserved column")
         for p in o["params"]:

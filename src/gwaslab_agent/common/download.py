@@ -225,7 +225,8 @@ def unpack(local_path: str, extract_dir: Optional[str] = None, log: Optional[Log
     ``*.fa.gz`` / ``*.fasta.gz`` are decompressed (the FASTA path). ``*.tar.gz``, ``*.tgz`` and
     ``*.tar.bz2`` are extracted (members outside the directory are refused) and the path is
     ``<directory>/<extract_dir>/``, the prefix of chromosome-split files such as LD scores
-    (``extract_dir`` defaults to the archive name without its extensions).
+    (``extract_dir`` defaults to the archive name without its extensions; ``"."`` means the
+    members sit at the archive root, so the path is ``<directory>/``).
     """
     import gzip
     import shutil
@@ -246,5 +247,6 @@ def unpack(local_path: str, extract_dir: Optional[str] = None, log: Optional[Log
             log.write(" -Extracting :", local_path)
             with tarfile.open(local_path) as tar:
                 tar.extractall(directory, filter="data")  # "data" refuses absolute paths and ../
-            return os.path.join(directory, extract_dir or os.path.basename(local_path)[:-len(ext)], "")
+            folder = extract_dir or os.path.basename(local_path)[:-len(ext)]
+            return os.path.join(directory, "") if folder == "." else os.path.join(directory, folder, "")
     return None

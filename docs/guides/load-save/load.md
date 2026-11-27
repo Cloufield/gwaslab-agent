@@ -102,6 +102,11 @@ Common names: `plink2`, `plink`, `regenie`, `saige`, `bolt_lmm`, `fastgwa`, `met
 `auto` assumes `A1`, `ALT` and `Frq` refer to the effect allele. When the tool is known,
 name it with `fmt` instead.
 
+Header names match ignoring case (`PVALUE` reads as `P`). `L95`/`U95` next to an `OR`, with no
+`BETA`, read as `OR_95L`/`OR_95U`. The log warns when no column maps to a P value, `POS`, `EA`
+or `NEA`. A GWAS Catalog `<file>-meta.yaml` next to the file sets the genome build when `build`
+is not given.
+
 ### Map the columns yourself
 
 ```python

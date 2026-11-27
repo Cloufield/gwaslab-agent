@@ -16,7 +16,8 @@ from gwaslab_agent.common.log import Log
 from gwaslab_agent.schema.status.boundary import frame_for_output
 from gwaslab_agent.common.version import gwaslab_info
 from gwaslab_agent.schema.dtypes import categorical_safe_str
-from gwaslab_agent.schema.ssf import SSF_EFFECT_FIELDS, SSF_PVALUE_FIELDS, SSF_VARIANT_ID_PATTERN, ssf_field_order
+from gwaslab_agent.schema.ssf import (SSF_EFFECT_FIELDS, SSF_PVALUE_FIELDS, SSF_RSID_PATTERN, SSF_VARIANT_ID_PATTERN,
+                                      ssf_field_order)
 
 from gwaslab_agent.io.sumstats.format_config import _print_format_info
 from gwaslab_agent.io.formats.compress import PANDAS_GZIP_COMPRESSION
@@ -228,14 +229,12 @@ def _format_float_statistics(output, fmt, float_formats, onetime_log):
     """Format float statistics as strings for text export."""
     onetime_log.write(" -Formatting statistics ...")
     formats = dict.fromkeys(["EAF", "MAF"], '{:.4g}')
+    # six significant digits: fixed decimals would round small effects (0.00015 -> 0.0001)
     formats.update(dict.fromkeys(["BETA", "SE", "BETA_95U", "BETA_95L", "Z", "CHISQ", "F", "OR", "OR_95U",
-                                  "OR_95L", "HR", "HR_95U", "HR_95L", "INFO"], '{:.4f}'))
-    formats.update({"P": '{:.4e}', "P_MANTISSA": '{:.6g}', "P_EXPONENT": '{:.0f}', "MLOG10P": '{:.4f}',
-                    "DAF": '{:.4f}'})
-    
-    # Default fixed-point columns switch to scientific notation for nonzero values
-    # that four decimals would round to zero; user float_formats are applied as given.
-    small_safe = {col for col, f in formats.items() if f == '{:.4f}'} - set(float_formats)
+                                  "OR_95L", "HR", "HR_95U", "HR_95L", "INFO"], '{:.6g}'))
+    # P before MLOG10P: recovering an underflowed P reads the numeric MLOG10P
+    formats.update({"P": '{:.4e}', "P_MANTISSA": '{:.6g}', "P_EXPONENT": '{:.0f}', "MLOG10P": '{:.6g}',
+                    "DAF": '{:.6g}'})
 
     for col, f in float_formats.items():
         if col in output.columns:
@@ -250,8 +249,6 @@ def _format_float_statistics(output, fmt, float_formats, onetime_log):
                     or {"P_MANTISSA", "P_EXPONENT"}.issubset(output.columns)
                 ):
                     formatted = _format_p_column(output, f, onetime_log)
-                elif col in small_safe:
-                    formatted = _format_fixed_small_safe(values, f)
                 else:
                     formatted = values.map(f.format)
                 # SSF and GWAS-VCF write their own missing-value marks, not "nan".
@@ -268,21 +265,6 @@ def _format_float_statistics(output, fmt, float_formats, onetime_log):
     onetime_log.write("  - Columns       :",keys) 
     onetime_log.write("  - Output formats:",values) 
     return output
-
-
-def _format_fixed_small_safe(values, fmt, small_fmt="{:.4e}", threshold=5e-5):
-    """Format with ``fmt`` but use ``small_fmt`` for nonzero values below ``threshold``.
-
-    ``'{:.4f}'`` writes ``0.0000`` for any absolute value below 5e-5, which turns a
-    small but nonzero BETA or SE into an exact zero in the output file.
-    """
-    formatted = values.map(fmt.format)
-    numeric = pd.to_numeric(values, errors="coerce").astype("float64")
-    small = (numeric.abs() < threshold) & (numeric != 0)
-    if small.any():
-        formatted = formatted.astype(object)
-        formatted[small] = numeric[small].map(small_fmt.format)
-    return formatted
 
 
 def _derive_mlog10p_for_export(output, fmt, log):
@@ -719,7 +701,7 @@ def _configure_output_cols_and_kwargs(
                 other_col.append(i)
         sumstats = sumstats[fixed_col + other_col]
     if fmt == "ssf":
-        sumstats = _order_ssf_columns(sumstats)
+        sumstats = _order_ssf_columns(sumstats, log)
     log.write(" -Output columns: {}".format(",".join(sumstats.columns)))
     return sumstats, to_csvargs
 
@@ -745,7 +727,8 @@ def _primary_ssf_field(sumstats, choices):
     return next((name for name in present if sumstats[name].notna().any()), (present or choices)[0])
 
 
-def _order_ssf_columns(sumstats):
+def _order_ssf_columns(sumstats, log):
+    """Order the GWAS-SSF columns; identifiers the SSF schema rejects are written as #NA."""
     effect = _primary_ssf_field(sumstats, SSF_EFFECT_FIELDS)
     significance = _primary_ssf_field(sumstats, SSF_PVALUE_FIELDS)
     if effect == "z-score":
@@ -756,6 +739,13 @@ def _order_ssf_columns(sumstats):
     if "variant_id" in sumstats.columns:
         identifiers = categorical_safe_str(sumstats["variant_id"])
         sumstats = sumstats.assign(variant_id=identifiers.where(identifiers.str.fullmatch(SSF_VARIANT_ID_PATTERN)))
+    if "rsid" in sumstats.columns:
+        identifiers = categorical_safe_str(sumstats["rsid"])
+        valid = identifiers.str.fullmatch(SSF_RSID_PATTERN).fillna(False).astype(bool)
+        invalid = int((identifiers.notna() & ~valid).sum())
+        if invalid:
+            log.warning(f"{invalid} rsIDs are not rs<number>; writing them as #NA in the GWAS-SSF rsid column")
+        sumstats = sumstats.assign(rsid=identifiers.where(valid))
     required = ssf_field_order(effect, significance)
     leading = [name for name in required if name in sumstats.columns]
     trailing = [name for name in sumstats.columns if name not in required]

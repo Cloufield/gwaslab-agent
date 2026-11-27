@@ -49,7 +49,7 @@ class OpsMixin:
         return self
 
     # filter series ######################################################################
-    @op(group="ops", input="sumstats", output="sumstats", topic="select")
+    @op(group="ops", input="sumstats", output="sumstats", needs=["CHR", "POS"], topic="select")
     def filter_region(self, *, region: Optional[str] = None, bed: Optional[Path] = None, keep: bool = True,
                       verbose: bool = True) -> "Sumstats":
         """Keep (or drop) the variants inside a region or the intervals of a BED file.
@@ -75,7 +75,7 @@ class OpsMixin:
                                   log=self.log)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats", topic="select")
+    @op(group="ops", input="sumstats", output="sumstats", needs=["CHR", "POS"], topic="select")
     def filter_flanking(self, *, variant_ids: List[str], window_kb: int = 500, verbose: bool = True) -> "Sumstats":
         """Keep the variants within ``window_kb`` of the given variants.
 
@@ -224,7 +224,7 @@ class OpsMixin:
         self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log)
         return self
 
-    @op(group="ops", input="sumstats", output="table", topic="select", needs=("CHR", "POS"))
+    @op(group="ops", input="sumstats", output="table", topic="select", needs=("CHR", "POS", "MLOG10P|P"))
     def get_lead(self, *, sig_level: float = 5e-8, window_kb: int = 500, use_p: bool = False,
                  anno: bool = False, wc_correction: bool = False, build: Optional[str] = None,
                  source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -272,7 +272,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(group="ops", input="sumstats", output="table", topic="select")
+    @op(group="ops", input="sumstats", output="table", needs=["CHR", "POS"], topic="select")
     def get_top(self, *, by: str = "DENSITY", min_value: Optional[float] = None, window_kb: int = 500,
                 density_window_kb: int = 100, anno: bool = False, build: Optional[str] = None,
                 source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -316,7 +316,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(group="ops", input="sumstats", output="sumstats", produces=["DENSITY"], topic="stats")
+    @op(group="ops", input="sumstats", output="sumstats", needs=["CHR", "POS"], produces=["DENSITY"], topic="stats")
     def get_density(self, *, window_kb: int = 100, verbose: bool = True) -> "Sumstats":
         """Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 

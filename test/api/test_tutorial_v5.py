@@ -77,9 +77,9 @@ def test_tutorial_messy_file_matches_page(tmp_path, monkeypatch, capsys):
     output = capsys.readouterr().out + "\n" + flagged.to_string()
     _assert_page_shows_output("02-qc.md", "invalid chromosome notations", output)
     _assert_page_shows_output("02-qc.md", "0x1000011011100000", output)
-    assert int(flagged["Count"].sum()) == 36
-    assert remaining == 19
-    assert "19 rows remain." in (PAGES / "02-qc.md").read_text(encoding="utf-8")
+    assert int(flagged["Count"].sum()) == 33
+    assert remaining == 16
+    assert "16 rows remain." in (PAGES / "02-qc.md").read_text(encoding="utf-8")
 
 
 def _assert_chapters_1_2(output):

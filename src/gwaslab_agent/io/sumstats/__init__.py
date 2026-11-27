@@ -38,7 +38,7 @@ def read_sumstats(path, *, format=None, columns=None, filters=None, build=None, 
         raise UsageError("Predicate filters require GSF input")
     storage = format if format in ("csv", "parquet") else "tsv"
     mapping = "gwaslab" if format == "parquet" else "auto" if format in ("csv", "tsv") else format
-    meta = _external_metadata(path, mapping)
+    meta = _external_metadata(path, mapping, log)
     meta = _study_metadata(meta, path, species, build, ancestry, study=options.get("study"))
     study = meta.get("gwaslab", {})
     input_species = study.get("species")
@@ -49,9 +49,11 @@ def read_sumstats(path, *, format=None, columns=None, filters=None, build=None, 
     return SumstatsData(data, meta)
 
 
-def _external_metadata(path, mapping):
-    if mapping != "ssf":
-        return {}
+def _external_metadata(path, mapping, log):
+    """The GWAS Catalog ``<file>-meta.yaml`` sidecar, when there is one.
+
+    For GWAS-SSF a broken sidecar is an error; for other mappings it is skipped with a warning.
+    """
     import yaml
 
     from gwaslab_agent.common.errors import InputError
@@ -63,11 +65,30 @@ def _external_metadata(path, mapping):
         return {}
     try:
         meta = yaml.safe_load(read_text(sidecar))
-    except yaml.YAMLError as exc:
-        raise InputError(f"Cannot parse GWAS-SSF metadata in {sidecar}") from exc
-    if not isinstance(meta, dict):
-        raise InputError(f"Invalid GWAS-SSF metadata in {sidecar}")
+        if not isinstance(meta, dict):
+            raise InputError(f"Invalid GWAS-SSF metadata in {sidecar}")
+    except (yaml.YAMLError, InputError) as exc:
+        if mapping == "ssf":
+            raise exc if isinstance(exc, InputError) else InputError(
+                f"Cannot parse GWAS-SSF metadata in {sidecar}") from exc
+        log.warning(f"Ignoring {sidecar}: not a GWAS Catalog metadata file")
+        return {}
     return meta
+
+
+def sidecar_build(path, build, log):
+    """``build``, or the genome build its GWAS Catalog ``-meta.yaml`` declares when ``build`` is unknown.
+
+    A sidecar that does not parse is skipped with a warning, whatever ``fmt`` is.
+    """
+    if not isinstance(path, str) or str(build) not in ("99", "None"):
+        return build
+    meta = _external_metadata(path, None, log)
+    declared = _study_metadata(meta, path, None, None, None).get("gwaslab", {}).get("genome_build") if meta else None
+    if declared and str(declared) != "99":
+        log.write(f" -Genome build {declared} from {Path(path).name}-meta.yaml")
+        return str(declared)
+    return build
 
 
 def _study_metadata(meta, path, species, build, ancestry, *, study=None):

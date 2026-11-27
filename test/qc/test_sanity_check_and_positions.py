@@ -51,6 +51,39 @@ def test_consistency_without_id_columns_names_the_row():
     assert any("(row label) with max difference: 0 with 30.0" in line for line in log.log_text.splitlines())
 
 
+def test_consistency_flags_small_p_far_from_betase():
+    """BETA/SE = 0.5/0.05 gives Z = 10, P = 1.5240e-23 (-log10 22.817); the table's P = 1e-5 is
+    10^17.8-fold off. The absolute tolerance once accepted any two P below 1e-3 (GCST90013445).
+    Row b: 0.2/0.1 gives Z = 2, P = 0.0455003 exactly: consistent. SNPID is empty: named by rsID."""
+    df = pd.DataFrame({"SNPID": pd.Series([pd.NA, pd.NA], dtype="string"), "rsID": ["rsA", "rsB"],
+                       "BETA": [0.5, 0.2], "SE": [0.05, 0.1], "P": [1e-5, 0.0455002638964]})
+    log = Log(verbose=False)
+    check_data_consistency(df, log=log)
+    assert _log_lines(log, "Potentially inconsistent: 1 variant(s)")
+    assert _log_lines(log, "Variant rsID with max fold change: rsA with 6.56e+17x")
+    assert _log_lines(log, "likely rounding): 0; larger: 1")
+
+
+def test_consistency_rounding_of_tiny_p_is_reported_as_rounding():
+    """BETA/SE rounded to 4 decimals at Z near 38: P(BETA/SE) is 4.2e-317 (-log10 316.37) for a
+    table P of 9.1e-315 (-log10 314.04), 0.7 % apart on the -log10 scale: likely rounding.
+    Values of rs2253907 in GCST90013445."""
+    df = pd.DataFrame({"rsID": ["rs2253907"], "CHR": [6], "POS": [31369093],
+                       "BETA": [0.4987], "SE": [0.0131], "P": [9.1e-315]})
+    log = Log(verbose=False)
+    check_data_consistency(df, log=log)
+    assert _log_lines(log, "Potentially inconsistent: 1 variant(s)")
+    assert _log_lines(log, "likely rounding): 1; larger: 0")
+
+
+def test_consistency_names_variant_by_chr_pos_without_ids():
+    """No SNPID or rsID values: the variant is named CHR:POS (0.1/0.02 gives P 5.733e-7, not 0.5)."""
+    df = pd.DataFrame({"SNPID": [None], "CHR": [7], "POS": [123], "BETA": [0.1], "SE": [0.02], "P": [0.5]})
+    log = Log(verbose=False)
+    check_data_consistency(df, log=log)
+    assert _log_lines(log, "Variant CHR:POS with max fold change: 7:123 with")
+
+
 @pytest.mark.parametrize("stat, value", [("MLOG10P", 6.2416), ("P", 5.733e-7)])
 def test_consistency_single_missing_value_is_not_inconsistent(stat, value):
     """BETA/SE = 0.1/0.02 gives Z = 5, MLOG10P 6.2416, P 5.733e-7; row b has SE missing (one NaN)."""

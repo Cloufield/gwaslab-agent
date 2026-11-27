@@ -74,3 +74,14 @@ def test_input_errors():
 def test_missing_n_or_se_raises_input_error(kwargs, columns, missing):
     with pytest.raises(InputError, match=missing):
         get_per_snp_r2(pd.DataFrame(columns), log=LOG, **kwargs)
+
+
+def test_f_is_na_where_snpr2_reaches_one():
+    frame = pd.DataFrame({"BETA": [0.1, -6.7], "EAF": [0.3, 0.5], "N": [10000, 10000]})
+    log = Log(verbose=False)
+    out = get_per_snp_r2(frame, log=log)
+    r2 = 2 * 0.1 ** 2 * 0.3 * 0.7
+    np.testing.assert_allclose(out["SNPR2"], [r2, 2 * 6.7 ** 2 * 0.25], rtol=1e-12)
+    np.testing.assert_allclose(out["F"].iloc[0], r2 * (10000 - 2) / (1 - r2), rtol=1e-12)
+    assert np.isnan(out["F"].iloc[1])
+    assert any("1 variants have SNPR2 >= 1" in r["message"] for r in log.records)

@@ -16,7 +16,7 @@ from gwaslab_agent.common.log import Log
 from gwaslab_agent.io.sumstats.load import _preformat
 from gwaslab_agent.qc.fix_allele import fix_allele
 from gwaslab_agent.qc.fix_chr_pos import fix_chr
-from gwaslab_agent.qc.fix_sumstats import fix_id, remove_dup
+from gwaslab_agent.qc.fix_sumstats import _allele_pair, fix_id, remove_dup
 from gwaslab_agent.qc.sort import sort_coordinate
 from gwaslab_agent.schema.chromosomes import Chromosomes
 from gwaslab_agent.schema import status
@@ -136,6 +136,23 @@ def _whole_pos(df: pd.DataFrame) -> pd.DataFrame:
     return df.assign(POS=df["POS"].where(~fractional)) if fractional.any() else df
 
 
+def _one_allele_pair_per_id(df: pd.DataFrame) -> pd.DataFrame:
+    """v5 divergence: SNPID and rsID duplicates must also share the allele pair (in either order),
+    so rows with one ID and different alleles (a multiallelic site) are left to the 'm' rule;
+    the frozen reference removed them by ID alone. Parity is compared without such IDs;
+    ``test_remove_dup_id_shared_by_different_alleles`` checks the v5 behaviour."""
+    if not {"EA", "NEA"} <= set(df.columns):
+        return df
+    pair = pd.Series(_allele_pair(df["EA"], df["NEA"]), index=df.index)
+    keep = np.ones(len(df), dtype=bool)
+    for col in ("SNPID", "rsID"):
+        if col in df.columns:
+            ids = df[col].astype("string")
+            n_pairs = pair.groupby(ids.to_numpy(), dropna=True).transform("nunique")
+            keep &= ~(ids.notna() & (n_pairs.reindex(df.index) > 1)).to_numpy()
+    return df.loc[keep]
+
+
 @pytest.mark.parametrize("name", WITH_CHR)
 @pytest.mark.parametrize("reindex", [True, False])
 @pytest.mark.parametrize("fixed", [True, False])
@@ -199,7 +216,7 @@ def test_remove_dup(frames, name, kwargs, fixed):
     df = _fixed_chr(frames[name]) if fixed else frames[name]
     if kwargs.get("keep_col") == "BETA" and "BETA" not in df.columns:
         pytest.skip("no BETA")
-    assert_equivalent(remove_dup, ref.remove_dup, _whole_pos(df), **kwargs)
+    assert_equivalent(remove_dup, ref.remove_dup, _one_allele_pair_per_id(_whole_pos(df)), **kwargs)
 
 
 def test_remove_dup_falsy_and_na_keys():
@@ -214,11 +231,12 @@ def test_remove_dup_falsy_and_na_keys():
         "STATUS": pd.Series([1999999] * 8, dtype="Int64"),
     }).set_axis([3, 1, 4, 11, 5, 9, 2, 6], axis=0)
     for keep in ("first", "last", "none"):
-        for mode in ("dm", "c", "m", "dmn", "sr"):
-            assert_equivalent(remove_dup, ref.remove_dup, df, keep=keep, mode=mode)
+        for mode in ("dm", "c", "m", "dmn", "sr"):  # SNPID "c" has two allele pairs: ID modes diverge
+            frame = df if mode in ("c", "m") else _one_allele_pair_per_id(df)
+            assert_equivalent(remove_dup, ref.remove_dup, frame, keep=keep, mode=mode)
     # several P == 0: v5 diverges from the reference, which wrote MLOG10P, Z, P_MANTISSA and
     # P_EXPONENT into the table (maintainer decision, L2 qc review); the kept rows are the same.
-    zero_p = df.assign(P=[0.0, 0.0, 0.1, 0.2, 0.0, 0.3, 0.4, 0.4], BETA=0.1, SE=0.01)
+    zero_p = _one_allele_pair_per_id(df.assign(P=[0.0, 0.0, 0.1, 0.2, 0.0, 0.3, 0.4, 0.4], BETA=0.1, SE=0.01))
     v5 = zero_p.assign(STATUS=from_legacy(zero_p["STATUS"], ea=zero_p["EA"], nea=zero_p["NEA"]).set_axis(zero_p.index).array)
     out = remove_dup(v5, log=Log(verbose=False))
     legacy = ref.remove_dup(zero_p, log=Log(verbose=False), verbose=False)
@@ -295,3 +313,24 @@ def test_fix_id_edge_ids():
     }).set_axis(list(range(20, 30)), axis=0)
     for kwargs in FIX_ID_KWARGS:
         _assert_fix_id(df, kwargs)
+
+
+@pytest.mark.parametrize("id_col", ["rsID", "SNPID"])
+def test_remove_dup_id_shared_by_different_alleles(id_col):
+    """An ID shared by different alleles is a multiallelic site, not a duplicate: 'd' keeps both,
+    'dm' removes the higher P and flags the kept row multiallelic. The same ID with the same
+    alleles, also with EA and NEA swapped, is still a duplicate. (GCST90013445: 399 rsIDs.)"""
+    df = pd.DataFrame({id_col: ["rs1", "rs1", "rs3", "rs3", "rs2"], "CHR": [1] * 5,
+                       "POS": [1000, 1000, 3000, 3000, 2000], "EA": ["C", "T", "G", "A", "A"],
+                       "NEA": ["A", "A", "A", "G", "G"], "P": [1e-40, 0.6, 1e-20, 2e-20, 1e-6],
+                       "STATUS": status.new(5)})
+
+    def kept(mode):
+        out = remove_dup(df.copy(), mode=mode, log=Log(verbose=False))
+        return dict(zip(zip(out[id_col], out["EA"]), status.get(out["STATUS"], "dup")))
+
+    assert kept("d") == {("rs1", "C"): "unique", ("rs1", "T"): "unique", ("rs2", "A"): "unique",
+                         ("rs3", "G"): "duplicate_kept"}
+    assert kept("dm") == {("rs1", "C"): "multiallelic", ("rs2", "A"): "unique", ("rs3", "G"): "duplicate_kept"}
+    no_alleles = remove_dup(df.drop(columns=["EA", "NEA"]), mode="d", log=Log(verbose=False))
+    assert no_alleles[id_col].tolist() == ["rs1", "rs2", "rs3"]  # without alleles: by ID alone, as before

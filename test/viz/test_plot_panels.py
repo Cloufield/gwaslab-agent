@@ -337,6 +337,15 @@ def test_plot_phenogram_marks_and_fonts(width, mm, tmp_path):
     assert legend.legend_handles[1].get_marker() == shapes[1]
 
 
+def test_plot_phenogram_extracts_leads_from_p_alone():
+    # was "needs column(s) MLOG10P" although get_lead works from P (overnight test, 7 of 10 rounds)
+    s = gl.Sumstats(_loci().drop(columns=["MLOG10P", "TRAIT"]), build="19", verbose=False)  # TRAIT splits loci
+    s.plot_phenogram(verbose=False)
+    marked = [str(r["message"]) for r in s.log.records if "Variants to mark" in str(r["message"])]
+    assert marked[-1].endswith(": 4")  # chr1 1.0 and 1.2 Mb are one locus within 500 kb
+    assert len(s.get_lead(verbose=False)) == 4
+
+
 def test_plot_phenogram_shape_and_color_columns():
     loci = _loci().assign(SOURCE=["gwas", "gwas", "exome", "exome", "gwas"])
     style = resolve_style()

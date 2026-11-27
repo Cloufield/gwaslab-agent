@@ -532,6 +532,9 @@ def remove_dup(
     temporary value from Z, BETA/SE or P; no column is added or changed),
     then duplicates are identified by SNPID, rsID or CHR/POS/EA/NEA, and multiallelic sites
     by CHR/POS, according to ``mode``; with a ``TRAIT`` column (QTL tables) only within a TRAIT.
+    With EA and NEA present, SNPID and rsID duplicates must also have the same allele pair
+    (in either order): rows that share an rsID but carry different alleles, such as the
+    alleles of a multiallelic site, are kept by 'd', 's' and 'r' and handled by 'm'.
 
 Parameters
 ----------
@@ -566,11 +569,16 @@ pd.DataFrame
     sumstats = _sort_for_keep(sumstats, keep_col=keep_col, keep_ascend=keep_ascend, log=log)
     total_number = len(sumstats)
     cols = set(sumstats.columns)
+    # An ID shared by different alleles (an rsID for each allele of a site) is not a duplicate:
+    # ID rules also match the allele pair, in either order, so such rows are left to the 'm' rule.
+    # The pair is kept beside the table (not as a column), so logged shapes are unchanged.
+    pair = [_ALLELE_PAIR] if {ea, nea} <= cols else []
+    allele_pair = _allele_pair(sumstats[ea], sumstats[nea]) if pair else None
     # (key columns, log text, log the kept record, reason, multiallelic); rows with NA keys are kept
     rules = [r for r, on in (
-        (([snpid], "duplicated variants based on snpid", True, "based on SNPID", False),
+        (([snpid] + pair, "duplicated variants based on snpid", True, "based on SNPID", False),
          snpid in cols and ("d" in mode or "s" in mode)),
-        (([rsid], "duplicated variants based on rsID", False, "based on rsID", False),
+        (([rsid] + pair, "duplicated variants based on rsID", False, "based on rsID", False),
          rsid in cols and ("d" in mode or "r" in mode)),
         (([chrom, pos, ea, nea], "duplicated variants based on CHR,POS,EA and NEA", True,
           "based on CHR,POS,EA and NEA", False), {chrom, pos, ea, nea} <= cols and ("d" in mode or "c" in mode)),
@@ -584,10 +592,15 @@ pd.DataFrame
         if show_keep:
             log.write(" -Which variant to keep: ", keep)
         pre_number = len(sumstats)
-        complete = sumstats[keys].notna().all(axis=1)
-        grouped[multi] = grouped[multi].append(
-            sumstats.index[complete & sumstats.duplicated(subset=keys + by, keep=False)])
-        sumstats = sumstats.loc[~complete | ~sumstats.duplicated(subset=keys + by, keep=keep), :]
+        key = sumstats[[k for k in keys + by if k != _ALLELE_PAIR]]
+        if _ALLELE_PAIR in keys:
+            key = key.assign(**{_ALLELE_PAIR: allele_pair})
+        complete = key.notna().all(axis=1).to_numpy()
+        grouped[multi] = grouped[multi].append(sumstats.index[complete & key.duplicated(keep=False).to_numpy()])
+        kept = ~complete | ~key.duplicated(keep=keep).to_numpy()
+        sumstats = sumstats.loc[kept, :]
+        if allele_pair is not None:
+            allele_pair = allele_pair[kept]
         log.log_variants_removed(pre_number - len(sumstats), reason=reason)
     if rules:  # STATUS dup (before the re-sort relabels the rows) of the rows left: in a group of duplicates or at a multiallelic site
         sumstats = sumstats.copy(deep=False)
@@ -604,35 +617,57 @@ pd.DataFrame
             sumstats = sort_coordinate(sumstats, log=log)
     
     if "n" in mode or remove_na==True:
-        # if remove==True, remove NAs
-        log.write(" -Removing NAs...")
-        pre_number =len(sumstats) 
-        specified_columns = []
-        if "d" in mode:
-            if rsid in sumstats.columns: specified_columns.append(rsid)
-            if snpid in sumstats.columns: specified_columns.append(snpid)
-            if chrom in sumstats.columns: specified_columns.append(chrom)
-            if pos in sumstats.columns: specified_columns.append(pos)
-            if ea in sumstats.columns: specified_columns.append(ea)
-            if nea in sumstats.columns: specified_columns.append(nea)
-        if "r" in mode:
-            if rsid in sumstats.columns:specified_columns.append(rsid)
-        if "s" in mode:
-            if snpid in sumstats.columns:specified_columns.append(snpid)
-        if "m" in mode:
-            if chrom in sumstats.columns:specified_columns.append(chrom)
-            if pos in sumstats.columns:specified_columns.append(pos)
-        if "c" in mode:
-            if chrom in sumstats.columns:specified_columns.append(chrom)
-            if pos in sumstats.columns:specified_columns.append(pos)
-            if ea in sumstats.columns:specified_columns.append(ea)
-            if nea in sumstats.columns:specified_columns.append(nea)
-        specified_columns = list(set(specified_columns))
-        sumstats = sumstats.loc[~sumstats[specified_columns].isna().any(axis=1),:]
-        after_number=len(sumstats) 
-        log.log_variants_removed(pre_number - after_number, reason="with NA values in {}".format(specified_columns))  
+        sumstats = _remove_na_keys(sumstats, mode, log=log)
 
     return sumstats
+
+
+def _remove_na_keys(sumstats: pd.DataFrame, mode: str, *, log: Log) -> pd.DataFrame:
+    """Remove rows with NA in the columns used by the rules in ``mode`` (the 'n' rule)."""
+    chrom, pos, snpid, ea, nea, rsid = "CHR", "POS", "SNPID", "EA", "NEA", "rsID"
+    # if remove==True, remove NAs
+    log.write(" -Removing NAs...")
+    pre_number =len(sumstats) 
+    specified_columns = []
+    if "d" in mode:
+        if rsid in sumstats.columns: specified_columns.append(rsid)
+        if snpid in sumstats.columns: specified_columns.append(snpid)
+        if chrom in sumstats.columns: specified_columns.append(chrom)
+        if pos in sumstats.columns: specified_columns.append(pos)
+        if ea in sumstats.columns: specified_columns.append(ea)
+        if nea in sumstats.columns: specified_columns.append(nea)
+    if "r" in mode:
+        if rsid in sumstats.columns:specified_columns.append(rsid)
+    if "s" in mode:
+        if snpid in sumstats.columns:specified_columns.append(snpid)
+    if "m" in mode:
+        if chrom in sumstats.columns:specified_columns.append(chrom)
+        if pos in sumstats.columns:specified_columns.append(pos)
+    if "c" in mode:
+        if chrom in sumstats.columns:specified_columns.append(chrom)
+        if pos in sumstats.columns:specified_columns.append(pos)
+        if ea in sumstats.columns:specified_columns.append(ea)
+        if nea in sumstats.columns:specified_columns.append(nea)
+    specified_columns = list(set(specified_columns))
+    sumstats = sumstats.loc[~sumstats[specified_columns].isna().any(axis=1),:]
+    after_number=len(sumstats) 
+    log.log_variants_removed(pre_number - after_number, reason="with NA values in {}".format(specified_columns))
+    return sumstats
+
+
+_ALLELE_PAIR = "__GWASLAB_ALLELE_PAIR__"
+
+
+def _allele_pair(ea: pd.Series, nea: pd.Series) -> np.ndarray:
+    """The unordered allele pair of each row as one string; a missing allele is written as ''.
+
+    Never missing, so a row with missing alleles is still deduplicated by its ID (as before);
+    swapped EA and NEA give the same pair.
+    """
+    a = ea.astype("string").fillna("").to_numpy(dtype=object)
+    b = nea.astype("string").fillna("").to_numpy(dtype=object)
+    lo, hi = np.where(a <= b, a, b), np.where(a <= b, b, a)
+    return (lo + "\t" + hi).astype(object)  # positional, aligned with the rows of the table
 
 
 def _check_remove_dup_args(mode, keep) -> None:

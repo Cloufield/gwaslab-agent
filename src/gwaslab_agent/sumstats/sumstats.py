@@ -36,6 +36,7 @@ from gwaslab_agent.common.paths import _path
 from gwaslab_agent.io.sumstats.load import _preformat
 from gwaslab_agent.sumstats.pickle import _offload, _reload, dump_pickle
 from gwaslab_agent.io import read_sumstats
+from gwaslab_agent.io.sumstats import sidecar_build
 from gwaslab_agent.common.kwargs import remove_overlapping_kwargs
 
 # ----- Internal Helper Functions -----
@@ -197,7 +198,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
             self.log.write("Sumstats Object created.", verbose=False)
             self.verbose = verbose
             _show_version(self.log)
-
+            build = sidecar_build(sumstats, build, self.log)
             self.data  = _preformat(
               sumstats=sumstats,
               fmt=fmt,
@@ -389,6 +390,10 @@ chrom_col : str, default "CHR"
     def __setattr__(self, name: str, value: Any) -> None:
         if name == "data" and isinstance(value, pd.DataFrame):
             ensure_status_int(value, log=getattr(self, "log", None))  # schema invariant on every assignment (§5.4)
+            old = self.__dict__.get("data")
+            if isinstance(old, pd.DataFrame) and "STATUS" in old.columns and "STATUS" not in value.columns:
+                from gwaslab_agent.common.errors import InputError
+                raise InputError("the new table has no STATUS column; STATUS is kept by every step (ARCHITECTURE.md §5.4)")
         if name != "data" or not self._tracking or in_op():
             object.__setattr__(self, name, value)
             return
