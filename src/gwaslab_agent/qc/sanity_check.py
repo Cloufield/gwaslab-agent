@@ -28,9 +28,12 @@ pd.DataFrame
 """
     if coltocheck is None:
         coltocheck = []
+    if sumstats.empty:  # every column of an empty table is "all NA": nothing tells which are empty
+        log.write(" -No variants left; skipping the check for empty columns")
+        return sumstats
     log.write(f" -Checking if any columns are empty...")
     for col in coltocheck:
-        if col in sumstats.columns:
+        if col in sumstats.columns and col != "STATUS":  # STATUS is a schema column, never dropped
             if sumstats[col].isna().all():
                 log.write(f" -Dropping column '{col}' as all values are NA.")
                 sumstats = sumstats.drop(columns=[col])
@@ -137,7 +140,7 @@ def check_range(sumstats: pd.DataFrame, var_range: Optional[Tuple[Optional[float
                 pass
         
         # If all values are invalid, drop the column instead of filtering rows
-        if not is_valid.any():
+        if len(is_valid) and not is_valid.any():  # an empty table has no invalid values
             sumstats = sumstats.drop(columns=[header])
             log.write(" -Dropped column {} as all values are invalid.".format(header))
         elif not remove:

@@ -71,7 +71,7 @@ def _check_needs_chain(pipe: spec_mod.Pipeline, objects: dict[str, Any], by_id: 
         entry = by_id[step.op]
         names = step.on or list(objects)[:1]
         for name in names if entry["input"] == "sumstats" else []:
-            missing = [c for c in entry.get("needs", []) if c not in columns[name]]
+            missing = [c for c in entry.get("needs", []) if not columns[name] & set(c.split("|"))]
             if missing:
                 errors.append(f"step {step.index} ({step.op}) needs {missing} on input {name}, "
                               "not produced by the input or an earlier step")

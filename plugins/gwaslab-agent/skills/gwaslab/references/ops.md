@@ -1578,7 +1578,7 @@ Input files may be raw summary statistics or GSF.
 
 Keep the variants within ``window_kb`` of the given variants.
 
-input `sumstats`, output `sumstats`
+input `sumstats`, output `sumstats`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1594,7 +1594,7 @@ Input files may be raw summary statistics or GSF.
 
 Keep (or drop) the variants inside a region or the intervals of a BED file.
 
-input `sumstats`, output `sumstats`
+input `sumstats`, output `sumstats`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1698,7 +1698,7 @@ Input files may be raw summary statistics or GSF.
 
 Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
-input `sumstats`, output `sumstats`
+input `sumstats`, output `sumstats`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1763,7 +1763,7 @@ Input files may be raw summary statistics or GSF.
 
 Return the lead variants of the significant loci.
 
-input `sumstats`, output `table`, needs CHR, POS
+input `sumstats`, output `table`, needs CHR, POS, MLOG10P|P
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1853,7 +1853,7 @@ Input files may be raw summary statistics or GSF.
 
 Return the top variant of each locus ranked by a numeric score (signal density by default).
 
-input `sumstats`, output `table`
+input `sumstats`, output `table`, needs CHR, POS
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1953,7 +1953,7 @@ Op ID `ops.run_meta_analysis` · Python `gwaslab_agent.SumstatsMulti.meta_analys
 
 Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
-input `multi`, n_inputs >=2, output `sumstats`
+input `multi`, n_inputs >=2, output `sumstats`, needs BETA_*, SE_*, N_*, EAF_*
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3081,7 +3081,7 @@ input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
 |---|---|---|---|
 | `--sig-level` | float | 5e-08 | Significance threshold on the P scale for lead variants. |
 | `--window-kb` | int | 500 | Window, in kb, used to define independent lead variants. |
-| `--extract-leads` | bool | true | Mark the lead variants (needs MLOG10P); False marks every row (a table of loci). |
+| `--extract-leads` | bool | true | Mark the lead variants (needs MLOG10P or P); False marks every row (a table of loci). |
 | `--anno` | str | null | Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``. |
 | `--group` | str | null | Column grouping variants (e.g. trait); groups get their own marker shape and colour and a legend. |
 | `--shape` | str | null | Column encoded by marker shape (e.g. trait), instead of ``group``; the legend gets a Shape row. |

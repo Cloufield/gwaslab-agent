@@ -17419,7 +17419,10 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [],
    "topic": "select",
@@ -17545,7 +17548,10 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [],
    "topic": "select",
@@ -18481,7 +18487,10 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS"
+   ],
    "produces": [
     "DENSITY"
    ],
@@ -19019,7 +19028,8 @@
    "output": "table",
    "needs": [
     "CHR",
-    "POS"
+    "POS",
+    "MLOG10P|P"
    ],
    "produces": [],
    "requires": [],
@@ -20037,7 +20047,10 @@
    "input": "sumstats",
    "n_inputs": null,
    "output": "table",
-   "needs": [],
+   "needs": [
+    "CHR",
+    "POS"
+   ],
    "produces": [],
    "requires": [],
    "topic": "select",
@@ -20922,7 +20935,12 @@
    "input": "multi",
    "n_inputs": ">=2",
    "output": "sumstats",
-   "needs": [],
+   "needs": [
+    "BETA_*",
+    "SE_*",
+    "N_*",
+    "EAF_*"
+   ],
    "produces": [],
    "requires": [],
    "topic": "cross_trait",
@@ -32477,7 +32495,7 @@
      "default": true,
      "required": false,
      "choices": null,
-     "description": "Mark the lead variants (needs MLOG10P); False marks every row (a table of loci)."
+     "description": "Mark the lead variants (needs MLOG10P or P); False marks every row (a table of loci)."
     },
     {
      "name": "anno",
@@ -32682,7 +32700,7 @@
       "default": true,
       "required": false,
       "choices": null,
-      "description": "Mark the lead variants (needs MLOG10P); False marks every row (a table of loci).",
+      "description": "Mark the lead variants (needs MLOG10P or P); False marks every row (a table of loci).",
       "kind": "keyword_only"
      },
      {

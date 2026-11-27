@@ -147,6 +147,17 @@ def test_unpack_archive_gives_folder_prefix(tmp_path, ext, mode):
     assert unpack(str(archive), extract_dir="other") == str(tmp_path / "other") + "/"
 
 
+def test_unpack_members_at_archive_root(tmp_path):
+    # recombination_hg38.tar.gz holds ./genetic_map_GRCh38_chr*.txt.gz: the path is the directory itself
+    from gwaslab_agent.common.download import unpack
+
+    archive = tmp_path / "recombination_hg38.tar.gz"
+    _tar(archive, {"./genetic_map_GRCh38_chr1.txt.gz": b"m"}, "w:gz")
+    out = unpack(str(archive), extract_dir=".")
+    assert out == str(tmp_path) + "/"
+    assert (tmp_path / "genetic_map_GRCh38_chr1.txt.gz").read_bytes() == b"m"
+
+
 def test_unpack_refuses_paths_outside_and_ignores_other_files(tmp_path):
     import tarfile
 

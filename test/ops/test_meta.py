@@ -488,5 +488,26 @@ class TestMetaAnalyzeMulti(unittest.TestCase):
         np.testing.assert_allclose(result["Q_HET"], expected, rtol=1e-6, atol=0)
 
 
+
+def _two_studies(**extra):
+    import gwaslab_agent as gl
+
+    base = {"SNPID": ["1:10", "1:20"], "CHR": [1, 1], "POS": [10, 20], "EA": ["A", "A"],
+            "NEA": ["G", "G"], "BETA": [0.1, 0.2], "SE": [0.05, 0.1]}
+    studies = [gl.Sumstats(pd.DataFrame({**base, **e}), fmt="gwaslab", verbose=False) for e in extra.get("each", [{}, {}])]
+    return gl.SumstatsMulti(studies, verbose=False)
+
+
+def test_meta_analysis_names_the_missing_study_columns():
+    # was a pandas KeyError "['N_1', 'EAF_1', ...] not in index" (overnight test, 5 of 5 multi runs)
+    from gwaslab_agent.common.errors import InputError
+
+    m = _two_studies(each=[{"N": [100, 100]}, {"EAF": [0.3, 0.4]}])
+    with pytest.raises(InputError, match=r"needs column\(s\) N_2, EAF_1$"):
+        m.run_meta_analysis(verbose=False)
+    full = {"N": [100, 100], "EAF": [0.3, 0.4]}
+    result = _two_studies(each=[full, full]).run_meta_analysis(verbose=False).data
+    np.testing.assert_allclose(result["SE"], [0.05 / math.sqrt(2), 0.1 / math.sqrt(2)])  # IVW of equal studies
+
 if __name__ == "__main__":
     unittest.main()

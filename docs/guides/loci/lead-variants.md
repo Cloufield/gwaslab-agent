@@ -15,7 +15,7 @@ variant of each locus, one row per locus.
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
 <div class="gl-opcard__calls"><code>gwaslab-agent loci lead</code><code>ss.lead_variants()</code></div>
-<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS</span></div>
+<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS, MLOG10P|P</span></div>
 
 [All parameters →](../../reference/ops.md#opsget_lead){ .gl-opcard__link }
 </div>
@@ -58,7 +58,7 @@ All input columns are kept.
 
 <!-- gl:requirements ops.get_lead -->
 - Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab-agent qc check`).
-- Columns `CHR`, `POS`.
+- Columns `CHR`, `POS`, `MLOG10P|P`.
 <!-- /gl -->
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);
   `use_p=True` ranks by `P` instead.

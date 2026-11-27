@@ -196,7 +196,7 @@ def _update_meta(meta: Dict[str, Any], sumstats: pd.DataFrame, object: str = "Su
     if "CHR" in sumstats.columns:
         meta["gwaslab"]["variants"]["number_of_chromosomes"] = len(sumstats["CHR"].unique())
     
-    if  meta["gwaslab"]["gwaslab_object"]=="gwaslab.Sumstats":      
+    if  meta["gwaslab"]["gwaslab_object"]=="gwaslab.Sumstats" and len(sumstats):  # no statistics of no variants
         if "P" in sumstats.columns:
             meta["gwaslab"]["variants"]["min_P"]=np.nanmin(sumstats["P"])
         if "EAF" in sumstats.columns:

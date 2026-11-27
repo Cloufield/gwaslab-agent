@@ -337,7 +337,13 @@ pandas.DataFrame
         from gwaslab_agent.io.table import read_table, write_table
         from gwaslab_agent.analysis.r.susie import _get_cs_lead
 
-        leads = _get_cs_lead(self.pipcs if pipcs is None else read_table(pipcs))
+        table = self.pipcs if pipcs is None else read_table(pipcs)
+        missing = [c for c in ("STUDY", "LOCUS", "PIP", "CREDIBLE_SET_INDEX") if c not in getattr(table, "columns", ())]
+        if missing:
+            from gwaslab_agent.common.errors import InputError
+            raise InputError(f"analysis.get_cs_lead needs a PIP and credible set table; missing {', '.join(missing)}",
+                             hint_op="analysis.run_susie_rss")
+        leads = _get_cs_lead(table)
         if out is not None:
             write_table(leads, out)
         return leads
@@ -405,11 +411,14 @@ pandas.DataFrame
     Index variants of the clumps (sumstats rows); also stored in ``clumps["clumps"]``,
     with the clump table in ``clumps["clumps_raw"]``.
 """
-        vcf = self._panel(vcf)
         import tempfile
 
         from gwaslab_agent.analysis.clumping import _clump
+        from gwaslab_agent.common.registry import check_needs
         from gwaslab_agent.io.table import write_table
+
+        check_needs(self, ["MLOG10P" if scaled else "P"], op_name="analysis.clump")
+        vcf = self._panel(vcf)
 
         with tempfile.TemporaryDirectory() as tmp:
             self.clumps["clumps"], self.clumps["clumps_raw"], self.clumps["plink_log"] = _clump(

@@ -389,6 +389,10 @@ chrom_col : str, default "CHR"
     def __setattr__(self, name: str, value: Any) -> None:
         if name == "data" and isinstance(value, pd.DataFrame):
             ensure_status_int(value, log=getattr(self, "log", None))  # schema invariant on every assignment (§5.4)
+            old = self.__dict__.get("data")
+            if isinstance(old, pd.DataFrame) and "STATUS" in old.columns and "STATUS" not in value.columns:
+                from gwaslab_agent.common.errors import InputError
+                raise InputError("the new table has no STATUS column; STATUS is kept by every step (ARCHITECTURE.md §5.4)")
         if name != "data" or not self._tracking or in_op():
             object.__setattr__(self, name, value)
             return

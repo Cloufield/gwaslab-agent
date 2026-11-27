@@ -91,13 +91,17 @@ pd.DataFrame
     The new table. Which sub-steps ran is recorded as ``substep`` events on ``log``.
 """
     common = {"log", "remove", "verbose"}
+    emptied_by: list = []
 
     def sub(key: str, title: str, needs: Sequence[str], fn: Callable[..., Any], extra: Optional[Dict[str, Any]],
             skip: set, run: bool = True, keep: bool = True, **kw: Any) -> None:
         nonlocal sumstats
         extra = remove_overlapping_kwargs(extra or {}, common | skip)
+        before = len(sumstats)
         sumstats = run_substep(sumstats, key, title, needs, lambda t: fn(t, log=log, **kw, **extra),
                                log=log, run=run, keep=keep)
+        if before and not len(sumstats) and not emptied_by:
+            emptied_by.append(title)
 
     sub("id", "check SNPID/rsID", (), fix_id, fix_id_kwargs, set())
     sub("chr", "fix chromosome notation (CHR)", ("CHR", "STATUS"), fix_chr, fix_chr_kwargs, {"chromosomes"},
@@ -115,5 +119,8 @@ pd.DataFrame
     sub("sort_coord", "sort the genome coordinates", ("CHR", "POS"), sort_coordinate, None, set())
     sub("sort_column", "reorder the columns", (), sort_column, None, set())
 
+    if emptied_by:
+        log.warning(f"No variants are left: every variant was removed by the step '{emptied_by[0]}'. "
+                    "Check the input file and its column mapping.")
     gc.collect()
     return sumstats

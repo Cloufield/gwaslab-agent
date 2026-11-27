@@ -13,6 +13,7 @@ from gwaslab_agent.reference import common_data
 def recomb_dir(tmp_path, monkeypatch):
     monkeypatch.setitem(options.paths, "data_directory", str(tmp_path) + "/")
     monkeypatch.setattr(common_data, "_RECOMBINATION_RATE_CACHE", {})
+    monkeypatch.setattr(common_data, "get_path", lambda name, **kw: False)  # no recorded download
     base = tmp_path / "recombination" / "hg19"
     base.mkdir(parents=True)
     return base
@@ -51,3 +52,13 @@ def test_recombination_downloads_once_into_build_folder(recomb_dir, monkeypatch)
 def test_recombination_unsupported_build_is_empty(recomb_dir):
     out = common_data.get_recombination_rate(1, "hg19")
     assert out.empty and list(out.columns) == ["Rate(cM/Mb)", "Position(bp)"]
+
+
+def test_recombination_uses_the_recorded_download_directory(recomb_dir, tmp_path, monkeypatch):
+    # download_ref("recombination_hg19", directory=custom) records custom/; the map is read from there
+    custom = tmp_path / "custom"
+    custom.mkdir()
+    _write_map(custom / "genetic_map_GRCh37_chr3.txt.gz", [(7, 0.2)])
+    monkeypatch.setattr(common_data, "get_path", lambda name, **kw: str(custom) if name == "recombination_hg19" else False)
+    monkeypatch.setattr(common_data, "download_ref", lambda *a, **k: pytest.fail("no download expected"))
+    assert common_data.get_recombination_rate(3, "19")["Position(bp)"].tolist() == [7]

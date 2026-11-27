@@ -6,7 +6,7 @@ Groups significant variants into loci by distance and returns the most significa
 variant of each locus, one row per locus.
 
 - Op `ops.get_lead`: CLI `gwaslab-agent loci lead`, Python `ss.lead_variants()`
-- Input sumstats → output table; needs `CHR`, `POS`
+- Input sumstats → output table; needs `CHR`, `POS`, `MLOG10P|P`
 - All parameters: `gwaslab-agent describe ops.get_lead`
 
 ## When to use
@@ -48,7 +48,7 @@ All input columns are kept.
 ## Before you start
 
 - Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab-agent qc check`).
-- Columns `CHR`, `POS`.
+- Columns `CHR`, `POS`, `MLOG10P|P`.
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);
   `use_p=True` ranks by `P` instead.
 - A genome build only for `anno=True`.

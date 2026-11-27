@@ -427,10 +427,10 @@ Notes
                 inferred_eaf = annotated_sumstats.loc[to_update, ref_alt_freq].copy()
                 flipped_mask = annotated_sumstats.loc[to_update, flipped_col].fillna(False)
                 inferred_eaf[flipped_mask] = 1 - inferred_eaf[flipped_mask]
-                annotated_sumstats.loc[to_update, eaf] = inferred_eaf
             else:
-                # No flip flag, assume EA matches ALT (use AF directly)
-                annotated_sumstats.loc[to_update, eaf] = annotated_sumstats.loc[to_update, ref_alt_freq]
+                # No flip flag: EA matches ALT. Cast below because panel AF and EAF can differ in float width
+                inferred_eaf = annotated_sumstats.loc[to_update, ref_alt_freq]
+            annotated_sumstats.loc[to_update, eaf] = inferred_eaf.astype(annotated_sumstats[eaf].dtype)
 
         afternumber = annotated_sumstats[eaf].isna().sum()
         log.write(" -Inferred EAF for {} variants.".format(prenumber - afternumber))

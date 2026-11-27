@@ -125,16 +125,15 @@ dict
     # -------------------------------------------------------------------------
     # Chromosome distribution
     # -------------------------------------------------------------------------
-    chr_info = {
-        "Chromosomes_notations": sorted(insumstats[chrom].unique()),
-        "Chromosomes_numbers": len(insumstats[chrom].unique()),
-    }
-
-    chr_counts = insumstats.groupby(chrom)[chrom].count().to_dict()
-    chr_info.update({f"chr{key}": val for key, val in chr_counts.items()})
-
-    self.meta["gwaslab"]["summary"]["chromosomes"] = chr_info
-    output["CHR"] = chr_info
+    if chrom in insumstats.columns:  # an rsID-only table has no chromosome block
+        chr_info = {
+            "Chromosomes_notations": sorted(insumstats[chrom].unique()),
+            "Chromosomes_numbers": len(insumstats[chrom].unique()),
+        }
+        chr_counts = insumstats.groupby(chrom)[chrom].count().to_dict()
+        chr_info.update({f"chr{key}": val for key, val in chr_counts.items()})
+        self.meta["gwaslab"]["summary"]["chromosomes"] = chr_info
+        output["CHR"] = chr_info
 
     # -------------------------------------------------------------------------
     # Missing values

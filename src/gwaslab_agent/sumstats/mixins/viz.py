@@ -652,7 +652,7 @@ sig_level : float
 window_kb : int
     Window, in kb, used to define independent lead variants.
 extract_leads : bool
-    Mark the lead variants (needs MLOG10P); False marks every row (a table of loci).
+    Mark the lead variants (needs MLOG10P or P); False marks every row (a table of loci).
 anno : str, optional
     Column with label text; add ``GENENAME`` first with ``ops.annotate_genes``.
 group : str, optional
@@ -703,7 +703,7 @@ matplotlib.figure.Figure
                 raise InputError(f"viz.plot_phenogram: column {col!r} not found{hint}")
         st, variants = resolve_style(style, style_overrides), self.data
         if extract_leads:
-            check_needs(self, ["MLOG10P"], op_name="viz.plot_phenogram")
+            check_needs(self, ["MLOG10P|P"], op_name="viz.plot_phenogram")
             self.log.write(" -Extracting lead variants...", verbose=verbose)
             variants = get_lead(self.data, sig_level=sig_level, window_kb=window_kb, log=self.log)
         self.log.write(f" -Variants to mark: {0 if variants is None else len(variants)}", verbose=verbose)

@@ -18,7 +18,8 @@ if TYPE_CHECKING:
 class MultiOpsMixin:
     """``ops`` ops; mixed into ``SumstatsMulti``."""
 
-    @op(group="ops", input="multi", n_inputs=">=2", output="sumstats", topic="cross_trait")
+    @op(group="ops", input="multi", n_inputs=">=2", output="sumstats", needs=["BETA_*", "SE_*", "N_*", "EAF_*"],
+        topic="cross_trait")
     def run_meta_analysis(self, *, random_effects: bool = False, verbose: bool = True) -> "Sumstats":
         """Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
