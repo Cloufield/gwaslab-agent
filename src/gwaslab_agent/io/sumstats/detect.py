@@ -62,10 +62,11 @@ str
 
 def sniff_delimiter(sample: str) -> str:
     """Detect the delimiter used in a text sample.
-    
-    Tries csv.Sniffer first, then falls back to a heuristic that picks the delimiter
-    which yields the most columns in the first non-empty line.
-    
+
+    A tab that splits every line into the same number (> 1) of fields wins: csv.Sniffer
+    otherwise picks "," for a tab-separated file whose allele field reads "C,T". Then
+    csv.Sniffer, then the delimiter that yields the most columns in the first line.
+
 Parameters
 ----------
 sample : str
@@ -75,7 +76,10 @@ Returns
 str
     Detected delimiter character
 """
-    # try csv.Sniffer first; fallback to common delimiters
+    lines = [line for line in sample.splitlines() if line.strip() and not line.startswith("##")]
+    tab_counts = {len(line.split("\t")) for line in lines}
+    if len(tab_counts) == 1 and tab_counts.pop() > 1:
+        return "\t"
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=[",", "\t", " "])
         return dialect.delimiter
@@ -84,12 +88,10 @@ str
         best = "\t"
         best_n = 0
         for d in [",", "\t", " "]:
-            for line in sample.splitlines():
-                if line.strip() and not line.startswith("##"):
-                    n = len(line.rstrip("\n").split(d))
-                    if n > best_n:
-                        best_n, best = n, d
-                    break
+            for line in lines[:1]:
+                n = len(line.split(d))
+                if n > best_n:
+                    best_n, best = n, d
         return best
 
 

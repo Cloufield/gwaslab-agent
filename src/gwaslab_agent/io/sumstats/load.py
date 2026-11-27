@@ -91,8 +91,9 @@ def _warn_if_non_human_chromosomes(chromosomes, log):
 
 
 def _postprocess_sumstats(*, sumstats=None, fmt=None, study=None, vcf_usecols=None, usecols=None,
-                         rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, species="homo sapiens", log=None):
-    """Apply post-processing steps to loaded sumstats.
+                         rename_dictionary=None, n=None, ncase=None, ncontrol=None, build=None, status=None, neaf=None, species="homo sapiens", log=None,
+                         from_file=False):
+    """Apply post-processing steps to loaded sumstats (``from_file``: warn about unmapped core columns).
 """
     # Handle VCF format
     if fmt == "vcf":
@@ -135,6 +136,8 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, study=None, vcf_usecols=No
     sumstats = sumstats[header_order(sumstats.columns)]
     sumstats = quick_convert_datatype(sumstats, log=log)
     _warn_zero_p(sumstats, log)
+    if from_file:
+        _warn_missing_core_columns(sumstats.columns, log)
     
     # Create SNPID if missing
     sumstats = _ensure_snpid_column(sumstats=sumstats, log=log)
@@ -145,6 +148,23 @@ def _postprocess_sumstats(*, sumstats=None, fmt=None, study=None, vcf_usecols=No
     check_dataframe_memory_usage(sumstats, log=log)
     
     return sumstats
+
+
+def _warn_missing_core_columns(columns, log):
+    """Warn when a P value, the position or the alleles of a file did not map to any column.
+
+    A P value counts as present when it can be derived (MLOG10P, Z, CHISQ, T, or BETA with SE).
+    """
+    columns = set(columns)
+    missing = []
+    if not columns & {"P", "MLOG10P", "Z", "CHISQ", "T"} and not {"BETA", "SE"} <= columns:
+        missing.append("a P value (P, MLOG10P, Z, CHISQ, or BETA with SE)")
+    if "POS" not in columns:
+        missing.append("POS")
+    missing += [allele for allele in ("EA", "NEA") if allele not in columns]
+    if missing:
+        log.warning(f"No column maps to {', '.join(missing)}. If the file has them, name them "
+                    "(e.g. pos=, p=, ea=, nea=) or check the separator.")
 
 
 def _read_parquet_input(path, readargs, log):
@@ -518,7 +538,7 @@ Raises
     
     sumstats = _postprocess_sumstats(
         sumstats=sumstats, fmt=fmt, study=study, vcf_usecols=vcf_usecols, usecols=usecols,
-        rename_dictionary=rename_dictionary, n=n, ncase=ncase, ncontrol=ncontrol, 
+        rename_dictionary=rename_dictionary, n=n, ncase=ncase, ncontrol=ncontrol, from_file=inpath is not None,
         build=build, status=status, neaf=neaf, species=species, log=log
     )
     

@@ -93,3 +93,48 @@ def test_public_csv_sumstats_round_trip(tmp_path):
         assert data["SNPID"].tolist() == source["SNPID"].tolist()
         assert data["BETA"].tolist() == source["BETA"].tolist()
         assert data["P"].tolist() == source["P"].tolist()
+
+
+def _hip_oa(path: Path) -> str:
+    """Header and rows shaped like GCST001592: tab-separated, with a "NEA,EA" allele field."""
+    path.write_text("CHR\tRSID\tPOSITION\tNEA,EA\tINFO\tPVALUE\tOR\tL95\tU95\n"
+                    "1\trs12064632\t34594418\tC,T\t1\t0.37892\t0.97\t0.91\t1.04\n"
+                    "1\trs2\t34594500\tA,G\t1\t0.01\t1.10\t1.01\t1.20\n")
+    return str(path)
+
+
+def test_auto_reads_upper_case_headers_and_an_or_interval(tmp_path):
+    s = gl.load(_hip_oa(tmp_path / "s.tsv"), fmt="auto", verbose=False)
+    row = s.data.iloc[0]
+    assert (row["POS"], row["P"], row["OR"], row["OR_95L"], row["OR_95U"]) == (34594418, 0.37892, 0.97, 0.91, 1.04)
+    assert "BETA_95L" not in s.data.columns
+    warnings = [r["message"] for r in s.log.records if r["level"] == "warning"]
+    assert any("No column maps to EA, NEA" in m for m in warnings)
+
+
+def test_l95_is_a_beta_interval_when_the_file_has_beta(tmp_path):
+    path = tmp_path / "s.tsv"
+    path.write_text("CHR\tPOS\tEA\tNEA\tBETA\tL95\tU95\tP\n1\t100\tA\tG\t0.1\t0.05\t0.15\t0.01\n")
+    s = gl.load(str(path), fmt="auto", verbose=False)
+    assert {"BETA_95L", "BETA_95U"} <= set(s.data.columns)
+
+
+def test_complete_auto_table_has_no_missing_column_warning(tmp_path):
+    s = gl.load(_table(tmp_path / "s.tsv"), fmt="auto", build="19", verbose=False)
+    assert not any("No column maps" in r["message"] for r in s.log.records)
+
+
+def test_auto_reads_the_gwas_catalog_sidecar(tmp_path):
+    path = _table(tmp_path / "s.tsv")
+    Path(path + "-meta.yaml").write_text("genome_assembly: GRCh38\n")
+    s = gl.load(path, fmt="auto", verbose=False)
+    assert s.meta["gwaslab"]["genome_build"] == "38"
+
+
+def test_a_given_build_wins_over_the_sidecar_and_a_broken_sidecar_is_skipped(tmp_path):
+    path = _table(tmp_path / "s.tsv")
+    Path(path + "-meta.yaml").write_text("genome_assembly: GRCh38\n")
+    assert gl.load(path, fmt="auto", build="19", verbose=False).meta["gwaslab"]["genome_build"] == "19"
+    Path(path + "-meta.yaml").write_text("- a list, not a mapping\n")
+    s = gl.load(path, fmt="auto", verbose=False)
+    assert any("Ignoring" in r["message"] for r in s.log.records if r["level"] == "warning")

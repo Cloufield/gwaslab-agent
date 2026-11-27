@@ -1112,7 +1112,7 @@ generic genomic file readers/writers.
 Data and metadata I/O for summary statistics.
 
 - **`gwaslab_agent.io.sumstats` (package)**
-    - functions: `read_sumstats`, `write_sumstats`, `write_mapped_sumstats`
+    - functions: `read_sumstats`, `sidecar_build`, `write_sumstats`, `write_mapped_sumstats`
     - class `SumstatsData`
 - **`gwaslab_agent.io.sumstats.detect`** — Format detection module for GWAS summary statistics files
     - functions: `norm_header`, `sniff_delimiter`, `read_header_and_rows`, `build_idf_weights`, `detect_sumstats_format`

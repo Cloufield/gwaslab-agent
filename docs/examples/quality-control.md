@@ -37,7 +37,7 @@ gwaslab-agent io save --in "$OUT/qc.gsf" --fmt gwaslab \
 
 ## Read the results
 
-The input has **63 variants** and the checked table has **20**. The QC log shows
+The input has **63 variants** and the checked table has **16**. The QC log shows
 which checks ran and where rows were removed. In `status.tsv`, `Count` and
 `Percentage(%)` summarize the remaining variants by their decoded STATUS fields.
 Use `qc.gsf` for the next GWASLab operation and `qc.gwaslab.tsv.gz` for a

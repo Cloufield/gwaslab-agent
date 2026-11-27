@@ -36,6 +36,7 @@ from gwaslab_agent.common.paths import _path
 from gwaslab_agent.io.sumstats.load import _preformat
 from gwaslab_agent.sumstats.pickle import _offload, _reload, dump_pickle
 from gwaslab_agent.io import read_sumstats
+from gwaslab_agent.io.sumstats import sidecar_build
 from gwaslab_agent.common.kwargs import remove_overlapping_kwargs
 
 # ----- Internal Helper Functions -----
@@ -197,7 +198,7 @@ class Sumstats(IOMixin, QCMixin, HarmonizeMixin, OpsMixin, AnalysisMixin, VizMix
             self.log.write("Sumstats Object created.", verbose=False)
             self.verbose = verbose
             _show_version(self.log)
-
+            build = sidecar_build(sumstats, build, self.log)
             self.data  = _preformat(
               sumstats=sumstats,
               fmt=fmt,
