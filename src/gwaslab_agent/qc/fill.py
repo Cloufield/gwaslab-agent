@@ -17,6 +17,11 @@ FILL_DATA_TARGETS = frozenset({
 
 _P_DECOMP_TARGETS = frozenset({"P_MANTISSA", "P_EXPONENT"})
 
+#: Order targets are filled in within a round: a column comes after the columns it is derived
+#: from, so the significance columns of one call (Z, CHISQ, MLOG10P, P) share one source.
+_FILL_ORDER = ("OR", "BETA", "SE", "OR_95L", "OR_95U", "Z", "CHISQ", "MLOG10P", "P",
+               "P_MANTISSA", "P_EXPONENT", "MAF", "SIG")
+
 #: Reserved column holding degrees of freedom for CHISQ conversions.
 _DOF = "DOF"
 
@@ -36,7 +41,11 @@ def fill_data(
     """Derive missing statistics columns from the columns already present.
 
     Uses the relations between statistics (BETA/SE -> Z -> P -> MLOG10P, OR <-> BETA, ...)
-    and fills in several rounds, so that a newly filled column can feed the next one.
+    and fills in several rounds, so that a newly filled column can feed the next one. Within a
+    round targets are filled in dependency order (Z before CHISQ, MLOG10P and P), and Z, CHISQ,
+    MLOG10P and P each prefer Z, then BETA/SE, so the columns of one call agree (CHISQ = Z²).
+    P = 0 gives MLOG10P = inf (the variant stays the most significant) and a log warning;
+    fill from BETA/SE or Z for a finite value.
     Only requested columns are added (``SIG`` writes ``SIGNIFICANT``; P_MANTISSA and
     P_EXPONENT come as a pair); intermediates (Z, P) are dropped and existing columns that
     were not requested are never changed. MLOG10P from Z or BETA/SE uses the normal
@@ -259,7 +268,7 @@ def _chisq_logsf(sumstats: pd.DataFrame, df: Optional[str]) -> np.ndarray:
 
 
 def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig: bool = False, sig_level: float = 5e-8, overwrite: bool = False, filled_count: int = 0) -> Tuple[int, int]:
-    """Fill P from MLOG10P, Z or CHISQ (with the DOF column ``df`` when given).
+    """Fill P from MLOG10P, Z, BETA/SE or CHISQ (with the DOF column ``df`` when given).
 
     With ``only_sig`` and ``overwrite`` and an existing P, only rows with P < ``sig_level`` are
     recomputed; STATUS ``filled`` gets ``p`` on those rows.
@@ -268,6 +277,8 @@ def fill_p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, only_sig:
         source, new = "MLOG10P", _convert_mlog10p_to_p(sumstats["MLOG10P"])
     elif "Z" in sumstats.columns:
         source, new = "Z", _convert_z_to_p(sumstats["Z"])
+    elif "BETA" in sumstats.columns and "SE" in sumstats.columns:
+        source, new = "BETA/SE", _convert_z_to_p(_convert_betase_to_z(sumstats["BETA"], sumstats["SE"]))
     elif "CHISQ" in sumstats.columns:
         if df is None:
             source, new = "CHISQ", _convert_chisq_to_p(sumstats["CHISQ"])
@@ -346,11 +357,15 @@ def fill_z(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int
     return 0, filled_count
 
 def fill_chisq(sumstats: pd.DataFrame, log: Log, filled_count: int = 0) -> Tuple[int, int]:
-    """Fill CHISQ column from Z or P.
+    """Fill CHISQ column from Z, BETA/SE or P.
 """
     if "Z" in sumstats.columns:
         log.write("    Filling CHISQ from Z...")
         sumstats["CHISQ"] = _convert_z_to_chisq(sumstats["Z"])
+        return 1, filled_count + 1
+    if "BETA" in sumstats.columns and "SE" in sumstats.columns:
+        log.write("    Filling CHISQ from BETA/SE...")
+        sumstats["CHISQ"] = _convert_z_to_chisq(_convert_betase_to_z(sumstats["BETA"], sumstats["SE"]))
         return 1, filled_count + 1
     if "P" in sumstats.columns:
         log.write("    Filling CHISQ from P...")
@@ -430,7 +445,8 @@ def _derive_mlog10p(sumstats: pd.DataFrame, df: Optional[str] = None) -> Tuple[O
     if "CHISQ" in cols and df is not None and df in cols:
         return pd.Series(-_chisq_logsf(sumstats, df) / np.log(10), index=sumstats.index), "CHISQ/{}".format(df)
     if "P" in cols:
-        return _convert_p_to_mlog10p(sumstats["P"]), "P"
+        with np.errstate(divide="ignore"):  # P = 0 gives inf; fill_mlog10p reports it
+            return _convert_p_to_mlog10p(sumstats["P"]), "P"
     return None, None
 
 
@@ -443,6 +459,10 @@ def fill_mlog10p(sumstats: pd.DataFrame, log: Log, df: Optional[str] = None, fil
     if values is None:
         return 0, filled_count
     log.write("    Filling MLOG10P from {}...".format(source))
+    zero = int(np.isposinf(np.asarray(values, dtype="float64")).sum()) if source == "P" else 0
+    if zero:
+        log.warning(f"{zero} variants have P = 0: MLOG10P is inf there. Fill from BETA/SE or Z "
+                    "for a finite value.")
     sumstats["MLOG10P"] = values
     return 1, filled_count + 1
 
@@ -502,7 +522,7 @@ Parameters
     remaining = set(to_fill)
     for round_num in range(1, len(remaining) + 2):
         round_filled = []
-        for col in sorted(remaining):
+        for col in [c for c in _FILL_ORDER if c in remaining]:
             if col not in remaining:
                 continue
             if col in _P_DECOMP_TARGETS:

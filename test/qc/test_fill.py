@@ -1462,3 +1462,28 @@ def test_fill_eaf_overwrite_keeps_existing_eaf_where_none_is_inferred(tmp_path):
     np.testing.assert_allclose(out["EAF"].iloc[:3], [0.8, 0.33, 0.7], rtol=1e-12)
     assert np.isnan(out["EAF"].iloc[3])
     assert status.get(out["STATUS"], "filled").tolist() == ["eaf", "none", "none", "none"]
+
+
+def _betase_p_frame():
+    # P rounded as a file would print it, so P-derived and BETA/SE-derived values differ
+    return pd.DataFrame({"BETA": [0.5, -1.02922], "SE": [0.1, 1.3473], "P": [6e-7, 0.4449]})
+
+
+def test_one_call_derives_every_significance_column_from_one_source():
+    z = np.array([5.0, -1.02922 / 1.3473])
+    for cols in (["MLOG10P", "CHISQ", "Z"], ["MLOG10P", "CHISQ"]):
+        out = fill_data(_betase_p_frame(), cols=cols, log=Log(verbose=False))
+        np.testing.assert_allclose(out["CHISQ"], z ** 2, rtol=1e-12)
+        np.testing.assert_allclose(out["MLOG10P"], -(norm.logsf(np.abs(z)) + np.log(2)) / np.log(10), rtol=1e-10)
+        np.testing.assert_allclose(10 ** -out["MLOG10P"], chi2.sf(out["CHISQ"], 1), rtol=1e-9)
+
+
+def test_p_zero_gives_inf_mlog10p_with_a_log_warning_not_a_numpy_warning():
+    import warnings
+
+    log = Log(verbose=False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        out = fill_data(pd.DataFrame({"P": [0.0, 1e-10]}), cols=["MLOG10P"], log=log)
+    assert out["MLOG10P"].tolist() == [np.inf, 10.0]
+    assert any("1 variants have P = 0: MLOG10P is inf" in r["message"] for r in log.records)

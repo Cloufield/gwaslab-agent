@@ -81,7 +81,8 @@ def get_per_snp_r2(
 
     Here $N$ is the sample size and $k$ the number of predictors.
     The regression F uses unadjusted $R^2$ and has degrees of
-    freedom $k,N-k-1$. When `adjusted=True`, GWASLab substitutes
+    freedom $k,N-k-1$. F is NA, with a warning, where $R^2 \ge 1$: a bad BETA or EAF, or a `var_y`
+    off the trait's scale (`var_y=1` assumes a standardised trait). When `adjusted=True`, GWASLab substitutes
     $R^2_{\mathrm{adj}}$ into the same expression. That output differs from
     the ordinary regression F. Both formulas require $N>k+1$, and the F
     denominator vanishes at $R^2=1$.
@@ -126,11 +127,14 @@ def get_per_snp_r2(
     else:
         raise UsageError(f"mode must be 'q' or 'b', got {mode!r}")
     out = sumstats.assign(SNPR2=snpr2)
+    beyond = int((out["SNPR2"] >= 1).sum())
+    if beyond:
+        log.warning(f"{beyond} variants have SNPR2 >= 1 (check BETA, EAF and var_y); F is NA there.")
     r2_col = "SNPR2"
     if adjusted:
         out = out.assign(ADJUSTED_SNPR2=1 - (1 - out["SNPR2"]) * (out["N"] - 1) / (out["N"] - 1 - k))
         r2_col = "ADJUSTED_SNPR2"
     if "N" in out.columns:
         log.write(f" -Calculating F-statistic: F = [(N-k-1)/k] * (r2/1-r2)... where k = {k}")
-        out = out.assign(F=out[r2_col] * (out["N"] - 1 - k) / ((1 - out[r2_col]) * k))
+        out = out.assign(F=(out[r2_col] * (out["N"] - 1 - k) / ((1 - out[r2_col]) * k)).where(out[r2_col] < 1))
     return out
