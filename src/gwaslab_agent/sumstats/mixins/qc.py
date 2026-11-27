@@ -496,7 +496,10 @@ Sumstats
         Fills in several rounds, so that a newly filled column can feed the next one. Only the
         requested columns are added (``SIG`` adds ``SIGNIFICANT``; P_MANTISSA and P_EXPONENT
         come as a pair); intermediates such as Z or P are not kept, and columns not requested
-        are never changed. CHISQ-to-P and CHISQ-to-MLOG10P use the DOF column as given (a
+        are never changed. Targets are filled in dependency order (Z before CHISQ, MLOG10P and
+        P), and CHISQ and MLOG10P prefer Z, then BETA/SE, so the columns of one call agree
+        (CHISQ = Z²). P = 0 gives MLOG10P = inf and a warning with the count.
+        CHISQ-to-P and CHISQ-to-MLOG10P use the DOF column as given (a
         missing DOF gives a missing P). P-to-CHISQ uses one degree of freedom.
         EAF is inferred from MAF with a reference VCF given in ``ref_path``.
 

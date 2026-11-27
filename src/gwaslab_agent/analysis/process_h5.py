@@ -83,6 +83,19 @@ bool
         # File is corrupted or cannot be opened
         return False
 
+def _h5_output_dir(vcf, directory):
+    """Output directory for the per-chromosome HDF5 files, created when missing.
+
+    Defaults to the VCF's directory; a bare VCF file name means the working directory.
+    """
+    if directory is None:
+        directory = os.path.dirname(vcf) or "."
+    else:
+        directory = str(directory).rstrip("/") or "/"
+    os.makedirs(directory, exist_ok=True)
+    return directory
+
+
 def _process_chromosome_bcftools(args):
     """Process a single chromosome using bcftools and write to chromosome-specific HDF5 file.
     
@@ -299,12 +312,7 @@ InputError
     
     vcf_file_name = os.path.basename(vcf)
     vcf_file_name_base = vcf_file_name[:-3] if vcf_file_name.endswith('.gz') else vcf_file_name
-    if directory is None:
-        directory = os.path.dirname(vcf) or "."  # a bare file name means the working directory
-    else:
-        directory = str(directory).rstrip("/") or "/"
-    # Output directory for chromosome-specific HDF5 files; created when missing
-    os.makedirs(directory, exist_ok=True)
+    directory = _h5_output_dir(vcf, directory)
     h5_dir = directory
     log_path = "{}/{}.rsID_CHR_POS_mod10.log".format(directory, vcf_file_name_base)
     log.write(" -HDF5 Output directory: {}".format(h5_dir))

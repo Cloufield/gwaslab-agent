@@ -31,11 +31,17 @@ column that was not requested is never changed. `DOF` is used as given, so
 `CHISQ=10` with `DOF=1.5` gives `P = chi2.sf(10, 1.5) ≈ 0.0035261`; a missing
 `DOF` gives a missing P and MLOG10P.
 
+Within a pass, targets are filled in dependency order: Z first, then CHISQ,
+MLOG10P and P. CHISQ and MLOG10P prefer Z, then BETA and SE (P does too, after
+an existing MLOG10P), so the columns filled in one call share one source: with
+BETA and SE present, `CHISQ` equals `Z` squared even when the file also has a
+rounded P.
+
 | Target | Sources in order |
 | --- | --- |
 | `Z` | `BETA` and `SE` |
-| `P` | `MLOG10P`, then `Z`, then `CHISQ` with optional `DOF`. With `overwrite=True, only_sig=True`, only rows whose existing P is below `sig_level` are recomputed. |
-| `CHISQ` | `Z` squared, then `P` with one degree of freedom |
+| `P` | `MLOG10P`, then `Z`, then `BETA` and `SE`, then `CHISQ` with optional `DOF`. With `overwrite=True, only_sig=True`, only rows whose existing P is below `sig_level` are recomputed. |
+| `CHISQ` | `Z` squared, then `BETA` and `SE`, then `P` with one degree of freedom |
 | `MLOG10P` | `Z`, then `BETA` and `SE`, then `CHISQ` with `DOF`, then `P`. With `CHISQ` alone, an intermediate float64 P is used and not kept. |
 | `SE` | `BETA` and `P`, then `OR` and upper 95% bound, then `OR` and lower 95% bound |
 
@@ -64,6 +70,9 @@ P underflows to zero.
   Missing inputs propagate in the numeric conversions.
 - SE from BETA and P is missing when `P=0` (an underflowed P) or when `BETA=0`
   with `P<1`; `P=1` gives an infinite SE for a nonzero effect.
+- MLOG10P filled from `P=0` is infinite, so the variant stays the most
+  significant; `fill_data` warns with the number of such rows. Fill from BETA
+  and SE, or Z, for a finite value.
 - The chi-square inverse maps `P=1` to zero and `P=0` to infinity. `DOF`
   affects CHISQ-to-P and CHISQ-to-MLOG10P but is ignored in P-to-CHISQ. The current chi-square
   log-tail route can underflow. For `CHISQ=1600, DOF=2` it yields infinite

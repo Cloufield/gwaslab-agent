@@ -42,8 +42,9 @@ def fill_data(
 
     Uses the relations between statistics (BETA/SE -> Z -> P -> MLOG10P, OR <-> BETA, ...)
     and fills in several rounds, so that a newly filled column can feed the next one. Within a
-    round targets are filled in dependency order (Z before CHISQ, MLOG10P and P), and Z, CHISQ,
-    MLOG10P and P each prefer Z, then BETA/SE, so the columns of one call agree (CHISQ = Z²).
+    round targets are filled in dependency order (Z before CHISQ, MLOG10P and P), and CHISQ and
+    MLOG10P prefer Z, then BETA/SE (P only after an existing MLOG10P), so the columns of one
+    call agree (CHISQ = Z²).
     P = 0 gives MLOG10P = inf (the variant stays the most significant) and a log warning;
     fill from BETA/SE or Z for a finite value.
     Only requested columns are added (``SIG`` writes ``SIGNIFICANT``; P_MANTISSA and
