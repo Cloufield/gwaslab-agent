@@ -221,6 +221,7 @@ nav:
        - "Testing & validation":
           - "Audit an operation": dev/audit-an-operation.md
           - "Add a documented test case": dev/documented-test-case.md
+          - "Overnight random test (Nov 2026)": dev/random-test-2026-11.md
        - Documentation:
           - "Edit a guide": dev/edit-a-guide.md
           - "Build and check the docs": dev/docs-architecture.md

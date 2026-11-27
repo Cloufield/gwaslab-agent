@@ -8,7 +8,7 @@ Trace imports between packages in [Package architecture](../reference/architectu
 
 ## Testing & validation
 
-[Audit an operation](audit-an-operation.md) to compare its contract with a sample run, or [add a documented test case](documented-test-case.md) to publish a reproducible result.
+[Audit an operation](audit-an-operation.md) to compare its contract with a sample run, or [add a documented test case](documented-test-case.md) to publish a reproducible result. The [overnight random test](random-test-2026-11.md) of November 2026 ran GWASLab on randomly drawn GWAS Catalog studies and records the issues it found and how each was fixed.
 
 ## Documentation
 
