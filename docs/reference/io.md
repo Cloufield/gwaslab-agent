@@ -468,7 +468,7 @@ input `sumstats`; output `files`.
 | `legacy_status` | `--legacy-status` | bool | `false` | Write STATUS as v4 7-digit codes instead of v5 codes (also for ``gsf``); both load back. |
 | `write_log` | `--write-log` | bool | `true` | Write a companion ``.log`` file next to the output (formatbook formats; ``gsf`` writes none). |
 | `cols` | `--cols` | list[str] | `null` | Extra columns to write in tabular formats. |
-| `float_formats` | `--float-formats` | dict | `null` | Per-column format strings (``{"BETA": "{:.6f}"}``); defaults use ``{:.4e}`` where four decimals give 0. |
+| `float_formats` | `--float-formats` | dict | `null` | Per-column format strings (``{"BETA": "{:.8g}"}``); defaults ``{:.6g}``, EAF ``{:.4g}``, P ``{:.4e}``. |
 | `xymt_number` | `--xymt-number` | bool | `false` | Write sex and mitochondrial chromosomes as numbers (23, 24, 25). |
 | `xymt` | `--xymt` | list[str] | `null` | Labels of X, Y and MT when ``xymt_number`` is False; from the species by default. |
 | `chr_prefix` | `--chr-prefix` | str | `""` | Prefix added to chromosome names (``chr``). |

@@ -202,7 +202,7 @@ write_log : bool
 cols : list of str, optional
     Extra columns to write in tabular formats.
 float_formats : dict of str to str, optional
-    Per-column format strings (``{"BETA": "{:.6f}"}``); defaults use ``{:.4e}`` where four decimals give 0.
+    Per-column format strings (``{"BETA": "{:.8g}"}``); defaults ``{:.6g}``, EAF ``{:.4g}``, P ``{:.4e}``.
 xymt_number : bool
     Write sex and mitochondrial chromosomes as numbers (23, 24, 25).
 xymt : list of str, optional

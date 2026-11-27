@@ -89,6 +89,9 @@ After the check, `save()` reports problems in the current session and returns th
 fails validation. The default check requires at least 100,000 data rows and
 expects all autosomes or an X-only file.
 
+Identifiers in `rsID` that are not `rs<number>` (for example `TMP_ESP_...`) are written as
+`#NA` in the `rsid` column, with a warning that counts them.
+
 For a smaller approved submission, pass `minimum_rows` in Python or
 `--minimum-rows` on the CLI. Use `pval_zero=True` or `--pval-zero` when the
 precision of literal zero P values is documented in the submission metadata.
@@ -184,7 +187,7 @@ sumstats already writes GSF with `--out s.gsf`.
 | `id_use` | `--id-use` | `"rsID"` | Identifier column read by `extract` and `exclude`; SNPID when rsID is absent. |
 | `chr_prefix` | `--chr-prefix` | `""` | Prefix added to chromosome names (`chr`). |
 | `xymt_number` | `--xymt-number` | `false` | Write sex and mitochondrial chromosomes as numbers (23, 24, 25). |
-| `float_formats` | `--float-formats` | `null` | Per-column format strings (`{"BETA": "{:.6f}"}`); defaults use `{:.4e}` where four decimals give 0. |
+| `float_formats` | `--float-formats` | `null` | Per-column format strings (`{"BETA": "{:.8g}"}`); defaults `{:.6g}`, EAF `{:.4g}`, P `{:.4e}`. |
 | `include_status` | `--include-status` | `true` | Write the STATUS column (formatbook formats; `gsf` always keeps it). |
 <!-- /gl -->
 

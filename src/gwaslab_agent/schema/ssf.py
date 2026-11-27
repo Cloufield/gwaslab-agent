@@ -3,6 +3,7 @@
 SSF_EFFECT_FIELDS = ("beta", "odds_ratio", "hazard_ratio", "z-score")
 SSF_PVALUE_FIELDS = ("p_value", "neg_log_10_p_value")
 SSF_CHROMOSOME = r"(?:[1-9]|1[0-9]|2[0-5])"
+SSF_RSID_PATTERN = r"rs[0-9]+"
 SSF_VARIANT_ID_PATTERN = rf"{SSF_CHROMOSOME}_[0-9]*[1-9][0-9]*_(?:[ACGT]+_[ACGT]+|LONG_STRING)"
 
 

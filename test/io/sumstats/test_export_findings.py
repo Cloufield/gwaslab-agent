@@ -139,3 +139,15 @@ def test_gsf_save_writes_no_log_sidecar(tmp_path):
     files = _sumstats().save(out=str(tmp_path / "s"), fmt="gsf", write_log=True, verbose=False)
     assert set(files) == {"sumstats"}
     assert [p.name for p in tmp_path.iterdir()] == [files["sumstats"].name]
+
+
+def test_ssf_writes_non_rs_identifiers_as_na(tmp_path, capsys):
+    frame = pd.DataFrame({"rsID": ["rs1", "TMP_ESP_1_100_100"], "CHR": [1, 1], "POS": [100, 200],
+                          "EA": ["A", "C"], "NEA": ["G", "T"], "BETA": [0.1, 0.2], "SE": [0.01, 0.02],
+                          "P": [1e-5, 0.1], "EAF": [0.2, 0.3], "N": [1000, 1000]})
+    s = gl.Sumstats(frame, fmt="gwaslab", build="19", verbose=False)
+    path = s.save(fmt="ssf", out=str(tmp_path / "t"), verbose=False)["sumstats"]
+    with gzip.open(path, "rt") as handle:
+        table = pd.read_csv(handle, sep="\t", dtype=str, keep_default_na=False)
+    assert table["rsid"].tolist() == ["rs1", "#NA"]
+    assert "1 rsIDs are not rs<number>" in capsys.readouterr().out

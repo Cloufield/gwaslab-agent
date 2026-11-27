@@ -493,7 +493,7 @@ def test_gwas_vcf_export_derives_lp_from_p(tmp_path):
     for row, p in zip(fields[:2], (0.6, 5.7e-7)):
         assert abs(float(row["LP"]) - (-math.log10(p))) < 1e-4
     assert fields[2]["LP"] == "."  # P underflowed to 0: unknown (VCF missing), not infinite
-    assert fields[3]["LP"] == "0.0000"  # P = 1, without a negative zero
+    assert fields[3]["LP"] == "0"  # P = 1, without a negative zero
 
 
 def test_regenie_export_derives_log10p_from_p(tmp_path):
@@ -509,7 +509,7 @@ def test_existing_mlog10p_is_exported_unchanged(tmp_path):
     data = _p_only_sumstats().assign(MLOG10P=[1.5, 2.5, 400.0, 0.0])
     s = Sumstats(data, build="19", verbose=False)
     fields = _vcf_format_fields(s.save(out=str(tmp_path / "study"), fmt="vcf", verbose=False)["sumstats"])
-    assert [row["LP"] for row in fields] == ["1.5000", "2.5000", "400.0000", "0.0000"]
+    assert [row["LP"] for row in fields] == ["1.5", "2.5", "400", "0"]
 
 
 def test_small_effects_are_not_written_as_zero(tmp_path):
@@ -518,7 +518,16 @@ def test_small_effects_are_not_written_as_zero(tmp_path):
                         sep="\t", dtype=str)
     assert abs(float(table["BETA"].iloc[0]) / 1e-5 - 1) < 1e-3
     assert abs(float(table["SE"].iloc[0]) / 2e-5 - 1) < 1e-3
-    assert table["BETA"].tolist()[1:] == ["-0.0500", "0.3000", "0.0000"]  # usual values keep four decimals
+    assert table["BETA"].tolist()[1:] == ["-0.05", "0.3", "0"]
+
+
+def test_effects_keep_six_significant_digits(tmp_path):
+    # four fixed decimals wrote 0.00015 as 0.0001 (a third of the effect lost)
+    frame = _p_only_sumstats().head(3).assign(BETA=[0.00015, -0.0012345, 0.031548462])
+    s = Sumstats(frame, build="19", verbose=False)
+    table = pd.read_csv(s.save(out=str(tmp_path / "study"), fmt="plink", verbose=False)["sumstats"],
+                        sep="\t", dtype=str)
+    assert table["BETA"].tolist() == ["0.00015", "-0.0012345", "0.0315485"]
 
 
 def test_custom_float_formats_take_precedence(tmp_path):
