@@ -85,3 +85,35 @@ a matching entry in the legend. Package names use the site's monospace font.
 
 For a working example with controls and a details panel, open the
 [package architecture](../reference/architecture.md).
+
+## Parallel cards
+
+Use a grid for triggers or alternatives that lead to the same next step. Inside
+a flow, wrap the grid in a group card so the flow's arrows run into and out of
+the whole set. The grid becomes one column on narrow screens.
+
+<ol class="gl-diagram-flow" aria-label="Grid example" role="list">
+  <li class="gl-diagram-card gl-diagram-group">
+    <strong class="gl-diagram-title">Pick one</strong>
+    <ul class="gl-diagram-grid" role="list">
+      <li class="gl-diagram-card"><strong class="gl-diagram-title">Option A</strong></li>
+      <li class="gl-diagram-card"><strong class="gl-diagram-title">Option B</strong></li>
+      <li class="gl-diagram-card"><strong class="gl-diagram-title">Option C</strong></li>
+    </ul>
+  </li>
+  <li class="gl-diagram-card"><strong class="gl-diagram-title">Next step</strong></li>
+</ol>
+
+```html
+<ol class="gl-diagram-flow" aria-label="Grid example" role="list">
+  <li class="gl-diagram-card gl-diagram-group">
+    <strong class="gl-diagram-title">Pick one</strong>
+    <ul class="gl-diagram-grid" role="list">
+      <li class="gl-diagram-card"><strong class="gl-diagram-title">Option A</strong></li>
+      <li class="gl-diagram-card"><strong class="gl-diagram-title">Option B</strong></li>
+      <li class="gl-diagram-card"><strong class="gl-diagram-title">Option C</strong></li>
+    </ul>
+  </li>
+  <li class="gl-diagram-card"><strong class="gl-diagram-title">Next step</strong></li>
+</ol>
+```

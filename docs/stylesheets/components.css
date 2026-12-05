@@ -160,7 +160,7 @@
 .md-typeset .gl-diagram-svg-card--input { stroke-dasharray: 4 3; }
 .md-typeset .gl-diagram-svg-card--selected { fill: var(--gl-pill-in); stroke: var(--gl-primary-light); }
 
-.md-typeset .gl-diagram-flow {
+.md-typeset ol.gl-diagram-flow {
   display: grid;
   gap: 1rem;
   max-width: 38rem;
@@ -231,4 +231,28 @@
     transform: translateX(-50%);
     content: "↓";
   }
+}
+
+/* Parallel cards: triggers or alternatives that feed the same next step. */
+.md-typeset :is(ol, ul).gl-diagram-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .45rem;
+  max-width: 38rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .gl-diagram-grid > .gl-diagram-card { margin: 0; }
+
+.md-typeset .gl-diagram-flow > .gl-diagram-group {
+  padding: .55rem;
+  border-style: dotted;
+}
+
+.md-typeset .gl-diagram-group > .gl-diagram-title { margin-bottom: .4rem; }
+
+@media (max-width: 40em) {
+  .md-typeset :is(ol, ul).gl-diagram-grid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -220,6 +220,7 @@ nav:
     - Tests: tests/index.md
     - Development:
        - dev/index.md
+       - "How agents maintain the repository": dev/development-workflow.md
        - "Maintain GWASLab": dev/maintain-gwaslab.md
        - Codebase:
           - "Package architecture": reference/architecture.md
