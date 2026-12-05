@@ -172,6 +172,7 @@ class TestExportSnplistAndLocusSumstats(unittest.TestCase):
 
 
 @pytest.mark.extra("pysam")
+@pytest.mark.tool("plink2")
 def test_export_drops_non_finite_beta_se(tmp_path):
     """A NaN BETA or infinite SE variant is left out of both the locus file and its matrix."""
     from gwaslab_agent.analysis.ld_matrix import _to_finemapping
