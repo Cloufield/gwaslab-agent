@@ -2,8 +2,8 @@
   "source": {
     "tool": "gwaslab",
     "command": "pipeline.runner.run on test/raw (see the test)",
-    "version": "4.2.3",
-    "commit": "b4638e85"
+    "version": "5.0.0",
+    "commit": "2d3e2298"
   },
   "n_rows": 30,
   "columns": [

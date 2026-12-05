@@ -17,7 +17,7 @@ def test_module_tree_covers_the_installed_catalog_and_source_files():
     diagram = architecture_data(src, REPO, {})
     tree = page.split("```", 2)[1]
     expected = {root: len(list((src / root).rglob("*.py")))
-                for root in ("gwaslab", "gwaslab_agent_cli", "_gwaslab_agent_catalog")}
+                for root in ("gwaslab_agent", "gwaslab_agent_cli", "_gwaslab_agent_catalog")}
     counts = {root: int(count) for root, count in re.findall(r"^(\w+)/  \[L5\] (\d+) modules?", tree, re.MULTILINE)}
     assert counts == expected
     assert len(re.findall(r"[├└]── \S+\.py\s", tree)) == sum(expected.values()) == len(diagram["modules"])

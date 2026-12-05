@@ -56,12 +56,12 @@ def classify(rel: str) -> tuple[str, str]:
     for prefix, layer in PACKAGES:
         if rel.startswith(prefix) and len(prefix) > len(best[0]):
             best = (prefix, layer)
-    return best[1], best[0].rstrip("/").removeprefix("gwaslab/") or rel
+    return best[1], best[0].rstrip("/").removeprefix("gwaslab_agent/") or rel
 
 
 def run_pytest(extra: list[str], out: Path) -> int:
     cmd = [sys.executable, "-m", "pytest", "test", "-n", "8", "-q", "-p", "no:cacheprovider",
-           "--cov=gwaslab", "--cov=gwaslab_agent_cli", f"--cov-report=json:{out}", "--cov-report=",
+           "--cov=gwaslab_agent", "--cov=gwaslab_agent_cli", f"--cov-report=json:{out}", "--cov-report=",
            *extra]
     print(" ".join(cmd), file=sys.stderr)
     return subprocess.run(cmd, cwd=ROOT).returncode
@@ -76,7 +76,7 @@ def report(cov_json: Path) -> dict[str, float]:
             rel = p.resolve().relative_to(ROOT / "src").as_posix()
         except ValueError:
             parts = p.as_posix().split("/")
-            idx = max((i for i, s in enumerate(parts) if s in ("gwaslab", "gwaslab_agent_cli")), default=None)
+            idx = max((i for i, s in enumerate(parts) if s in ("gwaslab_agent", "gwaslab_agent_cli")), default=None)
             if idx is None:
                 continue
             rel = "/".join(parts[idx:])

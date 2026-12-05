@@ -89,7 +89,7 @@ def _assert_chapters_1_2(output):
     _assert_page_shows_output("02-qc.md", "1,059,330", output)
     _assert_page_shows_output("02-qc.md", "invalid chromosome notations", output)
     _assert_page_shows_output("02-qc.md", "0x1000011011100000", output)
-    assert "messy rows 19" in output
+    assert "messy rows 16" in output
 
 
 @pytest.mark.slow

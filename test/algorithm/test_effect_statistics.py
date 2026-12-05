@@ -8,6 +8,7 @@ and ``statistics.NormalDist`` densities, independent of the scipy calls in the c
 from __future__ import annotations
 
 import math
+import sys
 from statistics import NormalDist
 
 import numpy as np
@@ -115,8 +116,10 @@ def test_cochran_q_without_cancellation():
 def test_log_abf_is_the_density_ratio(beta, se, w):
     """ABF = N(β̂; 0, V + W) / N(β̂; 0, V)."""
     alt, null = NormalDist(0, math.sqrt(se**2 + w**2)), NormalDist(0, se)
-    want = math.log(alt.pdf(beta)) - math.log(null.pdf(beta)) if null.pdf(beta) > 0 else None
-    assume(want is not None and math.isfinite(want))
+    # Below the smallest normal double the oracle densities lose precision (7.1e-321 has three
+    # significant digits), so the oracle would be wrong there, not the code.
+    assume(min(alt.pdf(beta), null.pdf(beta)) >= sys.float_info.min)
+    want = math.log(alt.pdf(beta)) - math.log(null.pdf(beta))
     assert float(log_abf_from_summary(beta, se, w)) == pytest.approx(want, rel=1e-9, abs=1e-9)
 
 

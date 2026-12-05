@@ -78,7 +78,7 @@ jobs:
       - name: Offline suite with coverage floors
         env:
           HYPOTHESIS_PROFILE: full  # property tests at their own max_examples (test/_support/hypothesis_budget.py)
-        run: python scripts/coverage_by_layer.py --check -- -m "not network and not manual_io"
+        run: python scripts/coverage_by_layer.py --check -- -n 2 -m "not network and not manual_io"
 
   nightly:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -98,7 +98,7 @@ jobs:
         # pytest-randomly shuffles and prints the seed; rerun with --randomly-seed=<seed>
         env:
           HYPOTHESIS_PROFILE: full
-        run: python -m pytest test -n 8 -m "not manual_io" -p no:cacheprovider
+        run: python -m pytest test -n 2 -m "not manual_io" -p no:cacheprovider
       - name: Per-op budgets on 1M rows
         if: always()
         env:
