@@ -45,6 +45,11 @@ python -m pytest test -n 8 -m 'not slow and not network and not reference and no
 CI checks the line-coverage floors with the offline automatic suite. Slow tests and small
 local reference tests run when their requirements are available.
 
+A test without `@pytest.mark.network` fails if it reaches a remote host, including through
+the CLI in a subprocess. Give it a small fixture instead of a reference that would be
+downloaded, such as `gtf=` for a gene track. A CI runner starts with no references, so a
+download that is cached on your machine still happens there.
+
 Property tests (hypothesis) run at most 25 examples each by default. CI sets
 `HYPOTHESIS_PROFILE=full` so each runs its own `max_examples`; set it locally when you change a
 calculation that a property test covers (`test/_support/hypothesis_budget.py`).
