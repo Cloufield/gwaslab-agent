@@ -12,6 +12,8 @@ import pytest
 
 from timing_log import get_timing_log, is_xdist_controller, is_xdist_worker, outcome_to_status
 
+from _support import offline
+
 pytest_plugins = ("_support.docs_evidence",)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,3 +125,29 @@ def _reset_global_state():
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             dict.update(mpl.rcParams, saved_rc)
+
+
+# --- offline guard -----------------------------------------------------------------------
+# Tests without the ``network`` mark may not reach remote hosts, in this process or in its
+# Python subprocesses (test/_support/offline.py). A clean CI runner once downloaded the full
+# Ensembl GTF in such a test and ran out of memory.
+offline.install()
+_OFFLINE_SITE = str(Path(__file__).resolve().parent / "_support" / "offline_site")
+
+
+@pytest.fixture(autouse=True)
+def _offline_unless_marked_network(request, tmp_path_factory, monkeypatch):
+    if request.node.get_closest_marker("network") is not None:
+        yield
+        return
+    log = tmp_path_factory.getbasetemp() / "offline-attempts" / f"{abs(hash(request.node.nodeid))}.txt"
+    log.parent.mkdir(exist_ok=True)
+    log.unlink(missing_ok=True)
+    monkeypatch.setenv(offline.ENV, str(log))
+    path = os.environ.get("PYTHONPATH")
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join((_OFFLINE_SITE, path)) if path else _OFFLINE_SITE)
+    yield
+    if log.exists():
+        attempts = log.read_text(encoding="utf-8").split()
+        pytest.fail(f"test not marked network tried to reach: {', '.join(sorted(set(attempts)))}",
+                    pytrace=False)
