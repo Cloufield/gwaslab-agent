@@ -34,7 +34,7 @@ The rendered site starts at `site/index.html`. GitHub Pages publishes the clean 
 
 ## Rebuild generated pages
 
-The docs and skill builders read the saved operation manifest. Run these commands in order after changing the operation definitions.
+The docs and skill builders read the saved operation manifest. Run these commands in order after changing the operation definitions. After editing a format under `formatbook/`, run `gwaslab-agent dev formatbook` first.
 
 ```bash
 gwaslab-agent dev manifest
@@ -45,6 +45,11 @@ gwaslab-agent dev skill-ref
 ### Sources and outputs
 
 <div class="gl-diagram-routes" role="list" aria-label="Documentation build paths">
+  <div class="gl-diagram-route" role="listitem">
+    <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Format files under <code>formatbook/</code></strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev formatbook</code></strong></div>
+    <div class="gl-diagram-card"><span class="gl-diagram-meta">Output</span><strong class="gl-diagram-title">Bundled <code>formatbook.json</code></strong></div>
+  </div>
   <div class="gl-diagram-route" role="listitem">
     <div class="gl-diagram-card gl-diagram-input"><span class="gl-diagram-meta">Source</span><strong class="gl-diagram-title">Operation definitions and topics</strong></div>
     <div class="gl-diagram-card"><span class="gl-diagram-meta">Build step</span><strong class="gl-diagram-title"><code>dev manifest</code></strong></div>
@@ -64,7 +69,7 @@ gwaslab-agent dev skill-ref
 
 ### Checks
 
-To check generated files without rewriting them, run the individual builder with `--check`, or check the manifest, docs, skill reference, and handwritten skill instructions together.
+To check generated files without rewriting them, run the individual builder with `--check`, or check the formatbook, manifest, docs, skill reference, and handwritten skill instructions together.
 
 ```bash
 gwaslab-agent dev docs --check
