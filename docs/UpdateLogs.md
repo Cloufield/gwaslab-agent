@@ -2,6 +2,7 @@
 
 ## v5 development
 
+- **Formatbook ships with each release.** The format mappings are now maintained in this repository under `formatbook/` and built into the package by `gwaslab-agent dev formatbook`. `update_formatbook()` and `gwaslab-agent reference update-formatbook` are removed: they overwrote the bundled book at run time, so the same release could read a file differently. To use other mappings, set `options.paths["formatbook"]` to your own book.
 - **Statistical power** now uses additive log odds by default for binary OR and log-OR inputs. Use `or_to_rr=False` or CLI `--no-or-to-rr` to reproduce the historical OR≈RR approximation. Effect thresholds now include every frequency with a valid qualifying grid point. Binary trumpet plots require population prevalence and calculate each effect direction separately. [Statistical power](methods/statistical-power.md)
 
 # v5.0.0

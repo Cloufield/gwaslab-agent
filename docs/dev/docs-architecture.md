@@ -10,6 +10,7 @@ Use the table to choose a build step for your change, then preview the site from
 |---|---|---|
 | An operation signature, docstring, or contract | [Rebuild the manifest, docs, and skill](#rebuild-generated-pages) | The updated parameter or requirement appears in the operation reference and its guide. |
 | A task guide or example | [Regenerate the guide and run its examples](edit-a-guide.md#check-the-result) | The code tabs show the edited example. Guides marked `skill: true` also appear in the agent reference. |
+| A format mapping in `formatbook/` | `gwaslab-agent dev formatbook`, then `gwaslab-agent dev docs` | `gwaslab-agent list formats` shows the format and the reserved-columns reference lists it. See the [formatbook sources](https://github.com/Cloufield/gwaslab-agent/blob/main/formatbook/README.md). |
 | A calculation, package layout, or cataloged test | `gwaslab-agent dev docs` | The topic, architecture, or test index reflects the change. For observed test results, [record fresh evidence](documented-test-case.md#check-the-published-result). |
 | A figure script or gallery entry | [Rebuild the gallery](#update-the-gallery) | Review the rendered figure and check that its gallery entry is current. |
 | Navigation, a handwritten page, or a stylesheet | [Preview the site](#preview-the-site) | Follow the link from the sidebar and inspect the rendered page. |

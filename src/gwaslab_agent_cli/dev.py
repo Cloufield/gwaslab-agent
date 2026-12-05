@@ -450,7 +450,7 @@ def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
 def cmd_check(root: Path) -> dict[str, Any]:
     """Every docs check in the order the files are generated; stop at the first failure.
 
-    manifest → docs (guides, owners, AUDIT.md, reference pages) → skill-ref → authored skills.
+    formatbook → manifest → docs (guides, owners, AUDIT.md, reference pages) → skill-ref → authored skills.
     Each later check reads what the earlier one generates, so the first failure is the one to fix.
     """
     from gwaslab_agent.common.errors import GwaslabError
@@ -463,8 +463,11 @@ def cmd_check(root: Path) -> dict[str, Any]:
             raise CliUsageError("skill documentation checks failed:\n  " + "\n  ".join(problems))
         return {}
 
-    steps = [("manifest", lambda: cmd_manifest(True, root)), ("docs", lambda: cmd_docs(True, root)),
-             ("skill-ref", lambda: cmd_skill_ref(True, root)), ("skills", skills)]
+    from gwaslab_agent_cli.formatbook_build import cmd_formatbook
+
+    steps = [("formatbook", lambda: cmd_formatbook(True, root)), ("manifest", lambda: cmd_manifest(True, root)),
+             ("docs", lambda: cmd_docs(True, root)), ("skill-ref", lambda: cmd_skill_ref(True, root)),
+             ("skills", skills)]
     warnings: list[str] = []
     for name, step in steps:
         try:

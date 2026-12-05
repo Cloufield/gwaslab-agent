@@ -132,8 +132,8 @@ def _dispatch(argv: list[str], entry: dict[str, Any] | None) -> dict[str, Any]:
     return run_op(entry, argv[2:])
 
 
-DEV_COMMANDS = ("manifest", "skill-ref", "docs", "structure", "check", "audit")
-DEV_USAGE = ("usage: gwaslab-agent dev manifest|skill-ref|docs [--check] [--root DIR]\n"
+DEV_COMMANDS = ("formatbook", "manifest", "skill-ref", "docs", "structure", "check", "audit")
+DEV_USAGE = ("usage: gwaslab-agent dev formatbook|manifest|skill-ref|docs [--check] [--root DIR]\n"
              "       gwaslab-agent dev structure [--check | --write-baseline] [--root DIR]\n"
              "       gwaslab-agent dev check [--root DIR]\n"
              "       gwaslab-agent dev audit OP_ID [--no-run] [--root DIR]")
@@ -156,7 +156,7 @@ def _dev(argv: list[str]) -> dict[str, Any]:
         raise CliUsageError(DEV_USAGE)
     ns = _dev_parser().parse_args(argv)
     sub, root = ns.sub, ns.root or Path.cwd()
-    allowed = {"manifest": {"check"}, "skill-ref": {"check"}, "docs": {"check"},
+    allowed = {"formatbook": {"check"}, "manifest": {"check"}, "skill-ref": {"check"}, "docs": {"check"},
                "structure": {"check", "write_baseline"}, "check": set(), "audit": {"no_run", "op_id"}}[sub]
     given = {k for k in ("check", "write_baseline", "no_run", "op_id") if getattr(ns, k)}
     if given - allowed:
@@ -165,12 +165,16 @@ def _dev(argv: list[str]) -> dict[str, Any]:
         raise CliUsageError(f"gwaslab-agent dev {sub} does not take {extra}\n{DEV_USAGE}")
     if sub == "audit" and not ns.op_id:
         raise CliUsageError("usage: gwaslab-agent dev audit OP_ID [--no-run] [--root DIR]")
-    writes = sub == "audit" or (sub in ("manifest", "skill-ref", "docs") and not ns.check) or ns.write_baseline
+    writes = sub == "audit" or (sub in ("formatbook", "manifest", "skill-ref", "docs") and not ns.check) or ns.write_baseline
     if writes and not (root / "docs").is_dir():
         raise CliUsageError(f"{root.resolve()} has no docs/ folder; run `gwaslab-agent dev {sub}` from the repository "
                             "root or pass --root REPO (only --check runs elsewhere)")
     from gwaslab_agent_cli import dev
 
+    if sub == "formatbook":
+        from gwaslab_agent_cli.formatbook_build import cmd_formatbook
+
+        return cmd_formatbook(ns.check, root)
     if sub == "manifest":
         return dev.cmd_manifest(ns.check, root)
     if sub == "skill-ref":

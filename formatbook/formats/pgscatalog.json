@@ -1,0 +1,17 @@
+{
+    "meta_data": {
+        "format_name": "pgscatalog",
+        "format_source": "https://www.pgscatalog.org/downloads/",
+        "format_version": "20220726"
+    },
+    "format_dict": {
+        "rsID": "rsID",
+        "chr_name": "CHR",
+        "chr_position": "POS",
+        "other_allele": "NEA",
+        "effect_allele": "EA",
+        "allelefrequency_effect": "EAF",
+        "effect_weight": "BETA",
+        "OR": "OR"
+    }
+}

@@ -28050,57 +28050,6 @@
    "search_text": "reference update available ref gwaslab agent reference update available ref gwaslab agent reference update available ref gwaslab agent update available ref download the latest list of available reference files reference reference data and settings"
   },
   {
-   "name": "update_formatbook",
-   "group": "reference",
-   "id": "reference.update_formatbook",
-   "command": "gwaslab-agent reference update-formatbook",
-   "qualname": "gwaslab_agent.api.reference:update_formatbook",
-   "summary": "Download the latest formatbook of sumstats formats.",
-   "input": "none",
-   "n_inputs": null,
-   "output": "value",
-   "needs": [],
-   "produces": [],
-   "requires": [
-    "network"
-   ],
-   "topic": "reference",
-   "see_also": null,
-   "accepts_kwargs": false,
-   "params": [],
-   "cli": {
-    "aliases": [],
-    "input_formats": [],
-    "input_options": [],
-    "example": "gwaslab-agent reference update-formatbook"
-   },
-   "python": {
-    "name": "gwaslab_agent.update_formatbook",
-    "owner": null,
-    "call": "gl.update_formatbook",
-    "import": "import gwaslab_agent as gl",
-    "params": [
-     {
-      "name": "log",
-      "type": "any",
-      "default": null,
-      "required": false,
-      "choices": null,
-      "description": "Python-only log object.",
-      "kind": "positional_or_keyword"
-     }
-    ],
-    "fixed": {},
-    "example": "gl.update_formatbook()"
-   },
-   "links": {
-    "reference": "reference/reference/#referenceupdate_formatbook",
-    "example": "reference/reference/#referenceupdate_formatbook"
-   },
-   "search_names": "reference update formatbook gwaslab agent reference update formatbook gwaslab agent reference update formatbook gwaslab agent update formatbook",
-   "search_text": "reference update formatbook gwaslab agent reference update formatbook gwaslab agent reference update formatbook gwaslab agent update formatbook download the latest formatbook of sumstats formats reference reference data and settings"
-  },
-  {
    "name": "plot_arc",
    "group": "viz",
    "id": "viz.plot_arc",

@@ -1,7 +1,6 @@
-"""Formatbook reads and explicit updates use the configured local path."""
+"""Formatbook reads use the configured local book, else the bundled one."""
 
 import json
-from pathlib import Path
 
 import gwaslab_agent as gl
 from gwaslab_agent.common.settings import options
@@ -15,17 +14,15 @@ def test_bundled_when_configured_missing(tmp_path, monkeypatch):
     assert mapping["SNPID"] == "SNPID"
 
 
-def test_update_formatbook_downloads_v5_to_configured_path(tmp_path, monkeypatch):
-    destination = tmp_path / "downloaded.json"
-    monkeypatch.setitem(options.paths, "formatbook", str(destination))
+def test_configured_book_replaces_the_bundled_one(tmp_path, monkeypatch):
+    destination = tmp_path / "custom.json"
     entry = {"meta_data": {"format_name": "example"}, "format_dict": {"marker": "SNPID"}}
-
-    def download_v5(url, output_path):
-        assert url == "https://raw.githubusercontent.com/Cloufield/FormatBook/v5/formatbook.json"
-        assert output_path == str(destination)
-        Path(output_path).write_text(json.dumps({"example": entry}), encoding="utf-8")
-
-    monkeypatch.setattr(download, "stream_download", download_v5)
-    gl.update_formatbook()
+    destination.write_text(json.dumps({"example": entry}), encoding="utf-8")
+    monkeypatch.setitem(options.paths, "formatbook", str(destination))
 
     assert get_format_dict("example") == (entry["meta_data"], entry["format_dict"])
+
+
+def test_formatbook_is_not_updated_at_run_time():
+    assert not hasattr(gl, "update_formatbook")
+    assert not hasattr(download, "update_formatbook")

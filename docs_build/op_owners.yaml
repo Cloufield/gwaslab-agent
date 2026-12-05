@@ -77,7 +77,7 @@ planned:
     [reference.add_local_data, reference.remove_local_record, reference.scan_downloaded_files,
      reference.get_path]
   guides/reference-data/formats.md:
-    [reference.list_formats, reference.check_format, reference.update_formatbook]
+    [reference.list_formats, reference.check_format]
   Download.md: [reference.download_sumstats, reference.download_pgs, reference.download_datasets]
 
   pipelines.md: [io.history]

@@ -88,7 +88,6 @@ def reg(tmp_path, monkeypatch):
 
 FAKE_CONTENT = {
     "http://x.org/ref/fa_demo.fa.gz": gzip.compress(b">chr1\nACGT\n"),
-    "https://raw.githubusercontent.com/Cloufield/FormatBook/v5/formatbook.json": json.dumps({"zfmt": {}, "afmt": {}}).encode(),
 }
 
 
@@ -677,9 +676,8 @@ def test_check_format(reg):
         dl.check_format("unknown_fmt", log=reg.log)
 
 
-def test_update_formatbook(reg):
-    dl.update_formatbook(log=reg.log)
-    assert reg.calls == [("https://raw.githubusercontent.com/Cloufield/FormatBook/v5/formatbook.json", str(reg.formatbook))]
+def test_list_formats(reg):
+    reg.formatbook.write_text(json.dumps({"zfmt": {}, "afmt": {}}), encoding="utf-8")
     assert dl.list_formats(log=reg.log) == ["afmt", "zfmt"]
 
 

@@ -540,7 +540,7 @@ def _bash_commands(body: str) -> list[str]:
 #: Subcommands of ``gwaslab-agent list`` and ``gwaslab-agent dev`` (``gwaslab_agent_cli.v5``).
 SUBCOMMANDS = {
     "list": ("ops", "topics", "pipelines", "formats", "refs", "styles"),
-    "dev": ("manifest", "skill-ref", "docs", "structure", "check", "audit"),
+    "dev": ("formatbook", "manifest", "skill-ref", "docs", "structure", "check", "audit"),
 }
 
 

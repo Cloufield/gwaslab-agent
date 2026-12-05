@@ -645,22 +645,6 @@ def search_local(file_path: str) -> bool:
 
 ##### format book ###################################################################################################
 
-def update_formatbook(log: Optional[Log] = None) -> None:
-    '''Download and update the formatbook dictionary from GitHub.
-'''
-    if log is None:
-        log = Log()
-    url = 'https://raw.githubusercontent.com/Cloufield/FormatBook/v5/formatbook.json'
-    log.write("Updating formatbook from:",url)
-    data_path = options.paths["formatbook"]
-    log.write("Overwrite formatbook to : ",data_path)
-    stream_download(url, data_path)
-    book=json.load(open(data_path))
-    available_formats = list(book.keys())
-    available_formats.sort()
-    log.write("Available formats:",",".join(available_formats))
-    log.write("Formatbook has been updated!")
-
 def list_formats_with_descriptions(log: Optional[Log] = None, *, silent: bool = False) -> List[Tuple[str, str]]:
     """Return sorted (format keyword, description) entries from the formatbook.
 

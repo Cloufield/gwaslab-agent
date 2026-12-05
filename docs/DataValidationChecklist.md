@@ -386,7 +386,7 @@ Names such as `io.load` identify registered operations. Follow each name for the
 | [`check_available_ref`](reference/reference.md#referencecheck_available_ref), [`check_downloaded_ref`](reference/reference.md#referencecheck_downloaded_ref) | [01.020](#rule-01-020) |
 | [`check_format`](reference/reference.md#referencecheck_format), [`list_formats`](reference/reference.md#referencelist_formats) | Inspect format mappings. No input data is loaded. |
 | [`download_datasets`](reference/reference.md#referencedownload_datasets), [`download_pgs`](reference/reference.md#referencedownload_pgs), [`download_sumstats`](reference/reference.md#referencedownload_sumstats) | [07.012](#rule-07-012) |
-| [`remove_local_record`](reference/reference.md#referenceremove_local_record), [`update_available_ref`](reference/reference.md#referenceupdate_available_ref), [`update_formatbook`](reference/reference.md#referenceupdate_formatbook) | Maintain registry records or format definitions. No study-data check. |
+| [`remove_local_record`](reference/reference.md#referenceremove_local_record), [`update_available_ref`](reference/reference.md#referenceupdate_available_ref) | Maintain registry records. No study-data check. |
 
 ### `viz` operations
 

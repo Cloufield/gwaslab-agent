@@ -53,7 +53,6 @@ from gwaslab_agent.api.reference import download_ref
 from gwaslab_agent.api.reference import check_available_ref
 from gwaslab_agent.api.reference import check_downloaded_ref
 from gwaslab_agent.api.reference import update_available_ref
-from gwaslab_agent.api.reference import update_formatbook
 from gwaslab_agent.api.reference import list_formats
 from gwaslab_agent.api.reference import check_format
 from gwaslab_agent.api.reference import get_path
@@ -192,7 +191,6 @@ __all__ = [
     "simulate_sumstats_global",
     "simulate_sumstats_region",
     "update_available_ref",
-    "update_formatbook",
     "update_record",
     "validate_ssf",
 ]
