@@ -72,6 +72,19 @@ def test_score_pgs_cli(tmp_path, target_vcf, capsys):
     _check_scores(read_table(out, dtype={"IID": "string", "#IID": "string"}, keep_default_na=False))
 
 
+def _validate(path, *, target_build, bfile=None, vcf=None, allow_partial=False):
+    """Run the Catalog checks of score_pgs without the op's up-front plink2 requirement.
+
+    The op wrapper checks ``requires`` before the function runs, so these input checks are
+    called at L2, where they run before PLINK; tests that score genotypes keep the tool mark.
+    """
+    from gwaslab_agent.analysis.pgs import score_catalog_file
+    from gwaslab_agent.common.log import Log
+
+    return score_catalog_file(path, target_build=target_build, score_build=None, bfile=bfile, pfile=None,
+                              vcf=vcf, allow_partial=allow_partial, log=Log(verbose=False))
+
+
 def test_score_build_and_non_additive_fail_before_plink(tmp_path, target_vcf, monkeypatch):
     import gwaslab_agent.analysis.pgs as pgs
 
@@ -81,12 +94,12 @@ def test_score_build_and_non_additive_fail_before_plink(tmp_path, target_vcf, mo
     monkeypatch.setattr(pgs, "_score_fileset", unexpected)
     score = _catalog(tmp_path / "model.tsv", "1\t101\tG\tA\t0.5\tTrue\n", extra="\tis_dominant")
     with pytest.raises(InputError, match="conflicts"):
-        gl.score_pgs(score, target_build="19", vcf=target_vcf)
+        _validate(score, target_build="19", vcf=target_vcf)
     with pytest.raises(InputError, match="is_dominant"):
-        gl.score_pgs(score, target_build="38", vcf=target_vcf)
+        _validate(score, target_build="38", vcf=target_vcf)
     score = _catalog(score, "1\t101\tG\tA\t0.5\n", build="GRCh37")
     with pytest.raises(InputError, match="Conflicting build"):
-        gl.score_pgs(score, target_build="19", vcf=target_vcf)
+        _validate(score, target_build="19", vcf=target_vcf)
 
 
 @pytest.mark.tool("plink2")
@@ -150,7 +163,7 @@ def test_truncated_catalog_rejected_before_matching(tmp_path, partial):
     path = _catalog(tmp_path / "model.tsv", "1\t101\tG\tA\t0.5\n")
     path.write_text(path.read_text().replace("#weight_type", "#variants_number=2\n#weight_type"))
     with pytest.raises(InputError, match="variants_number.*1 scoring rows"):
-        gl.score_pgs(path, target_build="38", bfile=tmp_path / "unused", allow_partial=partial)
+        _validate(path, target_build="38", bfile=tmp_path / "unused", allow_partial=partial)
 
 
 @pytest.mark.tool("plink2")
