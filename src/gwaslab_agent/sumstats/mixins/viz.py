@@ -886,8 +886,8 @@ verbose : bool
 Returns
 -------
 dict of str to Path
-    ``report`` (the written report), ``plots`` (plot directory) and, when written,
-    ``regional_plot_errors`` and ``sumstats``.
+    ``report``, ``report_json`` (its pass/warn/fail checks as JSON), ``plots`` (plot directory)
+    and, when written, ``regional_plot_errors`` and ``sumstats``.
 """
         from gwaslab_agent.sumstats.report import generate_qc_report
 

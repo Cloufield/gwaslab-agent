@@ -337,17 +337,7 @@ def _check_p_pair(sumstats: pd.DataFrame, derived_mlog10p, *, rtol: float, log: 
     two P values below it (every significant variant). Comparing -log10 values keeps P below the
     float64 range (P = 0 in the file with a finite derived value) and very small P comparable.
     """
-    p = sumstats["P"].to_numpy(dtype="float64", na_value=np.nan)
-    derived = np.asarray(pd.Series(derived_mlog10p).to_numpy(dtype="float64", na_value=np.nan), dtype="float64")
-    one_na = np.isnan(p) | np.isnan(derived)
-    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-        observed = -np.log10(p)
-        valid = ~one_na & (p > 0) & np.isfinite(derived)
-        delta = np.where(valid, np.abs(derived - observed), np.nan)
-        fold = np.power(10.0, delta)
-        rel = delta / np.maximum(np.maximum(derived, observed), np.finfo("float64").tiny)
-    close = valid & ((fold <= 1.0 + rtol) | (rel <= rtol))
-    inconsistent = ~close & ~one_na  # a pair with one missing value is not counted; P <= 0 is
+    observed, derived, valid, delta, fold, rel, inconsistent = _p_pair(sumstats, derived_mlog10p, rtol=rtol)
     if (inconsistent & valid).any() or not inconsistent.any():
         bad = inconsistent & valid
         _log_inconsistent(sumstats, bad, fold, "fold change", log, rounding=False)
@@ -360,6 +350,51 @@ def _check_p_pair(sumstats: pd.DataFrame, derived_mlog10p, *, rtol: float, log: 
                 _ROUNDING_REL, 1.0 + _ROUNDING_REL, int(rounding.sum()), int(bad.sum() - rounding.sum())))
     else:  # only pairs with P <= 0 differ
         _log_inconsistent(sumstats, inconsistent, np.abs(derived - observed), "difference", log)
+
+
+def _p_pair(sumstats: pd.DataFrame, derived_mlog10p, *, rtol: float):
+    """Arrays for comparing P with a derived -log10 P: observed and derived -log10 P, the
+    comparable pairs, the -log10 difference, the fold change, the relative difference and the
+    inconsistent pairs (a pair with one missing value is not counted; P <= 0 is)."""
+    p = sumstats["P"].to_numpy(dtype="float64", na_value=np.nan)
+    derived = np.asarray(pd.Series(derived_mlog10p).to_numpy(dtype="float64", na_value=np.nan), dtype="float64")
+    one_na = np.isnan(p) | np.isnan(derived)
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        observed = -np.log10(p)
+        valid = ~one_na & (p > 0) & np.isfinite(derived)
+        delta = np.where(valid, np.abs(derived - observed), np.nan)
+        fold = np.power(10.0, delta)
+        rel = delta / np.maximum(np.maximum(derived, observed), np.finfo("float64").tiny)
+    close = valid & ((fold <= 1.0 + rtol) | (rel <= rtol))
+    return observed, derived, valid, delta, fold, rel, ~close & ~one_na
+
+
+def count_p_betase_inconsistent(sumstats: pd.DataFrame, *, rtol: float = 1e-3) -> Tuple[int, int]:
+    """Count variants whose P differs from the P derived from BETA/SE.
+
+    Uses the comparison of ``check_data_consistency`` (on the -log10 scale, relative tolerance
+    ``rtol``) without logging.
+
+    Parameters
+    ----------
+    sumstats : pd.DataFrame
+        Summary statistics with P, BETA and SE.
+    rtol : float
+        Relative tolerance, as in ``check_data_consistency``.
+
+    Returns
+    -------
+    tuple of int
+        Variants with both values present, and those among them that are inconsistent;
+        ``(0, 0)`` when a column is missing.
+    """
+    if not {"BETA", "SE", "P"} <= set(sumstats.columns):
+        return 0, 0
+    _, derived, _, _, _, _, inconsistent = _p_pair(
+        sumstats, _convert_betase_to_mlog10p(sumstats["BETA"], sumstats["SE"]), rtol=rtol)
+    p = sumstats["P"].to_numpy(dtype="float64", na_value=np.nan)
+    compared = ~(np.isnan(p) | np.isnan(derived))
+    return int(compared.sum()), int(inconsistent.sum())
 
 
 def _format_p(mlog10p: float) -> str:

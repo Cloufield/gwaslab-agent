@@ -517,6 +517,8 @@ def test_report_html(gsf, tmp_path):
     out = ok("viz", "report", "--in", str(gsf), "--out", str(tmp_path / "r.html"),
              "--regional-plot-kwargs", regional, "--quiet")["outputs"]
     assert Path(out["report"]).read_text(encoding="utf-8").lstrip().lower().startswith("<!doctype html")
+    record = json.loads(Path(out["report_json"]).read_text(encoding="utf-8"))
+    assert record["verdict"] in ("pass", "warn", "fail") and record["checks"]
 
 
 # --- pipelines ------------------------------------------------------------------------
