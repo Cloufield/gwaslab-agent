@@ -1,6 +1,6 @@
 # GWASLab statistics audit
 
-First round, 2026-11-19. See the [published calculation topics](../docs/calculations/index.md),
+First round, 2026-11-19. See the [published calculation topics](../docs/methods/index.md),
 the [op audit ledger](AUDIT.md) and the [findings log](LOG.md).
 Evidence below reflects the version5 working tree based on `9ac57bcb`.
 
@@ -191,7 +191,7 @@ external results.
 
 ## Additional calculation topics
 
-The additional [Calculations pages](../docs/calculations/index.md) cover
+The additional [Calculations pages](../docs/methods/index.md) cover
 the formulas, GWASLab entry points and interpretation for the methods below.
 Run the independent numerical examples from the repository root:
 

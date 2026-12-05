@@ -108,7 +108,7 @@ All input columns are kept.
    `log?: -Assigning gene names`
 7. **Winner's curse** (`wc_correction=True`). Adds `BETA_WC` by correcting each
    lead's effect for selection at `sig_level`. See the
-   [conditional mean equation](../../calculations/winners-curse.md). A lead with a missing
+   [conditional mean equation](../../methods/winners-curse.md). A lead with a missing
    `BETA` or `SE`, or `SE ≤ 0`, gets `BETA_WC` NaN and a warning; the other leads are
    corrected. A `sig_level` below about 1e-16 stops with an input error, because the
    selection threshold is not finite in float64.
@@ -188,7 +188,7 @@ gwaslab-agent run lead-and-novel --in raw.tsv.gz \
 
 ## See also
 
-- [Lead variants and density](../../calculations/lead-variants-and-density.md) explains distance-connected loci and fixed windows.
+- [Lead variants and density](../../methods/lead-variants-and-density.md) explains distance-connected loci and fixed windows.
 
 - [Clumping](../../Clumping.md): LD-based independent signals.
 - [Novel loci](../../ExtractNovel.md): compare leads with known loci or the GWAS Catalog.

@@ -146,7 +146,7 @@ parameters: see [Styles](../../Styles.md).
 
 ## See also
 
-- [Linkage disequilibrium](../../calculations/linkage-disequilibrium.md) explains the r² used for coloring.
+- [Linkage disequilibrium](../../methods/linkage-disequilibrium.md) explains the r² used for coloring.
 - [Lead variants](../loci/lead-variants.md): find the regions to plot.
 - [Manhattan and QQ plots](../../Visualization.md): the genome-wide view.
 - [Styles](../../Styles.md): themes and style keys.

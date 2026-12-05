@@ -6,7 +6,7 @@ Not published; kept outside `docs/` because zensical publishes everything under 
 - `templates/concept.md`: layout of a concept page (`docs/concepts/<slug>.md`).
 
 `gwaslab-agent dev docs` fills the `<!-- gl:... -->` blocks of the guides and regenerates
-`docs/reference/` and `docs/calculations/`; `gwaslab-agent dev skill-ref` exports the guides with `skill: true` to
+`docs/reference/` and `docs/methods/`; `gwaslab-agent dev skill-ref` exports the guides with `skill: true` to
 `plugins/gwaslab-agent/skills/gwaslab/references/tasks/`. Both take `--check`.
 
 ## Preview and deployment
@@ -16,15 +16,25 @@ Run `zensical serve --dev-addr localhost:8811` from the repository root for a li
 GitHub Actions publishes the output of `zensical build --clean` to GitHub Pages.
 Both commands read `mkdocs.yml`, which sets the theme and loads the shared stylesheet.
 
-## Calculations
+## Methods
 
-Edit `docs_build/calculations/` for topic titles, group membership, entry points,
+Edit `docs_build/methods/` for topic titles, group membership, entry points,
 examples and cross-route behavior. The topic's `definition` and `interpretation` appear
-on the overview card. Keep the display formulas and linked references in the
+on the overview card.
+
+A formula topic (the default) keeps its display formulas and linked references in the
 named functions' NumPy docstrings. The overview reuses the first formula and
 reference from the first listed method, or from the authored external method
-for topics such as HWE. Run `gwaslab-agent dev docs` and commit the generated Markdown
-under `docs/calculations/` with the sources.
+for topics such as HWE.
+
+A rule-based method without a formula, such as allele normalization, sets
+`kind: procedure`. Write the rule in the topic, list the implementing functions under
+`implementation`, and place one `<!-- implementation -->` marker where the list should
+appear. The overview card shows no formula, and it shows a source only when the topic's
+`## References` section has a linked reference.
+
+Run `gwaslab-agent dev docs` and commit the generated Markdown under `docs/methods/` with
+the sources.
 
 ## Contributor documentation
 

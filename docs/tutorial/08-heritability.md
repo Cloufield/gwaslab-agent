@@ -69,7 +69,7 @@ the share of cases in the sample and cannot be compared across studies:
 To use the LD scores without writing the path each time, register the folder once,
 `gl.add_local_data("1kg_eas_ldscores", "eas_ldscores/")`, and pass `ref_ld_chr="auto"`
 and `w_ld_chr="auto"`: GWASLab picks the EAS or EUR set from the study's `ancestry`
-([LD score regression](../calculations/ld-score-regression.md)).
+([LD score regression](../methods/ld-score-regression.md)).
 
 ## Trumpet plot
 
@@ -141,8 +141,8 @@ plot: `n_case`, `n_control`, `prevalence`, `sig_level` or `power`.
 [9. Several studies](09-several-studies.md) compares BMI and height with a Miami
 plot, aligned effects and genetic correlation.
 
-See also: [LD score regression](../calculations/ld-score-regression.md) ·
-[Heritability scales](../calculations/heritability-scale.md) ·
+See also: [LD score regression](../methods/ld-score-regression.md) ·
+[Heritability scales](../methods/heritability-scale.md) ·
 [Trumpet and power plots](../TrumpetPlot.md) ·
-[Statistical power](../calculations/statistical-power.md) ·
-[Winner's curse](../calculations/winners-curse.md)
+[Statistical power](../methods/statistical-power.md) ·
+[Winner's curse](../methods/winners-curse.md)

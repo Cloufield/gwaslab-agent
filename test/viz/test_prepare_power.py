@@ -18,7 +18,7 @@ def test_power_x_quantitative_matches_ncx2():
 
 
 def test_power_x_binary_docs_example():
-    # docs_build/calculations/statistical-power.md: OR 1.5, EAF 0.1, 1000 cases, 2000 controls,
+    # docs_build/methods/statistical-power.md: OR 1.5, EAF 0.1, 1000 cases, 2000 controls,
     # prevalence 0.3, alpha 5e-8 -> 15.20%
     xb = power_x_curves(binary=True, x="n_case",
                         values={"beta": [np.log(1.5)], "maf": [0.1], "sig_level": [5e-8],

@@ -10,7 +10,7 @@ Update the source behind a task guide so its instructions, examples, and agent r
 | Parameters, defaults, required columns or tools | The operation signature, NumPy docstring and `@op` contract. These supply the manifest and the guide's generated tables. |
 | A runnable Python example | The named snippet in `examples/guides/` that the guide includes. Keep its snippet name in sync with the include. |
 | A figure or diagram | The script that draws the figure, or the guide's numbered steps for a generated flow diagram. For a hand-drawn workflow, see [Diagram components](components.md). |
-| A formula and its sources | The named function's NumPy docstring and the topic in `docs_build/calculations/`. Link the guide to the relevant [Calculations](../calculations/index.md) page. |
+| A formula and its sources | The named function's NumPy docstring and the topic in `docs_build/methods/`. Link the guide to the relevant [Methods](../methods/index.md) page. |
 
 ## Update the guide
 

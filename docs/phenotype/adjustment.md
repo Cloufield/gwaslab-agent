@@ -4,7 +4,7 @@ Start from the measurement and medication status at the same visit. Derive a
 treatment-adjusted column, select the genotyped analysis sample, then fit any
 covariate model and transform its residuals on that sample. Each operation returns
 a new `Phenotype` with the original columns and sample keys.
-See [quantitative phenotype calculations](../calculations/phenotype-processing.md)
+See [quantitative phenotype method](../methods/phenotype-processing.md)
 for the formulas and fitting-sample conventions.
 
 ## Choose the medication rule

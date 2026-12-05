@@ -50,15 +50,15 @@ See also [reference file registry](Download.md), [tutorial input files](tutorial
 
 ## Methods and tools
 
-The [calculations reference](calculations/index.md) lists sources for individual formulas. Use the applicable references below for workflows in which GWASLab implements a method or calls another tool.
+The [methods reference](methods/index.md) lists sources for individual formulas. Use the applicable references below for workflows in which GWASLab implements a method or calls another tool.
 
 | Analysis or tool | References |
 | --- | --- |
-| [LD Score regression](calculations/ld-score-regression.md) | [Bulik-Sullivan et al. (2015), LD Score regression](https://doi.org/10.1038/ng.3211) · [Bulik-Sullivan et al. (2015), genetic correlations](https://doi.org/10.1038/ng.3406) · [Finucane et al. (2015), partitioned heritability](https://doi.org/10.1038/ng.3404) · [Finucane et al. (2018), tissue-specific enrichment](https://doi.org/10.1038/s41588-018-0081-4) |
+| [LD Score regression](methods/ld-score-regression.md) | [Bulik-Sullivan et al. (2015), LD Score regression](https://doi.org/10.1038/ng.3211) · [Bulik-Sullivan et al. (2015), genetic correlations](https://doi.org/10.1038/ng.3406) · [Finucane et al. (2015), partitioned heritability](https://doi.org/10.1038/ng.3404) · [Finucane et al. (2018), tissue-specific enrichment](https://doi.org/10.1038/s41588-018-0081-4) |
 | [Genomic SEM](guides/analysis/genomic-sem.md) | [Grotzinger et al. (2019)](https://doi.org/10.1038/s41562-019-0566-x) |
 | [ABF and SuSiE fine-mapping](tutorial/07-finemap.md) | [Wakefield (2009), Bayes factors](https://doi.org/10.1002/gepi.20359) · [Wang et al. (2020), SuSiE](https://doi.org/10.1111/rssb.12388) · [Zou et al. (2022), SuSiE RSS](https://doi.org/10.1371/journal.pgen.1010299) · [Gao and Zhou (2024), MESuSiE](https://doi.org/10.1038/s41588-023-01604-7) · [Rossen et al. (2026), MultiSuSiE](https://pmc.ncbi.nlm.nih.gov/articles/PMC13091671/) |
-| [Colocalization](calculations/colocalization.md) | [Giambartolomei et al. (2014), coloc](https://doi.org/10.1371/journal.pgen.1004383) · [Wallace (2021), coloc with SuSiE](https://doi.org/10.1371/journal.pgen.1009440) · [Foley et al. (2021), HyPrColoc](https://doi.org/10.1038/s41467-020-20885-8) |
-| [Meta-analysis](calculations/meta-analysis.md) and [MR-MEGA](calculations/mr-mega.md) | [Willer et al. (2010), METAL](https://doi.org/10.1093/bioinformatics/btq340) · [Mägi et al. (2017), MR-MEGA](https://doi.org/10.1093/hmg/ddx312) |
+| [Colocalization](methods/colocalization.md) | [Giambartolomei et al. (2014), coloc](https://doi.org/10.1371/journal.pgen.1004383) · [Wallace (2021), coloc with SuSiE](https://doi.org/10.1371/journal.pgen.1009440) · [Foley et al. (2021), HyPrColoc](https://doi.org/10.1038/s41467-020-20885-8) |
+| [Meta-analysis](methods/meta-analysis.md) and [MR-MEGA](methods/mr-mega.md) | [Willer et al. (2010), METAL](https://doi.org/10.1093/bioinformatics/btq340) · [Mägi et al. (2017), MR-MEGA](https://doi.org/10.1093/hmg/ddx312) |
 | [PRS-CS](guides/analysis/prs.md) | [Ge et al. (2019), PRS-CS](https://doi.org/10.1038/s41467-019-09718-5) · [Devroye (2014), generalized inverse Gaussian sampler](https://doi.org/10.1007/s11222-012-9367-z) |
 | [Heritability conversion](HeritabilityConversion.md) and [per-SNP heritability](PerSNPh2.md) | [Lee et al. (2011), liability scale](https://doi.org/10.1016/j.ajhg.2011.02.002) · [Lee et al. (2012), coefficient of determination](https://doi.org/10.1002/gepi.21614) · [Shim et al. (2015), per-SNP variance explained](https://doi.org/10.1371/journal.pone.0120758) |
 | [Lead variant extraction](guides/loci/lead-variants.md) | [Zhou et al. (2022), Global Biobank Meta-analysis Initiative](https://doi.org/10.1016/j.xgen.2022.100192) |

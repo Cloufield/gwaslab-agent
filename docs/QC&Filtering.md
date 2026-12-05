@@ -10,7 +10,7 @@ be chained. The ops record a step; the log shows what each one removed.
 | `check_sanity()` | `cols`, `ranges`, `float_tolerance=1e-7`, `remove=True` | Removes (or flags) variants whose statistics are out of range. |
 | `check_data_consistency()` | `rtol=1e-3`, `atol=1e-3`, `equal_nan=True` | Logs disagreements between related statistics; the table is not changed. |
 | `remove_dup()` | `mode="dm"`, `keep="first"`, `keep_col="P"`, `remove_na=False`, `keep_ascend=True` | Removes duplicated and multiallelic variants. |
-| `fill_data()` | `cols`, `overwrite=False`, `only_sig=False`, `sig_level=5e-8`, `ref_path` | Derives missing statistics ([Z, P and χ²](calculations/z-p-chi-square.md)). |
+| `fill_data()` | `cols`, `overwrite=False`, `only_sig=False`, `sig_level=5e-8`, `ref_path` | Derives missing statistics ([Z, P and χ²](methods/z-p-chi-square.md)). |
 | `filter_value()` | `expr` | Keeps rows where a SQL expression is true. |
 | `filter_flanking()` | `variant_ids`, `window_kb=500` | Keeps variants near the given variants. |
 | `filter_region()` | `region` or `bed`, `keep=True` | Keeps (or drops) variants in a region or BED intervals. |

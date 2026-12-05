@@ -134,7 +134,7 @@ Plots: [Miami plot](MiamiPlot.md) (`plot_miami`), [effect-size comparison](Effec
 
 The default fit uses inverse-variance fixed effects. Set
 `random_effects=True` to also fit the DerSimonian–Laird random-effects
-model. See [Meta-analysis calculations](calculations/meta-analysis.md)
+model. See [Meta-analysis method](methods/meta-analysis.md)
 for formulas, output columns, eligibility rules and edge cases.
 
 ## Examples
@@ -217,7 +217,7 @@ shown as a percentage in both outputs. [METAL result writer](https://github.com/
 
 For the 461 variants contributed by a single cohort, GWASLab left `P_HET`
 missing and METAL reported 1. METAL also reports 1 when Cochran’s Q is below
-10⁻⁷. [GWASLab calculations](calculations/meta-analysis.md) · [METAL heterogeneity test](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L665-L676)
+10⁻⁷. [GWASLab method](methods/meta-analysis.md) · [METAL heterogeneity test](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L665-L676)
 
 ### How effect allele frequency is pooled
 
@@ -244,7 +244,7 @@ GWASLab gives more weight to the larger cohort and reports **0.35**. METAL
 gives more weight to the cohort with the smaller standard error and reports
 **0.24**. Both tools use inverse-variance weights for the pooled fixed effect.
 In the simulation above, the largest frequency difference was 1.95 percentage
-points. [GWASLab calculations](calculations/meta-analysis.md) · [METAL weights](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L1082-L1083) · [METAL frequency accumulation](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L1190-L1206)
+points. [GWASLab method](methods/meta-analysis.md) · [METAL weights](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L1082-L1083) · [METAL frequency accumulation](https://github.com/statgen/METAL/blob/2020-05-05/metal/Main.cpp#L1190-L1206)
 
 ### Runtime and peak memory
 
@@ -265,7 +265,7 @@ in-memory benchmarks. [Benchmark and plot reproduction](https://github.com/Clouf
 
 ## MR-MEGA (Meta-Regression for Genome-wide Association Studies)
 
-See [MR-MEGA](calculations/mr-mega.md) for the weighted regression and heterogeneity tests.
+See [MR-MEGA](methods/mr-mega.md) for the weighted regression and heterogeneity tests.
 
 MR-MEGA is a meta-regression method that accounts for genetic ancestry differences between cohorts using Multidimensional Scaling (MDS). Unlike standard fixed-effects or random-effects meta-analysis, MR-MEGA explicitly models ancestry-related heterogeneity by incorporating principal components derived from EAF (Effect Allele Frequency) distances between cohorts.
 

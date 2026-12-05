@@ -5,7 +5,7 @@
     [harmonization tutorial](tutorial/03-harmonize.md) and the
     [harmonization API and CLI reference](reference/harmonize.md).
 
-See [Allele frequency](calculations/allele-frequency.md) for the frequency comparison and inference rules.
+See [Allele frequency](methods/allele-frequency.md) for the frequency comparison and inference rules.
 
 GWASLab provides reference-dependent harmonization functions.
 
@@ -234,7 +234,7 @@ The result goes into `STATUS` fields `strand` and `panel` (and `align` for indel
 `DAF` column:
 
 - **DAF** = EAF (sumstats) − panel frequency of EA. When the panel record has EA as `REF`, the
-  ALT frequency is complemented. See [Allele frequency](calculations/allele-frequency.md).
+  ALT frequency is complemented. See [Allele frequency](methods/allele-frequency.md).
 - `STATUS` field `panel` is `concordant` when |DAF| ≤ `daf_tolerance`, otherwise `discordant`.
   It is `af_missing` for rows without EAF and `not_found` for variants not in the panel.
 - By default only variants with valid coordinates (`STATUS` preset `coords_ok`) are compared.

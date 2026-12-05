@@ -132,7 +132,7 @@ gwaslab-agent run qc-standard --in raw.tsv.gz --out-dir qc/
 
 ## See also
 
-- [Hardy–Weinberg equilibrium](../../calculations/hardy-weinberg.md) explains how to use an upstream HWE P value.
+- [Hardy–Weinberg equilibrium](../../methods/hardy-weinberg.md) explains how to use an upstream HWE P value.
 - [Standardization](../../Standardization.md): each fix op in detail.
 - [QC and filtering](../../QC&Filtering.md): sanity ranges and filters.
 - [Status codes](../../StatusCode.md): how to read STATUS.

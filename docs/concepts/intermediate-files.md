@@ -154,7 +154,7 @@ file together and preserve their shared variant order.
 
 Pass the file list to [SuSiE](../tutorial/07-finemap.md) or
 [MultiSuSiE](../GenomicIO.md#prepare-ld-for-multisusie) with
-`--filelist`. [SuSiE colocalization](../calculations/colocalization.md#gwaslab-implementation)
+`--filelist`. [SuSiE colocalization](../methods/colocalization.md#gwaslab-implementation)
 prepares its own two-study locus files from a reference and applies the
 same LD input checks.
 

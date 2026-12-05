@@ -403,6 +403,6 @@ files = study.run_prscs(**options, threads=4)
 
 ## See also
 
-- [Polygenic scores](../../calculations/polygenic-scores.md)
-- [Individual PRS evaluation formulas and worked quantile example](../../calculations/prs-evaluation.md)
+- [Polygenic scores](../../methods/polygenic-scores.md)
+- [Individual PRS evaluation formulas and worked quantile example](../../methods/prs-evaluation.md)
 - [Ge et al. (2019), PRS-CS](https://doi.org/10.1038/s41467-019-09718-5)

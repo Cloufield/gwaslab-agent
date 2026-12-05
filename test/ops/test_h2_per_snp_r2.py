@@ -1,4 +1,4 @@
-"""``ops.h2.get_per_snp_r2``: quantitative modes, adjusted R² and F (docs_build/calculations/per-snp-r2.md).
+"""``ops.h2.get_per_snp_r2``: quantitative modes, adjusted R² and F (docs_build/methods/per-snp-r2.md).
 
 Expected values are worked by hand. The binary-trait convention is not tested here.
 """

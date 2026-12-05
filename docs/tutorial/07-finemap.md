@@ -176,12 +176,12 @@ Points to know:
   code (`susie_args=", coverage=0.9"`). `null_weight` is not available in Python.
 - **Colocalization.** `coloc.abf` and `coloc.susie` are built in the same way
   (`run_coloc_abf`, `run_coloc_susie`); they need two studies, see
-  [Colocalization](../calculations/colocalization.md).
+  [Colocalization](../methods/colocalization.md).
 
 ## Next
 
 [8. Heritability and power](08-heritability.md): how much of T2D risk the common variants
 explain, and why the loci of chapter 5 have the effect sizes they have.
 
-See also: [ABF fine-mapping](../calculations/abf-finemapping.md) ·
-[SuSiE fine-mapping](../calculations/susie-finemapping.md) · [Panels](../PanelSystem.md)
+See also: [ABF fine-mapping](../methods/abf-finemapping.md) ·
+[SuSiE fine-mapping](../methods/susie-finemapping.md) · [Panels](../PanelSystem.md)

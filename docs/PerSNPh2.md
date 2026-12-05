@@ -1,7 +1,7 @@
 # Per-SNP R² and F
 
 `get_per_snp_r2` estimates the fraction of phenotype variance explained by
-each variant. See [Per-SNP R² and F](calculations/per-snp-r2.md) for the
+each variant. See [Per-SNP R² and F](methods/per-snp-r2.md) for the
 formulas, examples and limitations of the different calculation routes.
 
 ## Inputs and outputs

@@ -1,7 +1,7 @@
 # Statistics conversion
 
 Use `fill_data` to derive summary-statistic columns from those already present.
-See [Z, P and χ²](calculations/z-p-chi-square.md) for formulas, source
+See [Z, P and χ²](methods/z-p-chi-square.md) for formulas, source
 priorities, degrees of freedom and extreme P values.
 
 ## fill_data()

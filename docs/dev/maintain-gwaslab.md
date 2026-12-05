@@ -33,7 +33,7 @@ in the published test catalog.
 | --- | --- |
 | Architecture and code | Follow the layer and ownership rules in `ARCHITECTURE.md` §§2–3. Keep pure numeric logic in `algorithm/`, data preparation in its owning layer, and public `@op` wrappers focused on delegation and step recording. Run `lint-imports`, `ruff check src`, and `gwaslab-agent dev structure --check`. The structure baseline only shrinks: `gwaslab-agent dev structure --write-baseline` removes fixed entries and refuses while a violation is new or has grown. Review any change to existing architecture baselines against §6. |
 | Tests and public contracts | Run the affected tests first. For code or behavior changes, then run the offline fast tier below. For a public op, check `needs`, `produces`, `requires`, the relevant Python and CLI entry points, and the documented error behavior. Assert values and dtypes, plus row counts, order, `STATUS`, and provenance where relevant. For errors, check that inputs and recorded steps are intact. |
-| Documentation and examples | Edit the owning docstring, guide, or calculation topic. Run the affected generators in order (`gwaslab-agent dev manifest`, `gwaslab-agent dev docs`, `gwaslab-agent dev skill-ref`), then run `gwaslab-agent dev check`. Run the examples affected by the change. For a page or navigation edit, run `zensical build --clean` and check the rendered route. See [Build and check the docs](docs-architecture.md) and [Edit a guide](edit-a-guide.md). |
+| Documentation and examples | Edit the owning docstring, guide, or method topic. Run the affected generators in order (`gwaslab-agent dev manifest`, `gwaslab-agent dev docs`, `gwaslab-agent dev skill-ref`), then run `gwaslab-agent dev check`. Run the examples affected by the change. For a page or navigation edit, run `zensical build --clean` and check the rendered route. See [Build and check the docs](docs-architecture.md) and [Edit a guide](edit-a-guide.md). |
 | Calculations and external tools | Collect independent numeric evidence as described below. If an op wraps a tool, verify its version, flags, input column mapping, allele orientation, and parsed output against a small fixture. If the change targets performance, compare end-to-end runtime and peak memory on the same input and report the input size. |
 
 Run the offline fast tier from the repository root with the development dependencies installed.
@@ -70,7 +70,7 @@ Follow the existing full and nightly test tiers for merge and release validation
 1. **State the method.** Write down the formula, input units and effect scale, statistical
    conventions, and boundary behavior relevant to the change. Keep the formula and reference for a
    native method in its NumPy docstring and describe input selection, examples, and cross-route
-   behavior in the matching topic under `docs_build/calculations/`.
+   behavior in the matching topic under `docs_build/methods/`.
 2. **Establish an independent result.** Use a hand-worked case, an independent implementation,
    or a pinned reference-tool output. Record the fixture, expected and observed values, units,
    tolerance, and reproduction command. Record the reference tool and version when used.
@@ -94,7 +94,7 @@ Trace the public op in `sumstats/mixins/qc.py` through `qc/fill.py` to
 `algorithm/core/conversions.py`. For `BETA=-0.2` and `SE=0.1`, expect `Z=-2`, `CHISQ=4`,
 and two-sided `P=erfc(2/√2)≈0.0455002638964`. Swapping the effect and non-effect alleles
 reverses BETA and Z while preserving P and CHISQ. At `Z=40`, expect a finite
-`MLOG10P≈349.135976464` even when float64 P underflows to zero. The [calculation topic](../calculations/z-p-chi-square.md)
+`MLOG10P≈349.135976464` even when float64 P underflows to zero. The [method topic](../methods/z-p-chi-square.md)
 describes the source-column priorities and boundary behavior.
 
 Run the core and QC tests, then check the public CLI and its parity with Python.
