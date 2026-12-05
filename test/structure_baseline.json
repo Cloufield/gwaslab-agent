@@ -35,7 +35,6 @@
   "gwaslab_agent.harmonize.rsid_to_chrpos:_parallelize_rsid_to_chrpos": 163,
   "gwaslab_agent.harmonize.run_plan:estimate_run_plan": 126,
   "gwaslab_agent.io.formats.bigwig_bigbed:write_bigwig": 123,
-  "gwaslab_agent.io.formats.gtf:read_gtf": 185,
   "gwaslab_agent.io.formats.plink:_process_bgen": 125,
   "gwaslab_agent.io.sumstats.detect:detect_sumstats_format": 223,
   "gwaslab_agent.io.sumstats.export:_to_format": 179,

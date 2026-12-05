@@ -142,28 +142,22 @@ Returns
 pandas.DataFrame
     DataFrame containing parsed GTF data
 """
-    import polars as pl
-    
     if isinstance(filepath_or_buffer, str) and not exists(filepath_or_buffer):
         raise InputError(f"GTF file not found: {filepath_or_buffer}")
-    
-    if features is not None:
-        features = set(features)
-    
-    # Determine which attribute columns we need to extract
-    restrict_attribute_columns = None
-    if usecols is not None:
-        standard_cols = set(REQUIRED_COLUMNS) - {"attribute"}
-        restrict_attribute_columns = [c for c in usecols if c not in standard_cols]
-        if not restrict_attribute_columns:
-            restrict_attribute_columns = None
-    
-    # Read GTF file with Polars (much faster than pandas)
-    # Read all columns as strings first to handle invalid values
-    # Use infer_schema_length=0 to prevent type inference and read everything as string
+    return _parse_gtf(_read_raw_gtf(filepath_or_buffer), usecols, features, chrom,
+                      expand_attribute_column, infer_biotype_column, species)
+
+
+def _read_raw_gtf(source):
+    """The nine GTF columns as strings ('.' missing); None when the input has no records.
+
+    Every column is read as a string so that invalid values can be handled while parsing.
+    """
+    import polars as pl
+
     try:
         df = pl.read_csv(
-            filepath_or_buffer,
+            source,
             separator="\t",
             has_header=False,
             comment_prefix="#",
@@ -172,16 +166,59 @@ pandas.DataFrame
             try_parse_dates=False,
             infer_schema_length=0,  # Don't infer types, read everything as string
         )
-    except pl.exceptions.NoDataError:
-        # Handle empty GTF files (e.g., only comments or completely empty)
-        if usecols is not None:
-            return pd.DataFrame(columns=usecols)
-        return pd.DataFrame(columns=REQUIRED_COLUMNS)
-    
-    if len(df) == 0:
-        if usecols is not None:
-            return pd.DataFrame(columns=usecols)
-        return pd.DataFrame(columns=REQUIRED_COLUMNS)
+    except pl.exceptions.NoDataError:  # only comments, or empty
+        return None
+    return df
+
+
+def read_gtf_chunks(filepath, chunk_lines=100_000, **kwargs):
+    """Parse a GTF in blocks of ``chunk_lines`` lines, yielding one pandas DataFrame per block.
+
+    Takes the keyword arguments of :func:`read_gtf`. Peak memory follows the block size
+    rather than the file size, so a whole-genome GTF can be converted on a small machine.
+    Blocks with no rows left after filtering are skipped.
+    """
+    import io
+    from itertools import islice
+
+    from gwaslab_agent.io.formats.compress import open_text
+
+    if not exists(filepath):
+        raise InputError(f"GTF file not found: {filepath}")
+    with open_text(filepath) as handle:
+        while True:
+            lines = list(islice(handle, chunk_lines))
+            if not lines:
+                return
+            raw = _read_raw_gtf(io.BytesIO("".join(lines).encode("utf-8")))
+            part = _parse_gtf(raw, kwargs.get("usecols"), kwargs.get("features"), kwargs.get("chrom"),
+                              kwargs.get("expand_attribute_column", True),
+                              kwargs.get("infer_biotype_column", False), kwargs.get("species"))
+            if len(part):
+                yield part
+
+
+def _empty_table(usecols):
+    return pd.DataFrame(columns=usecols if usecols is not None else REQUIRED_COLUMNS)
+
+
+def _parse_gtf(df, usecols, features, chrom, expand_attribute_column, infer_biotype_column, species):
+    """Typed, filtered pandas table from the raw string columns of :func:`_read_raw_gtf`."""
+    import polars as pl
+
+    if features is not None:
+        features = set(features)
+
+    # Determine which attribute columns we need to extract
+    restrict_attribute_columns = None
+    if usecols is not None:
+        standard_cols = set(REQUIRED_COLUMNS) - {"attribute"}
+        restrict_attribute_columns = [c for c in usecols if c not in standard_cols]
+        if not restrict_attribute_columns:
+            restrict_attribute_columns = None
+
+    if df is None or len(df) == 0:
+        return _empty_table(usecols)
     
     # Convert sex chromosomes to numeric in seqname column using ChromosomeMapper
     # Convert Polars DataFrame to pandas for ChromosomeMapper, then back
@@ -211,9 +248,7 @@ pandas.DataFrame
         
         df = df.filter(pl.col("seqname").is_in(chrom_values))
         if len(df) == 0:
-            if usecols is not None:
-                return pd.DataFrame(columns=usecols)
-            return pd.DataFrame(columns=REQUIRED_COLUMNS)
+            return _empty_table(usecols)
     
     # Parse frame column ('.' and invalid values become missing)
     df = df.with_columns(
@@ -250,9 +285,7 @@ pandas.DataFrame
     if features is not None:
         df = df.filter(pl.col("feature").is_in(list(features)))
         if len(df) == 0:
-            if usecols is not None:
-                return pd.DataFrame(columns=usecols)
-            return pd.DataFrame(columns=REQUIRED_COLUMNS)
+            return _empty_table(usecols)
     
     # Expand attributes if needed
     if expand_attribute_column and "attribute" in df.columns:

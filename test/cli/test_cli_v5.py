@@ -512,7 +512,10 @@ def test_extract_novel_with_known_table(gsf, tmp_path):
 
 
 def test_report_html(gsf, tmp_path):
-    out = ok("viz", "report", "--in", str(gsf), "--out", str(tmp_path / "r.html"), "--quiet")["outputs"]
+    # Offline: a small GTF and no recombination track, so the report downloads no reference.
+    regional = json.dumps({"gtf": str(REPO / "test/fixtures/data/demo_panel.gtf"), "show_recombination": False})
+    out = ok("viz", "report", "--in", str(gsf), "--out", str(tmp_path / "r.html"),
+             "--regional-plot-kwargs", regional, "--quiet")["outputs"]
     assert Path(out["report"]).read_text(encoding="utf-8").lstrip().lower().startswith("<!doctype html")
 
 
