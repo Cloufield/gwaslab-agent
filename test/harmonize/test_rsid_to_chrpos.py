@@ -56,6 +56,7 @@ def _expected_chrpos(before, lookup):
 
 
 
+@pytest.mark.tool("bcftools")  # setUp builds the HDF5 reference with process_vcf_to_hfd5
 @unittest.skipIf(not PYTABLES_AVAILABLE, "pytables (tables) is required for HDF5 operations")
 class TestProcessVCFToHDF5(unittest.TestCase):
     """Test VCF to HDF5 conversion."""
@@ -267,6 +268,7 @@ class TestProcessVCFToHDF5(unittest.TestCase):
         self.assertGreaterEqual(len(files_with_data), 0, "Some HDF5 files may be empty (no variants in chromosome)")
 
 
+@pytest.mark.tool("bcftools")  # setUp builds the HDF5 reference with process_vcf_to_hfd5
 @unittest.skipIf(not PYTABLES_AVAILABLE, "pytables (tables) is required for HDF5 operations")
 class TestRsidToChrposHDF5(unittest.TestCase):
     """Test rsid_to_chrpos using HDF5 files."""
