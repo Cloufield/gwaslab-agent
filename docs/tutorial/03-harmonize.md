@@ -154,7 +154,7 @@ The mean DAF is −0.004 and the largest |DAF| 0.13 (`s.data["DAF"].describe()`)
 [4. Genome-wide view](04-genome-wide.md): Manhattan and QQ plots.
 
 See also: [Harmonization](../Harmonization.md) · [Infer genome build](../InferBuild.md) ·
-[Allele frequency](../calculations/allele-frequency.md) · [Status codes](../StatusCode.md)
+[Allele frequency](../methods/allele-frequency.md) · [Status codes](../StatusCode.md)
 
 !!! note "External tool"
     Reading the VCF needs [bcftools](https://samtools.github.io/bcftools/) on `PATH`

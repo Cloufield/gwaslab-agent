@@ -1,6 +1,6 @@
 # Simulate GWAS summary statistics
 
-See [Summary-statistics simulation](calculations/summary-statistics-simulation.md) for the causal mean and noise covariance.
+See [Summary-statistics simulation](methods/summary-statistics-simulation.md) for the causal mean and noise covariance.
 
 !!! info "In development"
 

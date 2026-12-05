@@ -41,7 +41,7 @@ Test molecular QTLs against a GWAS with [SMR and HEIDI](analysis/smr.md) and see
 [numerical and performance comparison with official SMR](analysis/smr.md#compare-with-official-smr-143).
 Run [LDSC](../examples/ldsc.md) or [meta-analysis](../examples/meta-analysis.md) on
 sample data. See the [Genomic SEM](analysis/genomic-sem.md) and [PRS-CS](analysis/prs.md)
-guides for those workflows, or [Calculations](../calculations/index.md) for formulas and assumptions.
+guides for those workflows, or [Methods](../methods/index.md) for formulas, rules and assumptions.
 For more LDSC options and outputs, see [LDSC methods](../LDSCinGWASLab.md) and
 [LDSC logs](../LoadLDSC.md).
 

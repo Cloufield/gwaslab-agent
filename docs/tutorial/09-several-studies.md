@@ -137,7 +137,7 @@ intercept test, and `directionality` reports the Steiger test.
 Both backends sum the per-SNP R² over the retained instruments. For a quantitative
 trait, the calculation uses beta, SE and N, with an approximate P-and-N fallback
 when R² is unavailable and `0 < P ≤ 1` and `N > 2`. A binary trait uses
-[logit liability-scale R²](../calculations/per-snp-r2.md#binary-trait-on-the-logit-liability-scale).
+[logit liability-scale R²](../methods/per-snp-r2.md#binary-trait-on-the-logit-liability-scale).
 Unavailable liability R² stays missing, including when EAF or prevalence is absent.
 
 The Fisher z test uses the average N for each trait. An unavailable or invalid N,

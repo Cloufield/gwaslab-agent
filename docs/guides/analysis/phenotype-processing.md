@@ -102,4 +102,4 @@ has too few complete observations, the fit error identifies it.
 
 ## See also
 
-[Quantitative phenotype formulas](../../calculations/phenotype-processing.md) · [Medication adjustment and residuals](../../phenotype/adjustment.md) · [Python processing tutorial](../../phenotype/index.md)
+[Quantitative phenotype formulas](../../methods/phenotype-processing.md) · [Medication adjustment and residuals](../../phenotype/adjustment.md) · [Python processing tutorial](../../phenotype/index.md)

@@ -1,4 +1,4 @@
-"""Winner's curse correction (docs_build/calculations/winners-curse.md).
+"""Winner's curse correction (docs_build/methods/winners-curse.md).
 
 The oracle is the conditional mean of a normal estimate given |Z| > c, written with
 ``scipy.stats.truncnorm`` and inverted by an independent ``brentq`` solve.

@@ -168,44 +168,50 @@ nav:
        - "Built-in pipelines": reference/pipelines.md
        - "Python objects": reference/objects.md
        - "Reserved columns": reference/columns.md
-    - Calculations:
-       - Overview: calculations/index.md
+    - Methods:
+       - Overview: methods/index.md
+       - Variant QC and harmonization:
+          - Allele normalization: methods/allele-normalization.md
+          - Reference allele alignment: methods/reference-alignment.md
+          - Statistic flips: methods/statistic-flips.md
+          - Palindromic SNPs: methods/palindromic-snps.md
+          - Liftover: methods/liftover.md
        - Association statistics:
-          - "Z, P and χ²": calculations/z-p-chi-square.md
-          - "Genomic inflation (λGC)": calculations/genomic-inflation.md
-          - "Hardy–Weinberg equilibrium": calculations/hardy-weinberg.md
-          - Allele frequency: calculations/allele-frequency.md
-          - Effective sample size: calculations/effective-sample-size.md
+          - "Z, P and χ²": methods/z-p-chi-square.md
+          - "Genomic inflation (λGC)": methods/genomic-inflation.md
+          - "Hardy–Weinberg equilibrium": methods/hardy-weinberg.md
+          - Allele frequency: methods/allele-frequency.md
+          - Effective sample size: methods/effective-sample-size.md
        - Effects and power:
-          - "Per-SNP R² and F": calculations/per-snp-r2.md
-          - "Winner’s curse": calculations/winners-curse.md
-          - Heritability scale: calculations/heritability-scale.md
-          - Statistical power: calculations/statistical-power.md
-          - Meta-analysis: calculations/meta-analysis.md
+          - "Per-SNP R² and F": methods/per-snp-r2.md
+          - "Winner’s curse": methods/winners-curse.md
+          - Heritability scale: methods/heritability-scale.md
+          - Statistical power: methods/statistical-power.md
+          - Meta-analysis: methods/meta-analysis.md
        - Variants and simulation:
-          - Linkage disequilibrium: calculations/linkage-disequilibrium.md
-          - LD clumping: calculations/ld-clumping.md
-          - Conditional and joint association: calculations/cojo.md
-          - Lead variants and density: calculations/lead-variants-and-density.md
-          - ABF fine-mapping: calculations/abf-finemapping.md
-          - "FST and ancestry": calculations/fst-and-ancestry.md
-          - Summary-statistics simulation: calculations/summary-statistics-simulation.md
+          - Linkage disequilibrium: methods/linkage-disequilibrium.md
+          - LD clumping: methods/ld-clumping.md
+          - Conditional and joint association: methods/cojo.md
+          - Lead variants and density: methods/lead-variants-and-density.md
+          - ABF fine-mapping: methods/abf-finemapping.md
+          - "FST and ancestry": methods/fst-and-ancestry.md
+          - Summary-statistics simulation: methods/summary-statistics-simulation.md
        - Analysis models:
-          - LD Score regression: calculations/ld-score-regression.md
-          - MR-MEGA: calculations/mr-mega.md
-          - Genomic SEM: calculations/genomic-sem.md
-          - Two-sample Mendelian randomization: calculations/two-sample-mr.md
-          - SMR and HEIDI: calculations/smr-heidi.md
-          - MTAG: calculations/mtag.md
-          - CC-GWAS: calculations/cc-gwas.md
-          - SuSiE fine-mapping: calculations/susie-finemapping.md
-          - Colocalization: calculations/colocalization.md
+          - LD Score regression: methods/ld-score-regression.md
+          - MR-MEGA: methods/mr-mega.md
+          - Genomic SEM: methods/genomic-sem.md
+          - Two-sample Mendelian randomization: methods/two-sample-mr.md
+          - SMR and HEIDI: methods/smr-heidi.md
+          - MTAG: methods/mtag.md
+          - CC-GWAS: methods/cc-gwas.md
+          - SuSiE fine-mapping: methods/susie-finemapping.md
+          - Colocalization: methods/colocalization.md
        - Genes, scores and phenotypes:
-          - MAGMA: calculations/magma.md
-          - scDRS: calculations/scdrs.md
-          - Polygenic scores: calculations/polygenic-scores.md
-          - Individual PRS evaluation: calculations/prs-evaluation.md
-          - Quantitative phenotype preparation: calculations/phenotype-processing.md
+          - MAGMA: methods/magma.md
+          - scDRS: methods/scdrs.md
+          - Polygenic scores: methods/polygenic-scores.md
+          - Individual PRS evaluation: methods/prs-evaluation.md
+          - Quantitative phenotype preparation: methods/phenotype-processing.md
     - "Agent setup":
        - Overview: get-started/agents.md
        - "Manual install": get-started/agents/install.md

@@ -154,7 +154,7 @@ frequency differences and the lead QTL threshold.
 
 ## See also
 
-- [SMR and HEIDI formulas](../../calculations/smr-heidi.md)
+- [SMR and HEIDI formulas](../../methods/smr-heidi.md)
 - [All SMR and HEIDI parameters](../../reference/analysis.md#analysisrun_smr)
 - [GWASLab LD bundle preparation](../../GenomicIO.md#validate-ld-for-fine-mapping)
 - [SMR executable and molecular-QTL data](https://yanglab.westlake.edu.cn/software/smr/)

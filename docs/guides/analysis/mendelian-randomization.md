@@ -188,7 +188,7 @@ From a source checkout with `gwaslab-agent[dev,viz]` installed, run
 
 ## See also
 
-- [Two-sample MR formulas and diagnostics](../../calculations/two-sample-mr.md)
+- [Two-sample MR formulas and diagnostics](../../methods/two-sample-mr.md)
 - [Two-sample MR tutorial with figures](../../tutorial/09-several-studies.md#two-sample-mendelian-randomization)
 - [Per-SNP R² and F](../../PerSNPh2.md)
 - [STROBE-MR Statement](https://doi.org/10.1001/jama.2021.18236)

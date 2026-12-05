@@ -32,7 +32,7 @@ def test_population_frequency_reconstructs_known_case_control_table(case_af, con
         expected, rel=1e-12, abs=0)
 
 
-# Liability-scale conversion and the h2 P value (docs_build/calculations/heritability-scale.md).
+# Liability-scale conversion and the h2 P value (docs_build/methods/heritability-scale.md).
 
 
 def test_h2_liability_page_example():

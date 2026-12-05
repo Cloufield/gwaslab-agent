@@ -2,7 +2,7 @@
 
 `Sumstats.clump()` selects index variants by association significance and linkage disequilibrium with a reference panel. `SumstatsMulti.clump_multi()` selects instruments using the first study's association statistics.
 
-See [LD clumping calculations](calculations/ld-clumping.md) for the selection and reporting rules.
+See [LD clumping method](methods/ld-clumping.md) for the selection and reporting rules.
 
 ## Run with the built-in backend
 

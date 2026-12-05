@@ -1,6 +1,6 @@
 # SNP density (Brisbane) plot
 
-See [Lead variants and density](calculations/lead-variants-and-density.md) for the window and counting rules.
+See [Lead variants and density](methods/lead-variants-and-density.md) for the window and counting rules.
 
 `plot_snp_density` plots, for every variant, the number of variants within `window_kb`
 of it along the genome. With `sig_level`, only significant variants are counted, which

@@ -5,7 +5,7 @@
     follow the [LDSC workflow example](examples/ldsc.md) and check the
     [current LDSC parameters](reference/analysis.md#analysisestimate_h2_by_ldsc).
 
-See [LD Score regression](calculations/ld-score-regression.md) for the models, output scales and implementation.
+See [LD Score regression](methods/ld-score-regression.md) for the models, output scales and implementation.
 
 !!! info "Available since v3.4.39"
 

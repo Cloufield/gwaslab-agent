@@ -127,7 +127,7 @@ ld = io.read_ld(
 
 Use `layout="square"`, `"square0"` or `"triangle"` to match the PLINK output. Plain text, Zstandard text and binary matrices are supported. For binary files, use `precision=4` for PLINK `bin4` and `precision=8` for `bin`. The extension identifies signed `r` (`.vcor1`) or squared `r²` (`.vcor2`). Signed PLINK 2 input requires the generating convention, either `allele_coding="ref"` for `ref-based` output or `"major"` for the major-allele convention. Zstandard input requires the `zstandard` package from `gwaslab-agent[plink]`.
 
-These helpers read and write existing LD values. See [Linkage disequilibrium](calculations/linkage-disequilibrium.md) for computation and analysis workflows.
+These helpers read and write existing LD values. See [Linkage disequilibrium](methods/linkage-disequilibrium.md) for computation and analysis workflows.
 
 ## Read study data and analysis results
 

@@ -2,7 +2,7 @@
 
 ## v5 development
 
-- **Statistical power** now uses additive log odds by default for binary OR and log-OR inputs. Use `or_to_rr=False` or CLI `--no-or-to-rr` to reproduce the historical OR≈RR approximation. Effect thresholds now include every frequency with a valid qualifying grid point. Binary trumpet plots require population prevalence and calculate each effect direction separately. [Statistical power](calculations/statistical-power.md)
+- **Statistical power** now uses additive log odds by default for binary OR and log-OR inputs. Use `or_to_rr=False` or CLI `--no-or-to-rr` to reproduce the historical OR≈RR approximation. Effect thresholds now include every frequency with a valid qualifying grid point. Binary trumpet plots require population prevalence and calculate each effect direction separately. [Statistical power](methods/statistical-power.md)
 
 # v5.0.0
 

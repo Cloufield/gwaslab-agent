@@ -1,4 +1,4 @@
-"""Wakefield ABF and single-causal PIPs (docs_build/calculations/abf-finemapping.md), worked by hand."""
+"""Wakefield ABF and single-causal PIPs (docs_build/methods/abf-finemapping.md), worked by hand."""
 
 from __future__ import annotations
 

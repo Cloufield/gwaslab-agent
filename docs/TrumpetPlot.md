@@ -1,6 +1,6 @@
 # Trumpet and power plots
 
-See [Statistical power](calculations/statistical-power.md) for the quantitative and case-control formulas.
+See [Statistical power](methods/statistical-power.md) for the quantitative and case-control formulas.
 
 ## Trumpet plot
 

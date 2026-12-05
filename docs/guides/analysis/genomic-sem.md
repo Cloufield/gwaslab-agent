@@ -389,7 +389,7 @@ Not ported: ML estimation, HDL, stratified LDSC, TWAS, `parallel` and MPI.
 
 ## See also
 
-- [Genomic SEM formulas](../../calculations/genomic-sem.md)
+- [Genomic SEM formulas](../../methods/genomic-sem.md)
 - [LDSC](../../LDSCinGWASLab.md): heritability and pairwise genetic correlation.
 - [Multiple studies](../load-save/multiple-studies.md): building the `SumstatsMulti`.
 - [Lead variants](../loci/lead-variants.md): loci of the factor GWAS.

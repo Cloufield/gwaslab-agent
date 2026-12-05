@@ -391,9 +391,9 @@ def render_docs(root: Path) -> dict[str, str]:
 
 
 def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
-    """Write or check the generated reference, guide and calculations pages."""
+    """Write or check the generated reference, guide and methods pages."""
     from gwaslab_agent_cli.build_parser import CliUsageError
-    from gwaslab_agent_cli.calculations import PAGES as CALCULATION_PAGES, render_calculations
+    from gwaslab_agent_cli.methods import PAGES as METHOD_PAGES, render_methods
     from gwaslab_agent_cli.guides import check_guides, check_owners, fill_guides
 
     manifest = read_root_manifest(root)
@@ -406,9 +406,9 @@ def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
     audit_new = render_audit(audit_old, manifest, op_owners(root / "docs")[0])
     problems += check_cells(audit_new)
     try:
-        calculation_pages = render_calculations(root, manifest)
+        method_pages = render_methods(root, manifest)
     except (KeyError, ValueError) as exc:
-        raise CliUsageError(f"invalid calculations documentation: {exc}") from exc
+        raise CliUsageError(f"invalid methods documentation: {exc}") from exc
     if problems:
         raise CliUsageError("task guides break the template:\n  " + "\n  ".join(problems))
     guides = fill_guides(root / "docs", manifest)
@@ -417,7 +417,7 @@ def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
         pages = render_docs(root)
     except ValueError as exc:  # test catalog: a docs_case or workflow test link breaks the rules
         raise CliUsageError(f"invalid test catalog: {exc}") from exc
-    directories = {root / DOCS_DIR: pages, root / CALCULATION_PAGES: calculation_pages}
+    directories = {root / DOCS_DIR: pages, root / METHOD_PAGES: method_pages}
     if check and stale_guides:
         raise CliUsageError("generated blocks of the task guides are out of date ("
                             + ", ".join(str(p.relative_to(root)) for p in stale_guides)
@@ -444,7 +444,7 @@ def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
             for name in stale:
                 (directory / name).write_text(generated[name], encoding="utf-8")
     return {"op": "dev.docs", "status": "ok", "outputs": {} if check else {"out": str(root / DOCS_DIR)},
-            "value": {"pages": len(pages) + len(calculation_pages)}, "warnings": []}
+            "value": {"pages": len(pages) + len(method_pages)}, "warnings": []}
 
 
 def cmd_check(root: Path) -> dict[str, Any]:

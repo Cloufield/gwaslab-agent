@@ -192,7 +192,7 @@ configured collinearity threshold or the SNP is monomorphic in the reference.
 
 ## See also
 
-- [Conditional and joint association formulas](../../calculations/cojo.md)
+- [Conditional and joint association formulas](../../methods/cojo.md)
 - [All COJO parameters](../../reference/analysis.md#analysisrun_cojo)
 - [Benchmark script and measurements](https://github.com/Cloufield/gwaslab-agent/tree/main/benchmarks/cojo)
 - [Small-sample test fixtures](https://github.com/Cloufield/gwaslab-agent/blob/main/test/analysis/test_cojo.py)

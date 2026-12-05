@@ -53,11 +53,8 @@ By default `filter_by_status=True` attempts rows with valid chromosome and posit
 
 ## How liftover works
 
-1. **Index the source blocks.** For each chromosome, sweep the starts and ends of the ungapped chain blocks to split their overlaps into disjoint intervals. Store the highest-scoring block for each interval and flag intervals covered by multiple chains. Ties favor the earlier block start, then file order.
-2. **Look up a chromosome at a time.** Encode chromosome labels as integers and convert input positions to zero-based coordinates. NumPy's `searchsorted` finds the candidate interval for every position in the batch. Checking the interval end rejects positions in gaps.
-3. **Calculate target positions.** Add the offset within the winning block to its target start. For a reverse-strand block, reflect that coordinate using the target sequence length. Convert the result back to one-based coordinates before writing `POS`. Complement the SNP alleles of rows from reverse-strand blocks and leave the indels on those blocks unmapped (see [Reverse-strand chain blocks](#reverse-strand-blocks)).
-
-For example, if source blocks `[10, 20)` and `[15, 25)` overlap, the index splits their union into `[10, 15)`, `[15, 20)`, and `[20, 25)`. The middle interval stores the higher-scoring block and a multiple-hit flag. This resolves block priority once during indexing so the batch lookup can reuse it for every point in that interval.
+The [liftover method](methods/liftover.md) describes how chain blocks are indexed,
+how a position is mapped, and a worked example with overlapping and reverse-strand blocks.
 
 ### Performance on EAS PUD summary statistics
 
