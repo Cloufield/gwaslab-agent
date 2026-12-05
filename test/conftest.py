@@ -22,6 +22,22 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 
+def _put_interpreter_bin_on_path() -> None:
+    """Put the running interpreter's ``bin`` first on PATH, as activating its environment does.
+
+    ``envs/<name>/bin/python -m pytest`` without ``conda activate`` otherwise misses the tools
+    installed in that environment (bcftools, plink2, ...), and their tests skip. Subprocesses
+    inherit the PATH.
+    """
+    bin_dir = os.path.dirname(sys.executable)
+    parts = os.environ.get("PATH", "").split(os.pathsep)
+    if bin_dir and bin_dir not in parts:
+        os.environ["PATH"] = os.pathsep.join([bin_dir, *parts])
+
+
+_put_interpreter_bin_on_path()
+
+
 def pytest_sessionstart(session: pytest.Session) -> None:
     config = session.config
     if is_xdist_worker(config):
