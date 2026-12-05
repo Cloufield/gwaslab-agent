@@ -6,6 +6,7 @@ lie within 500 kb, so each one is a lead with its own regional plot.
 
 import contextlib
 import io
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -50,6 +51,31 @@ def test_report_html_writes_mqq_and_one_regional_plot_per_lead(tmp_path, sumstat
     html = report.read_text(encoding="utf-8")
     assert "Test QC Report (HTML)" in html
     assert "Basic QC" in html
+
+
+def test_report_checks_json_and_html_formatting(tmp_path, sumstats, raw):
+    """The fixture's P values are not those of BETA/SE for 11 of 12 variants (scipy: -log10 P of
+    BETA/SE differs from -log10 P by more than 0.1% for all but one row); lambda GC from 12
+    significant variants is shown but not judged."""
+    out = sumstats.report(out=tmp_path / "r.html", get_lead_kwargs=LEADS, verbose=False, regional_plot_kwargs=REGIONAL)
+    assert out["report_json"] == tmp_path / "r.json"
+    record = json.loads(out["report_json"].read_text(encoding="utf-8"))
+    assert record["verdict"] == "warn"
+    assert (record["n_variants_before_qc"], record["n_variants"], record["n_leads"]) == (len(raw), len(raw), len(raw))
+    assert record["min_p"] == pytest.approx(raw["P"].min())
+    checks = {c["id"]: c for c in record["checks"]}
+    assert checks["p_consistency"]["status"] == "warn"
+    assert checks["p_consistency"]["value"] == pytest.approx(11 / 12)
+    assert checks["lambda_gc"]["status"] == "info"
+    assert record["steps"] == ["Basic QC"]
+    assert record["files"]["report"] == str(out["report"])
+
+    html = out["report"].read_text(encoding="utf-8")
+    assert html.index('class="verdict verdict-warn"') < html.index('id="toc"') < html.index('id="checks"')
+    assert "Low_frequency (0.01&lt;MAF&lt;=0.05)" in html  # was raw "<", which cut the label
+    assert "QC and Harmonization" not in html  # the step record misses steps run inside report
+    assert " percentage" not in html and "100.00%" in html
+    assert "{'count'" not in html and "{'" not in html
 
 
 def test_report_verbose_false_prints_nothing_and_keeps_logs(tmp_path, sumstats):

@@ -9,12 +9,13 @@ from __future__ import annotations
 from gwaslab_agent.io.formats.tabular import write_delimited
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 import pandas as pd
 
 from gwaslab_agent.common.log import Log
 from gwaslab_agent.ops.filter import _get_region_start_and_end
+from gwaslab_agent.sumstats.report_checks import qc_checks, report_record, verdict
 from gwaslab_agent.sumstats.viz_support import split_plot_kwargs
 
 
@@ -80,6 +81,61 @@ def _plot_op(method: Any, kwargs: Dict[str, Any], *, out: Path) -> None:
     method(**params)
 
 
+def _write_report_json(path: Path, **record: Any) -> Path:
+    """Write the report record (checks, verdict, counts, leads, files) as JSON; returns ``path``."""
+    import json
+
+    from gwaslab_agent.common.version import gwaslab_info
+
+    files = {**record.pop("files"), "report_json": path}
+    data = report_record(version=gwaslab_info()["version"], files=files, **record)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def _regional_plots(sumstats: "Sumstats", lead_variants: pd.DataFrame, kwargs: Dict[str, Any], *,
+                    plots_dir: Path, window_kb: int, log: Log,
+                    verbose: bool) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """One regional plot per lead variant; returns the drawn plots and the failures."""
+    regional_plots: List[Dict[str, Any]] = []
+    regional_plot_errors: List[Dict[str, Any]] = []
+
+    def failed(idx: Any, row: pd.Series, variant_id: Any, message: str) -> None:
+        log.write(message, verbose=verbose)
+        regional_plot_errors.append({"lead_index": idx, "variant_id": variant_id, "chrom": row.get("CHR", None),
+                                     "pos": row.get("POS", None), "error_message": message})
+
+    for idx, row in lead_variants.iterrows():
+        chrom = row.get("CHR", None)
+        pos = row.get("POS", None)
+        try:
+            if chrom is None or pd.isna(chrom) or pos is None or pd.isna(pos):
+                failed(idx, row, row.get("SNPID", None), f"WARNING: Skipping lead variant {idx} - missing CHR or POS")
+                continue
+            region = _get_region_start_and_end(chrom, pos, window_kb=window_kb)
+            region_plot_path = plots_dir / f"regional_plot_chr{chrom}_{pos}.png"
+            _plot(sumstats.plot_region, kwargs, out=region_plot_path, region=f"{region[0]}:{region[1]}-{region[2]}")
+            variant_id = row.get("SNPID", f"chr{chrom}:{pos}")
+            if not region_plot_path.exists():
+                failed(idx, row, variant_id, f"WARNING: Regional plot file not found at {region_plot_path}")
+                continue
+            regional_plots.append({
+                "variant_id": variant_id,
+                "chrom": chrom,
+                "pos": pos,
+                "p": row.get("P", None),
+                "mlog10p": row.get("MLOG10P", None),
+                "beta": row.get("BETA", None),
+                "se": row.get("SE", None),
+                "plot_path": region_plot_path,
+                "region": region,
+            })
+            log.write(f"Created regional plot for {variant_id} (chr{chrom}:{pos})", verbose=verbose)
+        except Exception as e:  # noqa: BLE001 — one failed locus does not stop the report
+            failed(idx, row, row.get("SNPID", None), f"WARNING: Failed to create regional plot for variant {idx}: {e}")
+    return regional_plots, regional_plot_errors
+
+
 def generate_qc_report(
     sumstats: "Sumstats",
     output_path: Union[str, Path] = "gwas_qc_report.html",
@@ -124,7 +180,8 @@ verbose : bool, default True
 Returns
 -------
 dict of str to Path
-    ``report`` (the written report), ``plots`` (plot directory) and, when written,
+    ``report`` (the written report), ``report_json`` (the checks, verdict, counts and lead
+    variants as JSON, next to the report), ``plots`` (plot directory) and, when written,
     ``regional_plot_errors`` and ``sumstats``.
 
 Examples
@@ -162,6 +219,7 @@ Examples
         step_num = 1
         total_steps = 4 + (1 if harmonize_kwargs is not None else 0) + (1 if output_kwargs is not None else 0)
         log.write(f"\n[Step {step_num}/{total_steps}] Running basic QC...", verbose=verbose)
+        n_before = len(sumstats.data)
         sumstats.basic_check(**basic_check_kwargs)
         log.write("Basic QC completed.", verbose=verbose)
         processing_steps.append("Basic QC")
@@ -207,50 +265,9 @@ Examples
         if "MLOG10P" not in sumstats.data.columns and "P" in sumstats.data.columns:
             sumstats.fill_data(cols=["MLOG10P"], verbose=verbose)
         log.write(f"\n[Step {step_num}/{total_steps}] Creating regional plots for lead variants...", verbose=verbose)
-        regional_plots: List[Dict[str, Any]] = []
-        regional_plot_errors: List[Dict[str, Any]] = []
-        if len(lead_variants) > 0:
-            window_kb = get_lead_kwargs.get("window_kb", 500)
-            for idx, row in lead_variants.iterrows():
-                chrom = row.get("CHR", None)
-                pos = row.get("POS", None)
-                try:
-                    if chrom is None or pd.isna(chrom) or pos is None or pd.isna(pos):
-                        message = f"WARNING: Skipping lead variant {idx} - missing CHR or POS"
-                        log.write(message, verbose=verbose)
-                        regional_plot_errors.append({"lead_index": idx, "variant_id": row.get("SNPID", None),
-                                                     "chrom": chrom, "pos": pos, "error_message": message})
-                        continue
-                    region = _get_region_start_and_end(chrom, pos, window_kb=window_kb)
-                    region_str = f"{region[0]}:{region[1]}-{region[2]}"
-                    region_plot_path = plots_dir / f"regional_plot_chr{chrom}_{pos}.png"
-                    _plot(sumstats.plot_region, regional_plot_kwargs, out=region_plot_path, region=region_str)
-                    if not region_plot_path.exists():
-                        message = f"WARNING: Regional plot file not found at {region_plot_path}"
-                        log.write(message, verbose=verbose)
-                        regional_plot_errors.append({"lead_index": idx,
-                                                     "variant_id": row.get("SNPID", f"chr{chrom}:{pos}"),
-                                                     "chrom": chrom, "pos": pos, "error_message": message})
-                        continue
-                    variant_id = row.get("SNPID", f"chr{chrom}:{pos}")
-                    regional_plots.append({
-                        "variant_id": variant_id,
-                        "chrom": chrom,
-                        "pos": pos,
-                        "p": row.get("P", None),
-                        "mlog10p": row.get("MLOG10P", None),
-                        "beta": row.get("BETA", None),
-                        "se": row.get("SE", None),
-                        "plot_path": region_plot_path,
-                        "region": region,
-                    })
-                    log.write(f"Created regional plot for {variant_id} (chr{chrom}:{pos})", verbose=verbose)
-                except Exception as e:  # noqa: BLE001 — one failed locus does not stop the report
-                    message = f"WARNING: Failed to create regional plot for variant {idx}: {e}"
-                    log.write(message, verbose=verbose)
-                    regional_plot_errors.append({"lead_index": idx, "variant_id": row.get("SNPID", None),
-                                                 "chrom": chrom, "pos": pos, "error_message": message})
-
+        regional_plots, regional_plot_errors = _regional_plots(
+            sumstats, lead_variants, regional_plot_kwargs, plots_dir=plots_dir,
+            window_kb=get_lead_kwargs.get("window_kb", 500), log=log, verbose=verbose)
         log.write(f"\nCreated {len(regional_plots)} regional plot(s).", verbose=verbose)
         if regional_plot_errors:
             regional_error_path = output_dir / f"{output_path_obj.stem}_regional_plot_errors.tsv"
@@ -280,8 +297,15 @@ Examples
                 output_files.append(str(output_path_sumstats))
                 files["sumstats"] = output_path_sumstats
 
+        checks = qc_checks(sumstats.data, sumstats.meta, n_before=n_before, n_leads=len(lead_variants),
+                           n_regional_failed=len(regional_plot_errors))
+        generated = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")
         files["report"] = _write_qc_report(
             output_path=output_path_obj,
+            checks=checks,
+            verdict=verdict(checks),
+            n_variants_before=n_before,
+            generated=generated,
             n_variants=len(sumstats.data),
             lead_variants=lead_variants,
             mqq_plot_path=mqq_plot_path,
@@ -295,4 +319,9 @@ Examples
             log_text=getattr(sumstats.log, "log_text", ""),
             log=log,
         )
+        files["report_json"] = _write_report_json(
+            output_path_obj.with_suffix(".json"), title=report_title, generated=generated, checks=checks,
+            n_before=n_before, n_after=len(sumstats.data), lead_variants=lead_variants,
+            steps=processing_steps, harmonized=harmonization_performed, files=files)
+        log.write(f"QC checks: {verdict(checks)}; record saved to {files['report_json']}", verbose=verbose)
         return files

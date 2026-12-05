@@ -12,7 +12,7 @@ from gwaslab_agent.common.errors import UsageError
 from gwaslab_agent.common.log import Log
 from gwaslab_agent.qc.fix_allele import normalize_allele
 from gwaslab_agent.qc.fix_chr_pos import fix_chr, fix_pos
-from gwaslab_agent.qc.sanity_check import check_data_consistency, check_sanity
+from gwaslab_agent.qc.sanity_check import check_data_consistency, check_sanity, count_p_betase_inconsistent
 from gwaslab_agent.schema import status
 
 
@@ -91,6 +91,18 @@ def test_consistency_single_missing_value_is_not_inconsistent(stat, value):
     log = Log(verbose=False)
     check_data_consistency(df, log=log)
     assert not _log_lines(log, "Potentially inconsistent")
+
+
+def test_count_p_betase_inconsistent_matches_the_logged_check():
+    """Rows as in the tests above: a (0.5/0.05, P 1e-5) is 10^17.8-fold off; b (0.2/0.1 gives
+    P 0.0455003) agrees; c has SE missing and is not compared. The log names one variant too."""
+    df = pd.DataFrame({"SNPID": ["a", "b", "c"], "BETA": [0.5, 0.2, 0.1], "SE": [0.05, 0.1, np.nan],
+                       "P": [1e-5, 0.0455002638964, 0.5]})
+    assert count_p_betase_inconsistent(df) == (2, 1)
+    log = Log(verbose=False)
+    check_data_consistency(df, log=log)
+    assert _log_lines(log, "Potentially inconsistent: 1 variant(s)")
+    assert count_p_betase_inconsistent(df.drop(columns="SE")) == (0, 0)
 
 
 @pytest.mark.parametrize("value", [1e20, np.inf, -np.inf])

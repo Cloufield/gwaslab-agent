@@ -1,7 +1,7 @@
 # QC report
 
-A QC report combines basic checks, a table of significant lead variants, a
-Manhattan–QQ plot, a data summary and the processing log. It can include
+A QC report combines basic QC, a table of pass/warn/fail checks, a table of significant
+lead variants, a Manhattan–QQ plot, a data summary and the processing log. It can include
 regional plots for individual lead variants. Install the `viz` extra for plotting.
 
 ## Generate a report
@@ -30,6 +30,40 @@ study for another analysis.
 Use `.html` for an HTML report or `.pdf` for a PDF. PDF conversion requires
 `weasyprint` and its system libraries. If PDF conversion is unavailable, GWASLab
 writes HTML. Check the returned `report` path for the file that was written.
+
+## Read the checks
+
+The report opens with an overall result and a table of checks. Each check reads the table
+after this run's QC and is marked PASS, WARN, FAIL, NOT CHECKED (its columns are missing) or
+INFO (shown, not judged). The overall result is the worst PASS, WARN or FAIL.
+
+| Check | Warns or fails when |
+| --- | --- |
+| Variants after QC | Fails when none is left; warns when QC removed more than 10% |
+| Required columns | Fails without CHR, POS, EA, NEA or an association statistic; warns without an effect or SE |
+| Genome build | Warns when the build is unknown |
+| Sample size (N) | Warns without N or N_CASE and N_CONTROL |
+| Effect allele frequency | Warns without EAF |
+| Duplicate variants | Warns when rows repeat CHR, POS, EA and NEA |
+| Genomic inflation (lambda GC) | Warns outside 0.9–1.1; INFO for fewer than 1,000 variants |
+| P vs BETA/SE | Warns when more than 1% of variants differ beyond the tolerance of `check_data_consistency` |
+| Regional plots | Warns when a regional plot failed |
+
+Lambda GC above 1.1 is not proof of confounding: a large polygenic study can exceed it. The
+intercept of LD score regression separates the two.
+
+The same checks, the overall result, the variant counts before and after QC, the lead
+variants and the written files are saved as JSON next to the report (`qc_report.json` for
+`qc_report.html`). Read its path from `files["report_json"]`, or from the CLI result.
+
+```python
+import json
+
+record = json.loads(files["report_json"].read_text())
+print(record["verdict"])
+for check in record["checks"]:
+    print(check["status"], check["name"], check["detail"])
+```
 
 ## Configure checks and plots
 
@@ -81,7 +115,7 @@ Read the actual exported path from `files["sumstats"]`.
       --output-kwargs '{"out": "checked", "fmt": "gwaslab"}'
     ```
 
-The returned files include `report` and `plots`. The plot directory sits next to the
+The returned files include `report`, `report_json` and `plots`. The plot directory sits next to the
 report. When a regional plot fails, the report can still be written and
 `regional_plot_errors` points to the table of affected variants and errors.
 
