@@ -85,6 +85,11 @@ def test_reverse_strand_block_complements_snps_and_unmaps_indels(tmp_path, remov
         assert status.get(codes, "fixed").astype(str).tolist()[2:] == ["none", "none"]
     log = capsys.readouterr().out
     assert "Unmapped 2 indel or multi-base variants on reverse-strand chain blocks" in log
+    # The unmapped indels are not counted as primary mappings, and without a bridge chain there is
+    # no bridge count (it was printed as -2).
+    assert "Primary chain mapped 2 variants" in log
+    assert "Final unmapped variants: 2" in log
+    assert "Bridge chain recovered" not in log
 
 
 def test_bridge_preserves_primary_and_only_retries_eligible_rows(primary, tmp_path, monkeypatch, capsys):

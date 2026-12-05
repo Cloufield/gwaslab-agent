@@ -26,7 +26,7 @@ The graph covers 18 packages and 412 modules in six layers. Upward imports: 1. T
 <tr><td>L3</td><td><code>gwaslab_agent.viz</code></td><td>99</td><td>14099</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.extension</code></td><td>11</td><td>2898</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.ops</code></td><td>22</td><td>6198</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
-<tr><td>L2</td><td><code>gwaslab_agent.harmonize</code></td><td>16</td><td>5992</td><td></td><td>alignment of sumstats against references</td></tr>
+<tr><td>L2</td><td><code>gwaslab_agent.harmonize</code></td><td>16</td><td>5993</td><td></td><td>alignment of sumstats against references</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.qc</code></td><td>13</td><td>3353</td><td></td><td>standardisation of one sumstats table</td></tr>
 <tr><td>L1</td><td><code>gwaslab_agent.reference</code></td><td>11</td><td>3342</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
 <tr><td>L1</td><td><code>gwaslab_agent.io</code></td><td>45</td><td>12409</td><td></td><td>readers and writers</td></tr>

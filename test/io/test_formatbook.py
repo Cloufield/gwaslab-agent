@@ -26,3 +26,13 @@ def test_configured_book_replaces_the_bundled_one(tmp_path, monkeypatch):
 def test_formatbook_is_not_updated_at_run_time():
     assert not hasattr(gl, "update_formatbook")
     assert not hasattr(download, "update_formatbook")
+
+
+def test_every_auto_preset_reads_a_position_column(tmp_path):
+    path = tmp_path / "study.tsv"
+    path.write_text("rsid\tchromosome\tposition\tA0\tA1\tbeta\tse\tp\nrs1\t1\t100\tA\tG\t0.1\t0.02\t0.001\n",
+                    encoding="utf-8")
+    for fmt in ("auto", "auto_0", "auto_ref"):
+        study = gl.load(str(path), fmt=fmt, verbose=False)
+        assert study.data["POS"].tolist() == [100], fmt
+    assert gl.load(str(path), fmt="auto_0", verbose=False).data[["EA", "NEA"]].astype(str).values.tolist() == [["A", "G"]]

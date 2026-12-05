@@ -39,6 +39,7 @@
         "BP": "POS",
         "bp": "POS",
         "bpos": "POS",
+        "position": "POS",
         "NEA": "NEA",
         "nea": "NEA",
         "non_effect_allele": "NEA",

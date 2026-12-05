@@ -43,3 +43,13 @@ These files were imported on 2026-12-05 from the
 bundled book. FormatBook's `formats/`, `keys/` and `docs/` became these folders. Its
 `create_formatbook.py`, `check_format_jsons.py`, `check_auto_assumption_dict.py` and
 `sync_auto_from_raw.py` became `gwaslab-agent dev formatbook`.
+
+Two entries of that branch were not taken:
+
+- `pheweb` maps `ac` to `N`. In PheWeb, `ac` is an allele count, not the number of samples
+  (`num_samples`), so reading it as `N` would give a wrong sample size. `ac` stays unmapped.
+- `pheweb` gives `format_separator` as "tab, space, or comma". The bundled entry keeps the tab
+  separator and the note to pass `sep` for other delimiters.
+
+The `position` alias, first added to `auto` only, is in `auto_raw.json`, so every `auto*` preset
+reads a `position` column as POS.

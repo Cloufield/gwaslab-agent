@@ -270,7 +270,7 @@ def _liftover_variant(
     indexed_chromosomes = set(index)
     rejected = _map_positions(index, chromosomes, positions, eligible=valid, lifted=lifted, multiple=multiple,
                               reverse_strand=reverse_strand)
-    primary_count = int(np.count_nonzero(lifted))
+    primary = lifted > 0
     conversion_seconds = perf_counter() - started
 
     if bridge_chain:
@@ -286,8 +286,9 @@ def _liftover_variant(
     mapped = lifted > 0
     unmapped = eligible & ~mapped
     n_mapped = int(mapped.sum())
-    log.write(f" -Primary chain mapped {primary_count:,} variants")
-    log.write(f" -Bridge chain recovered {n_mapped - primary_count:,} variants")
+    log.write(f" -Primary chain mapped {np.count_nonzero(mapped & primary):,} variants")
+    if bridge_chain:
+        log.write(f" -Bridge chain recovered {np.count_nonzero(mapped & ~primary):,} variants")
     log.write(f" -Final unmapped variants: {unmapped.sum():,}")
     if rejected:
         log.write(f" -Rejected {rejected:,} mappings to another chromosome or an alternate contig")
