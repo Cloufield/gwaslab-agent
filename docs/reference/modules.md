@@ -1078,7 +1078,7 @@ generic genomic file readers/writers.
 - **`gwaslab_agent.io.formats.genotypes`** — Region-level genotype readers that share an ordered matrix contract
     - functions: `read_vcf_block`, `read_vcf_calls`, `genotype_block_size`, `iter_vcf_blocks`, `iter_vcf_rows`, `vcf_diploid_row`, `plink_variant_table`, `read_plink_block`, `region_indices`, `sample_indices_for_ids`, `iter_plink_blocks`
 - **`gwaslab_agent.io.formats.gtf`** — GTF and GFF3 annotation reader (Polars) and protein-coding / all-gene GTF extracts
-    - functions: `read_gtf`, `read_gtf_file`, `gtf_to_protein_coding`, `gtf_to_all_gene`
+    - functions: `read_gtf`, `read_gtf_chunks`, `read_gtf_file`, `gtf_to_protein_coding`, `gtf_to_all_gene`
 - **`gwaslab_agent.io.formats.hdf`** — Readers for GWASLab rsID lookup stores
     - functions: `open_rsid_store`, `rsid_group_key`, `read_rsid_group`
 - **`gwaslab_agent.io.formats.ld`** — Physical codecs for variant-correlation matrices and PLINK order files

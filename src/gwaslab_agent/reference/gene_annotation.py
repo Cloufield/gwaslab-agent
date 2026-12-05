@@ -2,7 +2,7 @@
 import pandas as pd
 from gwaslab_agent.reference.download import check_and_download
 from gwaslab_agent.io.formats.chromosome_mapper import ChromosomeMapper
-from gwaslab_agent.io.formats.gtf import read_gtf
+from gwaslab_agent.io.formats.gtf import read_gtf, read_gtf_chunks
 
 # Module-level cache for GTF data
 _GTF_CACHE = {}
@@ -31,12 +31,17 @@ def _gene_table_cache(data_path: str) -> str:
     cache = f"{data_path}.genes.parquet"
     if os.path.exists(cache) and os.path.getmtime(cache) >= os.path.getmtime(data_path):
         return cache
-    full = read_gtf(data_path, usecols=GENE_COLUMNS)
-    mapper = ChromosomeMapper()
-    mapper.detect_sumstats_format(full["seqname"])
-    table = pl.from_pandas(full).with_columns(
-        pl.Series("_chr", mapper.to_numeric(full["seqname"]).to_numpy(), dtype=pl.Int16)
-    ).sort("_chr", maintain_order=True)
+    # Parse in blocks: reading the whole Ensembl GTF at once peaks at several GB.
+    parts = []
+    for part in read_gtf_chunks(data_path, usecols=GENE_COLUMNS):
+        mapper = ChromosomeMapper()
+        mapper.detect_sumstats_format(part["seqname"])
+        # Contigs without a chromosome number (e.g. GL000192.1) get a missing _chr.
+        number = pd.to_numeric(pd.Series(mapper.to_numeric(part["seqname"])), errors="coerce").astype("Int16")
+        parts.append(pl.from_pandas(part).with_columns(pl.Series("_chr", number, dtype=pl.Int16)))
+    if not parts:
+        parts = [pl.DataFrame(schema={**{c: pl.String for c in GENE_COLUMNS}, "_chr": pl.Int16})]
+    table = pl.concat(parts, how="diagonal_relaxed").sort("_chr", maintain_order=True)
     from gwaslab_agent.io.formats.parquet import write_polars_parquet
 
     write_polars_parquet(table, cache, row_group_size=50_000, statistics=True)
