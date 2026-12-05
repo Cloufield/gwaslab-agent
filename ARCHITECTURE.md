@@ -812,7 +812,7 @@ class:
 ### L4 `api/`
 Ops that do not act on a loaded object, as plain functions. One module per CLI group:
 `io.py` (`load`, `load_multi`, `read_ldsc`, `read_gtf`), `reference.py` (`download_ref`,
-`add_ref`, `remove_ref`, `update_formatbook`), `config.py` (`init_config`, `show_config`,
+`add_ref`, `remove_ref`), `config.py` (`init_config`, `show_config`,
 `set_config`), `viz.py` (`plot_forest`, `plot_rg`, `plot_sankey`), `ops.py`
 (`simulate_sumstats`, `calculate_power`).
 

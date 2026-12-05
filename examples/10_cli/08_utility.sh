@@ -14,7 +14,7 @@
 #   bash 08_utility.sh
 #
 # Requires:
-#   pip install gwaslab-agent; network for update-formatbook and download-sumstats
+#   pip install gwaslab-agent; network for download-sumstats
 # =============================================================================
 
 set -euo pipefail
@@ -57,10 +57,6 @@ echo ""
 echo "=== Reference keywords: catalog and downloaded files ==="
 gwaslab-agent reference check-available-ref > "$OUT/available_ref.json"
 gwaslab-agent list refs
-
-echo ""
-echo "=== Update the formatbook from upstream (network; non-fatal) ==="
-gwaslab-agent reference update-formatbook || true
 
 echo ""
 echo "=== Download sumstats from the GWAS Catalog (GCST90270926) ==="

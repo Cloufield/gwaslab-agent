@@ -1,0 +1,29 @@
+{
+    "meta_data": {
+        "format_name": "genomicSEM",
+        "format_source": "https://github.com/GenomicSEM/GenomicSEM/wiki/4.-Common-Factor-GWAS",
+        "format_source_2": "https://github.com/GenomicSEM/GenomicSEM/wiki/5.-Multivariate-GWAS",
+        "format_version": 20241210
+    },
+    "format_dict": {
+        "SNP": "SNPID",
+        "A2": "NEA",
+        "A1": "EA",
+        "Frq": "EAF",
+        "MAF": "MAF",
+        "N": "N",
+        "est": "BETA",
+        "se_c": "SE",
+        "Pval_Estimate": "P",
+        "Z_Estimate": "Z",
+        "Q": "Q_HET",
+        "Q_HET": "Q_HET",
+        "Q_df": "DOF",
+        "Q_pval": "P_HET",
+        "CHR": "CHR",
+        "BP": "POS"
+    },
+    "format_dict_2": {
+        "SNP": "rsID"
+    }
+}

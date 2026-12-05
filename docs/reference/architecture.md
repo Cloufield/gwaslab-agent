@@ -10,16 +10,16 @@ Jump to the [op lifecycle](#op-lifecycle), [logs and metadata](#logs-and-metadat
 
 ## Package dependencies
 
-The graph covers 18 packages and 411 modules in six layers. Upward imports: 1. To look up operations by task, open the [feature explorer](explorer.md).
+The graph covers 18 packages and 412 modules in six layers. Upward imports: 1. To look up operations by task, open the [feature explorer](explorer.md).
 
 <div class="arx" id="architecture" data-json="../architecture.json">
 <div class="arx-static gl-diagram-scroll" role="region" aria-label="Architecture layers" tabindex="0">
 <table><thead><tr><th>Layer</th><th>Package</th><th>Modules</th><th>Lines</th><th>Ops</th><th>Role</th></tr></thead><tbody>
-<tr><td>L5</td><td><code>gwaslab_agent</code></td><td>3</td><td>221</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
-<tr><td>L5</td><td><code>gwaslab_agent_cli</code></td><td>20</td><td>4309</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
+<tr><td>L5</td><td><code>gwaslab_agent</code></td><td>3</td><td>219</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
+<tr><td>L5</td><td><code>gwaslab_agent_cli</code></td><td>21</td><td>4584</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
 <tr><td>L5</td><td><code>_gwaslab_agent_catalog</code></td><td>1</td><td>131</td><td></td><td>lightweight reader for the operation catalog and built-in pipelines</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.pipeline</code></td><td>4</td><td>791</td><td></td><td>YAML pipelines, runner and provenance</td></tr>
-<tr><td>L4</td><td><code>gwaslab_agent.api</code></td><td>9</td><td>3703</td><td>55</td><td>gl.* functions registered as ops</td></tr>
+<tr><td>L4</td><td><code>gwaslab_agent.api</code></td><td>9</td><td>3689</td><td>54</td><td>gl.* functions registered as ops</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.sumstats</code></td><td>27</td><td>9395</td><td>112</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.phenotype</code></td><td>3</td><td>724</td><td></td><td>individual-level traits, covariates and analysis samples</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.analysis</code></td><td>48</td><td>11426</td><td></td><td>statistical analyses and external-tool runners</td></tr>
@@ -28,7 +28,7 @@ The graph covers 18 packages and 411 modules in six layers. Upward imports: 1. T
 <tr><td>L2</td><td><code>gwaslab_agent.ops</code></td><td>22</td><td>6198</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.harmonize</code></td><td>16</td><td>5992</td><td></td><td>alignment of sumstats against references</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.qc</code></td><td>13</td><td>3353</td><td></td><td>standardisation of one sumstats table</td></tr>
-<tr><td>L1</td><td><code>gwaslab_agent.reference</code></td><td>11</td><td>3358</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
+<tr><td>L1</td><td><code>gwaslab_agent.reference</code></td><td>11</td><td>3342</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
 <tr><td>L1</td><td><code>gwaslab_agent.io</code></td><td>45</td><td>12409</td><td></td><td>readers and writers</td></tr>
 <tr><td>L0</td><td><code>gwaslab_agent.schema</code></td><td>18</td><td>3213</td><td></td><td>the sumstats data model: headers, dtypes, STATUS, builds, chromosomes</td></tr>
 <tr><td>L0</td><td><code>gwaslab_agent.common</code></td><td>19</td><td>3124</td><td></td><td>infrastructure with no GWAS knowledge (registry, errors, log, settings)</td></tr>

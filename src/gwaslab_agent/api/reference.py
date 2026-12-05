@@ -112,20 +112,6 @@ log : Log, optional
     return _update_available_ref(**_log_kw(log))
 
 
-@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
-def update_formatbook(log: Optional["Log"] = None) -> None:
-    """Download the latest formatbook of sumstats formats.
-
-Parameters
-----------
-log : Log, optional
-    Python-only log object.
-"""
-    from gwaslab_agent.reference.download import update_formatbook as _update_formatbook
-
-    return _update_formatbook(**_log_kw(log))
-
-
 @op(group="reference", input="none", output="value", topic="reference")
 def list_formats(log: Optional["Log"] = None) -> List[str]:
     """List the sumstats format names in the formatbook.

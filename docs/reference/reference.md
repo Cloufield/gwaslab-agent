@@ -19,7 +19,6 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`remove_local_record`](#referenceremove_local_record) | `gl.remove_local_record` | none | value | Remove a reference registry record, optionally deleting the file. |
 | [`scan_downloaded_files`](#referencescan_downloaded_files) | `gl.scan_downloaded_files` | none | value | Register identifiable local reference, GWAS Catalog and PGS Catalog files. |
 | [`update_available_ref`](#referenceupdate_available_ref) | `gl.update_available_ref` | none | value | Download the latest list of available reference files. |
-| [`update_formatbook`](#referenceupdate_formatbook) | `gl.update_formatbook` | none | value | Download the latest formatbook of sumstats formats. |
 
 ## reference.add_local_data
 
@@ -362,26 +361,6 @@ Download the latest list of available reference files.
 
     ```bash
     gwaslab-agent reference update-available-ref
-    ```
-
-input `none`; output `value`; requires `network`.
-
-## reference.update_formatbook
-
-Download the latest formatbook of sumstats formats.
-
-=== "Python"
-
-    ```python
-    import gwaslab_agent as gl
-
-    gl.update_formatbook()
-    ```
-
-=== "CLI"
-
-    ```bash
-    gwaslab-agent reference update-formatbook
     ```
 
 input `none`; output `value`; requires `network`.

@@ -271,7 +271,6 @@ gwaslab-agent reference remove-local-record --keyword my_panel
 gwaslab-agent reference download-sumstats --accession GCST90002446 --output-dir downloads/
 gwaslab-agent reference download-pgs --accession PGS000001 --build GRCh38 --output-dir downloads/
 gwaslab-agent reference download-datasets --accessions GCST90002446 PGS000001 --build GRCh38
-gwaslab-agent reference update-formatbook
 ```
 
 [Catalog version selection, batch results, and local registry](Download.md#download-gwas-studies-and-pgs-scoring-files)
@@ -387,7 +386,7 @@ form (a DataFrame, an object); its `description` names that step.
 | `gwaslab report --input f ...` | `gwaslab-agent plot report --in s.gsf --out r.html` or `gwaslab-agent run report` |
 | `gwaslab-agent version` | `gwaslab-agent version` (now JSON) |
 | `gwaslab-agent config`, `gwaslab path KEY` | `gwaslab-agent config get-default-directory`, `gwaslab-agent reference get-path --name KEY` |
-| `gwaslab formatbook list` / `show NAME` / `update` | `gwaslab-agent list formats` / `gwaslab-agent reference check-format --path NAME` / `gwaslab-agent reference update-formatbook` |
+| `gwaslab formatbook list` / `show NAME` / `update` | `gwaslab-agent list formats` / `gwaslab-agent reference check-format --path NAME` / removed: the formatbook ships with each release |
 | `gwaslab-agent list ref` | `gwaslab-agent list refs`, `gwaslab-agent reference check-available-ref` |
 | `gwaslab ref add` / `ref remove` | `gwaslab-agent reference add-local-data` / `remove-local-record` |
 | `gwaslab download-ref` / `download-sumstats` | `gwaslab-agent reference download-ref --name` / `download-sumstats --accession` |
