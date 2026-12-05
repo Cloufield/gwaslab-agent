@@ -1448,7 +1448,7 @@ Markers (registered in `pyproject.toml`; unregistered markers fail):
 |---|---|
 | `network` | needs internet; every other test is refused remote connections (see below) |
 | `manual_io` | large inputs or exhaustive examples selected explicitly for a local run |
-| `tool` | `@pytest.mark.tool("plink2")`: skips when `common/tools.py` cannot find it |
+| `tool` | `@pytest.mark.tool("plink2")`: skips when it is not on PATH. `test/conftest.py` puts the interpreter's `bin` first on PATH, so tools installed in the test environment are found without activating it |
 | `extra` | `@pytest.mark.extra("matplotlib_venn")`: skips when the optional package is missing |
 | `reference` | `@pytest.mark.reference("test/ref/x.vcf.gz")`: skips when the file is absent |
 | `slow` | listed in `test/slow_tests.txt` (≥ 2 s, §6) |
