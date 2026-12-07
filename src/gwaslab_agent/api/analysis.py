@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Literal, Optional
 
 from gwaslab_agent.common.registry import op
 
 if TYPE_CHECKING:
+    import pandas as pd
     from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
@@ -110,6 +111,103 @@ dict
         log=Log(verbose=verbose),
     )
     return {"directory": Path(h5_dir)}
+
+
+@op(group="analysis", input="none", output="table", requires=["extra:pgenlib"], topic="h2_rg")
+def compute_ld_scores(
+    bfile: Path,
+    *,
+    fmt: Optional[Literal["bfile", "pfile"]] = None,
+    out: Optional[str] = None,
+    window_cm: Optional[float] = None,
+    window_kb: Optional[float] = None,
+    window_snps: Optional[int] = None,
+    window_mode: Literal["exact", "ldsc"] = "exact",
+    annot: Optional[str] = None,
+    thin_annot: bool = False,
+    extract: Optional[Path] = None,
+    keep: Optional[Path] = None,
+    maf: Optional[float] = None,
+    print_snps: Optional[Path] = None,
+    chunk_size: int = 512,
+    precision: Literal["double", "single"] = "double",
+    verbose: bool = True,
+) -> "pd.DataFrame":
+    """Compute LD scores from a PLINK reference panel for LD score regression.
+
+Parameters
+----------
+bfile : Path
+    PLINK prefix (``.bed/.bim/.fam`` or ``.pgen/.pvar/.psam``). ``@`` in the file name
+    stands for chromosomes 1-22, one fileset each; a single fileset may hold several chromosomes.
+fmt : {'bfile', 'pfile'}, optional
+    Fileset format when both exist for the prefix.
+out : str, optional
+    Output prefix. Each chromosome writes ``<out><chr>.l2.ldscore.gz``, ``.l2.M`` and
+    ``.l2.M_5_50`` (``@`` in ``out`` is replaced by the chromosome instead), the files
+    ``ref_ld_chr=``/``w_ld_chr=`` of the LDSC ops read.
+window_cm : float, optional
+    Window half-width in centimorgans (LDSC usually uses 1); needs a genetic map in the
+    ``CM`` column of the variant table. Give exactly one window.
+window_kb : float, optional
+    Window half-width in kilobases.
+window_snps : int, optional
+    Window half-width in SNPs.
+window_mode : {'exact', 'ldsc'}
+    ``exact`` pairs SNPs whose distance is at most the window. ``ldsc`` reproduces LDSC
+    1.0.1 ``--l2``, whose chunks of 50 SNPs count some pairs just outside the window.
+annot : str, optional
+    LDSC ``.annot`` file (CHR, BP, SNP, CM, then annotation columns) listing the panel SNPs
+    in file order; ``@`` in the file name gives one file per chromosome. Omit for the
+    single all-SNP LD score ``L2``.
+thin_annot : bool
+    ``annot`` holds annotation columns only, one row per panel SNP.
+extract : Path, optional
+    SNP IDs (first column) to keep; other SNPs neither get LD scores nor contribute to them.
+keep : Path, optional
+    Samples to keep: IID, or FID and IID, per line.
+maf : float, optional
+    Keep SNPs with MAF strictly above this value; monomorphic SNPs are always dropped.
+print_snps : Path, optional
+    SNP IDs (first column) to report; all SNPs still contribute to the LD scores.
+chunk_size : int
+    SNPs per matrix product; affects speed and memory, not the result.
+precision : {'double', 'single'}
+    Floating precision of the correlations; ``single`` is faster with about 1e-4 relative error.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    ``CHR``, ``SNP``, ``BP`` and one ``L2`` column per annotation (``<name>L2``).
+
+Notes
+-----
+``L2_j = sum_k r2_jk`` over SNPs ``k`` in the window of SNP ``j`` (including ``j``), with the
+unbiased ``r2 - (1 - r2) / (n - 2)``; partitioned scores weight each ``r2_jk`` by the
+annotation of ``k``. Genotypes are hardcalls standardized per SNP with missing calls set to
+the mean. ``.M`` sums each annotation over the SNPs kept, ``.M_5_50`` over those with MAF
+above 0.05.
+
+References
+----------
+Bulik-Sullivan, B. K., et al. (2015). LD Score regression distinguishes confounding from
+polygenicity in genome-wide association studies. Nature Genetics, 47(3), 291-295.
+
+Finucane, H. K., et al. (2015). Partitioning heritability by functional annotation using
+genome-wide association summary statistics. Nature Genetics, 47(11), 1228-1235.
+"""
+    from gwaslab_agent.analysis.ldscore import compute_ld_scores as _compute_ld_scores
+    from gwaslab_agent.common.log import Log
+
+    return _compute_ld_scores(
+        str(bfile), fmt=fmt, out=out, window_cm=window_cm, window_kb=window_kb, window_snps=window_snps,
+        window_mode=window_mode, annot=annot, thin_annot=thin_annot,
+        extract=None if extract is None else str(extract), keep=None if keep is None else str(keep),
+        maf=maf, print_snps=None if print_snps is None else str(print_snps), chunk_size=chunk_size,
+        precision=precision, log=Log(verbose=verbose),
+    )
 
 
 @op(group="analysis", input="none", output="table", requires=["tool:plink2"], topic="prs")

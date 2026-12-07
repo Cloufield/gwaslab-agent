@@ -39,7 +39,7 @@ planned:
   guides/loci/nearest-genes.md: [ops.annotate_genes, ops.check_cis]
 
   guides/analysis/ldsc.md:
-    [analysis.estimate_h2_by_ldsc, analysis.estimate_h2_cts_by_ldsc,
+    [analysis.compute_ld_scores, analysis.estimate_h2_by_ldsc, analysis.estimate_h2_cts_by_ldsc,
      analysis.estimate_partitioned_h2_by_ldsc, analysis.estimate_rg_by_ldsc, io.read_ldsc,
      io.read_greml, io.read_popcorn]
   guides/analysis/heritability-and-power.md:
