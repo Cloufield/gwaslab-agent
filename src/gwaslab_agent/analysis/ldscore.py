@@ -224,7 +224,9 @@ def compute_ld_scores(
                     reader, rows[select], variants_all.iloc[rows[select]].reset_index(drop=True), chrom,
                     annot=None if annot_table is None else annot_table.to_numpy()[select], print_ids=print_ids, window=win,
                     window_mode=window_mode, maf=maf, chunk_size=chunk_size, dtype=dtype, log=log)
-                names = ["L2"] if annot_table is None else [f"{c}L2" for c in annot_table.columns]
+                # LDSC names a single annotation's column L2, as it does without annotations.
+                many = annot_table is not None and annot_table.shape[1] > 1
+                names = [f"{c}L2" for c in annot_table.columns] if many else ["L2"]
                 table = pd.DataFrame({"CHR": kept["CHR"].astype("string").to_numpy(dtype=object),
                                       "SNP": kept["SNPID"].astype("string").to_numpy(dtype=object),
                                       "BP": kept["POS"].to_numpy()})

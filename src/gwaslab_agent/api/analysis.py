@@ -181,7 +181,8 @@ verbose : bool
 Returns
 -------
 pandas.DataFrame
-    ``CHR``, ``SNP``, ``BP`` and one ``L2`` column per annotation (``<name>L2``).
+    ``CHR``, ``SNP``, ``BP`` and one ``L2`` column per annotation (``<name>L2``; ``L2``
+    alone for a single annotation, as LDSC writes it).
 
 Notes
 -----

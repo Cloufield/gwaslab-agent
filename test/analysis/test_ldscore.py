@@ -130,6 +130,21 @@ def test_filters_annotations_and_cm_window(panel):
     np.testing.assert_allclose(only["L2"], plain["L2"][reported], rtol=0, atol=1e-9)
 
 
+def test_single_annotation_column_is_named_l2_like_ldsc(panel, tmp_path):
+    root, chroms = panel
+    chrom = chroms["2"]
+    cell = (np.arange(len(chrom["ids"])) % 5 == 0).astype(int)
+    pd.DataFrame({"Astrocyte": cell}).to_csv(tmp_path / "cell.2.annot", sep="\t", index=False)
+    got = compute_ld_scores(str(root / "split.2"), window_kb=20, annot=str(tmp_path / "cell.@.annot"), thin_annot=True,
+                            out=str(tmp_path / "cell."), log=Log(verbose=False))
+    ids, expected, m, _ = _expected(chrom, coord="pos", max_dist=20_000, annot=cell[:, None].astype(float))
+    assert list(got.columns) == ["CHR", "SNP", "BP", "L2"]
+    assert list(got["SNP"]) == list(ids)
+    np.testing.assert_allclose(got["L2"], expected[:, 0], rtol=0, atol=1e-9)
+    assert list(pd.read_csv(tmp_path / "cell.2.l2.ldscore.gz", sep="\t").columns) == ["CHR", "SNP", "BP", "L2"]
+    assert np.array_equal(_read_m(str(tmp_path / "cell.2"), ".l2.M"), m)
+
+
 def test_ldsc_window_mode_and_precision(panel):
     root, chroms = panel
     log = Log(verbose=False)
