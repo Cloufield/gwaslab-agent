@@ -10,29 +10,29 @@ Jump to the [op lifecycle](#op-lifecycle), [logs and metadata](#logs-and-metadat
 
 ## Package dependencies
 
-The graph covers 18 packages and 413 modules in six layers. Upward imports: 1. To look up operations by task, open the [feature explorer](explorer.md).
+The graph covers 18 packages and 417 modules in six layers. Upward imports: 1. To look up operations by task, open the [feature explorer](explorer.md).
 
 <div class="arx" id="architecture" data-json="../architecture.json">
 <div class="arx-static gl-diagram-scroll" role="region" aria-label="Architecture layers" tabindex="0">
 <table><thead><tr><th>Layer</th><th>Package</th><th>Modules</th><th>Lines</th><th>Ops</th><th>Role</th></tr></thead><tbody>
-<tr><td>L5</td><td><code>gwaslab_agent</code></td><td>3</td><td>219</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
+<tr><td>L5</td><td><code>gwaslab_agent</code></td><td>3</td><td>220</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
 <tr><td>L5</td><td><code>gwaslab_agent_cli</code></td><td>21</td><td>4615</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
 <tr><td>L5</td><td><code>_gwaslab_agent_catalog</code></td><td>1</td><td>131</td><td></td><td>lightweight reader for the operation catalog and built-in pipelines</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.pipeline</code></td><td>4</td><td>791</td><td></td><td>YAML pipelines, runner and provenance</td></tr>
-<tr><td>L4</td><td><code>gwaslab_agent.api</code></td><td>9</td><td>3689</td><td>54</td><td>gl.* functions registered as ops</td></tr>
+<tr><td>L4</td><td><code>gwaslab_agent.api</code></td><td>9</td><td>3790</td><td>55</td><td>gl.* functions registered as ops</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.sumstats</code></td><td>28</td><td>9667</td><td>112</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.phenotype</code></td><td>3</td><td>724</td><td></td><td>individual-level traits, covariates and analysis samples</td></tr>
-<tr><td>L3</td><td><code>gwaslab_agent.analysis</code></td><td>48</td><td>11426</td><td></td><td>statistical analyses and external-tool runners</td></tr>
+<tr><td>L3</td><td><code>gwaslab_agent.analysis</code></td><td>49</td><td>11671</td><td></td><td>statistical analyses and external-tool runners</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.viz</code></td><td>99</td><td>13894</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.extension</code></td><td>11</td><td>2898</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.ops</code></td><td>22</td><td>6198</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.harmonize</code></td><td>16</td><td>5993</td><td></td><td>alignment of sumstats against references</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.qc</code></td><td>13</td><td>3388</td><td></td><td>standardisation of one sumstats table</td></tr>
 <tr><td>L1</td><td><code>gwaslab_agent.reference</code></td><td>11</td><td>3347</td><td></td><td>reference resources: formatbook, registry, download, gene annotation</td></tr>
-<tr><td>L1</td><td><code>gwaslab_agent.io</code></td><td>45</td><td>12442</td><td></td><td>readers and writers</td></tr>
+<tr><td>L1</td><td><code>gwaslab_agent.io</code></td><td>46</td><td>12494</td><td></td><td>readers and writers</td></tr>
 <tr><td>L0</td><td><code>gwaslab_agent.schema</code></td><td>18</td><td>3213</td><td></td><td>the sumstats data model: headers, dtypes, STATUS, builds, chromosomes</td></tr>
 <tr><td>L0</td><td><code>gwaslab_agent.common</code></td><td>19</td><td>3124</td><td></td><td>infrastructure with no GWAS knowledge (registry, errors, log, settings)</td></tr>
-<tr><td>L0</td><td><code>gwaslab_agent.algorithm</code></td><td>42</td><td>7565</td><td></td><td>pure numerical functions on scalars and numpy arrays</td></tr>
+<tr><td>L0</td><td><code>gwaslab_agent.algorithm</code></td><td>44</td><td>7982</td><td></td><td>pure numerical functions on scalars and numpy arrays</td></tr>
 </tbody></table>
 </div>
 </div>

@@ -1819,6 +1819,357 @@
    "search_text": "analysis clump multi gwaslab agent loci clump multi gwaslab agent analysis clump multi gwaslab agent sumstatsmulti clump multi clump the variants of study 1 by ld to select independent instruments select filter and extract loci finemap ld matrices and fine mapping"
   },
   {
+   "name": "compute_ld_scores",
+   "group": "analysis",
+   "id": "analysis.compute_ld_scores",
+   "command": "gwaslab-agent heritability compute-ld-scores",
+   "qualname": "gwaslab_agent.api.analysis:compute_ld_scores",
+   "summary": "Compute LD scores from a PLINK reference panel for LD score regression.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "extra:pgenlib"
+   ],
+   "topic": "h2_rg",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "bfile",
+     "flag": "--bfile",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "PLINK prefix (``.bed/.bim/.fam`` or ``.pgen/.pvar/.psam``). ``@`` in the file name stands for chromosomes 1-22, one fileset each; a single fileset may hold several chromosomes."
+    },
+    {
+     "name": "fmt",
+     "flag": "--fmt",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": [
+      "bfile",
+      "pfile"
+     ],
+     "description": "Fileset format when both exist for the prefix."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Output prefix. Each chromosome writes ``<out><chr>.l2.ldscore.gz``, ``.l2.M`` and ``.l2.M_5_50`` (``@`` in ``out`` is replaced by the chromosome instead), the files ``ref_ld_chr=``/``w_ld_chr=`` of the LDSC ops read."
+    },
+    {
+     "name": "window_cm",
+     "flag": "--window-cm",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Window half-width in centimorgans (LDSC usually uses 1); needs a genetic map in the ``CM`` column of the variant table. Give exactly one window."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Window half-width in kilobases."
+    },
+    {
+     "name": "window_snps",
+     "flag": "--window-snps",
+     "type": "int",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Window half-width in SNPs."
+    },
+    {
+     "name": "window_mode",
+     "flag": "--window-mode",
+     "type": "str",
+     "default": "exact",
+     "required": false,
+     "choices": [
+      "exact",
+      "ldsc"
+     ],
+     "description": "``exact`` pairs SNPs whose distance is at most the window. ``ldsc`` reproduces LDSC 1.0.1 ``--l2``, whose chunks of 50 SNPs count some pairs just outside the window."
+    },
+    {
+     "name": "annot",
+     "flag": "--annot",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "LDSC ``.annot`` file (CHR, BP, SNP, CM, then annotation columns) listing the panel SNPs in file order; ``@`` in the file name gives one file per chromosome. Omit for the single all-SNP LD score ``L2``."
+    },
+    {
+     "name": "thin_annot",
+     "flag": "--thin-annot",
+     "type": "bool",
+     "default": false,
+     "required": false,
+     "choices": null,
+     "description": "``annot`` holds annotation columns only, one row per panel SNP."
+    },
+    {
+     "name": "extract",
+     "flag": "--extract",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "SNP IDs (first column) to keep; other SNPs neither get LD scores nor contribute to them."
+    },
+    {
+     "name": "keep",
+     "flag": "--keep",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Samples to keep: IID, or FID and IID, per line."
+    },
+    {
+     "name": "maf",
+     "flag": "--maf",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Keep SNPs with MAF strictly above this value; monomorphic SNPs are always dropped."
+    },
+    {
+     "name": "print_snps",
+     "flag": "--print-snps",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel."
+    },
+    {
+     "name": "chunk_size",
+     "flag": "--chunk-size",
+     "type": "int",
+     "default": 512,
+     "required": false,
+     "choices": null,
+     "description": "SNPs per matrix product; affects speed and memory, not the result."
+    },
+    {
+     "name": "precision",
+     "flag": "--precision",
+     "type": "str",
+     "default": "double",
+     "required": false,
+     "choices": [
+      "double",
+      "single"
+     ],
+     "description": "Floating precision of the correlations; ``single`` is faster with about 1e-4 relative error."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ],
+   "cli": {
+    "aliases": [
+     "gwaslab-agent analysis compute-ld-scores"
+    ],
+    "input_formats": [],
+    "input_options": [],
+    "example": "gwaslab-agent heritability compute-ld-scores --bfile BFILE --out result.tsv"
+   },
+   "python": {
+    "name": "gwaslab_agent.compute_ld_scores",
+    "owner": null,
+    "call": "gl.compute_ld_scores",
+    "import": "import gwaslab_agent as gl",
+    "params": [
+     {
+      "name": "bfile",
+      "type": "path",
+      "default": null,
+      "required": true,
+      "choices": null,
+      "description": "PLINK prefix (``.bed/.bim/.fam`` or ``.pgen/.pvar/.psam``). ``@`` in the file name stands for chromosomes 1-22, one fileset each; a single fileset may hold several chromosomes.",
+      "kind": "positional_or_keyword"
+     },
+     {
+      "name": "fmt",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": [
+       "bfile",
+       "pfile"
+      ],
+      "description": "Fileset format when both exist for the prefix.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "out",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Output prefix. Each chromosome writes ``<out><chr>.l2.ldscore.gz``, ``.l2.M`` and ``.l2.M_5_50`` (``@`` in ``out`` is replaced by the chromosome instead), the files ``ref_ld_chr=``/``w_ld_chr=`` of the LDSC ops read.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "window_cm",
+      "type": "float",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Window half-width in centimorgans (LDSC usually uses 1); needs a genetic map in the ``CM`` column of the variant table. Give exactly one window.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "window_kb",
+      "type": "float",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Window half-width in kilobases.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "window_snps",
+      "type": "int",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Window half-width in SNPs.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "window_mode",
+      "type": "str",
+      "default": "exact",
+      "required": false,
+      "choices": [
+       "exact",
+       "ldsc"
+      ],
+      "description": "``exact`` pairs SNPs whose distance is at most the window. ``ldsc`` reproduces LDSC 1.0.1 ``--l2``, whose chunks of 50 SNPs count some pairs just outside the window.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "annot",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "LDSC ``.annot`` file (CHR, BP, SNP, CM, then annotation columns) listing the panel SNPs in file order; ``@`` in the file name gives one file per chromosome. Omit for the single all-SNP LD score ``L2``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "thin_annot",
+      "type": "bool",
+      "default": false,
+      "required": false,
+      "choices": null,
+      "description": "``annot`` holds annotation columns only, one row per panel SNP.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "extract",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "SNP IDs (first column) to keep; other SNPs neither get LD scores nor contribute to them.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "keep",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Samples to keep: IID, or FID and IID, per line.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "maf",
+      "type": "float",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Keep SNPs with MAF strictly above this value; monomorphic SNPs are always dropped.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "print_snps",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "chunk_size",
+      "type": "int",
+      "default": 512,
+      "required": false,
+      "choices": null,
+      "description": "SNPs per matrix product; affects speed and memory, not the result.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "precision",
+      "type": "str",
+      "default": "double",
+      "required": false,
+      "choices": [
+       "double",
+       "single"
+      ],
+      "description": "Floating precision of the correlations; ``single`` is faster with about 1e-4 relative error.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "verbose",
+      "type": "bool",
+      "default": true,
+      "required": false,
+      "choices": null,
+      "description": "Write progress to the log.",
+      "kind": "keyword_only"
+     }
+    ],
+    "fixed": {},
+    "example": "gl.compute_ld_scores(bfile=BFILE)"
+   },
+   "links": {
+    "reference": "reference/analysis/#analysiscompute_ld_scores",
+    "example": "reference/analysis/#analysiscompute_ld_scores"
+   },
+   "search_names": "analysis compute ld scores gwaslab agent heritability compute ld scores gwaslab agent analysis compute ld scores gwaslab agent compute ld scores",
+   "search_text": "analysis compute ld scores gwaslab agent heritability compute ld scores gwaslab agent analysis compute ld scores gwaslab agent compute ld scores compute ld scores from a plink reference panel for ld score regression h2 rg heritability and genetic correlation"
+  },
+  {
    "name": "estimate_gcov_by_ldsc",
    "group": "analysis",
    "id": "analysis.estimate_gcov_by_ldsc",

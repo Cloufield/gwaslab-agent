@@ -11,6 +11,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`calculate_prs`](#analysiscalculate_prs) | `ss.calculate_prs` | sumstats | table | Score target genotypes with PLINK2 using the effects in the sumstats. |
 | [`clump`](#analysisclump) | `ss.clump` | sumstats | table | Clump significant variants by LD using PLINK 2 or the built-in backend. |
 | [`clump_multi`](#analysisclump_multi) | `ms.clump_multi` | multi | table | Clump the variants of study 1 by LD to select independent instruments. |
+| [`compute_ld_scores`](#analysiscompute_ld_scores) | `gl.compute_ld_scores` | none | table | Compute LD scores from a PLINK reference panel for LD score regression. |
 | [`estimate_gcov_by_ldsc`](#analysisestimate_gcov_by_ldsc) | `ms.estimate_gcov_by_ldsc` | multi | table | Estimate the genetic covariance matrix of all studies by multivariable LDSC (Genomic SEM). |
 | [`estimate_h2_by_ldsc`](#analysisestimate_h2_by_ldsc) | `ss.estimate_h2_by_ldsc` | sumstats | table | Estimate SNP heritability with LD score regression on the HapMap3 variants. |
 | [`estimate_h2_cts_by_ldsc`](#analysisestimate_h2_cts_by_ldsc) | `ss.estimate_h2_cts_by_ldsc` | sumstats | table | Test cell-type-specific heritability enrichment with LD score regression (LDSC-SEG). |
@@ -239,6 +240,46 @@ input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`.
 | `backend` | `--backend` | str ['plink2', 'native'] | `"plink2"` | Use PLINK 2 or the built-in backend for biallelic autosomal references. |
 | `require_outcome` | `--require-outcome` | bool | `false` | Clump only rows with a finite outcome BETA_2 and a finite positive SE_2. |
 | `out` | `--out` | path | `null` | Write the table here (``.tsv``, ``.tsv.gz`` or ``.parquet``). |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
+
+## analysis.compute_ld_scores
+
+Compute LD scores from a PLINK reference panel for LD score regression.
+
+=== "Python"
+
+    ```python
+    import gwaslab_agent as gl
+
+    gl.compute_ld_scores(bfile=BFILE)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab-agent heritability compute-ld-scores --bfile BFILE \
+      --out result.tsv
+    ```
+
+input `none`; output `table`; requires `extra:pgenlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `bfile` | `--bfile` | path | required | PLINK prefix (``.bed/.bim/.fam`` or ``.pgen/.pvar/.psam``). ``@`` in the file name stands for chromosomes 1-22, one fileset each; a single fileset may hold several chromosomes. |
+| `fmt` | `--fmt` | str ['bfile', 'pfile'] | `null` | Fileset format when both exist for the prefix. |
+| `out` | `--out` | str | `null` | Output prefix. Each chromosome writes ``<out><chr>.l2.ldscore.gz``, ``.l2.M`` and ``.l2.M_5_50`` (``@`` in ``out`` is replaced by the chromosome instead), the files ``ref_ld_chr=``/``w_ld_chr=`` of the LDSC ops read. |
+| `window_cm` | `--window-cm` | float | `null` | Window half-width in centimorgans (LDSC usually uses 1); needs a genetic map in the ``CM`` column of the variant table. Give exactly one window. |
+| `window_kb` | `--window-kb` | float | `null` | Window half-width in kilobases. |
+| `window_snps` | `--window-snps` | int | `null` | Window half-width in SNPs. |
+| `window_mode` | `--window-mode` | str ['exact', 'ldsc'] | `"exact"` | ``exact`` pairs SNPs whose distance is at most the window. ``ldsc`` reproduces LDSC 1.0.1 ``--l2``, whose chunks of 50 SNPs count some pairs just outside the window. |
+| `annot` | `--annot` | str | `null` | LDSC ``.annot`` file (CHR, BP, SNP, CM, then annotation columns) listing the panel SNPs in file order; ``@`` in the file name gives one file per chromosome. Omit for the single all-SNP LD score ``L2``. |
+| `thin_annot` | `--thin-annot` | bool | `false` | ``annot`` holds annotation columns only, one row per panel SNP. |
+| `extract` | `--extract` | path | `null` | SNP IDs (first column) to keep; other SNPs neither get LD scores nor contribute to them. |
+| `keep` | `--keep` | path | `null` | Samples to keep: IID, or FID and IID, per line. |
+| `maf` | `--maf` | float | `null` | Keep SNPs with MAF strictly above this value; monomorphic SNPs are always dropped. |
+| `print_snps` | `--print-snps` | path | `null` | SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel. |
+| `chunk_size` | `--chunk-size` | int | `512` | SNPs per matrix product; affects speed and memory, not the result. |
+| `precision` | `--precision` | str ['double', 'single'] | `"double"` | Floating precision of the correlations; ``single`` is faster with about 1e-4 relative error. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.estimate_gcov_by_ldsc

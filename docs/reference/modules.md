@@ -9,10 +9,10 @@ Browse the [directory tree](#tree) to locate a source file, or jump to [modules 
 Module counts include each Python source file, including package initializers.
 
 ``` { .text .module-tree }
-gwaslab_agent/  [L5] 391 modules, 166 ops
+gwaslab_agent/  [L5] 395 modules, 167 ops
 ├── __init__.py                            GWASLab: summary statistics handling for agents and huma…
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
-├── algorithm/                             [L0] 42 modules — pure numerical functions. No Sumstats,…
+├── algorithm/                             [L0] 44 modules — pure numerical functions. No Sumstats,…
 │   ├── __init__.py                        pure numerical functions. No Sumstats, Log or I/O
 │   ├── _compat.py                         Array coercion helpers shared by orchestration layers
 │   ├── allele/                            [L0] 3 modules
@@ -49,6 +49,9 @@ gwaslab_agent/  [L5] 391 modules, 166 ops
 │   │   ├── __init__.py
 │   │   ├── meta.py                        Fixed-effects meta-analysis helpers
 │   │   └── mrmega.py                      Array calculations for the MR-MEGA adapter in extension.…
+│   ├── ld/                                [L0] 2 modules — Linkage disequilibrium statistics compu…
+│   │   ├── __init__.py                    Linkage disequilibrium statistics computed from referenc…
+│   │   └── ldscore.py                     LD scores from reference-panel hardcalls (Bulik-Sullivan…
 │   ├── leads/                             [L0] 2 modules
 │   │   ├── __init__.py
 │   │   └── window.py                      Lead variant clustering by genomic distance
@@ -64,7 +67,7 @@ gwaslab_agent/  [L5] 391 modules, 166 ops
 │       ├── model.py                       Structural equation model syntax and parameter table, fo…
 │       ├── nearpd.py                      Nearest positive definite matrix, as Matrix::nearPD (def…
 │       └── qtrait.py                      QTrait: is a trait's genetic correlation with a common f…
-├── analysis/                              [L3] 48 modules — wrappers that run external tools
+├── analysis/                              [L3] 49 modules — wrappers that run external tools
 │   ├── __init__.py                        wrappers that run external tools
 │   ├── clumping.py                        LD clumping once per TRAIT when the table has a
 │   ├── clumping_native.py                 Coordinate, panel and report adapters for built-in LD cl…
@@ -82,6 +85,7 @@ gwaslab_agent/  [L5] 391 modules, 166 ops
 │   ├── ld_sources.py                      Ordered LD sources for multi-study fine-mapping
 │   ├── ld_validation.py                   Validate ordered, effect-allele coded inputs shared by L…
 │   ├── ldsc.py                            Build the vendored LDSC argument object from the options…
+│   ├── ldscore.py                         Compute LDSC LD scores from a PLINK reference panel
 │   ├── magma.py                           MAGMA gene and gene-set analysis, run from the command l…
 │   ├── match_ldmatrix.py                  Prepare LD and summary statistics in a shared variant or…
 │   ├── mr_reporting.py                    Build STROBE-MR evidence tables from study metadata and …
@@ -115,9 +119,9 @@ gwaslab_agent/  [L5] 391 modules, 166 ops
 │   ├── susie.py                           SuSiE-RSS fine-mapping in Python (no R), one locus per r…
 │   ├── two_sample_mr.py                   Prepare aligned instruments and publish two-sample MR re…
 │   └── validate_ssf.py                    Report GWAS-SSF validation after exporting a file
-├── api/                                   [L4] 9 modules, 54 ops — ops that do not act on a loaded…
+├── api/                                   [L4] 9 modules, 55 ops — ops that do not act on a loaded…
 │   ├── __init__.py                        ops that do not act on a loaded object, one module per C…
-│   ├── analysis.py (4 ops)                analyses that need no loaded sumstats (GWAS Catalog quer…
+│   ├── analysis.py (5 ops)                analyses that need no loaded sumstats (GWAS Catalog quer…
 │   ├── config.py (2 ops)                  user configuration ops
 │   ├── io.py (10 ops)                     I/O ops that create objects or tables from files
 │   ├── ops.py (6 ops)                     computations that need no loaded sumstats (power, herita…
@@ -178,12 +182,12 @@ gwaslab_agent/  [L5] 391 modules, 166 ops
 │   ├── rsid_to_chrpos.py                  rsID -> CHR:POS from HDF5 lookup tables, in parallel blo…
 │   ├── run_plan.py                        Reference-run planning: storage/CPU profiles, time estim…
 │   └── steps.py                           chromosome mapper and reference path resolution shared b…
-├── io/                                    [L1] 45 modules — Public entry points for GWASLab busine…
+├── io/                                    [L1] 46 modules — Public entry points for GWASLab busine…
 │   ├── __init__.py                        Public entry points for GWASLab business data files
 │   ├── bgen.py                            BGEN datasets with direct access to stored probabilities
 │   ├── files.py                           Publish single files or new data directories after succe…
 │   ├── formatbook.py                      Local formatbook decoding shared by study and reference …
-│   ├── formats/                           [L1] 25 modules — generic genomic file readers/writers
+│   ├── formats/                           [L1] 26 modules — generic genomic file readers/writers
 │   │   ├── __init__.py                    generic genomic file readers/writers
 │   │   ├── bed.py                         UCSC BED format I/O utilities
 │   │   ├── bedpe.py                       UCSC BEDPE format I/O utilities
@@ -201,6 +205,7 @@ gwaslab_agent/  [L5] 391 modules, 166 ops
 │   │   ├── hdf.py                         Readers for GWASLab rsID lookup stores
 │   │   ├── ld.py                          Physical codecs for variant-correlation matrices and PLI…
 │   │   ├── ldsc_results.py                Fields of one LDSC h2 block, matched by label (not by li…
+│   │   ├── ldscore.py                     LDSC LD score files: <prefix>.l2.ldscore.gz, <prefix>.l2…
 │   │   ├── matrix.py                      Local codecs for dense and sparse numeric matrices
 │   │   ├── parquet.py                     Parquet file and dataset codecs. Metadata values are pas…
 │   │   ├── plink.py                       Paths to the three components of a PLINK binary fileset
@@ -547,6 +552,7 @@ GWASLab: summary statistics handling for agents and humans.
     - re-export `process_vcf_to_hfd5` from `gwaslab_agent.api.analysis.process_vcf_to_hfd5`
     - re-export `remove_file` from `gwaslab_agent.reference.download.remove_file`
     - re-export `remove_local_record` from `gwaslab_agent.api.reference.remove_local_record`
+    - re-export `compute_ld_scores` from `gwaslab_agent.api.analysis.compute_ld_scores`
     - re-export `evaluate_prs` from `gwaslab_agent.api.analysis.evaluate_prs`
     - re-export `read_prs` from `gwaslab_agent.api.io.read_prs`
     - re-export `plot_prs_comparison` from `gwaslab_agent.api.viz.plot_prs_comparison`
@@ -656,6 +662,14 @@ pure numerical functions. No Sumstats, Log or I/O.
     - functions: `ancestry_axes`, `weighted_regression`, `genomic_control_lambda`, `chi_square_p`
     - class `Regression`
 
+### `gwaslab_agent.algorithm.ld` [L0]
+
+Linkage disequilibrium statistics computed from reference-panel genotypes.
+
+- **`gwaslab_agent.algorithm.ld` (package)**
+- **`gwaslab_agent.algorithm.ld.ldscore`** — LD scores from reference-panel hardcalls (Bulik-Sullivan et al. 2015)
+    - functions: `window_lefts`, `ldsc_window_lefts`, `hardcall_maf`, `ldscore_snp_filter`, `standardize_hardcalls`, `unbiased_r2`, `ld_scores`, `window_rights`, `pair_counts`
+
 ### `gwaslab_agent.algorithm.leads` [L0]
 
 - **`gwaslab_agent.algorithm.leads` (package)**
@@ -730,6 +744,8 @@ wrappers that run external tools.
     - class `LocusLD`: `stage_for_r`
 - **`gwaslab_agent.analysis.ldsc`** — Build the vendored LDSC argument object from the options that are set
     - class `ARGS`
+- **`gwaslab_agent.analysis.ldscore`** — Compute LDSC LD scores from a PLINK reference panel
+    - functions: `compute_ld_scores`
 - **`gwaslab_agent.analysis.magma`** — MAGMA gene and gene-set analysis, run from the command line
 - **`gwaslab_agent.analysis.match_ldmatrix`** — Prepare LD and summary statistics in a shared variant order for each locus
     - functions: `tofinemapping_m`
@@ -803,6 +819,7 @@ ops that do not act on a loaded object, one module per CLI group.
 - **`gwaslab_agent.api.analysis`** — analyses that need no loaded sumstats (GWAS Catalog queries, reference conversion)
     - op `analysis.gwascatalog_trait` (`gwascatalog_trait`) — Fetch curated GWAS Catalog associations for a trait via REST API v2
     - op `analysis.process_vcf_to_hfd5` (`process_vcf_to_hfd5`) — Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup
+    - op `analysis.compute_ld_scores` (`compute_ld_scores`) — Compute LD scores from a PLINK reference panel for LD score regression
     - op `analysis.score_pgs` (`score_pgs`) — Score target genotypes using a local additive PGS Catalog scoring file
     - op `analysis.evaluate_prs` (`evaluate_prs`) — Evaluate individual polygenic scores against quantitative or binary traits
 - **`gwaslab_agent.api.config`** — user configuration ops
@@ -1087,6 +1104,8 @@ generic genomic file readers/writers.
     - class `VariantCorrelation`: `subset`
 - **`gwaslab_agent.io.formats.ldsc_results`** — Fields of one LDSC h2 block, matched by label (not by line position)
     - functions: `read_ldsc`, `read_popcorn`, `read_greml`, `parse_ldsc_summary`, `parse_partitioned_ldsc_summary`
+- **`gwaslab_agent.io.formats.ldscore`** — LDSC LD score files: ``<prefix>.l2.ldscore.gz``, ``<prefix>.l2.M`` and ``<prefix>.l2.M_5_50``
+    - functions: `ldscore_prefix`, `write_ldscore_files`
 - **`gwaslab_agent.io.formats.matrix`** — Local codecs for dense and sparse numeric matrices
     - functions: `read_matrix`, `subset_matrix`, `matrix_row`, `write_matrix`
 - **`gwaslab_agent.io.formats.parquet`** — Parquet file and dataset codecs. Metadata values are passed through as bytes
