@@ -10,9 +10,11 @@ from gwaslab_agent.algorithm.ld.ldscore import (
     ld_scores,
     ldsc_window_lefts,
     ldscore_snp_filter,
+    pair_counts,
     standardize_hardcalls,
     unbiased_r2,
     window_lefts,
+    window_rights,
 )
 from _support.ldsc_l2_reference import (
     brute_force_l2,
@@ -110,6 +112,83 @@ def test_ldsc_mode_reproduces_ldsc_loop(ldsc_chunk):
             lefts = ldsc_window_lefts(window_lefts(pos, max_dist), ldsc_chunk)
             got = ld_scores(_reader(x), lefts, annot, n, chunk_size=int(rng.integers(1, 300)))
             np.testing.assert_allclose(got, expected, rtol=0, atol=1e-9)
+
+
+def _sparse_annot(rng, m):
+    """Clustered binary annotation (gene windows) plus a sparse continuous one."""
+    binary = np.zeros(m)
+    for start in rng.choice(max(m, 1), max(1, m // 60), replace=True):
+        binary[start:start + 12] = 1
+    return np.column_stack([binary, rng.random(m) * (rng.random(m) < 0.05)])
+
+
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("path", ["dense", "targeted", "auto"])
+def test_paths_agree_with_brute_force_for_targets_and_sparse_annotations(seed, path):
+    rng = np.random.default_rng(100 + seed)
+    n, m = int(rng.integers(20, 150)), int(rng.integers(1, 350))
+    x = standardize_hardcalls(_panel(rng, n, m))
+    pos = _positions(rng, m)
+    targets = rng.random(m) < rng.choice([0.05, 0.3, 1.0])
+    for annot in (None, _sparse_annot(rng, m)):
+        for max_dist in (0, 2000, 30_000, 1e12):
+            expected = brute_force_l2(x.T, pos, max_dist, annot)
+            for chunk_size in (1, 7, 64, 1000):
+                got = ld_scores(_reader(x), window_lefts(pos, max_dist), annot, n, targets=targets,
+                                chunk_size=chunk_size, path=path)
+                np.testing.assert_allclose(got[targets], expected[targets], rtol=0, atol=1e-9)
+                assert np.isnan(got[~targets]).all()
+
+
+@pytest.mark.parametrize("ldsc_chunk", [10, 50])
+def test_targeted_path_reproduces_ldsc_loop(ldsc_chunk):
+    rng = np.random.default_rng(20 + ldsc_chunk)
+    for _ in range(4):
+        n, m = int(rng.integers(20, 150)), int(rng.integers(1, 400))
+        x = standardize_hardcalls(_panel(rng, n, m))
+        pos = _positions(rng, m)
+        annot = _sparse_annot(rng, m)
+        targets = rng.random(m) < 0.2
+        for max_dist in (0, 5000, 40_000, 1e12):
+            expected = cor_sum_var_blocks(x.T.copy(), get_block_lefts(pos, max_dist), ldsc_chunk, annot)
+            lefts = ldsc_window_lefts(window_lefts(pos, max_dist), ldsc_chunk)
+            got = ld_scores(_reader(x), lefts, annot, n, targets=targets, chunk_size=int(rng.integers(1, 300)),
+                            path="targeted")
+            np.testing.assert_allclose(got[targets], expected[targets], rtol=0, atol=1e-9)
+
+
+def test_window_rights_and_pair_counts():
+    lefts = window_lefts([0, 1, 2, 10, 11], 1)  # [0, 0, 1, 3, 3]
+    assert list(window_rights(lefts)) == [2, 3, 3, 5, 5]
+    everything = np.ones(5, dtype=bool)
+    # dense: 1 + 2 + 2 + 1 + 2 window pairs; targeted: every SNP with its two-sided window
+    assert pair_counts(lefts, everything, everything) == (8, 2 + 3 + 2 + 2 + 2)
+    one_target = np.array([False, False, False, True, False])
+    one_source = np.array([True, False, False, False, False])
+    assert pair_counts(lefts, one_target, everything) == (8, 2)
+    assert pair_counts(lefts, everything, one_source) == (3, 2)
+
+
+def test_auto_path_takes_the_targeted_path_for_few_targets(monkeypatch):
+    import gwaslab_agent.algorithm.ld.ldscore as kernel
+
+    rng = np.random.default_rng(8)
+    x = standardize_hardcalls(_panel(rng, 60, 300))
+    lefts = window_lefts(np.arange(300), 40)
+    called = []
+    monkeypatch.setattr(kernel, "_targeted", lambda *a: called.append("targeted") or np.zeros((300, 1)))
+    monkeypatch.setattr(kernel, "_dense", lambda *a: called.append("dense") or np.zeros((300, 1)))
+    ld_scores(_reader(x), lefts, None, 60, targets=np.arange(300) % 10 == 0)
+    ld_scores(_reader(x), lefts, None, 60)
+    sparse = np.zeros((300, 1))
+    sparse[::20] = 1
+    ld_scores(_reader(x), lefts, sparse, 60)
+    assert called == ["targeted", "dense", "targeted"]
+
+
+def test_ld_scores_reject_non_finite_annotations():
+    with pytest.raises(ValueError, match="finite"):
+        ld_scores(_reader(np.zeros((2, 5))), [0, 0], np.array([[1.0], [np.nan]]), 5)
 
 
 def test_ldsc_mode_differs_from_exact_near_window_edges():

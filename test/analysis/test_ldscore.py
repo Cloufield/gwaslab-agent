@@ -127,7 +127,7 @@ def test_filters_annotations_and_cm_window(panel):
     only = compute_ld_scores(str(root / "split.1"), print_snps=str(root / "print.txt"), **common)
     reported = np.isin(plain_ids, printed)
     assert list(only["SNP"]) == list(plain_ids[reported])
-    np.testing.assert_allclose(only["L2"], plain["L2"][reported], rtol=0, atol=0)
+    np.testing.assert_allclose(only["L2"], plain["L2"][reported], rtol=0, atol=1e-9)
 
 
 def test_ldsc_window_mode_and_precision(panel):
@@ -142,6 +142,18 @@ def test_ldsc_window_mode_and_precision(panel):
     np.testing.assert_allclose(exact["L2"], expected, rtol=0, atol=1e-9)
     np.testing.assert_allclose(single["L2"], exact["L2"], rtol=1e-4, atol=1e-3)
     assert not np.allclose(ldsc["L2"], exact["L2"])
+
+
+def test_kb_window_includes_pairs_exactly_at_the_edge(panel, tmp_path):
+    chrom = panel[1]["1"]
+    # 4082984 + 200 kb exceeds 200 kb by float rounding when positions are divided by 1000.
+    pos = np.array([4_082_984, 4_282_984, 4_482_985])
+    write_bed(tmp_path / "edge", chrom["calls"][1:4], "1", chrom["ids"][1:4], pos)
+    got = compute_ld_scores(str(tmp_path / "edge"), window_kb=200, log=Log(verbose=False))
+    upstream = np.where(chrom["calls"][1:4] < 0, 9, chrom["calls"][1:4]).T
+    expected = brute_force_l2(standardize(upstream), pos, 200_000)[:, 0]
+    np.testing.assert_allclose(got["L2"], expected, rtol=0, atol=1e-9)
+    assert abs(expected[0] - 1) > 1e-6  # the edge pair is counted
 
 
 def test_usage_and_input_errors(panel, tmp_path):

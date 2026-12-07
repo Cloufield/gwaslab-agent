@@ -170,7 +170,7 @@ input `none`, output `table`, requires extra:pgenlib
 | `--extract` | path | null | SNP IDs (first column) to keep; other SNPs neither get LD scores nor contribute to them. |
 | `--keep` | path | null | Samples to keep: IID, or FID and IID, per line. |
 | `--maf` | float | null | Keep SNPs with MAF strictly above this value; monomorphic SNPs are always dropped. |
-| `--print-snps` | path | null | SNP IDs (first column) to report; all SNPs still contribute to the LD scores. |
+| `--print-snps` | path | null | SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel. |
 | `--chunk-size` | int | 512 | SNPs per matrix product; affects speed and memory, not the result. |
 | `--precision` | str ['double', 'single'] | "double" | Floating precision of the correlations; ``single`` is faster with about 1e-4 relative error. |
 | `--verbose` | bool | true | Write progress to the log. |

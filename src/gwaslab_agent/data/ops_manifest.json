@@ -1958,7 +1958,7 @@
      "default": null,
      "required": false,
      "choices": null,
-     "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores."
+     "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel."
     },
     {
      "name": "chunk_size",
@@ -2125,7 +2125,7 @@
       "default": null,
       "required": false,
       "choices": null,
-      "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores.",
+      "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel.",
       "kind": "keyword_only"
      },
      {

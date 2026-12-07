@@ -7,6 +7,7 @@ The orchestration (reading PLINK files, annotations, writing LDSC files) lives i
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -192,8 +193,10 @@ def ld_scores(
     annot: ArrayLike | None,
     n_samples: int,
     *,
+    targets: ArrayLike | None = None,
     chunk_size: int = 512,
     dtype: type = np.float64,
+    path: Literal["auto", "dense", "targeted"] = "auto",
 ) -> NDArray[np.float64]:
     """Compute partitioned LD scores ``L2[j, k] = sum_i r2_ij * annot[i, k]`` over a window.
 
@@ -201,8 +204,8 @@ Parameters
 ----------
 read_block : callable
     ``read_block(start, stop)`` returns standardized genotypes of SNPs ``start..stop-1``
-    as a variant-by-sample array (see :func:`standardize_hardcalls`). Called once per
-    chunk in increasing order.
+    as a variant-by-sample array (see :func:`standardize_hardcalls`). Called on
+    consecutive ranges in increasing order.
 lefts : array_like
     Non-decreasing window lefts: SNPs ``i <= j`` are paired when ``i >= lefts[j]``
     (:func:`window_lefts`, or :func:`ldsc_window_lefts` to reproduce LDSC).
@@ -210,11 +213,17 @@ annot : array_like or None
     SNP-by-annotation matrix; ``None`` for a single all-ones annotation.
 n_samples : int
     Number of samples in each block.
+targets : array_like of bool, optional
+    SNPs whose LD scores are needed; others are returned as NaN. All SNPs by default.
 chunk_size : int
-    SNPs per block. Larger chunks use larger matrix products; the result does not depend
-    on it.
+    SNPs (dense path) or target SNPs (targeted path) per matrix product. The result
+    does not depend on it.
 dtype : type
     Floating dtype of the correlation products. ``read_block`` should return this dtype.
+path : {'auto', 'dense', 'targeted'}
+    ``dense`` correlates every pair in the window once and adds it to both SNPs.
+    ``targeted`` correlates only target SNPs with the SNPs that carry a nonzero
+    annotation. ``auto`` takes the one with fewer SNP pairs; both give the same scores.
 
 Returns
 -------
@@ -223,9 +232,10 @@ numpy.ndarray
 
 Notes
 -----
-``r2_ij`` is the unbiased estimator of :func:`unbiased_r2` and includes ``i = j``. Each
-pair's correlations are computed once and added to both SNPs; pairs whose annotations are
-zero on both sides are skipped.
+``r2_ij`` is the unbiased estimator of :func:`unbiased_r2` and includes ``i = j``. The
+targeted path pays off when LD scores are reported for a subset of the SNPs (for example
+HapMap 3 SNPs of a sequenced panel) or when annotations are sparse (gene-set
+annotations of LDSC-SEG).
 
 References
 ----------
@@ -244,25 +254,92 @@ genome-wide association summary statistics. Nature Genetics, 47(11), 1228-1235.
     annot = np.ones((m, 1)) if annot is None else np.asarray(annot, dtype=float)
     if annot.ndim != 2 or annot.shape[0] != m:
         raise ValueError("annot must have one row per SNP")
+    if not np.all(np.isfinite(annot)):
+        raise ValueError("annot must be finite")
+    targets = np.ones(m, dtype=bool) if targets is None else np.asarray(targets, dtype=bool)
+    if targets.shape != (m,):
+        raise ValueError("targets must have one entry per SNP")
+    if path not in ("auto", "dense", "targeted"):
+        raise ValueError("path must be 'auto', 'dense' or 'targeted'")
+    sources = np.any(annot != 0, axis=1)
+    if path == "auto":
+        dense, targeted = pair_counts(lefts, targets, sources)
+        path = "targeted" if targeted < dense else "dense"
     annot_d = annot.astype(dtype, copy=False)
-    # Nonzero annotation rows before each index, to skip all-zero ranges.
-    nonzero = np.concatenate(([0], np.cumsum(np.any(annot != 0, axis=1))))
-    scores = np.zeros((m, annot.shape[1]), dtype=np.float64)
+    if path == "dense":
+        scores = _dense(read_block, lefts, annot_d, sources, n_samples, chunk_size, dtype)
+    else:
+        scores = _targeted(read_block, lefts, annot_d, targets, sources, n_samples, chunk_size, dtype)
+    scores[~targets] = np.nan
+    return scores
 
+
+def window_rights(lefts: ArrayLike) -> NDArray[np.int64]:
+    """Return one past the rightmost SNP inside each SNP's window.
+
+Parameters
+----------
+lefts : array_like
+    Non-decreasing window lefts as taken by :func:`ld_scores`.
+
+Returns
+-------
+numpy.ndarray
+    ``rights[j] = #{k : lefts[k] <= j}``: SNPs ``k > j`` are paired with ``j`` when ``k < rights[j]``.
+"""
+    lefts = np.asarray(lefts, dtype=np.int64)
+    return np.searchsorted(lefts, np.arange(len(lefts)), side="right").astype(np.int64)
+
+
+def pair_counts(lefts: ArrayLike, targets: ArrayLike, sources: ArrayLike) -> tuple[int, int]:
+    """Count the SNP pairs that the dense and the targeted paths of :func:`ld_scores` correlate.
+
+Parameters
+----------
+lefts : array_like
+    Non-decreasing window lefts.
+targets, sources : array_like of bool
+    SNPs whose scores are needed, and SNPs with a nonzero annotation.
+
+Returns
+-------
+tuple of int
+    Pairs of the dense path (each window pair once, ranges without sources skipped) and
+    of the targeted path (each target with the sources in its window).
+"""
+    lefts = np.asarray(lefts, dtype=np.int64)
+    m = len(lefts)
+    index = np.arange(m)
+    with_source = np.concatenate(([0], np.cumsum(np.asarray(sources, dtype=np.int64))))
+    # Dense: SNP j pairs with lefts[j]..j, unless no source is in that range.
+    dense = int(np.sum((index - lefts + 1)[with_source[index + 1] > with_source[lefts]]))
+    rights = window_rights(lefts)
+    targets = np.asarray(targets, dtype=bool)
+    targeted = int(np.sum((with_source[rights] - with_source[lefts])[targets]))
+    return dense, targeted
+
+
+def _r2(left: NDArray, right: NDArray, n_samples: int) -> NDArray:
+    return unbiased_r2(left @ (right.T / n_samples), n_samples)
+
+
+def _dense(read_block, lefts, annot, sources, n_samples, chunk_size, dtype):
+    m = len(lefts)
+    # Rows with a nonzero annotation before each index, to skip all-zero ranges.
+    nonzero = np.concatenate(([0], np.cumsum(sources)))
+    scores = np.zeros((m, annot.shape[1]), dtype=np.float64)
     # Standardized genotypes of SNPs buffer_start..start-1, where buffer_start = lefts[start].
     buffer = np.empty((0, n_samples), dtype=dtype)
     buffer_start = 0
     for start in range(0, m, chunk_size):
         stop = min(start + chunk_size, m)
-        block = np.asarray(read_block(start, stop), dtype=dtype)
-        if block.shape != (stop - start, n_samples):
-            raise ValueError(f"read_block({start}, {stop}) returned shape {block.shape}")
+        block = _read(read_block, start, stop, n_samples, dtype)
         block_lefts = lefts[start:stop]
         left = int(block_lefts[0])
         if nonzero[stop] - nonzero[left] > 0:
-            _add_within(scores, annot_d, block, block_lefts, start, n_samples)
+            _add_within(scores, annot, block, block_lefts, start, n_samples)
             if left < start:
-                _add_across(scores, annot_d, buffer, block, block_lefts, left, start, n_samples)
+                _add_across(scores, annot, buffer, block, block_lefts, left, start, n_samples)
         # Keep the SNPs that the next block's windows reach: rows next_left..stop-1.
         next_left = int(lefts[stop]) if stop < m else stop
         buffer = np.concatenate((buffer[next_left - buffer_start:], block[max(next_left - start, 0):]))
@@ -270,8 +347,42 @@ genome-wide association summary statistics. Nature Genetics, 47(11), 1228-1235.
     return scores
 
 
+def _targeted(read_block, lefts, annot, targets, sources, n_samples, chunk_size, dtype):
+    m = len(lefts)
+    rights = window_rights(lefts)
+    scores = np.zeros((m, annot.shape[1]), dtype=np.float64)
+    target_index = np.flatnonzero(targets)
+    # Standardized genotypes of SNPs buffer_start..buffer_stop-1, read forwards as needed.
+    buffer = np.empty((0, n_samples), dtype=dtype)
+    buffer_start = buffer_stop = 0
+    for first in range(0, len(target_index), chunk_size):
+        rows = target_index[first:first + chunk_size]
+        lo, hi = int(lefts[rows[0]]), int(rights[rows[-1]])
+        if hi > buffer_stop:
+            fresh = _read(read_block, buffer_stop, hi, n_samples, dtype)
+            buffer = np.concatenate((buffer[max(lo - buffer_start, 0):], fresh[max(lo - buffer_stop, 0):]))
+            buffer_start, buffer_stop = max(lo, buffer_start), hi
+        else:
+            buffer = buffer[lo - buffer_start:]
+            buffer_start = lo
+        cols = lo + np.flatnonzero(sources[lo:hi])
+        if len(cols) == 0:
+            continue
+        r = _r2(buffer[rows - buffer_start], buffer[cols - buffer_start], n_samples)
+        r *= (cols[None, :] >= lefts[rows][:, None]) & (cols[None, :] < rights[rows][:, None])
+        scores[rows] = r @ annot[cols]
+    return scores
+
+
+def _read(read_block, start, stop, n_samples, dtype):
+    block = np.asarray(read_block(start, stop), dtype=dtype)
+    if block.shape != (stop - start, n_samples):
+        raise ValueError(f"read_block({start}, {stop}) returned shape {block.shape}")
+    return block
+
+
 def _add_within(scores, annot, block, block_lefts, start, n_samples):
-    r = unbiased_r2(block @ (block.T / n_samples), n_samples)
+    r = _r2(block, block, n_samples)
     if block_lefts[-1] > start:
         index = np.arange(start, start + len(block))
         inside = index[:, None] >= block_lefts[None, :]
@@ -280,7 +391,7 @@ def _add_within(scores, annot, block, block_lefts, start, n_samples):
 
 
 def _add_across(scores, annot, left_block, block, block_lefts, left, start, n_samples):
-    r = unbiased_r2(left_block @ (block.T / n_samples), n_samples)
+    r = _r2(left_block, block, n_samples)
     edge = int(block_lefts[-1]) - left
     if edge > 0:
         rows = np.arange(left, left + min(edge, len(left_block)))
@@ -296,7 +407,9 @@ __all__: list[str] = [
     "ld_scores",
     "ldsc_window_lefts",
     "ldscore_snp_filter",
+    "pair_counts",
     "standardize_hardcalls",
     "unbiased_r2",
     "window_lefts",
+    "window_rights",
 ]

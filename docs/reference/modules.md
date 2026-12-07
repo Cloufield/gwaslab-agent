@@ -668,7 +668,7 @@ Linkage disequilibrium statistics computed from reference-panel genotypes.
 
 - **`gwaslab_agent.algorithm.ld` (package)**
 - **`gwaslab_agent.algorithm.ld.ldscore`** — LD scores from reference-panel hardcalls (Bulik-Sullivan et al. 2015)
-    - functions: `window_lefts`, `ldsc_window_lefts`, `hardcall_maf`, `ldscore_snp_filter`, `standardize_hardcalls`, `unbiased_r2`, `ld_scores`
+    - functions: `window_lefts`, `ldsc_window_lefts`, `hardcall_maf`, `ldscore_snp_filter`, `standardize_hardcalls`, `unbiased_r2`, `ld_scores`, `window_rights`, `pair_counts`
 
 ### `gwaslab_agent.algorithm.leads` [L0]
 

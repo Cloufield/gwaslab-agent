@@ -78,6 +78,14 @@ exactly the pairs inside each SNP's window, so `chunk_size` affects only speed
 and memory. `window_mode="ldsc"` sums the same pairs as LDSC 1.0.1 with its
 default chunk size, to reproduce published LD score files.
 
+The calculation correlates each pair in the window once and adds it to both
+SNPs. When `print_snps` keeps a small part of the panel, or the annotations are
+nonzero on few SNPs (gene-set annotations), it instead correlates only the
+reported SNPs with the annotated SNPs in their windows, whichever needs fewer
+SNP pairs. Both give the same scores. On a 1000 Genomes EAS region (15,208 SNPs,
+504 samples, 1 Mb window), reporting 12% of the SNPs took 2.5 times less time,
+a 10% annotation 2.4 times less, and both together 10 times less.
+
 The tests compare both modes with a port of the LDSC 1.0.1 loop and with
 brute-force sums over the full correlation matrix, to `1e-9`
 (`test/algorithm/test_ld_ldscore.py`, `test/analysis/test_ldscore.py`).

@@ -118,7 +118,7 @@ def _coords(variants: pd.DataFrame, window: _Window, chrom: str) -> np.ndarray:
     if window.unit == "snps":
         coords = np.arange(len(variants), dtype=float)
     elif window.unit == "kb":
-        coords = variants["POS"].to_numpy(dtype=float) / 1000
+        coords = variants["POS"].to_numpy(dtype=float)  # base pairs, so edges compare exactly
     else:
         if "CM" not in variants.columns:
             raise InputError("window_cm needs genetic positions; the variant table has no CM column.",
@@ -132,8 +132,8 @@ def _coords(variants: pd.DataFrame, window: _Window, chrom: str) -> np.ndarray:
     return coords
 
 
-def _one_chromosome(reader, rows, variants, chrom, *, annot, window, window_mode, maf, chunk_size,
-                    dtype, log):
+def _one_chromosome(reader, rows, variants, chrom, *, annot, print_ids, window, window_mode, maf,
+                    chunk_size, dtype, log):
     """LD scores of the panel rows ``rows`` (file order) of one chromosome."""
     counts = reader.count(rows) if len(rows) else np.empty((0, 4), dtype=np.uint32)
     passing = ldscore_snp_filter(counts, maf_min=0.0 if maf is None else maf)
@@ -142,18 +142,25 @@ def _one_chromosome(reader, rows, variants, chrom, *, annot, window, window_mode
     if not passing.any():
         raise InputError(f"Chromosome {chrom}: no SNPs remain after filtering.")
     rows, counts, kept = rows[passing], counts[passing], variants[passing].reset_index(drop=True)
-    lefts = window_lefts(_coords(kept, window, chrom), window.size)
+    lefts = window_lefts(_coords(kept, window, chrom), window.size * 1000 if window.unit == "kb" else window.size)
     if window_mode == "ldsc":
         lefts = ldsc_window_lefts(lefts, LDSC_CHUNK_SIZE)
     if len(rows) > 1 and lefts[-1] == 0:
         log.warning(f"Chromosome {chrom}: the LD window spans the whole chromosome.")
     annot = None if annot is None else annot[passing]
+    if annot is not None and not np.all(np.isfinite(annot)):
+        raise InputError(f"Chromosome {chrom}: annotations must be finite numbers (found NaN or inf).")
+    # Only the SNPs to report need LD scores; every SNP still contributes to them.
+    targets = None if print_ids is None else np.isin(kept["SNPID"].astype("string").to_numpy(dtype=object), print_ids)
+    if targets is not None and not targets.any():
+        raise InputError(f"Chromosome {chrom}: no SNP to print passes the filters.")
 
     def read_block(start: int, stop: int) -> np.ndarray:
         return standardize_hardcalls(reader.read(rows[start:stop]), dtype=dtype)
 
-    scores = ld_scores(read_block, lefts, annot, reader.sample_count, chunk_size=chunk_size, dtype=dtype)
-    return kept, scores, annot, hardcall_maf(counts)
+    scores = ld_scores(read_block, lefts, annot, reader.sample_count, targets=targets, chunk_size=chunk_size,
+                       dtype=dtype)
+    return kept, scores, annot, hardcall_maf(counts), targets
 
 
 def compute_ld_scores(
@@ -208,9 +215,9 @@ def compute_ld_scores(
                 else:
                     annot_table = None if annot_all is None else annot_all.iloc[rows]
                 select = np.ones(len(rows), dtype=bool) if extract_ids is None else np.isin(ids_all[rows], extract_ids)
-                kept, scores, annot_kept, maf_kept = _one_chromosome(
+                kept, scores, annot_kept, maf_kept, targets = _one_chromosome(
                     reader, rows[select], variants_all.iloc[rows[select]].reset_index(drop=True), chrom,
-                    annot=None if annot_table is None else annot_table.to_numpy()[select], window=win,
+                    annot=None if annot_table is None else annot_table.to_numpy()[select], print_ids=print_ids, window=win,
                     window_mode=window_mode, maf=maf, chunk_size=chunk_size, dtype=dtype, log=log)
                 names = ["L2"] if annot_table is None else [f"{c}L2" for c in annot_table.columns]
                 table = pd.DataFrame({"CHR": kept["CHR"].astype("string").to_numpy(dtype=object),
@@ -221,10 +228,8 @@ def compute_ld_scores(
                     m, m_5_50 = [len(kept)], [int(np.sum(maf_kept > M_5_50_MAF))]
                 else:
                     m, m_5_50 = annot_kept.sum(axis=0), annot_kept[maf_kept > M_5_50_MAF].sum(axis=0)
-                if print_ids is not None:
-                    table = table[table["SNP"].isin(print_ids)].reset_index(drop=True)
-                    if table.empty:
-                        raise InputError(f"Chromosome {chrom}: no SNP of {print_snps} has an LD score.")
+                if targets is not None:
+                    table = table[targets].reset_index(drop=True)
                 if out is not None:
                     paths = write_ldscore_files(table, m, m_5_50, ldscore_prefix(out, chrom))
                     log.write(f" -Wrote {len(table)} LD scores to {paths['ldscore']}")

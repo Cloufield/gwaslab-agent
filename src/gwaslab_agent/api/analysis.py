@@ -169,7 +169,8 @@ keep : Path, optional
 maf : float, optional
     Keep SNPs with MAF strictly above this value; monomorphic SNPs are always dropped.
 print_snps : Path, optional
-    SNP IDs (first column) to report; all SNPs still contribute to the LD scores.
+    SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only
+    these SNPs are computed, which is faster when they are a small part of the panel.
 chunk_size : int
     SNPs per matrix product; affects speed and memory, not the result.
 precision : {'double', 'single'}
@@ -188,7 +189,8 @@ Notes
 unbiased ``r2 - (1 - r2) / (n - 2)``; partitioned scores weight each ``r2_jk`` by the
 annotation of ``k``. Genotypes are hardcalls standardized per SNP with missing calls set to
 the mean. ``.M`` sums each annotation over the SNPs kept, ``.M_5_50`` over those with MAF
-above 0.05.
+above 0.05. When the SNPs to report or the annotated SNPs are few, only those pairs are
+correlated; the scores are the same.
 
 References
 ----------
