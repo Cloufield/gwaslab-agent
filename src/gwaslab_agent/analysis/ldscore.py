@@ -75,6 +75,11 @@ def _id_list(path: str, label: str) -> pd.DataFrame:
     return table
 
 
+def _isin(values, ids) -> np.ndarray:
+    """Hash-based membership of string IDs (``np.isin`` compares object arrays pair by pair)."""
+    return pd.Series(values, dtype="string").isin(pd.Series(ids, dtype="string")).to_numpy(dtype=bool)
+
+
 def _sample_indices(samples: pd.DataFrame, keep: Optional[str], log: Log) -> Optional[np.ndarray]:
     if keep is None:
         return None
@@ -84,7 +89,7 @@ def _sample_indices(samples: pd.DataFrame, keep: Optional[str], log: Log) -> Opt
         wanted = set(zip(ids[0], ids[1]))
         mask = np.array([pair in wanted for pair in zip(samples["FID"].astype("string"), iid)])
     else:
-        mask = np.isin(iid, ids[0].to_numpy())
+        mask = _isin(iid, ids[0])
     if not mask.any():
         raise InputError(f"No sample in {keep} is in the reference panel.")
     log.write(f" -Kept {int(mask.sum())} of {len(mask)} samples listed in {keep}.")
@@ -151,7 +156,7 @@ def _one_chromosome(reader, rows, variants, chrom, *, annot, print_ids, window, 
     if annot is not None and not np.all(np.isfinite(annot)):
         raise InputError(f"Chromosome {chrom}: annotations must be finite numbers (found NaN or inf).")
     # Only the SNPs to report need LD scores; every SNP still contributes to them.
-    targets = None if print_ids is None else np.isin(kept["SNPID"].astype("string").to_numpy(dtype=object), print_ids)
+    targets = None if print_ids is None else _isin(kept["SNPID"], print_ids)
     if targets is not None and not targets.any():
         raise InputError(f"Chromosome {chrom}: no SNP to print passes the filters.")
 
@@ -214,7 +219,7 @@ def compute_ld_scores(
                     annot_table = _read_annot(chr_path(annot, chrom), ids_all[rows], thin_annot)
                 else:
                     annot_table = None if annot_all is None else annot_all.iloc[rows]
-                select = np.ones(len(rows), dtype=bool) if extract_ids is None else np.isin(ids_all[rows], extract_ids)
+                select = np.ones(len(rows), dtype=bool) if extract_ids is None else _isin(ids_all[rows], extract_ids)
                 kept, scores, annot_kept, maf_kept, targets = _one_chromosome(
                     reader, rows[select], variants_all.iloc[rows[select]].reset_index(drop=True), chrom,
                     annot=None if annot_table is None else annot_table.to_numpy()[select], print_ids=print_ids, window=win,
