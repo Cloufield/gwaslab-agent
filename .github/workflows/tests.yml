@@ -61,6 +61,28 @@ jobs:
           assert table_checksum(gl.load("smoke.gsf", verbose=False)) == table_checksum(study)
           PY
 
+  lint:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      # ARCHITECTURE.md §6 and docs/dev/maintain-gwaslab.md "Run the checks for the change".
+      - name: ruff
+        run: ruff check src
+      - name: import-linter
+        run: lint-imports
+      - name: Structure baseline
+        run: gwaslab-agent dev structure --check
+      - name: Generated files are current
+        run: gwaslab-agent dev check
+
   fast:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest

@@ -422,7 +422,7 @@ tsv_path : str
     # ALLELE_FLIPPED tracks swapped-allele matches; initialized before the early exit check
     if "ALLELE_FLIPPED" not in sumstats.columns:
         sumstats["ALLELE_FLIPPED"] = False
-        log.write(f" -Initialized ALLELE_FLIPPED column (early initialization)")
+        log.write(" -Initialized ALLELE_FLIPPED column (early initialization)")
     if swapped_af_col is not None and swapped_af_col not in sumstats.columns:
         sumstats[swapped_af_col] = pd.NA
 

@@ -595,7 +595,6 @@ def _process_vcf(
             memory_flag = ""
         
         #if not existing or overwrite is True
-        conversion_success = True
         if (not is_file_exist) or overwrite:
             script_vcf_to_bfile = """
             {} \
@@ -620,11 +619,6 @@ def _process_vcf(
                     log.write("  -Converting VCF to pfile: {}.pgen/pvar/psam...".format(bpfile_prefix))
                 output = run_process(script_vcf_to_bfile, check=True).output
                 plink_log+=output + "\n"
-                # Verify conversion succeeded by checking if output file exists
-                if convert=="bfile":
-                    conversion_success = os.path.exists(bpfile_prefix+".bed")
-                else:
-                    conversion_success = os.path.exists(bpfile_prefix+".pgen")
                 # Read PLINK log file if it exists
                 plink_log_file = bpfile_prefix + ".log"
                 if os.path.exists(plink_log_file):
@@ -632,7 +626,6 @@ def _process_vcf(
                         plink_log += f.read() + "\n"
             except OpError as e:
                 log.write(str(e))
-                conversion_success = False
                 # Try to read PLINK log file even on error
                 plink_log_file = bpfile_prefix + ".log"
                 if os.path.exists(plink_log_file):
@@ -641,7 +634,7 @@ def _process_vcf(
         else:
             log.write("  -Plink {} for CHR {} exists: {}. Skipping...".format(convert ,i, bpfile_prefix))
         
-        # Load BIM/PVAR data if requested and conversion was successful
+        # Load BIM/PVAR data if requested and the files exist
         # Note: load_bim must be True to populate ref_bims, otherwise it remains empty
         if load_bim == True:
             # Only load if file exists (either from successful conversion or pre-existing)
@@ -723,7 +716,6 @@ def _process_bgen(
             memory_flag = ""
 
         #if not existing or overwrite is True
-        conversion_success = True
         if (not is_file_exist) or overwrite:
             script_vcf_to_bfile = """
             {} \
@@ -746,11 +738,6 @@ def _process_bgen(
                     log.write("  -Converting BGEN to pfile: {}.pgen/pvar/psam...".format(bpfile_prefix))
                 output = run_process(script_vcf_to_bfile, check=True).output
                 plink_log+=output + "\n"
-                # Verify conversion succeeded by checking if output file exists
-                if convert=="bfile":
-                    conversion_success = os.path.exists(bpfile_prefix+".bed")
-                else:
-                    conversion_success = os.path.exists(bpfile_prefix+".pgen")
                 # Read PLINK log file if it exists
                 plink_log_file = bpfile_prefix + ".log"
                 if os.path.exists(plink_log_file):
@@ -758,7 +745,6 @@ def _process_bgen(
                         plink_log += f.read() + "\n"
             except OpError as e:
                 log.write(str(e))
-                conversion_success = False
                 # Try to read PLINK log file even on error
                 plink_log_file = bpfile_prefix + ".log"
                 if os.path.exists(plink_log_file):
@@ -767,7 +753,7 @@ def _process_bgen(
         else:
             log.write("  -PLINK {} for CHR {} exists. Skipping...".format(convert ,i))
         
-        # Load BIM/PVAR data if requested and conversion was successful
+        # Load BIM/PVAR data if requested and the files exist
         # Note: load_bim must be True to populate ref_bims, otherwise it remains empty
         if load_bim == True:
             # Only load if file exists (either from successful conversion or pre-existing)

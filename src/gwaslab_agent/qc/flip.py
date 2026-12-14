@@ -169,7 +169,7 @@ pd.DataFrame
     matched_index = (_is(align="flip") & not_by_af) | _is(align="rc_flip")
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for variants with align flip or rc_flip: ALT->EA , REF->NEA ...") 
+        log.write(" -Flipping allele-specific stats for variants with align flip or rc_flip: ALT->EA , REF->NEA ...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
         
         flip_stats(sumstats, matched_index, log)
@@ -187,7 +187,7 @@ pd.DataFrame
                      & (_is(allele=["insertion", "deletion", "indel"]) | _is(allele="snp", fixed="normalized")))
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for indels flipped by panel allele frequency: ALT->EA , REF->NEA...") 
+        log.write(" -Flipping allele-specific stats for indels flipped by panel allele frequency: ALT->EA , REF->NEA...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
         
         flip_stats(sumstats, matched_index, log)
@@ -203,7 +203,7 @@ pd.DataFrame
                      & ~_is(fixed="strand_flipped"))
     matched_count = matched_index.sum()
     if matched_count > 0:
-        log.write(f" -Flipping allele-specific stats for palindromic SNPs on the reverse strand: (-)strand <=> (+)strand...") 
+        log.write(" -Flipping allele-specific stats for palindromic SNPs on the reverse strand: (-)strand <=> (+)strand...") 
         log.write(f" -Flipping {matched_count:,} variants...") 
 
         flip_stats(sumstats, matched_index, log, swap_alleles=False)

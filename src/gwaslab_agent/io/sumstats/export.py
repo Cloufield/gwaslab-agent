@@ -488,7 +488,7 @@ def tofmt(sumstats,
         try:
             fast_to_vcf(sumstats, path, vcf_header, output_format, meta_data, meta)
         except (TypeError, ValueError, KeyError):
-            log.write(f"Error in using fast_to_vcf. Falling back to original implementation.")
+            log.write("Error in using fast_to_vcf. Falling back to original implementation.")
             # output header
             with open_text(path, "wt", compression=None) as file:
                 file.write(vcf_header)

@@ -914,7 +914,7 @@ Returns
 """
         number = self.sumstats_to_number(chromosome)
         if not hasattr(self, '_num_to_nc') or self._num_to_nc is None:
-            raise ValueError(f"NCBI RefSeq ID mapping not available. Build must be specified.")
+            raise ValueError("NCBI RefSeq ID mapping not available. Build must be specified.")
         if number in self._num_to_nc:
             return self._num_to_nc[number]
         raise ValueError(f"NCBI RefSeq ID not available for chromosome {chromosome}")
@@ -977,7 +977,7 @@ Returns
         lines.append("")
         
         # Middle layer (numeric) mappings
-        lines.append(f"Middle layer (numeric) mappings: Available")
+        lines.append("Middle layer (numeric) mappings: Available")
         if self._num_to_str:
             # Show some example mappings
             examples = {k: v for k, v in list(self._num_to_str.items())[:5]}

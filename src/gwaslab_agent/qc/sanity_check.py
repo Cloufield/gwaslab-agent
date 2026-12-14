@@ -31,7 +31,7 @@ pd.DataFrame
     if sumstats.empty:  # every column of an empty table is "all NA": nothing tells which are empty
         log.write(" -No variants left; skipping the check for empty columns")
         return sumstats
-    log.write(f" -Checking if any columns are empty...")
+    log.write(" -Checking if any columns are empty...")
     for col in coltocheck:
         if col in sumstats.columns and col != "STATUS":  # STATUS is a schema column, never dropped
             if sumstats[col].isna().all():

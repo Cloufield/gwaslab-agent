@@ -367,7 +367,7 @@ def _admonitions_to_quotes(lines: list[str]) -> list[str]:
             out.append(lines[i])
             i += 1
             continue
-        indent, kind, title = m.group(1), m.group(2), m.group(3) or m.group(2).capitalize()
+        indent, title = m.group(1), m.group(3) or m.group(2).capitalize()
         block = []
         i += 1
         while i < len(lines) and (not lines[i].strip() or lines[i].startswith(indent + "    ")):

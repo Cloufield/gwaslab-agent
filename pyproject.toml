@@ -222,6 +222,11 @@ source_modules = [
 ]
 forbidden_modules = ["matplotlib", "seaborn"]
 
+[tool.ruff.lint]
+# The rules of ARCHITECTURE.md §6 plus pyflakes, listed explicitly so a new ruff
+# release does not change what `ruff check src` enforces.
+select = ["F", "TID251", "TID252", "T201", "E722", "BLE001", "B006", "B008"]
+
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # One door each to the outside world (ARCHITECTURE.md §3 Ownership, rule 3).
 "subprocess".msg = "run external programs through gwaslab_agent.common.process (ARCHITECTURE.md §3 Ownership)"
