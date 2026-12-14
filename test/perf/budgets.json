@@ -3,6 +3,15 @@
  "seed": 7,
  "machine": "Darwin arm64, Python 3.12.13",
  "cases": {
+  "harmonize.liftover": {
+   "seconds": 1.64,
+   "added_mb": 413,
+   "measured": {
+    "seconds": 0.55,
+    "loaded_mb": 606.61,
+    "peak_mb": 815.17
+   }
+  },
   "ops.filter_flanking": {
    "seconds": 1.0,
    "added_mb": 100,
