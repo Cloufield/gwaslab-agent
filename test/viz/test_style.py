@@ -200,6 +200,21 @@ def test_save_figure_vector_and_raster(tmp_path):
         save_figure(fig, tmp_path / "a.xyz", style)
 
 
+def test_save_figure_vector_output_is_reproducible(tmp_path):
+    """Re-rendering a figure must not churn committed SVG/PDF files (random ids, dates)."""
+    files = {}
+    for run in ("a", "b"):
+        with style_context() as style:
+            fig, (ax,) = make_figure(style, aspect=0.5)
+            ax.plot([0, 1], [0, 1])
+            ax.set_xlabel("Chromosome")
+        for ext in ("svg", "pdf"):
+            files[run, ext] = save_figure(fig, tmp_path / f"{run}.{ext}", style).read_bytes()
+        plt.close(fig)
+    assert files["a", "svg"] == files["b", "svg"]
+    assert files["a", "pdf"] == files["b", "pdf"]
+
+
 _VIZ_CODE_DIRS = ("layout", "layers", "plots", "prepare")
 
 

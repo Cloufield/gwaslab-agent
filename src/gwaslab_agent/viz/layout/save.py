@@ -83,6 +83,7 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
         "pdf.fonttype": style["save.pdf_fonttype"],
         "ps.fonttype": style["save.pdf_fonttype"],
         "svg.fonttype": style["save.svg_fonttype"],
+        "svg.hashsalt": "gwaslab",  # fixed element ids: the same figure gives the same file
     }
     kwargs = {
         "format": "jpeg" if fmt == "jpg" else fmt,
@@ -92,6 +93,10 @@ def save_figure(fig, out: Union[str, Path], style: Union[Style, str, None] = Non
     }
     if not style["save.transparent"]:
         kwargs["facecolor"] = style["save.facecolor"]
+    if fmt == "svg":
+        kwargs["metadata"] = {"Date": None}
+    elif fmt == "pdf":
+        kwargs["metadata"] = {"CreationDate": None}
     with plt.rc_context(rc):
         arrange_all(fig, style)  # keys see the final axes (and the final fonts)
         if kwargs["bbox_inches"] == "tight":

@@ -23,7 +23,7 @@ The graph covers 18 packages and 417 modules in six layers. Upward imports: 1. T
 <tr><td>L4</td><td><code>gwaslab_agent.sumstats</code></td><td>28</td><td>9667</td><td>112</td><td>the Sumstats / SumstatsMulti classes and their op mixins</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.phenotype</code></td><td>3</td><td>724</td><td></td><td>individual-level traits, covariates and analysis samples</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.analysis</code></td><td>49</td><td>11671</td><td></td><td>statistical analyses and external-tool runners</td></tr>
-<tr><td>L3</td><td><code>gwaslab_agent.viz</code></td><td>99</td><td>13894</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
+<tr><td>L3</td><td><code>gwaslab_agent.viz</code></td><td>99</td><td>13899</td><td></td><td>plots: prepare -&gt; layers -&gt; layout, with themes</td></tr>
 <tr><td>L3</td><td><code>gwaslab_agent.extension</code></td><td>11</td><td>2908</td><td></td><td>vendored and wrapped third-party methods (LDSC, SuSiE, ...)</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.ops</code></td><td>22</td><td>6198</td><td></td><td>table operations: filters, leads, lookups, merges</td></tr>
 <tr><td>L2</td><td><code>gwaslab_agent.harmonize</code></td><td>16</td><td>5993</td><td></td><td>alignment of sumstats against references</td></tr>
