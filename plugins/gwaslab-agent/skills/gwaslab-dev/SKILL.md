@@ -36,9 +36,12 @@ scientific results, and prepare the handoff. [Maintain GWASLab](https://github.c
    `common/errors.py`, with `hint_op=` / `hint_command=` when another op fixes the problem.
 5. NumPy docstring with a unique summary line and every parameter: it is the CLI help, the
    `describe` output and the generated docs.
-6. Regenerate with `gwaslab-agent dev manifest`, `gwaslab-agent dev docs`, and `gwaslab-agent dev skill-ref` in that
+6. Regenerate with `gwaslab-agent dev formatbook` (format mappings only),
+   `gwaslab-agent dev manifest`, `gwaslab-agent dev docs`, and `gwaslab-agent dev skill-ref` in that
    order, then run `gwaslab-agent dev check` (every generated file and the skill checks) and
    `gwaslab-agent dev structure --check`. Include the manifest diff with the change.
+7. Run the remaining checks in the handbook's table: `ruff check src`, `lint-imports`, the
+   affected tests, then the offline fast tier.
 
 ## Add or change a plot (§3 `viz/`)
 
@@ -69,8 +72,8 @@ running it on `test/raw` fixtures.
    Proceed only at ≥ 2× end to end and peak memory ≤ 1.5× input.
 2. Replace the pandas implementation inside the same function; keep the pandas signature.
    Convert only through `common/frames.py`. No `engine=` parameter, no second copy.
-3. Add an output-equality test on the fixtures and the module to the polars allow-list in
-   the import-linter contract.
+3. Add an output-equality test of the polars and pandas paths on the fixtures (§5.7
+   "Accelerator parity").
 
 ## Never
 

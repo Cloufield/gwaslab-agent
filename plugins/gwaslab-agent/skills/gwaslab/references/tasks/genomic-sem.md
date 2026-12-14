@@ -296,7 +296,6 @@ The plots of GenomicSEM's `QTrait()` are not drawn.
 | `traits` | `--traits` | `null` | External studies tested one at a time; all other studies when omitted. |
 | `mresid` | `--mresid` | `0.25` | Outlier residual: \|residual genetic correlation\| at least this times the root mean square of the trait's observed genetic correlations with the indicators (and `mresid_threshold`). |
 | `lsrmr` | `--lsrmr` | `0.25` | High lSRMR: above this times the root mean square of the observed genetic correlations (and `lsrmr_threshold`). |
-<!-- /gl -->
 
 | Python | CLI | Default | Meaning |
 |---|---|---|---|

@@ -7,6 +7,7 @@ variant of each locus, one row per locus.
 
 - Op `ops.get_lead`: CLI `gwaslab-agent loci lead`, Python `ss.lead_variants()`
 - Input sumstats → output table; needs `CHR`, `POS`, `MLOG10P|P`
+- Requires network access for some options or files not cached yet (see the parameters)
 - All parameters: `gwaslab-agent describe ops.get_lead`
 
 ## When to use
@@ -49,6 +50,7 @@ All input columns are kept.
 
 - Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab-agent qc check`).
 - Columns `CHR`, `POS`, `MLOG10P|P`.
+- network access for some options or files not cached yet (see the parameters).
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);
   `use_p=True` ranks by `P` instead.
 - A genome build only for `anno=True`.
@@ -156,9 +158,9 @@ gwaslab-agent run lead-and-novel --in raw.tsv.gz \
 | Symptom | Cause | Fix |
 |---|---|---|
 | Empty table, log says `No lead snps at given significance threshold` | Nothing passes `sig_level` | Check the P column; loosen `sig_level` |
-| Exit 3 `get_lead needs MLOG10P or P` | Neither column was loaded | Fill it: `gwaslab-agent qc fill-data --in s.gsf --cols P --out s.gsf` |
+| Exit 3 `ops.get_lead needs column(s) MLOG10P or P` | Neither column was loaded | Fill it: `gwaslab-agent qc fill-data --in s.gsf --cols P --out s.gsf` |
 | One huge locus spanning megabases | Significant variants keep chaining within `window_kb` (e.g. the MHC) | Expected for distance grouping; use clumping for LD-independent signals |
-| Exit 3 `get_lead with wc_correction needs columns BETA and SE` | `wc_correction=True` on sumstats without effects | Fill them (`gwaslab-agent qc fill-data --cols BETA,SE`) or drop `wc_correction` |
+| Exit 3 `get_lead with wc_correction needs columns BETA and SE` | `wc_correction=True` on sumstats without effects | Fill them (`gwaslab-agent qc fill-data --in s.gsf --cols BETA SE --out s.gsf`) or drop `wc_correction` |
 | Log warns `Skipped N significant variants without a valid CHR or POS` | Rows with missing or unreadable coordinates | Run `basic_check` first; it fixes or removes them |
 
 ## See also

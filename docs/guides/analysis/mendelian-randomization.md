@@ -175,7 +175,6 @@ From a source checkout with `gwaslab-agent[dev,viz]` installed, run
 | `backend` | `--backend` | `"python"` | Native Python by default. Choose `R` to use Rscript and the TwoSampleMR package. |
 | `strobe_mr` | `--strobe-mr` | `false` | Export a partially filled STROBE-MR checklist and retained instrument evidence as TSV. |
 <!-- /gl -->
-<!-- /gl -->
 
 ## Troubleshooting
 

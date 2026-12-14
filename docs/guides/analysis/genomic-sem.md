@@ -293,7 +293,6 @@ The plots of GenomicSEM's `QTrait()` are not drawn.
 | `mresid` | `--mresid` | `0.25` | Outlier residual: \|residual genetic correlation\| at least this times the root mean square of the trait's observed genetic correlations with the indicators (and `mresid_threshold`). |
 | `lsrmr` | `--lsrmr` | `0.25` | High lSRMR: above this times the root mean square of the observed genetic correlations (and `lsrmr_threshold`). |
 <!-- /gl -->
-<!-- /gl -->
 
 <!-- gl:options analysis.run_sem_gwas model parameter gcov trait_types fix_measurement gc maf_filter analytic -->
 | Python | CLI | Default | Meaning |

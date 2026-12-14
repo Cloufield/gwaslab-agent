@@ -91,7 +91,7 @@ Finished qc.basic_check in 5.191s: 63 → 16 rows, 20 → 20 columns
 ```
 
 With `remove=False`, some questionable rows stay in the table with a STATUS
-code (36 of 63 rows here). See the [QC decision tree](../../QCDecisionTree.md#basic-qc)
+code (33 of 63 rows here). See the [QC decision tree](../../QCDecisionTree.md#basic-qc)
 for the filters that still remove rows.
 
 ### Run the steps yourself

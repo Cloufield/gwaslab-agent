@@ -270,7 +270,7 @@ USAGE = (
     "       gwaslab-agent search [QUERY] [--topic TOPIC] [--input none|sumstats|multi]\n"
     "       gwaslab-agent describe <op-id> | <group> <op> | <pipeline>\n"
     "       gwaslab-agent version\n"
-    "       gwaslab-agent dev manifest|skill-ref|docs [--check] [--root DIR]\n"
+    "       gwaslab-agent dev formatbook|manifest|skill-ref|docs [--check] [--root DIR]\n"
     "       gwaslab-agent dev structure [--check | --write-baseline] [--root DIR]\n"
     "       gwaslab-agent dev check [--root DIR] | audit OP_ID [--no-run] [--root DIR]\n"
 )

@@ -15,7 +15,7 @@ variant of each locus, one row per locus.
 <!-- gl:summary -->
 <div class="gl-opcard" markdown>
 <div class="gl-opcard__calls"><code>gwaslab-agent loci lead</code><code>ss.lead_variants()</code></div>
-<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS, MLOG10P|P</span></div>
+<div class="gl-opcard__pills"><span class="gl-pill gl-pill--in">in · sumstats</span><span class="gl-pill gl-pill--out">out · table</span><span class="gl-pill">needs · CHR, POS, MLOG10P|P</span><span class="gl-pill gl-pill--req">network?</span></div>
 
 [All parameters →](../../reference/ops.md#opsget_lead){ .gl-opcard__link }
 </div>
@@ -59,6 +59,7 @@ All input columns are kept.
 <!-- gl:requirements ops.get_lead -->
 - Sumstats loaded and checked: `ss.qc()` (CLI `gwaslab-agent qc check`).
 - Columns `CHR`, `POS`, `MLOG10P|P`.
+- network access for some options or files not cached yet (see the parameters).
 <!-- /gl -->
 - `MLOG10P` or `P`. `MLOG10P` is used when present (it keeps P values below 1e-308);
   `use_p=True` ranks by `P` instead.
@@ -181,9 +182,9 @@ gwaslab-agent run lead-and-novel --in raw.tsv.gz \
 | Symptom | Cause | Fix |
 |---|---|---|
 | Empty table, log says `No lead snps at given significance threshold` | Nothing passes `sig_level` | Check the P column; loosen `sig_level` |
-| Exit 3 `get_lead needs MLOG10P or P` | Neither column was loaded | Fill it: `gwaslab-agent qc fill-data --in s.gsf --cols P --out s.gsf` |
+| Exit 3 `ops.get_lead needs column(s) MLOG10P or P` | Neither column was loaded | Fill it: `gwaslab-agent qc fill-data --in s.gsf --cols P --out s.gsf` |
 | One huge locus spanning megabases | Significant variants keep chaining within `window_kb` (e.g. the MHC) | Expected for distance grouping; use clumping for LD-independent signals |
-| Exit 3 `get_lead with wc_correction needs columns BETA and SE` | `wc_correction=True` on sumstats without effects | Fill them (`gwaslab-agent qc fill-data --cols BETA,SE`) or drop `wc_correction` |
+| Exit 3 `get_lead with wc_correction needs columns BETA and SE` | `wc_correction=True` on sumstats without effects | Fill them (`gwaslab-agent qc fill-data --in s.gsf --cols BETA SE --out s.gsf`) or drop `wc_correction` |
 | Log warns `Skipped N significant variants without a valid CHR or POS` | Rows with missing or unreadable coordinates | Run `basic_check` first; it fixes or removes them |
 
 ## See also

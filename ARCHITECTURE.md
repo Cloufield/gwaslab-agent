@@ -1894,7 +1894,7 @@ plugins/gwaslab-agent/
   pipeline, an accelerated function; the commands that must pass before a commit. It links
   to sections of this document instead of restating rules.
 - `gwaslab-agent dev skill-ref` regenerates `references/`; `--check` runs in CI.
-- Test: every `gwaslab ...` line inside a fenced `bash` block of either skill parses with
+- Test: every `gwaslab-agent ...` line inside a fenced `bash` block of either skill parses with
   `--dry-run` against the current manifest.
 - Install: `/plugin marketplace add Cloufield/gwaslab-agent`, then `/plugin install gwaslab-agent@gwaslab-agent`.
 

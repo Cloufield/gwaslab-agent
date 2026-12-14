@@ -1,6 +1,6 @@
 ---
 name: gwaslab
-description: Process and analyze GWAS summary statistics with GWASLab v5. Use for loading, quality control, allele harmonization, locus analysis, Mendelian randomization and STROBE-MR reporting, plotting, and exporting summary statistics.
+description: Process and analyze GWAS summary statistics with GWASLab v5. Use for loading, quality control, allele harmonization, lead variants and loci, LD and fine-mapping, LDSC heritability and genetic correlation, Mendelian randomization and STROBE-MR reporting, SMR, polygenic scores, genomic SEM, regional and genome-wide plots, and exporting summary statistics.
 ---
 
 # GWASLab v5
@@ -10,7 +10,7 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 ## Procedure
 
 1. Run `gwaslab-agent list topics` in the environment where commands will run. A successful JSON
-   result with the task catalog confirms that the v5 CLI is available, including in a
+   result listing the op topics confirms that the v5 CLI is available, including in a
    development checkout. If the check fails, help the user install or select the v5
    environment before running analysis. Confirm the requested steps, input format and files,
    and expected outputs. Use new output paths by default.

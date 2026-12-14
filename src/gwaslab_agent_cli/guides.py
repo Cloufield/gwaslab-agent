@@ -739,6 +739,9 @@ def check_guides(docs_dir: Path, manifest: dict[str, Any]) -> list[str]:
                 f"found {' / '.join(headings)}")
         if "How it works" in present and not step_anchors(g.body):
             bad("How it works names no step log line (`log: text`)")
+        stray = _DIRECTIVE.sub("", g.body).count(_END)
+        if stray:
+            bad(f"{stray} {_END} without a matching <!-- gl:... --> directive")
         for m in _DIRECTIVE.finditer(g.body):
             kind, args = m.group(1), m.group(2).split()
             if kind == "flow" and not how_it_works_steps(g.body):

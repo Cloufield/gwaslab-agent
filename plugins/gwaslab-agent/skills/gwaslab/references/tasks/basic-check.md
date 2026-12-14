@@ -82,7 +82,7 @@ s.data["STATUS"].value_counts()
 ```
 
 With `remove=False`, some questionable rows stay in the table with a STATUS
-code (36 of 63 rows here). See the QC decision tree
+code (33 of 63 rows here). See the QC decision tree
 for the filters that still remove rows.
 
 ### Run the steps yourself
