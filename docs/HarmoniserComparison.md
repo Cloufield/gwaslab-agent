@@ -145,5 +145,5 @@ python test/test_gwaslab_harmoniser_consistency.py
 
 ## References
 
-- **GWASLab:** [https://cloufield.github.io/gwaslab/](https://cloufield.github.io/gwaslab/)
+- **GWASLab:** [https://cloufield.github.io/gwaslab-agent/](https://cloufield.github.io/gwaslab-agent/)
 - **OpenTargets Harmoniser:** [https://github.com/opentargets/genetics-sumstat-harmoniser](https://github.com/opentargets/genetics-sumstat-harmoniser)

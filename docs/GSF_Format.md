@@ -353,7 +353,7 @@ mysumstats.save(fmt="gsf", out="sumstats.gsf")
 - [Apache Parquet Format](https://parquet.apache.org/)
 - [PyArrow Documentation](https://arrow.apache.org/docs/python/)
 - [Zstandard Compression](https://facebook.github.io/zstd/)
-- [GWASLab Documentation](https://cloufield.github.io/gwaslab/)
+- [GWASLab Documentation](https://cloufield.github.io/gwaslab-agent/)
 
 ## See Also
 

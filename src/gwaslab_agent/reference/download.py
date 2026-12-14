@@ -172,7 +172,7 @@ def update_available_ref(log: Optional[Log] = None) -> None:
 '''
     if log is None:
         log = Log()
-    url = 'https://raw.github.com/Cloufield/gwaslab/main/src/gwaslab_agent/data/reference.json'
+    url = 'https://raw.githubusercontent.com/Cloufield/gwaslab-agent/main/src/gwaslab_agent/data/reference.json'
     log.write("Updating available_ref list from:",url)
     stream_download(url, options.paths["reference"])
     log.write("Available_ref list has been updated!")

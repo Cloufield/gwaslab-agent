@@ -64,8 +64,9 @@ extra. See [Install](https://cloufield.github.io/gwaslab-agent/get-started/insta
 
 ## Quick start
 
-Both examples read the bundled BioBank Japan type 2 diabetes summary statistics (GRCh37)
-and write a QC checkpoint, a lead-variant table and a Manhattan/QQ figure.
+Both examples read the BioBank Japan type 2 diabetes summary statistics (GRCh37) that ship
+with the repository; run them from the root of your clone. They write a QC checkpoint, a
+lead-variant table and a Manhattan/QQ figure.
 
 **Python**
 
@@ -131,7 +132,7 @@ https://doi.org/10.51094/jxiv.370
 See [Citation and BibTeX](https://cloufield.github.io/gwaslab-agent/PaperReference/) for the
 methods and tools GWASLab wraps.
 
-The sample data come from BioBank Japan (http://jenger.riken.jp/): Suzuki, K. et al.
+The sample data come from BioBank Japan ([JENGER](https://www.ims.riken.jp/english/databases/ims_db_ct/Case-control_GWAS.php)): Suzuki, K. et al.
 Identification of 28 new susceptibility loci for type 2 diabetes in the Japanese
 population. *Nature Genetics* 51, 379–386 (2019).
 

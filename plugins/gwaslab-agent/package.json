@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "description": "GWASLab v5 analysis skill for DeepSeek Harness",
   "license": "GPL-3.0-only",
-  "homepage": "https://cloufield.github.io/gwaslab/get-started/agents/",
+  "homepage": "https://cloufield.github.io/gwaslab-agent/get-started/agents/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Cloufield/gwaslab.git",
+    "url": "https://github.com/Cloufield/gwaslab-agent.git",
     "directory": "plugins/gwaslab-agent"
   },
   "files": ["cordis.patch.yml", "skills/gwaslab/"],

@@ -7,7 +7,7 @@ def _show_version(log: Optional[Log] = None) -> None:
 """
     if log is None:
         log = Log()
-    log.write("GWASLab v{} https://cloufield.github.io/gwaslab/".format(gwaslab_info()["version"]))
+    log.write("GWASLab v{} https://cloufield.github.io/gwaslab-agent/".format(gwaslab_info()["version"]))
     log.write("(C) 2022-2026, Yunye He, Kamatani Lab, GPL-3.0 license, gwaslab@gmail.com")
     log.write(f"Python version: {sys.version}")
 

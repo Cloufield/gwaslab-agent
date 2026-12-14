@@ -388,5 +388,5 @@ All standardization methods automatically update the STATUS column to reflect:
 - **Digit 6**: REF-NEA alignment status
 - **Digit 7**: Palindromic SNP/indel status
 
-For details on status codes, see [Status Code](https://cloufield.github.io/gwaslab/StatusCode/) documentation.
+For details on status codes, see [Status Code](StatusCode.md) documentation.
 

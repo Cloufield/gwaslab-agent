@@ -1,7 +1,7 @@
 {
     "meta_data": {
         "format_name": "gwaslab",
-        "format_source": "https://cloufield.github.io/gwaslab/",
+        "format_source": "https://cloufield.github.io/gwaslab-agent/",
         "format_version": "v4.0.5",
         "format_citation": null,
         "format_cite_name": "GWASLab",
