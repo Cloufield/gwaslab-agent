@@ -16,7 +16,7 @@ INPUT_LABELS = {"sumstats": "one study", "multi": "multi-study", "none": "no inp
 
 
 def _cli_anchor(o: dict[str, Any]) -> str:
-    return "../../" + o["links"]["reference"]
+    return "../" + o["links"]["reference"]  # relative to docs/reference/explorer.md
 
 
 def _op_item(o: dict[str, Any], also: bool = False) -> str:

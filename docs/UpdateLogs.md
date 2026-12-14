@@ -45,7 +45,7 @@
 - **`to_format()` tabular gzip:** explicit gzip **compression level 6** in `_write_tabular` (matches GNU `gzip` default; ~2× faster than previous pandas `.gz` infer / level 9). Override via `to_csvargs={"compression": ...}`.
 - **Documentation:** [Save and export](guides/load-save/save.md#change-the-file-layout) and [CLI.md](CLI.md) — level 6 behavior; `md5sum` / SSF `data_file_md5sum` hash the compressed `.gz` artifact (not expected to match manual `gzip` MD5 due to gzip header differences); decompressed content equivalent to `gzip -6`.
 - **Tests:** `test_io_to_formats.py` — `compresslevel=6` default and user `compression` override.
-- **I/O gzip consistency:** `io_vcf`, `io_load_ld`, `io_gtf`, and `io_fasta` gzip writes now use shared level **6** via [`io_compress.py`](../src/gwaslab_agent/io/io_compress.py) (`PANDAS_GZIP_COMPRESSION` / `GZIP_COMPRESSLEVEL`).
+- **I/O gzip consistency:** `io_vcf`, `io_load_ld`, `io_gtf`, and `io_fasta` gzip writes now use shared level **6** via `gwaslab_agent/io/formats/compress.py` (`PANDAS_GZIP_COMPRESSION` / `GZIP_COMPRESSLEVEL`).
 - **Python 3.12+ string literals:** removed `SyntaxWarning: invalid escape sequence` across IO, LDSC, QC, viz, and extension modules — regex/`sep` and matplotlib `$\mathregular{...}$` labels use raw strings (`r"..."` / `rf"..."`); docstrings with regex/LaTeX examples use `r"""..."""`; no runtime or rendering change (parity-checked).
 - **`io_read_ldsc`:** shared `_LDSC_VALUE_RE` / `_SFILE_RE` compiled patterns instead of repeated inline `re.compile(...)`.
 - **`compare_effect()`:** dynamic p-value mathtext uses `rf"..."` while preserving legacy spacing in `\times  10^{...}` fragments.
