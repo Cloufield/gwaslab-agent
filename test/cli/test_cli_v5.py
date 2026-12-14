@@ -709,3 +709,18 @@ def test_reported_outputs_are_the_files_written(gsf, tmp_path):
     assert run_result["outputs"]["step2.sumstats"] == str(tmp_path / "run" / "s.ldsc.tsv.gz")
     for path in run_result["outputs"].values():
         assert Path(path).is_file(), path
+
+
+def test_every_op_help_renders():
+    """argparse formats help with %, so a literal % in a description ("95% bound") must not crash --help."""
+    from gwaslab_agent_cli.build_parser import build_op_parser
+
+    manifest = json.loads((Path(__file__).resolve().parents[2] / "src/gwaslab_agent/data/ops_manifest.json").read_text())
+    failures = {}
+    for entry in manifest["ops"]:
+        try:
+            build_op_parser(entry).format_help()
+        except Exception as e:  # noqa: BLE001 - collect every failing op
+            failures[entry["id"]] = repr(e)
+    assert not failures, failures
+    assert any("%" in (p["description"] or "") for e in manifest["ops"] for p in e["params"])

@@ -86,7 +86,7 @@ def add_global_flags(parser: argparse.ArgumentParser, *, entry: dict[str, Any] |
         for option in input_options:
             flag = option["flag"]
             parser.add_argument(flag, dest="g_" + flag[2:].replace("-", "_"), choices=option["choices"],
-                                help=f"{option['description']} Default: {option['default']}.")
+                                help=f"{option['description']} Default: {option['default']}.".replace("%", "%%"))
     has_out_param = entry is not None and any(p["name"] == "out" for p in entry["params"])
     if not has_out_param:
         parser.add_argument("--out", dest="g_out", default=None, metavar="PATH", help="output path")
@@ -107,7 +107,7 @@ def build_op_parser(entry: dict[str, Any]) -> Parser:
         if name in GLOBAL_FLAGS and name != "out":
             continue
         kwargs: dict[str, Any] = {"dest": f"p_{name}", "default": argparse.SUPPRESS,
-                                  "help": p["description"] or None}
+                                  "help": (p["description"] or "").replace("%", "%%") or None}
         ptype = p["type"]
         if ptype == "bool":
             kwargs["action"] = argparse.BooleanOptionalAction
