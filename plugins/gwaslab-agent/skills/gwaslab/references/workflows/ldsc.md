@@ -1,7 +1,7 @@
 # LDSC
 
-Read for LDSC input preparation, SNP heritability, genetic correlation, or annotation-
-stratified estimation.
+Read for LDSC input preparation, computing LD scores, SNP heritability, genetic
+correlation, or annotation-stratified estimation.
 
 ## Decide where to stop
 
@@ -17,8 +17,17 @@ stratified estimation.
   `analysis.estimate_partitioned_h2_by_ldsc` for stratified heritability, or
   `analysis.estimate_h2_cts_by_ldsc` for a cell-type-specific analysis.
   Check each installed op for its own reference inputs and munging options.
+- To make LD scores or regression weights from a PLINK reference panel, use
+  `analysis.compute_ld_scores`. It writes `<out><chr>.l2.ldscore.gz`, `.l2.M` and
+  `.l2.M_5_50`; pass the `out` prefix to `ref_ld_chr`/`w_ld_chr`. Give exactly one
+  window (LDSC usually uses `window_cm=1`, which needs cM positions in the panel), an
+  `.annot` file for partitioned scores, and `print_snps` (for example HapMap3) to
+  report a subset. Keep the default `window_mode="exact"` unless the user needs to
+  reproduce LDSC 1.0.1 `--l2` or published files, then use `window_mode="ldsc"`.
+  Stop after the files are written if that is all the user asked for.
 
 ```bash
+gwaslab-agent describe analysis.compute_ld_scores
 gwaslab-agent describe ldsc-munge
 gwaslab-agent describe analysis.estimate_h2_by_ldsc
 gwaslab-agent describe analysis.estimate_rg_by_ldsc

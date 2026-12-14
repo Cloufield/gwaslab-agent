@@ -52,7 +52,7 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 | Find, check, register, or download reference data | [Reference data][guide-references] |
 | Make a regional association plot | [Regional plot][task-region], plus [LD][guide-ld] if using a panel |
 | Clump, find proxies, or calculate an LD matrix | [LD][guide-ld] |
-| Prepare LDSC input or estimate h² or rg | [LDSC][guide-ldsc] |
+| Prepare LDSC input, compute LD scores, or estimate h² or rg | [LDSC][guide-ldsc] |
 | Run two-sample MR, assess the results, or fill the STROBE-MR checklist | [Mendelian randomization][task-mr] |
 | Test a molecular trait against a GWAS trait with SMR and HEIDI | [SMR and HEIDI][task-smr] |
 | Estimate PRS-CS weights, score genotypes, or evaluate polygenic scores | [Polygenic scores][task-prs] |

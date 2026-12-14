@@ -1961,6 +1961,33 @@
      "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel."
     },
     {
+     "name": "pq_exp",
+     "flag": "--pq-exp",
+     "type": "float",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Weight each SNP's annotation by ``(p(1-p))^pq_exp``, with ``p`` its allele frequency (LDSC ``--pq-exp``; 1 gives per-allele LD scores, ``--per-allele``). Columns get the suffix ``_S<pq_exp>`` and ``.M`` sums the weights."
+    },
+    {
+     "name": "ldcts",
+     "flag": "--ldcts",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Write an LDSC ``.ldcts`` file for ``estimate_h2_cts_by_ldsc``: each annotation column is a cell type, written as its own file set ``<out><name>.<chr>.l2.*`` (``@`` in ``out`` becomes ``<name>.@``) and listed on one line. All cell types are computed in one pass over the panel. Needs ``out`` and ``annot``."
+    },
+    {
+     "name": "control",
+     "flag": "--control",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Annotation column that is the control of every cell type (for LDSC-SEG, all genes); it is listed after each cell type in ``ldcts`` instead of on its own line."
+    },
+    {
      "name": "chunk_size",
      "flag": "--chunk-size",
      "type": "int",
@@ -2126,6 +2153,33 @@
       "required": false,
       "choices": null,
       "description": "SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "pq_exp",
+      "type": "float",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Weight each SNP's annotation by ``(p(1-p))^pq_exp``, with ``p`` its allele frequency (LDSC ``--pq-exp``; 1 gives per-allele LD scores, ``--per-allele``). Columns get the suffix ``_S<pq_exp>`` and ``.M`` sums the weights.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "ldcts",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Write an LDSC ``.ldcts`` file for ``estimate_h2_cts_by_ldsc``: each annotation column is a cell type, written as its own file set ``<out><name>.<chr>.l2.*`` (``@`` in ``out`` becomes ``<name>.@``) and listed on one line. All cell types are computed in one pass over the panel. Needs ``out`` and ``annot``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "control",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Annotation column that is the control of every cell type (for LDSC-SEG, all genes); it is listed after each cell type in ``ldcts`` instead of on its own line.",
       "kind": "keyword_only"
      },
      {
@@ -6149,6 +6203,273 @@
    },
    "search_names": "analysis infer ancestry gwaslab agent harmonize infer ancestry gwaslab agent analysis infer ancestry gwaslab agent sumstats infer ancestry",
    "search_text": "analysis infer ancestry gwaslab agent harmonize infer ancestry gwaslab agent analysis infer ancestry gwaslab agent sumstats infer ancestry infer the closest 1000 genomes population from eaf by mean fst harmonize harmonization and genome builds"
+  },
+  {
+   "name": "make_ld_annotations",
+   "group": "analysis",
+   "id": "analysis.make_ld_annotations",
+   "command": "gwaslab-agent heritability make-ld-annotations",
+   "qualname": "gwaslab_agent.api.analysis:make_ld_annotations",
+   "summary": "Make LDSC annotation files for a PLINK panel from BED regions, gene sets or binned values.",
+   "input": "none",
+   "n_inputs": null,
+   "output": "table",
+   "needs": [],
+   "produces": [],
+   "requires": [
+    "extra:pgenlib"
+   ],
+   "topic": "h2_rg",
+   "see_also": null,
+   "accepts_kwargs": false,
+   "params": [
+    {
+     "name": "bfile",
+     "flag": "--bfile",
+     "type": "path",
+     "default": null,
+     "required": true,
+     "choices": null,
+     "description": "PLINK prefix whose variants are annotated (``.bim`` or ``.pvar`` is read). ``@`` in the file name stands for chromosomes 1-22, one fileset each."
+    },
+    {
+     "name": "fmt",
+     "flag": "--fmt",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": [
+      "bfile",
+      "pfile"
+     ],
+     "description": "Fileset format when both exist for the prefix."
+    },
+    {
+     "name": "out",
+     "flag": "--out",
+     "type": "str",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Output prefix. Each chromosome writes ``<out><chr>.annot.gz`` (``@`` in ``out`` is replaced by the chromosome instead) with CHR, BP, SNP, CM and one column per annotation, the file ``compute_ld_scores(annot=...)`` reads."
+    },
+    {
+     "name": "bed",
+     "flag": "--bed",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "BED files; each gives one annotation, 1 for SNPs inside a region. Chromosome names may carry ``chr``."
+    },
+    {
+     "name": "gene_sets",
+     "flag": "--gene-sets",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Gene set files with one gene per line; each gives one annotation, 1 for SNPs within ``window_kb`` of a gene in the set (LDSC-SEG). Needs ``gene_coord``."
+    },
+    {
+     "name": "gene_coord",
+     "flag": "--gene-coord",
+     "type": "path",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Whitespace-separated table with columns GENE, CHR, START and END (1-based gene start and end), for example the ``ENSG_coord.txt`` of LDSC ``make_annot.py``."
+    },
+    {
+     "name": "window_kb",
+     "flag": "--window-kb",
+     "type": "float",
+     "default": 0.0,
+     "required": false,
+     "choices": null,
+     "description": "Kilobases added on each side of every gene (LDSC-SEG uses 100)."
+    },
+    {
+     "name": "merge",
+     "flag": "--merge",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Annotate overlap with 1. ``False`` gives the number of BED regions or genes that contain the SNP."
+    },
+    {
+     "name": "names",
+     "flag": "--names",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Annotation names for the ``bed`` files followed by the ``gene_sets`` files; the file names without extensions by default."
+    },
+    {
+     "name": "cts",
+     "flag": "--cts",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Files of a continuous value per SNP (SNP ID and value, comma- or space-separated, no header; ``@`` for one file per chromosome) to bin as LDSC ``--cts-bin`` does. Every panel SNP needs a value. Several files give one annotation per combination of bins."
+    },
+    {
+     "name": "cts_breaks",
+     "flag": "--cts-breaks",
+     "type": "list[str]",
+     "default": null,
+     "required": false,
+     "choices": null,
+     "description": "Comma-separated break points for each ``cts`` file, such as ``\"0.05,0.1,0.2\"``. Bins are right-closed; values above the last break or below the first form the outer bins, named ``min`` and ``max``."
+    },
+    {
+     "name": "verbose",
+     "flag": "--verbose",
+     "type": "bool",
+     "default": true,
+     "required": false,
+     "choices": null,
+     "description": "Write progress to the log."
+    }
+   ],
+   "cli": {
+    "aliases": [
+     "gwaslab-agent analysis make-ld-annotations"
+    ],
+    "input_formats": [],
+    "input_options": [],
+    "example": "gwaslab-agent heritability make-ld-annotations --bfile BFILE --out result.tsv"
+   },
+   "python": {
+    "name": "gwaslab_agent.make_ld_annotations",
+    "owner": null,
+    "call": "gl.make_ld_annotations",
+    "import": "import gwaslab_agent as gl",
+    "params": [
+     {
+      "name": "bfile",
+      "type": "path",
+      "default": null,
+      "required": true,
+      "choices": null,
+      "description": "PLINK prefix whose variants are annotated (``.bim`` or ``.pvar`` is read). ``@`` in the file name stands for chromosomes 1-22, one fileset each.",
+      "kind": "positional_or_keyword"
+     },
+     {
+      "name": "fmt",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": [
+       "bfile",
+       "pfile"
+      ],
+      "description": "Fileset format when both exist for the prefix.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "out",
+      "type": "str",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Output prefix. Each chromosome writes ``<out><chr>.annot.gz`` (``@`` in ``out`` is replaced by the chromosome instead) with CHR, BP, SNP, CM and one column per annotation, the file ``compute_ld_scores(annot=...)`` reads.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "bed",
+      "type": "list[str]",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "BED files; each gives one annotation, 1 for SNPs inside a region. Chromosome names may carry ``chr``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "gene_sets",
+      "type": "list[str]",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Gene set files with one gene per line; each gives one annotation, 1 for SNPs within ``window_kb`` of a gene in the set (LDSC-SEG). Needs ``gene_coord``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "gene_coord",
+      "type": "path",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Whitespace-separated table with columns GENE, CHR, START and END (1-based gene start and end), for example the ``ENSG_coord.txt`` of LDSC ``make_annot.py``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "window_kb",
+      "type": "float",
+      "default": 0.0,
+      "required": false,
+      "choices": null,
+      "description": "Kilobases added on each side of every gene (LDSC-SEG uses 100).",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "merge",
+      "type": "bool",
+      "default": true,
+      "required": false,
+      "choices": null,
+      "description": "Annotate overlap with 1. ``False`` gives the number of BED regions or genes that contain the SNP.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "names",
+      "type": "list[str]",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Annotation names for the ``bed`` files followed by the ``gene_sets`` files; the file names without extensions by default.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "cts",
+      "type": "list[str]",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Files of a continuous value per SNP (SNP ID and value, comma- or space-separated, no header; ``@`` for one file per chromosome) to bin as LDSC ``--cts-bin`` does. Every panel SNP needs a value. Several files give one annotation per combination of bins.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "cts_breaks",
+      "type": "list[str]",
+      "default": null,
+      "required": false,
+      "choices": null,
+      "description": "Comma-separated break points for each ``cts`` file, such as ``\"0.05,0.1,0.2\"``. Bins are right-closed; values above the last break or below the first form the outer bins, named ``min`` and ``max``.",
+      "kind": "keyword_only"
+     },
+     {
+      "name": "verbose",
+      "type": "bool",
+      "default": true,
+      "required": false,
+      "choices": null,
+      "description": "Write progress to the log.",
+      "kind": "keyword_only"
+     }
+    ],
+    "fixed": {},
+    "example": "gl.make_ld_annotations(bfile=BFILE)"
+   },
+   "links": {
+    "reference": "reference/analysis/#analysismake_ld_annotations",
+    "example": "reference/analysis/#analysismake_ld_annotations"
+   },
+   "search_names": "analysis make ld annotations gwaslab agent heritability make ld annotations gwaslab agent analysis make ld annotations gwaslab agent make ld annotations",
+   "search_text": "analysis make ld annotations gwaslab agent heritability make ld annotations gwaslab agent analysis make ld annotations gwaslab agent make ld annotations make ldsc annotation files for a plink panel from bed regions, gene sets or binned values h2 rg heritability and genetic correlation"
   },
   {
    "name": "process_vcf_to_hfd5",

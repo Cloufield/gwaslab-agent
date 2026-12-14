@@ -22,16 +22,16 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 
 ## Summary
 
-1 of 167 ops fully audited.
+1 of 168 ops fully audited.
 
 | Check | ✅ | ⬜ | n.a. |
 |---|---|---|---|
-| Contract | 1 | 166 | 0 |
-| Steps | 1 | 166 | 0 |
-| Maths | 8 | 53 | 106 |
-| Edges | 1 | 166 | 0 |
-| Params | 1 | 166 | 0 |
-| Docs | 8 | 159 | 0 |
+| Contract | 1 | 167 | 0 |
+| Steps | 1 | 167 | 0 |
+| Maths | 8 | 53 | 107 |
+| Edges | 1 | 167 | 0 |
+| Params | 1 | 167 | 0 |
+| Docs | 8 | 160 | 0 |
 
 ## guides/load-save/annotation-files.md
 
@@ -279,6 +279,7 @@ Cell values: ⬜ to do · ✅ done · n.a. does not apply.
 | `analysis.estimate_h2_cts_by_ldsc` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.estimate_partitioned_h2_by_ldsc` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `analysis.estimate_rg_by_ldsc` | C | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
+| `analysis.make_ld_annotations` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `io.read_greml` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `io.read_ldsc` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
 | `io.read_popcorn` | B | ⬜ | ⬜ | n.a. | ⬜ | ⬜ | ⬜ |  |
