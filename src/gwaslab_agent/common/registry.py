@@ -533,16 +533,33 @@ def check_needs(obj: Any, needs: Sequence[str], *, op_name: str) -> None:
                 first = first or needs_columns([alternatives[0]])[0]
     if missing:
         producer = _producer_of(first)
-        command = _COMMANDS.get(producer) if producer else None
         raise InputError(
             f"{op_name} needs column(s) {', '.join(missing)}",
             hint_op=producer,
-            hint_command=f"{command} --in IN.gsf --out IN.gsf" if command else None,
+            hint_command=_hint_command(producer, first) if producer else None,
         )
 
 
 _PRODUCERS: dict[str, str] = {}
 _COMMANDS: dict[str, str] = {}
+_REQUIRED: dict[str, list[str]] = {}
+
+
+def _hint_command(producer: str, column: str) -> Optional[str]:
+    """A runnable command for ``producer`` that adds ``column``, or None when it needs choices.
+
+    The producer's required parameters are filled when they name the column (``--cols``);
+    any other required parameter is the user's choice, so only ``hint_op`` is given.
+    """
+    command = _COMMANDS.get(producer)
+    if not command:
+        return None
+    extra = ""
+    for name in _REQUIRED.get(producer, []):
+        if name != "cols":
+            return None
+        extra += f" --cols {column}"
+    return f"{command} --in IN.gsf{extra} --out IN.gsf"
 
 
 def _producer_of(column: str) -> Optional[str]:
@@ -821,6 +838,7 @@ def register_producers(manifest: dict[str, Any]) -> None:
     """Fill the column -> producing op map (and the ops' CLI commands) used in ``needs`` hints."""
     for o in manifest["ops"]:
         _COMMANDS.setdefault(o["id"], o["command"])
+        _REQUIRED.setdefault(o["id"], [p["name"] for p in o["params"] if p.get("required")])
         for col in o["produces"]:
             _PRODUCERS.setdefault(col, o["id"])
 
