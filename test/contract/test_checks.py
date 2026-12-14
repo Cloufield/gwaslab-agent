@@ -300,9 +300,13 @@ def test_needs_alternatives_and_per_study_columns():
 def test_conditional_network_use_is_declared():
     manifest = json.loads((REPO / "src/gwaslab_agent/data/ops_manifest.json").read_text(encoding="utf-8"))
     declared = {o["id"] for o in manifest["ops"] if "network:optional" in o["requires"]}
-    assert declared == {"analysis.get_novel", "harmonize.liftover", "viz.plot_region"}
+    # Gene labels (anno=True / anno="GENENAME") download the Ensembl or RefSeq GTF on first use.
+    gene_labels = {"ops.annotate_genes", "ops.get_lead", "ops.get_lead_multi", "ops.get_top",
+                   "viz.plot_compare_effect", "viz.plot_manhattan", "viz.plot_miami", "viz.plot_mqq",
+                   "viz.plot_phenogram", "viz.plot_stacked", "viz.plot_trumpet"}
+    assert declared == {"analysis.get_novel", "harmonize.liftover", "viz.plot_region"} | gene_labels
     pipelines = (REPO / "plugins/gwaslab-agent/skills/gwaslab/references/pipelines.md").read_text(encoding="utf-8")
-    assert "Step requirements: `analysis.get_novel`: network access for some options" in pipelines
+    assert "`analysis.get_novel`: network access for some options" in pipelines
 
 
 def test_skill_check_subcommands_and_task_links(tmp_path):
@@ -321,3 +325,18 @@ def test_skill_check_subcommands_and_task_links(tmp_path):
         "`gwaslab-agent list topix`: unknown subcommand topix",
         "task guide references/tasks/b.md is not linked from SKILL.md",
     ]
+
+
+def test_needs_hint_fills_required_cols_and_drops_other_required():
+    import pandas as pd
+
+    from gwaslab_agent.common.errors import InputError
+    from gwaslab_agent.common.registry import check_needs
+
+    class Table:
+        data = pd.DataFrame({"CHR": [1]})
+
+    with pytest.raises(InputError) as e:
+        check_needs(Table(), ["MLOG10P|P"], op_name="ops.get_lead")
+    assert (e.value.hint_op, e.value.hint_command) == (
+        "qc.fill_data", "gwaslab-agent qc fill-data --in IN.gsf --cols MLOG10P --out IN.gsf")

@@ -148,7 +148,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, style)
         return fig
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
+    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_mqq(
         self,
         *,
@@ -225,7 +225,7 @@ matplotlib.figure.Figure
                        species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
+    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_manhattan(
         self,
         *,
@@ -516,7 +516,7 @@ matplotlib.figure.Figure
         """Recombination rate in ``region`` (see :func:`region_recombination`)."""
         return region_recombination(region, build, log=self.log, verbose=verbose)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"], topic="plot_effect")
+    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"], topic="plot_effect")
     def plot_trumpet(
         self,
         *,
@@ -622,7 +622,7 @@ matplotlib.figure.Figure
             build=self._plot_build(build), style=style, style_overrides=style_overrides, out=out, title=title,
             xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
+    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
     def plot_phenogram(
         self,
         *,

@@ -57,7 +57,7 @@ gwaslab-agent run harmonize-standard --in RAW --out-dir DIR \
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
 
-Step requirements: `viz.plot_mqq`: Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`).
+Step requirements: `viz.plot_mqq`: network access for some options or files not cached yet (see the parameters), Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`).
 
 Steps:
 
@@ -105,7 +105,7 @@ gwaslab-agent run lead-and-novel --in RAW --out-dir DIR
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
 
-Step requirements: `analysis.get_novel`: network access for some options or files not cached yet (see the parameters).
+Step requirements: `ops.get_lead`: network access for some options or files not cached yet (see the parameters); `analysis.get_novel`: network access for some options or files not cached yet (see the parameters).
 
 Steps:
 
@@ -155,7 +155,7 @@ gwaslab-agent run plot-standard --in RAW --out-dir DIR
 
 Inputs: `sumstats` (sumstats, fmt `${sumstats_fmt}`).
 
-Step requirements: `viz.plot_mqq`: Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`); `viz.plot_qq`: Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`).
+Step requirements: `viz.plot_mqq`: network access for some options or files not cached yet (see the parameters), Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`); `viz.plot_qq`: Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`).
 
 Steps:
 

@@ -17118,7 +17118,9 @@
    "output": "table",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "network:optional"
+   ],
    "topic": "annotation",
    "see_also": null,
    "accepts_kwargs": false,
@@ -19383,7 +19385,9 @@
     "MLOG10P|P"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "network:optional"
+   ],
    "topic": "select",
    "see_also": null,
    "accepts_kwargs": false,
@@ -19642,7 +19646,9 @@
    "output": "table",
    "needs": [],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "network:optional"
+   ],
    "topic": "select",
    "see_also": null,
    "accepts_kwargs": false,
@@ -20403,7 +20409,9 @@
     "POS"
    ],
    "produces": [],
-   "requires": [],
+   "requires": [
+    "network:optional"
+   ],
    "topic": "select",
    "see_also": null,
    "accepts_kwargs": false,
@@ -29137,6 +29145,7 @@
    "needs": [],
    "produces": [],
    "requires": [
+    "network:optional",
     "extra:matplotlib"
    ],
    "topic": "plot_effect",
@@ -31435,6 +31444,7 @@
    ],
    "produces": [],
    "requires": [
+    "network:optional",
     "extra:matplotlib"
    ],
    "topic": "plot_genome",
@@ -31800,6 +31810,7 @@
    ],
    "produces": [],
    "requires": [
+    "network:optional",
     "extra:matplotlib"
    ],
    "topic": "plot_genome",
@@ -32156,6 +32167,7 @@
    ],
    "produces": [],
    "requires": [
+    "network:optional",
     "extra:matplotlib"
    ],
    "topic": "plot_genome",
@@ -32764,6 +32776,7 @@
    ],
    "produces": [],
    "requires": [
+    "network:optional",
     "extra:matplotlib"
    ],
    "topic": "plot_genome",
@@ -36891,6 +36904,7 @@
    ],
    "produces": [],
    "requires": [
+    "network:optional",
     "extra:matplotlib"
    ],
    "topic": "plot_genome",
@@ -37662,6 +37676,7 @@
    ],
    "produces": [],
    "requires": [
+    "network:optional",
     "extra:matplotlib"
    ],
    "topic": "plot_effect",

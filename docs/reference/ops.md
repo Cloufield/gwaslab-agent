@@ -53,7 +53,7 @@ Return the variants annotated with their nearest gene (LOCATION, GENE).
       --out result.tsv
     ```
 
-input `sumstats`; output `table`.
+input `sumstats`; output `table`; requires `network:optional`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -470,7 +470,7 @@ Return the lead variants of the significant loci.
     gwaslab-agent loci lead --in s.gsf --out result.tsv
     ```
 
-input `sumstats`; output `table`; needs `CHR`, `POS`, `MLOG10P|P`.
+input `sumstats`; output `table`; needs `CHR`, `POS`, `MLOG10P|P`; requires `network:optional`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -504,7 +504,7 @@ Extract joint lead variants across studies, using the smallest P of each variant
       --out result.tsv
     ```
 
-input `multi` (n_inputs >=2); output `table`.
+input `multi` (n_inputs >=2); output `table`; requires `network:optional`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -603,7 +603,7 @@ Return the top variant of each locus ranked by a numeric score (signal density b
     gwaslab-agent loci get-top --in s.gsf --out result.tsv
     ```
 
-input `sumstats`; output `table`; needs `CHR`, `POS`.
+input `sumstats`; output `table`; needs `CHR`, `POS`; requires `network:optional`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

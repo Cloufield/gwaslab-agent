@@ -71,7 +71,7 @@ SumstatsMulti
         self.data = filter_value(self.data, expr=expr, log=self.log)
         return self
 
-    @op(group="ops", input="multi", n_inputs=">=2", output="table", topic="select")
+    @op(requires=["network:optional"], group="ops", input="multi", n_inputs=">=2", output="table", topic="select")
     def get_lead_multi(
         self,
         *,

@@ -159,7 +159,7 @@ Compare the effect sizes of the lead variants of the two studies.
       --out result.png
     ```
 
-input `multi` (n_inputs 2); output `figure`; requires `extra:matplotlib`.
+input `multi` (n_inputs 2); output `figure`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -439,7 +439,7 @@ Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P).
     gwaslab-agent plot manhattan --in s.gsf --out result.png
     ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -478,7 +478,7 @@ Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 dow
     gwaslab-agent plot miami --in a.gsf --in b.gsf --out result.png
     ```
 
-input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
+input `multi` (n_inputs 2); output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -516,7 +516,7 @@ Manhattan plot and QQ plot side by side, on one -log10(P) range.
     gwaslab-agent plot mqq --in s.gsf --out result.png
     ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -589,7 +589,7 @@ Karyotype-style phenogram: chromosomes from cytobands with lead variants marked.
     gwaslab-agent plot phenogram --in s.gsf --out result.png
     ```
 
-input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
+input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1095,7 +1095,7 @@ Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or r
     gwaslab-agent plot stacked --in a.gsf --in b.gsf --out result.png
     ```
 
-input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
+input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1177,7 +1177,7 @@ Trumpet plot: effect size of significant variants against MAF, with power curves
     gwaslab-agent plot trumpet --in s.gsf --out result.png
     ```
 
-input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `extra:matplotlib`.
+input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `network:optional`, `extra:matplotlib`.
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

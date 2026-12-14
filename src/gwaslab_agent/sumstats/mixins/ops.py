@@ -224,7 +224,7 @@ class OpsMixin:
         self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log)
         return self
 
-    @op(group="ops", input="sumstats", output="table", topic="select", needs=("CHR", "POS", "MLOG10P|P"))
+    @op(requires=["network:optional"], group="ops", input="sumstats", output="table", topic="select", needs=("CHR", "POS", "MLOG10P|P"))
     def get_lead(self, *, sig_level: float = 5e-8, window_kb: int = 500, use_p: bool = False,
                  anno: bool = False, wc_correction: bool = False, build: Optional[str] = None,
                  source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -272,7 +272,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(group="ops", input="sumstats", output="table", needs=["CHR", "POS"], topic="select")
+    @op(requires=["network:optional"], group="ops", input="sumstats", output="table", needs=["CHR", "POS"], topic="select")
     def get_top(self, *, by: str = "DENSITY", min_value: Optional[float] = None, window_kb: int = 500,
                 density_window_kb: int = 100, anno: bool = False, build: Optional[str] = None,
                 source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -428,7 +428,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(group="ops", input="sumstats", output="table", topic="annotation")
+    @op(requires=["network:optional"], group="ops", input="sumstats", output="table", topic="annotation")
     def annotate_genes(self, *, build: Optional[str] = None, source: Literal['ensembl', 'refseq'] = "ensembl",
                        gtf_path: Optional[Path] = None, out: Optional[Path] = None,
                        verbose: bool = True) -> pd.DataFrame:

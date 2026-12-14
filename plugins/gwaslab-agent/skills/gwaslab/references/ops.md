@@ -1533,7 +1533,7 @@ Input files may be raw summary statistics or GSF.
 
 Return the variants annotated with their nearest gene (LOCATION, GENE).
 
-input `sumstats`, output `table`
+input `sumstats`, output `table`, requires network:optional
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1790,7 +1790,7 @@ Input files may be raw summary statistics or GSF.
 
 Return the lead variants of the significant loci.
 
-input `sumstats`, output `table`, needs CHR, POS, MLOG10P|P
+input `sumstats`, output `table`, needs CHR, POS, MLOG10P|P, requires network:optional
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1811,7 +1811,7 @@ Op ID `ops.get_lead_multi` · Python `gwaslab_agent.SumstatsMulti.lead_variants`
 
 Extract joint lead variants across studies, using the smallest P of each variant over all studies.
 
-input `multi`, n_inputs >=2, output `table`
+input `multi`, n_inputs >=2, output `table`, requires network:optional
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1880,7 +1880,7 @@ Input files may be raw summary statistics or GSF.
 
 Return the top variant of each locus ranked by a numeric score (signal density by default).
 
-input `sumstats`, output `table`, needs CHR, POS
+input `sumstats`, output `table`, needs CHR, POS, requires network:optional
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2790,7 +2790,7 @@ Op ID `viz.plot_compare_effect` · Python `gwaslab_agent.SumstatsMulti.plot_comp
 
 Compare the effect sizes of the lead variants of the two studies.
 
-input `multi`, n_inputs 2, output `figure`, requires extra:matplotlib
+input `multi`, n_inputs 2, output `figure`, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2986,7 +2986,7 @@ Input files may be raw summary statistics or GSF.
 
 Genome-wide Manhattan plot of -log10(P) (MLOG10P, or -log10 of P).
 
-input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
+input `sumstats`, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3013,7 +3013,7 @@ Op ID `viz.plot_miami` · Python `gwaslab_agent.SumstatsMulti.plot_miami`
 
 Miami plot: mirrored Manhattan plots of the two studies (study 1 up, study 2 down).
 
-input `multi`, n_inputs 2, output `figure`, needs CHR, POS, requires extra:matplotlib
+input `multi`, n_inputs 2, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3043,7 +3043,7 @@ Input files may be raw summary statistics or GSF.
 
 Manhattan plot and QQ plot side by side, on one -log10(P) range.
 
-input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
+input `sumstats`, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3094,7 +3094,7 @@ Input files may be raw summary statistics or GSF.
 
 Karyotype-style phenogram: chromosomes from cytobands with lead variants marked.
 
-input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
+input `sumstats`, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3438,7 +3438,7 @@ Op ID `viz.plot_stacked` · Python `gwaslab_agent.SumstatsMulti.plot_stacked`
 
 Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or regional panels.
 
-input `multi`, n_inputs >=2, output `figure`, needs CHR, POS, requires extra:matplotlib
+input `multi`, n_inputs >=2, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3499,7 +3499,7 @@ Input files may be raw summary statistics or GSF.
 
 Trumpet plot: effect size of significant variants against MAF, with power curves.
 
-input `sumstats`, output `figure`, needs BETA, EAF, requires extra:matplotlib
+input `sumstats`, output `figure`, needs BETA, EAF, requires network:optional, extra:matplotlib
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
