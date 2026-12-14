@@ -62,16 +62,16 @@ if [[ "${OFFLINE:-}" == "1" ]]; then
 fi
 
 echo ""
-echo "=== [6] Novel loci for a trait (EFO_0009454) ==="
-gwaslab-agent analysis get-novel --in "$OUT/s.gsf" --efo EFO_0009454 --out "$OUT/novel_trait1.tsv"
+echo "=== [6] Novel loci for a trait (MONDO_0001126) ==="
+gwaslab-agent analysis get-novel --in "$OUT/s.gsf" --efo MONDO_0001126 --out "$OUT/novel_trait1.tsv"
 
 echo ""
 echo "=== [7] Only the novel loci ==="
-gwaslab-agent analysis get-novel --in "$OUT/s.gsf" --efo EFO_0009454 --only-novel --out "$OUT/novel_only.tsv"
+gwaslab-agent analysis get-novel --in "$OUT/s.gsf" --efo MONDO_0001126 --only-novel --out "$OUT/novel_only.tsv"
 
 echo ""
 echo "=== [8] Several traits ==="
-gwaslab-agent analysis get-novel --in "$OUT/s.gsf" --efo EFO_0009454 EFO_0004607 --out "$OUT/novel_multi_trait.tsv"
+gwaslab-agent analysis get-novel --in "$OUT/s.gsf" --efo MONDO_0001126 MONDO_0005412 --out "$OUT/novel_multi_trait.tsv"
 
 echo ""
 echo "Done. Output files written under $OUT/"
