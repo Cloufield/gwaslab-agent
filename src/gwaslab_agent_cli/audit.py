@@ -273,8 +273,10 @@ def sample_run(op: dict[str, Any], root: Path) -> list[str]:
     if op["input"] != "sumstats":
         return [f"Not run: input is {op['input']!r}; run it by hand."]
     required = [p["name"] for p in op.get("params", []) if p["required"]]
-    if required or op["requires"]:
-        return [f"Not run: needs {', '.join(required + op['requires'])}; run it by hand."]
+    # network:optional ops run offline with their defaults (e.g. anno=False)
+    blocking = [r for r in op["requires"] if r != "network:optional"]
+    if required or blocking:
+        return [f"Not run: needs {', '.join(required + blocking)}; run it by hand."]
     s = gl.load(str(root / SAMPLE), fmt="gwaslab", build="19", verbose=False)
     checked = op["group"] != "qc"  # qc ops run on the raw load: after basic_check nothing is left to fix
     if checked:

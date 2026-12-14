@@ -16,7 +16,7 @@ The graph covers 18 packages and 417 modules in six layers. Upward imports: 1. T
 <div class="arx-static gl-diagram-scroll" role="region" aria-label="Architecture layers" tabindex="0">
 <table><thead><tr><th>Layer</th><th>Package</th><th>Modules</th><th>Lines</th><th>Ops</th><th>Role</th></tr></thead><tbody>
 <tr><td>L5</td><td><code>gwaslab_agent</code></td><td>3</td><td>220</td><td></td><td>Python API for summary statistics, phenotypes and analysis</td></tr>
-<tr><td>L5</td><td><code>gwaslab_agent_cli</code></td><td>21</td><td>4618</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
+<tr><td>L5</td><td><code>gwaslab_agent_cli</code></td><td>21</td><td>4620</td><td></td><td>the `gwaslab` command: generated from the op manifest, JSON results</td></tr>
 <tr><td>L5</td><td><code>_gwaslab_agent_catalog</code></td><td>1</td><td>131</td><td></td><td>lightweight reader for the operation catalog and built-in pipelines</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.pipeline</code></td><td>4</td><td>791</td><td></td><td>YAML pipelines, runner and provenance</td></tr>
 <tr><td>L4</td><td><code>gwaslab_agent.api</code></td><td>9</td><td>3790</td><td>55</td><td>gl.* functions registered as ops</td></tr>

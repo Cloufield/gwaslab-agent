@@ -16,7 +16,7 @@ INPUT_LABELS = {"sumstats": "one study", "multi": "multi-study", "none": "no inp
 
 
 def _cli_anchor(o: dict[str, Any]) -> str:
-    return "../" + o["links"]["reference"]  # relative to docs/reference/explorer.md
+    return "../" + o["links"]["reference"]  # zensical resolves raw-HTML links from the .md file; renders as ../../reference/... on the page
 
 
 def _op_item(o: dict[str, Any], also: bool = False) -> str:
