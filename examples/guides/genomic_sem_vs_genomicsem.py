@@ -30,7 +30,8 @@ def write_r_inputs(m, factor, user, n_random=3000, n_failed=300, seed=7):
         d = t[["rsID", "EA", "NEA", f"BETA_{i}", f"SE_{i}"]].dropna()
         pd.DataFrame({"SNP": d["rsID"], "N": n, "Z": d[f"BETA_{i}"] / d[f"SE_{i}"],
                       "A1": d["EA"], "A2": d["NEA"]}).to_csv(f"r_{name}.sumstats", sep="\t", index=False)
-    f, u = factor.data, user.data
+    # SNPs without an rsID cannot be matched with the R inputs
+    f, u = factor.data[factor.data["rsID"].notna()], user.data[user.data["rsID"].notna()]
     fitted = f[f["Q_SNP_DF"].notna() | ~f["CONVERGED"]]
     rng = np.random.default_rng(seed)
     pick = set(rng.choice(fitted["rsID"].to_numpy(), n_random, replace=False))
