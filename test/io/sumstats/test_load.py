@@ -220,19 +220,15 @@ class TestPreformatInputFormats(unittest.TestCase):
         with open(plink_path, 'w') as f:
             f.write(plink_data)
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=plink_path,
-                fmt="plink"
-            )
-            
-            self.assertGreater(len(result), 0)
-            # Check that key columns are present
-            self.assertIn("CHR", result.columns)
-            self.assertIn("POS", result.columns)
-        except Exception as e:
-            # If format not available, skip test
-            self.skipTest(f"PLINK format not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=plink_path,
+            fmt="plink"
+        )
+
+        self.assertGreater(len(result), 0)
+        # Check that key columns are present
+        self.assertIn("CHR", result.columns)
+        self.assertIn("POS", result.columns)
     
     def test_load_plink2_format(self):
         """Test loading PLINK2 format with #CHROM header"""
@@ -259,26 +255,23 @@ class TestPreformatInputFormats(unittest.TestCase):
     def test_load_regenie_format(self):
         """Test loading REGENIE format"""
         regenie_path = os.path.join(self.temp_dir, "regenie_test.regenie")
-        # REGENIE format: CHROM GENPOS ID ALLELE0 ALLELE1 A1FREQ INFO N TEST BETA SE CHISQ LOG10P EXTRA
-        regenie_data = """CHROM\tGENPOS\tID\tALLELE0\tALLELE1\tA1FREQ\tINFO\tN\tTEST\tBETA\tSE\tCHISQ\tLOG10P\tEXTRA
-1\t1000\trs1\tG\tA\t0.2\t0.95\t1000\tADD\t0.1\t0.01\t100.0\t3.0\t
-1\t2000\trs2\tC\tT\t0.15\t0.92\t1000\tADD\t0.15\t0.015\t100.0\t3.3\t
-2\t3000\trs3\tA\tG\t0.3\t0.98\t1000\tADD\t0.2\t0.02\t100.0\t4.0\t"""
+        # REGENIE format: CHROM GENPOS ID ALLELE0 ALLELE1 A1FREQ INFO N TEST BETA SE CHISQ LOG10P
+        regenie_data = """CHROM GENPOS ID ALLELE0 ALLELE1 A1FREQ INFO N TEST BETA SE CHISQ LOG10P
+1 1000 rs1 G A 0.2 0.95 1000 ADD 0.1 0.01 100.0 3.0
+1 2000 rs2 C T 0.15 0.92 1000 ADD 0.15 0.015 100.0 3.3
+2 3000 rs3 A G 0.3 0.98 1000 ADD 0.2 0.02 100.0 4.0"""
         
         with open(regenie_path, 'w') as f:
             f.write(regenie_data)
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=regenie_path,
-                fmt="regenie"
-            )
-            
-            self.assertGreater(len(result), 0)
-            self.assertIn("CHR", result.columns)
-            self.assertIn("POS", result.columns)
-        except Exception as e:
-            self.skipTest(f"REGENIE format not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=regenie_path,
+            fmt="regenie"
+        )
+        
+        self.assertGreater(len(result), 0)
+        self.assertIn("CHR", result.columns)
+        self.assertIn("POS", result.columns)
     
     def test_load_vcf_format(self):
         """Test loading VCF format"""
@@ -297,17 +290,14 @@ class TestPreformatInputFormats(unittest.TestCase):
         with open(vcf_path, 'w') as f:
             f.write(vcf_data)
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=vcf_path,
-                fmt="vcf"
-            )
-            
-            self.assertGreater(len(result), 0)
-            self.assertIn("CHR", result.columns)
-            self.assertIn("POS", result.columns)
-        except Exception as e:
-            self.skipTest(f"VCF format not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=vcf_path,
+            fmt="vcf"
+        )
+        
+        self.assertGreater(len(result), 0)
+        self.assertIn("CHR", result.columns)
+        self.assertIn("POS", result.columns)
     
     def test_load_saige_format(self):
         """Test loading SAIGE format"""
@@ -321,41 +311,39 @@ class TestPreformatInputFormats(unittest.TestCase):
         with open(saige_path, 'w') as f:
             f.write(saige_data)
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=saige_path,
-                fmt="saige"
-            )
-            
-            self.assertGreater(len(result), 0)
-            self.assertIn("CHR", result.columns)
-            self.assertIn("POS", result.columns)
-        except Exception as e:
-            self.skipTest(f"SAIGE format not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=saige_path,
+            fmt="saige"
+        )
+        
+        self.assertGreater(len(result), 0)
+        self.assertIn("CHR", result.columns)
+        self.assertIn("POS", result.columns)
     
     def test_load_ldsc_format(self):
         """Test loading LDSC format"""
         ldsc_path = os.path.join(self.temp_dir, "ldsc_test.txt")
         # LDSC format: SNP CHR BP A1 A2 N Z
-        ldsc_data = """SNP\tCHR\tBP\tA1\tA2\tN\tZ
-rs1\t1\t1000\tA\tG\t1000\t10.0
-rs2\t1\t2000\tT\tC\t1000\t10.0
-rs3\t2\t3000\tG\tA\t1000\t10.0"""
+        # Munged LDSC sumstats carry no coordinates: SNP A1 A2 N Z
+        ldsc_data = """SNP\tA1\tA2\tN\tZ
+rs1\tA\tG\t1000\t10.0
+rs2\tT\tC\t1000\t10.0
+rs3\tG\tA\t1000\t10.0"""
         
         with open(ldsc_path, 'w') as f:
             f.write(ldsc_data)
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=ldsc_path,
-                fmt="ldsc"
-            )
-            
-            self.assertGreater(len(result), 0)
-            self.assertIn("CHR", result.columns)
-            self.assertIn("POS", result.columns)
-        except Exception as e:
-            self.skipTest(f"LDSC format not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=ldsc_path,
+            fmt="ldsc"
+        )
+        
+        self.assertGreater(len(result), 0)
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result["rsID"].tolist(), ["rs1", "rs2", "rs3"])
+        self.assertEqual(result["EA"].astype(str).tolist(), ["A", "T", "G"])
+        self.assertEqual(result["NEA"].astype(str).tolist(), ["G", "C", "A"])
+        self.assertIn("Z", result.columns)
     
     def test_load_metal_format(self):
         """Test loading METAL format"""
@@ -369,17 +357,14 @@ rs3\tG\tA\t0.3\t0.01\t0.25\t0.35\t0.2\t0.02\t0.0001\t+++\t0.0\t0.0\t2\t1.0"""
         with open(metal_path, 'w') as f:
             f.write(metal_data)
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=metal_path,
-                fmt="metal"
-            )
-            
-            self.assertGreater(len(result), 0)
-            # METAL uses MarkerName which should be converted to SNPID
-            self.assertIn("SNPID", result.columns)
-        except Exception as e:
-            self.skipTest(f"METAL format not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=metal_path,
+            fmt="metal"
+        )
+        
+        self.assertGreater(len(result), 0)
+        # METAL uses MarkerName which should be converted to SNPID
+        self.assertIn("SNPID", result.columns)
     
     def test_load_compressed_file(self):
         """Test loading compressed (.gz) file"""
@@ -470,46 +455,40 @@ class TestPreformatInputWithAtSymbolAndFormats(unittest.TestCase):
         
         base_path = os.path.join(self.temp_dir, "chr@.assoc")
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=base_path,
-                fmt="plink"
-            )
-            
-            self.assertGreater(len(result), 0)
-            self.assertIn("CHR", result.columns)
-            # Should have data from multiple chromosomes
-            unique_chrs = result["CHR"].unique()
-            self.assertGreaterEqual(len(unique_chrs), 1)
-        except Exception as e:
-            self.skipTest(f"PLINK format with @ symbol not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=base_path,
+            fmt="plink"
+        )
+        
+        self.assertGreater(len(result), 0)
+        self.assertIn("CHR", result.columns)
+        # Should have data from multiple chromosomes
+        unique_chrs = result["CHR"].unique()
+        self.assertGreaterEqual(len(unique_chrs), 1)
     
     def test_load_regenie_format_with_at_symbol(self):
         """Test loading REGENIE format files split by chromosome using @ symbol"""
         # Create REGENIE format files for multiple chromosomes
         for chr_num in [1, 2]:
             regenie_path = os.path.join(self.temp_dir, f"chr{chr_num}.regenie")
-            regenie_data = f"""CHROM\tGENPOS\tID\tALLELE0\tALLELE1\tA1FREQ\tINFO\tN\tTEST\tBETA\tSE\tCHISQ\tLOG10P\tEXTRA
-{chr_num}\t{1000 + chr_num * 100}\trs{chr_num}_1\tG\tA\t0.2\t0.95\t1000\tADD\t0.1\t0.01\t100.0\t3.0\t
-{chr_num}\t{2000 + chr_num * 100}\trs{chr_num}_2\tC\tT\t0.15\t0.92\t1000\tADD\t0.15\t0.015\t100.0\t3.3\t"""
+            regenie_data = f"""CHROM GENPOS ID ALLELE0 ALLELE1 A1FREQ INFO N TEST BETA SE CHISQ LOG10P
+{chr_num} {1000 + chr_num * 100} rs{chr_num}_1 G A 0.2 0.95 1000 ADD 0.1 0.01 100.0 3.0
+{chr_num} {2000 + chr_num * 100} rs{chr_num}_2 C T 0.15 0.92 1000 ADD 0.15 0.015 100.0 3.3"""
             
             with open(regenie_path, 'w') as f:
                 f.write(regenie_data)
         
         base_path = os.path.join(self.temp_dir, "chr@.regenie")
         
-        try:
-            result = _preformat(log=Log(), 
-                sumstats=base_path,
-                fmt="regenie"
-            )
-            
-            self.assertGreater(len(result), 0)
-            self.assertIn("CHR", result.columns)
-            unique_chrs = result["CHR"].unique()
-            self.assertGreaterEqual(len(unique_chrs), 1)
-        except Exception as e:
-            self.skipTest(f"REGENIE format with @ symbol not available: {e}")
+        result = _preformat(log=Log(), 
+            sumstats=base_path,
+            fmt="regenie"
+        )
+        
+        self.assertGreater(len(result), 0)
+        self.assertIn("CHR", result.columns)
+        unique_chrs = result["CHR"].unique()
+        self.assertGreaterEqual(len(unique_chrs), 1)
 
 
 class TestPreformatWorkflowAndPriority(unittest.TestCase):
