@@ -1053,18 +1053,6 @@ pd.DataFrame
     sumstats = sumstats.copy(deep=False)  # EA, NEA and STATUS are written in place below
     ea, nea, status = "EA", "NEA", "STATUS"
 
-    ############################################################################################
-    #try:
-    #    ea_missing = sum(sumstats[ea].isna())
-    #    nea_missing = sum(sumstats[nea].isna())
-    #    if sum(ea_missing)>0:
-    #        log.write(" -Converting {} missing EA to letter N.".format(ea_missing))
-    #        sumstats[ea] = sumstats[ea].add_categories("N").fillna("N")
-    #    if sum(sumstats[nea].isna())>0:
-    #        log.write(" -Converting {} missing NEA to letter N.".format(nea_missing))
-    #        sumstats[nea] = sumstats[nea].add_categories("N").fillna("N")
-    #except:
-    #    pass
 
     log.write(" -Converted all bases to string datatype and UPPERCASE", verbose=verbose)
     # Performance optimization: Compute uppercase once and reuse for categories

@@ -1,4 +1,6 @@
 '''(c) 2014 Brendan Bulik-Sullivan and Hilary Finucane
+Vendored from LDSC (https://github.com/bulik/ldsc, GPL-3.0) and modified for GWASLab;
+see this file's git history for the changes.
 
 This module deals with getting all the data needed for LD Score regression from files
 into memory and checking that the input makes sense. There is no math here. LD Score

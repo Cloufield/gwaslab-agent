@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use GWASLab, please cite the preprint below."
+title: "GWASLab"
+type: software
+version: "5.0.0"
+license: GPL-3.0-only
+repository-code: "https://github.com/Cloufield/gwaslab-agent"
+url: "https://cloufield.github.io/gwaslab-agent/"
+authors:
+  - family-names: He
+    given-names: Yunye
+preferred-citation:
+  type: article
+  title: "GWASLab: a Python package for processing and visualizing GWAS summary statistics"
+  authors:
+    - family-names: He
+      given-names: Y.
+    - family-names: Koido
+      given-names: M.
+    - family-names: Shimmori
+      given-names: Y.
+    - family-names: Kamatani
+      given-names: Y.
+  journal: "Jxiv"
+  year: 2023
+  doi: "10.51094/jxiv.370"
