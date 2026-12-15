@@ -241,6 +241,34 @@ source_modules = [
 ]
 forbidden_modules = ["matplotlib", "seaborn"]
 
+[[tool.importlinter.contracts]]
+# ARCHITECTURE.md §5.1 and §7.1: polars is imported directly only by common/frames.py and the
+# listed modules. Indirect use through common/frames.py is the intended route.
+name = "polars only in frames and the §7.1 modules"
+type = "forbidden"
+source_modules = ["gwaslab_agent", "gwaslab_agent_cli"]
+forbidden_modules = ["polars"]
+allow_indirect_imports = true
+ignore_imports = [
+  "gwaslab_agent.analysis.clumping_native -> polars",
+  "gwaslab_agent.common.frames -> polars",
+  "gwaslab_agent.io.formats.gtf -> polars",
+  "gwaslab_agent.io.formats.parquet -> polars",
+  "gwaslab_agent.io.formats.tabular -> polars",
+  "gwaslab_agent.ops.filter -> polars",
+  "gwaslab_agent.ops.merge -> polars",
+  "gwaslab_agent.ops.meta -> polars",
+  "gwaslab_agent.ops.simulate_ld -> polars",
+  "gwaslab_agent.ops.simulate_variants -> polars",
+  "gwaslab_agent.ops.simulate_vcf -> polars",
+  "gwaslab_agent.qc.fix_allele -> polars",
+  "gwaslab_agent.qc.fix_chr_pos -> polars",
+  "gwaslab_agent.qc.fix_sumstats -> polars",
+  "gwaslab_agent.reference.gene_annotation -> polars",
+  "gwaslab_agent.reference.hapmap3 -> polars",
+  "gwaslab_agent.schema.status.code -> polars",
+]
+
 [tool.ruff.lint]
 # The rules of ARCHITECTURE.md §6 plus pyflakes, listed explicitly so a new ruff
 # release does not change what `ruff check src` enforces.

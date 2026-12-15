@@ -1595,6 +1595,15 @@ Accelerated (target list; each subject to the gate):
 Not accelerated: `algorithm/` (numpy), `viz/` (matplotlib), `analysis/` (bound by external
 tools), `harmonize/assign_rsid` (bound by tabix/bcftools lookups).
 
+Modules that import polars directly, as enforced by the `polars only in frames and the §7.1
+modules` contract in `pyproject.toml`: `common/frames.py`; the accelerators above that have
+landed (`qc/fix_sumstats`, `qc/fix_chr_pos`, `qc/fix_allele`, `ops/filter`, `ops/merge`,
+`ops/meta`, `reference/hapmap3`, `io/formats/gtf`); and `io/formats/parquet`,
+`io/formats/tabular` (readers), `ops/simulate_ld`, `ops/simulate_variants`,
+`ops/simulate_vcf` (simulation tables), `analysis/clumping_native`,
+`reference/gene_annotation` and `schema/status/code`. A new module joins the list only by
+adding it to the contract's `ignore_imports`.
+
 Conversion: numeric columns convert without copying; string columns copy unless pandas holds
 them as `string[pyarrow]`. Whether canonical dtypes in the `schema/headers` packs switch
 SNPID, rsID, EA, NEA to `string[pyarrow]` is decided by the conversion benchmark in §8
