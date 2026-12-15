@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gwaslab-agent"
-version = "5.0.0"
+version = "5.0.1"
 description = "Process and analyze GWAS summary statistics from Python, the command line, or an AI agent"
 keywords = ["GWAS", "summary statistics", "genetics", "bioinformatics", "harmonization", "LDSC", "fine-mapping", "Mendelian randomization"]
 classifiers = [

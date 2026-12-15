@@ -1,8 +1,11 @@
 # Update Logs
 
-# Unreleased
+# v5.0.1 20261215
+
+No calculated result changes.
 
 - **Read-only data directory.** When `~/.gwaslab_agent/` cannot be written (a read-only home, as in some agent sandboxes), files already downloaded are still found, and a registry write fails with a `DependencyError` (exit 4) that says to set `GWASLAB_AGENT_DATA_DIR` to a writable folder, instead of a bare `PermissionError` about `config.json.lock`. Looking up a registered file no longer takes the registry lock.
+- **Agent setup.** The agent install page and prompt install from PyPI (`pip install "gwaslab-agent[viz]"`); the skill tells agents that data warnings are in the log, not in the JSON `warnings` list, and adds a [troubleshooting guide](https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/workflows/troubleshooting.md) from symptom to cause (wrong reference build, ancestry or LD panel mismatch, filtering before basic check, unwritable data directory). [Use with agents](get-started/agents.md)
 
 # v5.0.0 20261215
 

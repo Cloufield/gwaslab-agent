@@ -13,6 +13,7 @@ after changing it, reinstall and regenerate the files that record it:
 ```bash
 python -m pip install -e .
 gwaslab-agent dev manifest
+gwaslab-agent dev skill-ref
 gwaslab-agent dev docs
 gwaslab-agent dev check
 ```

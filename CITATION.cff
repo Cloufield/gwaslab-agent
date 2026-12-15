@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use GWASLab, please cite the preprint below."
 title: "GWASLab"
 type: software
-version: "5.0.0"
+version: "5.0.1"
 license: GPL-3.0-only
 repository-code: "https://github.com/Cloufield/gwaslab-agent"
 url: "https://cloufield.github.io/gwaslab-agent/"
