@@ -45,7 +45,6 @@
   "common/package_data.py",
   "common/patterns.py",
   "common/tools.py",
-  "common/version.py",
   "harmonize/casting.py",
   "harmonize/check_af.py",
   "harmonize/infer_af.py",

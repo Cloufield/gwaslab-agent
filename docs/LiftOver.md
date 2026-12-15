@@ -1,6 +1,6 @@
 # Liftover
 
-GWASLab converts the 1-based `CHR` and `POS` coordinates in a study using UCSC chain files. GRCh37 ↔ GRCh38 uses the UCSC chains: a repository checkout reads its copies, and an installed package downloads them from UCSC on first use. Pass `chain_path` and the target build to use a different chain.
+GWASLab converts the 1-based `CHR` and `POS` coordinates in a study using UCSC chain files. GRCh37 ↔ GRCh38 uses the UCSC chains: a repository checkout reads its copies, and an installed package downloads them from UCSC on first use, which needs the `ref` extra (`pip install 'gwaslab-agent[ref]'`). Pass `chain_path` and the target build to use a different chain.
 
 ```python
 study.liftover(to_build="38")

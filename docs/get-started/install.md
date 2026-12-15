@@ -8,8 +8,9 @@ package on PyPI is GWASLab 4.x, which v5 does not replace; see
 ## Published release
 
 The package-index commands below install the latest published release. The v5
-examples on this site require GWASLab 5.0.0 or newer. While the v5 release is
-pending on the index, use the development checkout below.
+examples on this site require GWASLab 5.0.0 or newer; releases before 5.0.0 on the
+index are an unrelated prototype. The tutorial and examples read data from the
+repository, so run them from the development checkout below.
 
 === "pip"
 

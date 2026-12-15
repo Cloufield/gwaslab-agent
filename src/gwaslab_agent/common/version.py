@@ -1,3 +1,7 @@
+import tomllib
+from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 from typing import Dict, Optional
 from gwaslab_agent.common.log import Log
 import sys
@@ -16,13 +20,22 @@ def _get_version() -> str:
 """
     return "v{}".format(gwaslab_info()["version"])
 
+@lru_cache(maxsize=1)
+def _package_version() -> str:
+    """Version from ``pyproject.toml``, its only source: the installed distribution metadata,
+    else, in a source checkout without an install, ``pyproject.toml`` itself."""
+    try:
+        return version("gwaslab-agent")
+    except PackageNotFoundError:
+        pyproject = Path(__file__).resolve().parents[3] / "pyproject.toml"
+        if pyproject.is_file():
+            return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
+        return "unknown"
+
+
 def gwaslab_info() -> Dict[str, str]:
     """Return version meta information.
 """
-    dic: Dict[str, str] = {
-       "version":"5.0.0",
-       "release_date":"20261123"
-    }
-    return dic   
+    return {"version": _package_version()}
 
 ## External tool checks moved to gwaslab_agent.extension

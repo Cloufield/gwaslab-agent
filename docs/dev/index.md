@@ -15,3 +15,7 @@ Trace imports between packages in [Package architecture](../reference/architectu
 ## Documentation
 
 [Edit a guide](edit-a-guide.md), use the [diagram components](components.md) to illustrate a workflow, then [build and check the docs](docs-architecture.md) to preview the result.
+
+## Releases
+
+[Release a version](release.md): set the version, write the update log, build the files in CI and upload them to PyPI.
