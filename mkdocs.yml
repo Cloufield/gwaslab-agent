@@ -1,4 +1,7 @@
 site_name: GWASLab v5 for agents
+site_description: >-
+  GWASLab v5 (gwaslab-agent): process and analyze GWAS summary statistics from Python,
+  the command line or an AI agent such as Claude Code, Codex or DeepSeek Harness.
 site_author: HE Yunye
 site_url: https://cloufield.github.io/gwaslab-agent/
 repo_name: 'GitHub'

@@ -32,6 +32,24 @@ zensical build --clean
 
 The rendered site starts at `site/index.html`. GitHub Pages publishes the clean build from the documentation workflow.
 
+### Files for AI agents
+
+After the build, the documentation workflow adds the files that help agents find and read the site:
+
+```bash
+python scripts/build_agent_files.py site
+```
+
+| File | Contents |
+|---|---|
+| `<page>.md` | The Markdown source of every page, with snippet includes expanded. Each page links to it from its head and from the **View as Markdown** button. |
+| `llms.txt` | An index of the site for language models, following [llmstxt.org](https://llmstxt.org): the agent setup first, then every page in navigation order with its first sentence. |
+| `llms-full.txt` | The agent setup, installation, tutorial and core-concept pages in one file. |
+| `robots.txt` | Allows every crawler and names the sitemap. |
+| JSON-LD in `index.html` | `SoftwareSourceCode` metadata: name, version, license, repository and PyPI. |
+
+`llms.txt` follows the navigation in `mkdocs.yml`, so a new page appears there without other changes. To change a page's line in `llms.txt`, edit the first paragraph after its title, or add an entry to `DESCRIPTIONS` in the script.
+
 ## Rebuild generated pages
 
 The docs and skill builders read the saved operation manifest. Run these commands in order after changing the operation definitions. After editing a format under `formatbook/`, run `gwaslab-agent dev formatbook` first.

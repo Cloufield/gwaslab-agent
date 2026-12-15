@@ -16,6 +16,7 @@ on:
       - 'src/gwaslab_agent_cli/**'
       - 'test/**'
       - 'scripts/run_docs_tests.py'
+      - 'scripts/build_agent_files.py'
       - 'pyproject.toml'
       - '.github/workflows/deploy-docs.yml'
 
@@ -37,10 +38,19 @@ jobs:
         continue-on-error: true
         run: python scripts/run_docs_tests.py
       - run: zensical build --clean
+      - name: Add llms.txt, Markdown pages and robots.txt for agents
+        run: python scripts/build_agent_files.py site
       - name: Check case-sensitive reference routes
         run: |
           grep -Fq 'id="reference-data-for-handling-sumstats"' site/Reference/index.html
           grep -Fq 'id="ops-reference"' site/reference/index.html
+      - name: Check the files for agents
+        run: |
+          grep -Fq '](https://cloufield.github.io/gwaslab-agent/get-started/agents.md)' site/llms.txt
+          test -s site/llms-full.txt && test -s site/robots.txt
+          grep -Fq 'rel="alternate" type="text/markdown"' site/get-started/install/index.html
+          grep -Fq 'application/ld+json' site/index.html
+          if grep -rlF --include='*.md' -- '--8<--' site; then echo 'unexpanded snippet in a Markdown page'; exit 1; fi
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
