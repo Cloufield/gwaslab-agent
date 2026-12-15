@@ -28,6 +28,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`get_proxy`](#analysisget_proxy) | `ss.get_proxy` | sumstats | table | Find LD proxies in the sumstats for a list of variants, using a reference VCF. |
 | [`gwascatalog_trait`](#analysisgwascatalog_trait) | `gl.gwascatalog_trait` | none | sumstats | Fetch curated GWAS Catalog associations for a trait via REST API v2. |
 | [`infer_ancestry`](#analysisinfer_ancestry) | `ss.infer_ancestry` | sumstats | value | Infer the closest 1000 Genomes population from EAF by mean Fst. |
+| [`make_ld_annotations`](#analysismake_ld_annotations) | `gl.make_ld_annotations` | none | table | Make LDSC annotation files for a PLINK panel from BED regions, gene sets or binned values. |
 | [`process_vcf_to_hfd5`](#analysisprocess_vcf_to_hfd5) | `gl.process_vcf_to_hfd5` | none | files | Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup. |
 | [`run_ccgwas`](#analysisrun_ccgwas) | `ms.run_ccgwas` | multi | files | Case-case GWAS between two case-control studies with CC-GWAS (R). |
 | [`run_cojo`](#analysisrun_cojo) | `ss.run_cojo` | sumstats | table | Run conditional association or stepwise COJO on autosomal variants. |
@@ -278,6 +279,9 @@ input `none`; output `table`; requires `extra:pgenlib`.
 | `keep` | `--keep` | path | `null` | Samples to keep: IID, or FID and IID, per line. |
 | `maf` | `--maf` | float | `null` | Keep SNPs with MAF strictly above this value; monomorphic SNPs are always dropped. |
 | `print_snps` | `--print-snps` | path | `null` | SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only these SNPs are computed, which is faster when they are a small part of the panel. |
+| `pq_exp` | `--pq-exp` | float | `null` | Weight each SNP's annotation by ``(p(1-p))^pq_exp``, with ``p`` its allele frequency (LDSC ``--pq-exp``; 1 gives per-allele LD scores, ``--per-allele``). Columns get the suffix ``_S<pq_exp>`` and ``.M`` sums the weights. |
+| `ldcts` | `--ldcts` | path | `null` | Write an LDSC ``.ldcts`` file for ``estimate_h2_cts_by_ldsc``: each annotation column is a cell type, written as its own file set ``<out><name>.<chr>.l2.*`` (``@`` in ``out`` becomes ``<name>.@``) and listed on one line. All cell types are computed in one pass over the panel. Needs ``out`` and ``annot``. |
+| `control` | `--control` | str | `null` | Annotation column that is the control of every cell type (for LDSC-SEG, all genes); it is listed after each cell type in ``ldcts`` instead of on its own line. |
 | `chunk_size` | `--chunk-size` | int | `512` | SNPs per matrix product; affects speed and memory, not the result. |
 | `precision` | `--precision` | str ['double', 'single'] | `"double"` | Floating precision of the correlations; ``single`` is faster with about 1e-4 relative error. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
@@ -817,6 +821,42 @@ input `sumstats`; output `value`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`.
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 CLI input accepts a GSF or a raw summary-statistics table. For raw tables, see [input format and build flags](../CLI.md#inputs-and-outputs).
+
+## analysis.make_ld_annotations
+
+Make LDSC annotation files for a PLINK panel from BED regions, gene sets or binned values.
+
+=== "Python"
+
+    ```python
+    import gwaslab_agent as gl
+
+    gl.make_ld_annotations(bfile=BFILE)
+    ```
+
+=== "CLI"
+
+    ```bash
+    gwaslab-agent heritability make-ld-annotations --bfile BFILE \
+      --out result.tsv
+    ```
+
+input `none`; output `table`; requires `extra:pgenlib`.
+
+| Op parameter | CLI flag | Type | Default | Description |
+|---|---|---|---|---|
+| `bfile` | `--bfile` | path | required | PLINK prefix whose variants are annotated (``.bim`` or ``.pvar`` is read). ``@`` in the file name stands for chromosomes 1-22, one fileset each. |
+| `fmt` | `--fmt` | str ['bfile', 'pfile'] | `null` | Fileset format when both exist for the prefix. |
+| `out` | `--out` | str | `null` | Output prefix. Each chromosome writes ``<out><chr>.annot.gz`` (``@`` in ``out`` is replaced by the chromosome instead) with CHR, BP, SNP, CM and one column per annotation, the file ``compute_ld_scores(annot=...)`` reads. |
+| `bed` | `--bed` | list[str] | `null` | BED files; each gives one annotation, 1 for SNPs inside a region. Chromosome names may carry ``chr``. |
+| `gene_sets` | `--gene-sets` | list[str] | `null` | Gene set files with one gene per line; each gives one annotation, 1 for SNPs within ``window_kb`` of a gene in the set (LDSC-SEG). Needs ``gene_coord``. |
+| `gene_coord` | `--gene-coord` | path | `null` | Whitespace-separated table with columns GENE, CHR, START and END (1-based gene start and end), for example the ``ENSG_coord.txt`` of LDSC ``make_annot.py``. |
+| `window_kb` | `--window-kb` | float | `0.0` | Kilobases added on each side of every gene (LDSC-SEG uses 100). |
+| `merge` | `--merge` | bool | `true` | Annotate overlap with 1. ``False`` gives the number of BED regions or genes that contain the SNP. |
+| `names` | `--names` | list[str] | `null` | Annotation names for the ``bed`` files followed by the ``gene_sets`` files; the file names without extensions by default. |
+| `cts` | `--cts` | list[str] | `null` | Files of a continuous value per SNP (SNP ID and value, comma- or space-separated, no header; ``@`` for one file per chromosome) to bin as LDSC ``--cts-bin`` does. Every panel SNP needs a value. Several files give one annotation per combination of bins. |
+| `cts_breaks` | `--cts-breaks` | list[str] | `null` | Comma-separated break points for each ``cts`` file, such as ``"0.05,0.1,0.2"``. Bins are right-closed; values above the last break or below the first form the outer bins, named ``min`` and ``max``. |
+| `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.process_vcf_to_hfd5
 

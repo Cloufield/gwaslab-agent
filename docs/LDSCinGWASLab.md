@@ -82,6 +82,31 @@ When `munge=True`, you can customize munging behavior using `munge_kwargs`:
 | `exclude_hla`     | `bool`   | If `True`, exclude HLA region             | `True`  |
 | `exclude_sexchr`  | `bool`   | If `True`, exclude sex chromosomes        | `True`  |
 
+## Compute LD scores from a reference panel
+
+The LDSC functions read LD scores through `ref_ld_chr` and `w_ld_chr`. To compute them from your own PLINK reference panel instead of downloading them, use `gl.compute_ld_scores()`. It writes `<out><chr>.l2.ldscore.gz`, `.l2.M` and `.l2.M_5_50` for each chromosome. The panel can be bed or pgen. `@` in the file name stands for the chromosome number.
+
+```python
+import gwaslab_agent as gl
+
+# All-SNP LD scores over a 1 cM window (needs cM positions in the .bim)
+gl.compute_ld_scores(bfile="/path/to/1kg_eas/chr@", window_cm=1,
+                     print_snps="/path/to/hm3_snps.txt",
+                     out="/path/to/my_ldscores/")
+
+# Partitioned LD scores from per-chromosome .annot files
+gl.compute_ld_scores(bfile="/path/to/1kg_eas/chr@", window_cm=1,
+                     annot="/path/to/annot/baseline.@.annot.gz",
+                     out="/path/to/baseline/baseline.")
+```
+
+```bash
+gwaslab-agent heritability compute-ld-scores --bfile '/path/to/1kg_eas/chr@' \
+  --window-cm 1 --print-snps /path/to/hm3_snps.txt --out /path/to/my_ldscores/
+```
+
+Then pass the output prefix (for example `ref_ld_chr="/path/to/my_ldscores/"`) to the estimation functions below. By default the scores sum exactly the SNP pairs inside each window. Use `window_mode="ldsc"` to reproduce LDSC 1.0.1 `--l2` and the published LD score files. See [LD score regression](methods/ld-score-regression.md) for the formula and the [parameter reference](reference/analysis.md#analysiscompute_ld_scores) for every option.
+
 ## Single variate LD score regression
 
 !!! quote "Single variate LD score regression"

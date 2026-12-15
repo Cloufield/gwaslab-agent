@@ -9,6 +9,7 @@ from gwaslab_agent.common.registry import op
 
 if TYPE_CHECKING:
     import pandas as pd
+
     from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
@@ -22,7 +23,7 @@ def gwascatalog_trait(
     use_cache: bool = True,
     cache_dir: str = "./",
     verbose: bool = True,
-) -> "Sumstats":
+) -> Sumstats:
     """Fetch curated GWAS Catalog associations for a trait via REST API v2.
 
 Parameters
@@ -49,7 +50,9 @@ Sumstats
     Reported GRCh38 associations. An invalid trait or failed request raises an error.
 """
     from gwaslab_agent.analysis.gwascatalog import GWASCATALOG_OTHER_COLUMNS
-    from gwaslab_agent.analysis.gwascatalog import gwascatalog_trait as _gwascatalog_trait
+    from gwaslab_agent.analysis.gwascatalog import (
+        gwascatalog_trait as _gwascatalog_trait,
+    )
     from gwaslab_agent.common.log import Log
     from gwaslab_agent.sumstats.sumstats import Sumstats
 
@@ -102,7 +105,9 @@ Returns
 dict
     ``{"directory": Path}``, the directory holding ``<vcf>.chr<N>.rsID_CHR_POS_mod10.h5``.
 """
-    from gwaslab_agent.analysis.process_h5 import process_vcf_to_hfd5 as _process_vcf_to_hfd5
+    from gwaslab_agent.analysis.process_h5 import (
+        process_vcf_to_hfd5 as _process_vcf_to_hfd5,
+    )
     from gwaslab_agent.common.log import Log
 
     h5_dir = _process_vcf_to_hfd5(
@@ -129,10 +134,13 @@ def compute_ld_scores(
     keep: Optional[Path] = None,
     maf: Optional[float] = None,
     print_snps: Optional[Path] = None,
+    pq_exp: Optional[float] = None,
+    ldcts: Optional[Path] = None,
+    control: Optional[str] = None,
     chunk_size: int = 512,
     precision: Literal["double", "single"] = "double",
     verbose: bool = True,
-) -> "pd.DataFrame":
+) -> pd.DataFrame:
     """Compute LD scores from a PLINK reference panel for LD score regression.
 
 Parameters
@@ -171,6 +179,18 @@ maf : float, optional
 print_snps : Path, optional
     SNP IDs (first column) to report; all SNPs still contribute to the LD scores. Only
     these SNPs are computed, which is faster when they are a small part of the panel.
+pq_exp : float, optional
+    Weight each SNP's annotation by ``(p(1-p))^pq_exp``, with ``p`` its allele frequency
+    (LDSC ``--pq-exp``; 1 gives per-allele LD scores, ``--per-allele``). Columns get the
+    suffix ``_S<pq_exp>`` and ``.M`` sums the weights.
+ldcts : Path, optional
+    Write an LDSC ``.ldcts`` file for ``estimate_h2_cts_by_ldsc``: each annotation column
+    is a cell type, written as its own file set ``<out><name>.<chr>.l2.*`` (``@`` in ``out``
+    becomes ``<name>.@``) and listed on one line. All cell types are computed in one pass
+    over the panel. Needs ``out`` and ``annot``.
+control : str, optional
+    Annotation column that is the control of every cell type (for LDSC-SEG, all genes);
+    it is listed after each cell type in ``ldcts`` instead of on its own line.
 chunk_size : int
     SNPs per matrix product; affects speed and memory, not the result.
 precision : {'double', 'single'}
@@ -208,8 +228,102 @@ genome-wide association summary statistics. Nature Genetics, 47(11), 1228-1235.
         str(bfile), fmt=fmt, out=out, window_cm=window_cm, window_kb=window_kb, window_snps=window_snps,
         window_mode=window_mode, annot=annot, thin_annot=thin_annot,
         extract=None if extract is None else str(extract), keep=None if keep is None else str(keep),
-        maf=maf, print_snps=None if print_snps is None else str(print_snps), chunk_size=chunk_size,
+        maf=maf, print_snps=None if print_snps is None else str(print_snps), pq_exp=pq_exp,
+        ldcts=None if ldcts is None else str(ldcts), control=control, chunk_size=chunk_size,
         precision=precision, log=Log(verbose=verbose),
+    )
+
+
+@op(group="analysis", input="none", output="table", requires=["extra:pgenlib"], topic="h2_rg")
+def make_ld_annotations(
+    bfile: Path,
+    *,
+    fmt: Optional[Literal["bfile", "pfile"]] = None,
+    out: Optional[str] = None,
+    bed: Optional[list[str]] = None,
+    gene_sets: Optional[list[str]] = None,
+    gene_coord: Optional[Path] = None,
+    window_kb: float = 0.0,
+    merge: bool = True,
+    names: Optional[list[str]] = None,
+    cts: Optional[list[str]] = None,
+    cts_breaks: Optional[list[str]] = None,
+    verbose: bool = True,
+) -> pd.DataFrame:
+    """Make LDSC annotation files for a PLINK panel from BED regions, gene sets or binned values.
+
+Parameters
+----------
+bfile : Path
+    PLINK prefix whose variants are annotated (``.bim`` or ``.pvar`` is read). ``@`` in the
+    file name stands for chromosomes 1-22, one fileset each.
+fmt : {'bfile', 'pfile'}, optional
+    Fileset format when both exist for the prefix.
+out : str, optional
+    Output prefix. Each chromosome writes ``<out><chr>.annot.gz`` (``@`` in ``out`` is
+    replaced by the chromosome instead) with CHR, BP, SNP, CM and one column per
+    annotation, the file ``compute_ld_scores(annot=...)`` reads.
+bed : list of str, optional
+    BED files; each gives one annotation, 1 for SNPs inside a region. Chromosome names may
+    carry ``chr``.
+gene_sets : list of str, optional
+    Gene set files with one gene per line; each gives one annotation, 1 for SNPs within
+    ``window_kb`` of a gene in the set (LDSC-SEG). Needs ``gene_coord``.
+gene_coord : Path, optional
+    Whitespace-separated table with columns GENE, CHR, START and END (1-based gene start
+    and end), for example the ``ENSG_coord.txt`` of LDSC ``make_annot.py``.
+window_kb : float
+    Kilobases added on each side of every gene (LDSC-SEG uses 100).
+merge : bool
+    Annotate overlap with 1. ``False`` gives the number of BED regions or genes that
+    contain the SNP.
+names : list of str, optional
+    Annotation names for the ``bed`` files followed by the ``gene_sets`` files; the file
+    names without extensions by default.
+cts : list of str, optional
+    Files of a continuous value per SNP (SNP ID and value, comma- or space-separated, no
+    header; ``@`` for one file per chromosome) to bin as LDSC ``--cts-bin`` does. Every
+    panel SNP needs a value. Several files give one annotation per combination of bins.
+cts_breaks : list of str, optional
+    Comma-separated break points for each ``cts`` file, such as ``"0.05,0.1,0.2"``. Bins are right-closed; values above the last break
+    or below the first form the outer bins, named ``min`` and ``max``.
+verbose : bool
+    Write progress to the log.
+
+Returns
+-------
+pandas.DataFrame
+    ``CHR``, ``BP``, ``SNP``, ``CM`` and one integer column per annotation, one row per
+    panel SNP in file order: BED and gene set annotations first, then the cts bins named
+    ``<file>_<lower>_<upper>`` (joined with ``_`` across files).
+
+Notes
+-----
+A SNP at position ``p`` is inside the BED region ``[start, end)`` when
+``start < p <= end``, as ``bedtools intersect`` in LDSC ``make_annot.py``; a gene covers
+``max(1, START - window)`` to ``END + window``. Unlike ``make_annot.py``, overlaps are
+matched by chromosome and position, so a fileset may hold several chromosomes and SNPs
+sharing a position are each annotated once. cts bin edges come from the values of the whole
+panel, so every chromosome has the same columns; LDSC bins each chromosome by its own
+range.
+
+References
+----------
+Finucane, H. K., et al. (2015). Partitioning heritability by functional annotation using
+genome-wide association summary statistics. Nature Genetics, 47(11), 1228-1235.
+
+Finucane, H. K., et al. (2018). Heritability enrichment of specifically expressed genes
+identifies disease-relevant tissues and cell types. Nature Genetics, 50(4), 621-629.
+"""
+    from gwaslab_agent.analysis.ldscore import (
+        make_ld_annotations as _make_ld_annotations,
+    )
+    from gwaslab_agent.common.log import Log
+
+    return _make_ld_annotations(
+        str(bfile), fmt=fmt, out=out, bed=bed, gene_sets=gene_sets,
+        gene_coord=None if gene_coord is None else str(gene_coord), window_kb=window_kb, merge=merge,
+        names=names, cts=cts, cts_breaks=cts_breaks, log=Log(verbose=verbose),
     )
 
 
@@ -316,7 +430,6 @@ def evaluate_prs(data: Path, *, scores: list[str], traits: dict[str, str],
     from gwaslab_agent.analysis.prs_evaluation import evaluate_prs as evaluate
     from gwaslab_agent.common.errors import UsageError
     from gwaslab_agent.io.prs import write_prs_evaluation
-
     from gwaslab_agent.phenotype import Phenotype
 
     if isinstance(phenotypes, Phenotype):

@@ -91,6 +91,65 @@ The tests compare both modes with a port of the LDSC 1.0.1 loop and with
 brute-force sums over the full correlation matrix, to `1e-9`
 (`test/algorithm/test_ld_ldscore.py`, `test/analysis/test_ldscore.py`).
 
+With `pq_exp` $=S$, each annotation is weighted by $(p_k(1-p_k))^S$, where
+$p_k$ is the allele frequency among called samples, before the sum. `.l2.M`
+then sums the weights, and the columns get the suffix `_S<S>`, as with
+LDSC `--pq-exp`. $S=1$ gives the per-allele LD scores of `--per-allele`.
+These scores are not comparable with unweighted ones.
+
+### Annotations
+
+`make_ld_annotations` writes the `.annot.gz` files that `annot=` reads, from
+three sources:
+
+- **BED regions:** a SNP at position $p$ is inside `[start, end)` when
+  $\mathrm{start}<p\le\mathrm{end}$, the test of `bedtools intersect` in LDSC
+  `make_annot.py`. With `merge=False` the value is the number of regions that
+  contain the SNP.
+- **Gene sets:** each gene covers $\max(1,\mathrm{START}-w)$ to
+  $\mathrm{END}+w$, with $w$ = `window_kb` (LDSC-SEG uses 100 kb).
+- **Continuous values (`cts`):** binned as LDSC `--cts-bin`. Bins are
+  right-closed. When every break is at most the largest value, the top edge is
+  `max + 1`; when every break is at least the smallest value, the bottom edge is
+  `min - 1`. The outer bins are named `min` and `max`. Several variables give one
+  annotation per combination of bins, ordered with the first variable varying
+  slowest.
+
+The results differ from upstream in three ways. `make_annot.py` matches
+overlaps on position alone, so a `.bim` with several chromosomes mixes them;
+GWASLab matches chromosome and position. Its `--nomerge` option repeats `.bim`
+rows instead of counting regions; GWASLab counts them. LDSC bins each
+chromosome by that chromosome's range, so the columns can change between
+chromosomes; GWASLab takes the range of the whole panel.
+
+`ldcts=` writes each annotation column as its own file set
+`<out><name>.<chr>.l2.*`, which is the layout the cell-type-specific analysis
+reads. It also writes an `.ldcts` file that lists every cell type with the
+`control` column. All cell types are computed in one pass over the panel, so
+the correlations are computed once instead of once per cell type.
+
+Checks against published files, with the 1000 Genomes Phase 3 panels:
+
+- The 52 baseline v1.2 BED files on EUR chromosomes 1 and 22 reproduce the
+  published `baseline.<chr>.annot.gz` columns exactly (`Transcribed_Hoffman.bed`
+  is the published `Transcr_Hoffman` column), except `Promoter_UCSC` and its
+  500 bp extension. The distributed `Promoter_UCSC` BED is not the one the
+  published columns were made from: on chromosome 22, 7,800 SNPs are annotated
+  only in the published file and 3,382 only from the BED. GWASLab's columns equal
+  a brute-force overlap with that BED.
+- The three Cahoy cell-type gene sets with Ensembl GRCh37.87 gene coordinates
+  and a 100 kb window reproduce the published Cahoy EAS annotations exactly on
+  every chromosome. The all-genes control adds 51 to 1,997 SNPs on 8
+  chromosomes and removes none, from genes that have Ensembl 87 coordinates
+  but no coordinates in the gene file LDSC-SEG used.
+- The four published Cahoy EAS annotations, computed in one pass with
+  `ldcts=` and `window_mode="ldsc"`, reproduce the published LD scores, `.M`
+  and `.M_5_50` on every chromosome.
+
+The tests compare annotations with a SNP-by-SNP port of `make_annot.py` and a
+port of the `--cts-bin` code, and `pq_exp` scores with brute-force sums
+(`test/algorithm/test_ld_annotation.py`, `test/analysis/test_ldscore.py`).
+
 ## Comparison with LDSC 1.0.1
 
 The original LDSC and GWASLab used the same four simulated traits, up to
@@ -147,6 +206,7 @@ python scripts/plot_port_agreement.py ldsc --results-dir /tmp/gwaslab-ldsc-compa
 
 ## Related operations
 
+- [`analysis.make_ld_annotations`](../reference/analysis.md#analysismake_ld_annotations)
 - [`analysis.compute_ld_scores`](../reference/analysis.md#analysiscompute_ld_scores)
 - [`analysis.estimate_h2_by_ldsc`](../reference/analysis.md#analysisestimate_h2_by_ldsc)
 - [`analysis.estimate_rg_by_ldsc`](../reference/analysis.md#analysisestimate_rg_by_ldsc)

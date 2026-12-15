@@ -139,3 +139,68 @@ def write_bed(prefix, calls, chrom, ids, pos, cm=None):
     prefix.with_name(prefix.name + ".bim").write_text("".join(
         f"{c}\t{i}\t{g}\t{p}\tA\tG\n" for c, i, g, p in zip(chrom, ids, cm, pos)))
     prefix.with_name(prefix.name + ".fam").write_text("".join(f"f{i} s{i} 0 0 0 -9\n" for i in range(n_samples)))
+
+
+def annot_sort_key(s):
+    """``ldsc.py annot_sort_key``: order --cts-bin columns by their lower bin edges."""
+    if isinstance(s, tuple):
+        return [float(x.split("_")[0]) if x.split("_")[0] != "min" else -float("inf") for x in s]
+    s = s.split("_")[0]
+    return float("-inf") if s == "min" else float(s)
+
+
+def cts_bin(vecs, breaks, names):
+    """The ``--cts-bin`` block of ``ldsc.py ldscore`` (pd.cut + crosstab); returns (matrix, colnames)."""
+    from itertools import product
+
+    import pandas as pd
+
+    cts_levs, full_labs = [], []
+    for vec, brk in zip(vecs, breaks):
+        max_cts, min_cts = np.max(vec), np.min(vec)
+        cut_breaks = list(brk)
+        name_breaks = list(cut_breaks)
+        if np.all(np.array(cut_breaks) >= max_cts) or np.all(np.array(cut_breaks) <= min_cts):
+            raise ValueError("All breaks lie outside the range of the cts variable.")
+        if np.all(np.array(cut_breaks) <= max_cts):
+            name_breaks.append(max_cts)
+            cut_breaks.append(max_cts + 1)
+        if np.all(np.array(cut_breaks) >= min_cts):
+            name_breaks.append(min_cts)
+            cut_breaks.append(min_cts - 1)
+        name_breaks.sort()
+        cut_breaks.sort()
+        name_breaks[0], name_breaks[-1] = "min", "max"
+        name_breaks = [str(x) for x in name_breaks]
+        labs = [name_breaks[i] + "_" + name_breaks[i + 1] for i in range(len(cut_breaks) - 1)]
+        cts_levs.append(pd.Series(pd.cut(vec, bins=cut_breaks, labels=labs)))
+        full_labs.append(labs)
+    annot = pd.concat(cts_levs, axis=1)
+    annot.columns = names
+    annot = pd.crosstab(annot.index, [annot[i] for i in annot.columns], dropna=False, colnames=annot.columns)
+    keys = list(product(*full_labs)) if len(names) > 1 else full_labs[0]
+    for x in keys:
+        if x not in annot.columns:
+            annot[x] = 0
+    annot = annot[sorted(annot.columns, key=annot_sort_key)]
+    if len(names) > 1:
+        cols = ["_".join(names[i] + "_" + b for i, b in enumerate(c)) for c in annot.columns]
+    else:
+        cols = [names[0] + "_" + b for b in annot.columns]
+    return np.asarray(annot), cols
+
+
+def make_annot(chrom, bp, intervals, merge=True):
+    """``make_annot.py`` intent, SNP by SNP: count BED intervals ``(chrom, start, end)`` with start < bp <= end."""
+    counts = np.array([sum(1 for c, s, e in intervals if c == ch and s < p <= e) for ch, p in zip(chrom, bp)])
+    return (counts > 0).astype(int) if merge else counts
+
+
+def gene_set_intervals(genes, coords, windowsize):
+    """``make_annot.py gene_set_to_bed`` before merging: ``coords`` maps GENE to (CHR, START, END)."""
+    out = []
+    for g in genes:
+        if g in coords:
+            c, s, e = coords[g]
+            out.append((str(c).replace("chr", ""), max(1, s - windowsize) - 1, e + windowsize))
+    return out

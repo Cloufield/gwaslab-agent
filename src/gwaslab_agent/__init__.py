@@ -72,7 +72,7 @@ from gwaslab_agent.api.ops import simulate_sumstats_global
 from gwaslab_agent.api.phenotype import (
     assemble_phenotype, phenotype_pca, plot_ancestry_pcs, plot_covariates, plot_phenotype_pcs, prepare_gwas, summarize_phenotypes,
 )
-from gwaslab_agent.api.analysis import compute_ld_scores, evaluate_prs
+from gwaslab_agent.api.analysis import compute_ld_scores, evaluate_prs, make_ld_annotations
 from gwaslab_agent.api.analysis import gwascatalog_trait
 from gwaslab_agent.api.analysis import process_vcf_to_hfd5, score_pgs
 from gwaslab_agent.api.viz import plot_prs_comparison, plot_prs_distribution, plot_prs_quantiles, plot_prs_roc
@@ -180,6 +180,7 @@ __all__ = [
     "run_susie_rss",
     "compute_ld_scores",
     "evaluate_prs",
+    "make_ld_annotations",
     "read_prs",
     "plot_prs_comparison",
     "plot_prs_distribution",

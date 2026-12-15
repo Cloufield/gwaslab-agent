@@ -4,14 +4,23 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from _support.cli import checkout_cli_env
-from _support.ldsc_l2_reference import brute_force_l2, snp_filter, standardize, write_bed
-from gwaslab_agent.analysis.ldscore import compute_ld_scores
+from _support.ldsc_l2_reference import (
+    brute_force_l2,
+    cts_bin,
+    gene_set_intervals,
+    make_annot,
+    snp_filter,
+    standardize,
+    write_bed,
+)
+from gwaslab_agent.analysis.ldscore import compute_ld_scores, make_ld_annotations
 from gwaslab_agent.common.errors import InputError, UsageError
 from gwaslab_agent.common.log import Log
 from gwaslab_agent.extension.ldsc import ldsc_parse
@@ -201,3 +210,126 @@ def test_cli_writes_the_same_files(panel, tmp_path):
     for chrom in ("1", "2"):
         written = pd.read_csv(tmp_path / f"cli.{chrom}.l2.ldscore.gz", sep="\t")
         np.testing.assert_allclose(written["L2"], python.loc[python["CHR"] == chrom, "L2"], rtol=0, atol=5e-4)
+
+
+def test_make_ld_annotations_from_bed_gene_sets_and_cts(panel, tmp_path):
+    root, chroms = panel
+    rng = np.random.default_rng(8)
+    bed_rows = [(f"chr{c}", s, e) for c, ch in chroms.items()
+                for s, e in zip(rng.integers(0, ch["pos"][-1], 40), rng.integers(0, 15_000, 40))]
+    bed_rows = [(c, int(s), int(s + w)) for c, s, w in bed_rows]
+    (tmp_path / "enh.bed").write_text("track name=x\n" + "".join(f"{c}\t{s}\t{e}\n" for c, s, e in bed_rows))
+    genes = {f"G{i}": (c, int(st), int(st + rng.integers(100, 30_000)))
+             for i, (c, st) in enumerate((c, rng.integers(1, ch["pos"][-1])) for c, ch in chroms.items() for _ in range(15))}
+    (tmp_path / "coord.txt").write_text("GENE CHR START END\n" + "".join(
+        f"{g} {c} {s} {e}\n" for g, (c, s, e) in genes.items()))
+    chosen = list(genes)[::2] + ["NOT_A_GENE"]
+    (tmp_path / "Neuron.GeneSet").write_text("\n".join(chosen) + "\n")
+    values = {c: rng.uniform(0, 1, len(ch["ids"])) for c, ch in chroms.items()}
+    for c, ch in chroms.items():
+        (tmp_path / f"score.{c}.txt").write_text("".join(f"{i},{v}\n" for i, v in zip(ch["ids"], values[c])))
+
+    out = str(tmp_path / "annot" / "mine.")
+    got = make_ld_annotations(str(root / "joint"), out=out, bed=[str(tmp_path / "enh.bed")],
+                              gene_sets=[str(tmp_path / "Neuron.GeneSet")], gene_coord=str(tmp_path / "coord.txt"),
+                              window_kb=10, cts=[str(tmp_path / "score.@.txt")], cts_breaks=["0.25,0.5"],
+                              log=Log(verbose=False))
+    chrom_col = np.concatenate([[c] * len(ch["ids"]) for c, ch in chroms.items()])
+    bp = np.concatenate([ch["pos"] for ch in chroms.values()])
+    bed_expected = make_annot(chrom_col, bp, [(c[3:], s, e) for c, s, e in bed_rows])
+    gene_expected = make_annot(chrom_col, bp, gene_set_intervals(chosen, genes, 10_000))
+    cts_expected, cts_names = cts_bin([np.concatenate(list(values.values()))], [[0.25, 0.5]], ["score"])
+    assert list(got.columns) == ["CHR", "BP", "SNP", "CM", "enh", "Neuron"] + cts_names
+    assert np.array_equal(got["enh"], bed_expected) and bed_expected.sum() > 0
+    assert np.array_equal(got["Neuron"], gene_expected) and gene_expected.sum() > 0
+    assert np.array_equal(got[cts_names].to_numpy(), cts_expected)
+
+    # The written files are what compute_ld_scores reads.
+    for c, ch in chroms.items():
+        written = pd.read_csv(f"{out}{c}.annot.gz", sep="\t")
+        assert list(written["SNP"]) == list(ch["ids"])
+        part = got[got["CHR"] == c].reset_index(drop=True)
+        assert np.array_equal(written[got.columns[4:]].to_numpy(), part[got.columns[4:]].to_numpy())
+    scores = compute_ld_scores(str(root / "joint"), window_kb=20, annot=out + "@", log=Log(verbose=False))
+    _, expected, _, _ = _expected(chroms["2"], coord="pos", max_dist=20_000,
+                                    annot=got[got["CHR"] == "2"][got.columns[4:]].to_numpy(dtype=float))
+    np.testing.assert_allclose(scores[scores["CHR"] == "2"].iloc[:, 3:], expected, rtol=0, atol=1e-9)
+
+    counted = make_ld_annotations(str(root / "split.1"), bed=[str(tmp_path / "enh.bed")] * 2, names=["a", "b"],
+                                  merge=False, log=Log(verbose=False))
+    rows = [(c[3:], s, e) for c, s, e in bed_rows]
+    assert np.array_equal(counted["a"], make_annot(["1"] * len(chroms["1"]["pos"]), chroms["1"]["pos"], rows, merge=False))
+
+
+def test_pq_exp_weights_annotations_like_ldsc(panel, tmp_path):
+    root, chroms = panel
+    chrom = chroms["1"]
+    cell = (np.arange(len(chrom["ids"])) % 3 == 0).astype(float)
+    pd.DataFrame({"A": cell, "B": 1 - cell}).to_csv(tmp_path / "two.1.annot", sep="\t", index=False)
+    upstream = np.where(chrom["calls"] < 0, 9, chrom["calls"]).T
+    keep, freq = snp_filter(upstream)
+    maf = np.minimum(freq, 1 - freq)
+    pq = (maf * (1 - maf))[:, None]
+    x = standardize(upstream[:, keep])
+    for exponent, annot in ((1, None), (-0.25, np.column_stack([cell, 1 - cell])[keep])):
+        weighted = pq ** exponent if annot is None else annot * pq ** exponent
+        kwargs = {} if annot is None else dict(annot=str(tmp_path / "two.@.annot"), thin_annot=True)
+        got = compute_ld_scores(str(root / "split.1"), window_kb=20, pq_exp=exponent, out=str(tmp_path / "pq."),
+                                log=Log(verbose=False), **kwargs)
+        names = ["L2_S1.0"] if annot is None else ["AL2_S-0.25", "BL2_S-0.25"]
+        assert list(got.columns[3:]) == names
+        np.testing.assert_allclose(got[names], brute_force_l2(x, chrom["pos"][keep], 20_000, weighted),
+                                   rtol=1e-12, atol=1e-9)
+        np.testing.assert_allclose(_read_m(str(tmp_path / "pq.1"), ".l2.M"), weighted.sum(axis=0), rtol=1e-12)
+        np.testing.assert_allclose(_read_m(str(tmp_path / "pq.1"), ".l2.M_5_50"), weighted[maf > 0.05].sum(axis=0),
+                                   rtol=1e-12)
+
+
+def test_ldcts_writes_one_file_set_per_cell_type(panel, tmp_path):
+    root, chroms = panel
+    for c, ch in chroms.items():
+        idx = np.arange(len(ch["ids"]))
+        pd.DataFrame({"CHR": c, "BP": ch["pos"], "SNP": ch["ids"], "CM": ch["cm"], "Astro": (idx % 4 == 0).astype(int),
+                      "Neuron": (idx % 5 == 1).astype(int), "control": (idx % 2 == 0).astype(int)}
+                     ).to_csv(tmp_path / f"seg.{c}.annot.gz", sep="\t", index=False)
+    out, ldcts = str(tmp_path / "ld" / "Seg."), str(tmp_path / "Seg.ldcts")
+    together = compute_ld_scores(str(root / "joint"), window_kb=20, annot=str(tmp_path / "seg.@"), out=out,
+                                 ldcts=ldcts, control="control", log=Log(verbose=False))
+    assert Path(ldcts).read_text() == f"Astro\t{out}Astro.,{out}control.\nNeuron\t{out}Neuron.,{out}control.\n"
+    for name in ("Astro", "Neuron", "control"):
+        back = ldsc_parse.ldscore(f"{out}{name}.", 22)
+        assert list(back.columns) == ["SNP", "L2"]
+        np.testing.assert_allclose(back["L2"], together[f"{name}L2"], atol=5e-4)
+        for c, ch in chroms.items():
+            annot = pd.read_csv(tmp_path / f"seg.{c}.annot.gz", sep="\t")[[name]].to_numpy(dtype=float)
+            _, _, m, m_5_50 = _expected(ch, coord="pos", max_dist=20_000, annot=annot)
+            assert np.array_equal(_read_m(f"{out}{name}.{c}", ".l2.M"), m)
+            assert np.array_equal(_read_m(f"{out}{name}.{c}", ".l2.M_5_50"), m_5_50)
+
+    log = Log(verbose=False)
+    with pytest.raises(UsageError, match="needs out"):
+        compute_ld_scores(str(root / "joint"), window_kb=20, annot=str(tmp_path / "seg.@"), ldcts=ldcts, log=log)
+    with pytest.raises(UsageError, match="not an annotation column"):
+        compute_ld_scores(str(root / "joint"), window_kb=20, annot=str(tmp_path / "seg.@"), out=out, ldcts=ldcts,
+                          control="Oligo", log=log)
+    with pytest.raises(UsageError, match="give ldcts too"):
+        compute_ld_scores(str(root / "joint"), window_kb=20, control="control", log=log)
+
+
+def test_make_ld_annotations_errors(panel, tmp_path):
+    root, _ = panel
+    log = Log(verbose=False)
+    with pytest.raises(UsageError, match="Give bed"):
+        make_ld_annotations(str(root / "joint"), log=log)
+    (tmp_path / "set.txt").write_text("G1\n")
+    with pytest.raises(UsageError, match="gene_coord"):
+        make_ld_annotations(str(root / "joint"), gene_sets=[str(tmp_path / "set.txt")], log=log)
+    (tmp_path / "coord.txt").write_text("GENE CHR START END\nG2 1 10 20\n")
+    with pytest.raises(InputError, match="No gene"):
+        make_ld_annotations(str(root / "joint"), gene_sets=[str(tmp_path / "set.txt")],
+                            gene_coord=str(tmp_path / "coord.txt"), log=log)
+    (tmp_path / "vals.txt").write_text("rs1_0,0.5\n")
+    with pytest.raises(InputError, match="no numeric value"):
+        make_ld_annotations(str(root / "joint"), cts=[str(tmp_path / "vals.txt")], cts_breaks=["0.1"], log=log)
+    with pytest.raises(UsageError, match="one list of breaks"):
+        make_ld_annotations(str(root / "joint"), cts=[str(tmp_path / "vals.txt")], log=log)
