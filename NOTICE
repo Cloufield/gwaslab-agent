@@ -17,12 +17,13 @@ Data shipped in the Python package
   list, dbSNP and 1000 Genomes.
 - src/gwaslab_agent/data/formatbook.json: snapshot of the FormatBook column mappings.
 
-Data in the repository only (tests and examples, not in the Python package)
+Data in the repository only (tests, examples and development installs; not in the Python package)
 - test/ref/: slices of 1000 Genomes Phase 3 (EAS), GRCh37 reference sequence, dbSNP and
-  a BioBank Japan type 2 diabetes summary-statistics subset (Suzuki et al., Nat Genet 2019).
+  a BioBank Japan type 2 diabetes summary-statistics subset (Suzuki et al., Nat Genet 2019;
+  NBDC Human Database hum0014, dataset NHA000078, unrestricted access; also GWAS Catalog
+  GCST007847). The data used were originally obtained by the BioBank Japan project and are
+  available at the website of the NBDC Human Database.
 - examples/workflows/non_human_data/: Arabidopsis data from the Grimm Lab, MIT (FT10-LICENSE).
-
-Data kept in the repository but not shipped in the Python package
 - src/gwaslab_agent/data/chains/: UCSC liftOver chain files, used by development installs
   and tests. UCSC provides them for noncommercial use; commercial users need a license from
   UCSC. See the README files beside the chains. Installed packages download the chains
