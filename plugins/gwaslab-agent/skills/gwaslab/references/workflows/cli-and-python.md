@@ -31,14 +31,16 @@ and checks the declared input paths. Verify raw files passed as op parameters
 (for example `io.load --path`), file contents, columns, extras, tools, reference
 compatibility, and possible downloads separately.
 
-Parse the single JSON result on stdout. Read the diagnostic log on stderr or save it
-with `--log PATH`. On success check `outputs`, `value`, and any available
-`summary.rows_in` and `summary.rows_out`. Confirm outputs exist and use the actual
+Parse the single JSON result on stdout. The diagnostic log always goes to stderr;
+`--log PATH` also saves a copy. Data warnings (`#WARNING!` lines, consistency notes)
+and per-step removal counts are only in the log: the JSON `warnings` list of an op run
+is empty, so read the log before reporting warnings. On success check `outputs`,
+`value`, and any available `summary.rows_in` and `summary.rows_out`. Confirm outputs exist and use the actual
 paths returned by the op.
 
 | Exit | Meaning | Action |
 |---|---|---|
-| 0 | Success | Inspect outputs, result and warnings. |
+| 0 | Success | Inspect outputs and the result, and read the log for warnings. |
 | 1 | Unexpected failure | Preserve the error, command and log. |
 | 2 | Usage error | Recheck command, input arguments and current schema. |
 | 3 | Input error | Check files, format and needed columns. |

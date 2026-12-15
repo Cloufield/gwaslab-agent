@@ -11,7 +11,8 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 
 1. Run `gwaslab-agent list topics` in the environment where commands will run. A successful JSON
    result listing the op topics confirms that the v5 CLI is available, including in a
-   development checkout. If the check fails, help the user install or select the v5
+   development checkout. If the check fails, help the user install it
+   (`pip install gwaslab-agent`; the `gwaslab` package is GWASLab 4.x) or select the v5
    environment before running analysis. Confirm the requested steps, input format and files,
    and expected outputs. Use new output paths by default.
 2. Find an operation by task, for example with `gwaslab-agent search "lead variants" --input sumstats`.

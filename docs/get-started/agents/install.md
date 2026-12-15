@@ -7,17 +7,25 @@ To install manually, follow the steps below.
 
 ## Install GWASLab v5
 
-[Install the GWASLab v5 development checkout](../install.md#v5-development-checkout) in
-the environment where your agent runs commands. In that environment, check that the
-op-based CLI is available and that Python imports the package from your checkout.
-The `list topics` command returns a JSON result listing the guide topics; the
-`print` should show a path under `src/gwaslab_agent/` in the checkout.
+Install GWASLab v5 from PyPI in the Python 3.12+ environment where your agent runs
+commands. The package is `gwaslab-agent`; `gwaslab` is GWASLab 4.x. Add extras for what
+you need, e.g. `[viz]` for plots or `[all]` (see [Install](../install.md)).
+
+```bash
+pip install -U "gwaslab-agent[viz]"
+```
+
+In that environment, check that the CLI is available. `gwaslab-agent version` prints the
+installed version, and `list topics` returns a JSON result listing the guide topics.
 
 ```bash
 gwaslab-agent version
 gwaslab-agent list topics
-python -c "import gwaslab_agent; print(gwaslab_agent.__file__)"
 ```
+
+To run the tutorial and examples, which read data from the repository, or to work on
+GWASLab itself, use the [development checkout](../install.md#v5-development-checkout)
+instead.
 
 If the agent's home directory is read-only, set the
 [data directory and registry](../install.md#data-directory-and-registry) to a writable
@@ -54,8 +62,8 @@ path in the environment where the agent runs commands.
     Enter the absolute path to `plugins/gwaslab-agent` inside your v5 checkout. Select
     **Install**, reopen Harness if prompted, and ask the agent to use the `gwaslab` skill.
 
-    A packaged `gwaslab-dsh` plugin archive will be attached to the first v5 release on
-    GitHub. Until then, install from the checkout path above.
+    No packaged `gwaslab-dsh` plugin archive is published yet; install from the
+    checkout path above.
 
     **Manual skill installation.** [Copy the skill folder](#copy-the-skill-folder) into
     `.dsh/skills/` at your project root or `~/.dsh/skills/` for all projects.
