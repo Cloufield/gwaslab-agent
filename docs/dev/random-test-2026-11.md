@@ -3,16 +3,16 @@
 An unattended stress test of GWASLab v5 on real GWAS Catalog files, run on 27 November 2026. It
 records what was run, how results were checked, and the issues it found. Every issue except
 the slow and cosmetic items (I-15) and chrX-only build inference (part of I-10) was fixed in the
-commits below, merged in `a5030c76`.
+commits below, merged in `f046073f`.
 
 | Commit | Fixes |
 |---|---|
-| `7b5f27c5` | Op column contracts and table schema: I-4, I-7, I-8, I-9, I-12, I-14 |
-| `826c6dad` | `fmt="auto"` loading and Catalog downloads: I-1, I-5, I-10 (build from `-meta.yaml`) |
-| `451fe7af` | Export precision and GWAS-SSF rsIDs: I-2, I-6 |
-| `60fd7e55` | `fill_data` sources, P = 0, SNPR2 ≥ 1: I-3, I-11, I-13 |
+| `ccf49359` | Op column contracts and table schema: I-4, I-7, I-8, I-9, I-12, I-14 |
+| `91f81365` | `fmt="auto"` loading and Catalog downloads: I-1, I-5, I-10 (build from `-meta.yaml`) |
+| `dfa8c7d3` | Export precision and GWAS-SSF rsIDs: I-2, I-6 |
+| `7951ad30` | `fill_data` sources, P = 0, SNPR2 ≥ 1: I-3, I-11, I-13 |
 
-The sections below describe the code as tested (commit `b0689e88`). **Proposed fix** is what the
+The sections below describe the code as tested (commit `93c76781`). **Proposed fix** is what the
 run suggested; the **Resolution** column in [Issues](#issues) says what was changed.
 
 ## Summary
@@ -35,11 +35,11 @@ The rest are smaller:
 - SNPR2 > 1 with negative F (I-11).
 - The recombination path (I-12), P = 0 giving inf (I-13), and a pandas FutureWarning (I-14).
 
-Three issues found in shorter runs just before were fixed before this run started: allele-aware ID dedup and the P consistency check (`48925793`), and the GCST block padding (`b0689e88`).
+Three issues found in shorter runs just before were fixed before this run started: allele-aware ID dedup and the P consistency check (`218617c1`), and the GCST block padding (`93c76781`).
 
 ## Setup
 
-Each of the 10 rounds ran in a fresh Python process against branch `fix/qc-dedup-alleles-and-p-consistency` (commit b0689e88, on top of `main` d25c0514), conda env `gwaslab-v5`, macOS arm64.
+Each of the 10 rounds ran in a fresh Python process against branch `fix/qc-dedup-alleles-and-p-consistency` (commit 93c76781, on top of `main` e1c9aa32), conda env `gwaslab-v5`, macOS arm64.
 
 **Study sampling.** Each round drew 2 studies from the GWAS Catalog `harmonised_list.txt` (162,542 files). 40 % of draws came from the older `GCST00`/`GCST01` accessions, the rest from the whole list. 70 % used the harmonised file and 30 % the submitted file. Only files of 2–80 MB were accepted. Studies were downloaded with `gl.download_sumstats`.
 
@@ -112,20 +112,20 @@ Each issue was reproduced in a few lines outside the harness. I-2, I-3, I-11 and
 
 | # | Issue | Severity | Area | Resolution |
 |---|---|---|---|---|
-| I-1 | `fmt="auto"` misreads a plain TSV: wrong separator, P and POS dropped, OR CI labelled as BETA CI | Medium | io / load | `826c6dad`: a tab that splits every line evenly wins; headers match ignoring case; L95/U95 beside an OR read as OR_95L/U; a warning when no column maps to a P value, POS, EA or NEA |
-| I-2 | Default text export keeps 4 decimals, so small effects lose up to 33 % | Medium | io / save | `451fe7af`: `{:.6g}` by default |
-| I-3 | `fill_data` takes each column from a different source in one call | Low–medium | qc / fill | `60fd7e55`: targets filled in dependency order; CHISQ and P can come from BETA/SE |
-| I-4 | `basic_check` that removes every row also drops STATUS and P | Medium | qc / sanity | `7b5f27c5`: STATUS is never dropped; checks skip empty tables; QC warns which step emptied the table |
-| I-5 | `download_sumstats(harmonised=False)` cannot see `.csv` originals and says the study has no file | Medium | reference / download | `826c6dad`: `.csv`/`.csv.gz` accepted; with several candidates the first is taken and all are named in a warning; the error lists the directory's files |
-| I-6 | SSF export writes rsIDs that GWASLab marks invalid, and the file fails `validate_ssf` | Low–medium | io / ssf | `451fe7af`: non-`rs<number>` IDs written as `#NA`, with a warning |
-| I-7 | `run_meta_analysis` raises a raw KeyError when N or EAF is missing | Low | ops / meta | `7b5f27c5`: InputError naming each missing study column (N and EAF are still required) |
-| I-8 | `summary()` raises KeyError 'CHR' on a table without CHR | Low | sumstats | `7b5f27c5` |
-| I-9 | `plot_phenogram` requires MLOG10P although `get_lead` works from P | Low | viz | `7b5f27c5`: P is accepted |
-| I-10 | Build is not read from the downloaded `-meta.yaml`, and `infer_build` cannot handle chrX-only studies | Low–medium | build | `826c6dad`: build taken from `-meta.yaml` when `build` is not given; chrX-only inference still open |
-| I-11 | `get_per_snp_r2` returns SNPR2 > 1 and negative F without warning | Low | ops / h2 | `60fd7e55`: F is NA where SNPR2 ≥ 1, with a warning |
-| I-12 | `download_ref("recombination_hg38")` records a directory that does not exist | Low | reference | `7b5f27c5` |
-| I-13 | `fill_data(MLOG10P)` from P = 0 writes inf with a raw numpy warning | Low | qc / fill | `60fd7e55`: MLOG10P stays inf; a GWASLab warning replaces numpy's |
-| I-14 | pandas FutureWarning in `harmonize/check_af.py:430` | Low (future break) | harmonize | `7b5f27c5` |
+| I-1 | `fmt="auto"` misreads a plain TSV: wrong separator, P and POS dropped, OR CI labelled as BETA CI | Medium | io / load | `91f81365`: a tab that splits every line evenly wins; headers match ignoring case; L95/U95 beside an OR read as OR_95L/U; a warning when no column maps to a P value, POS, EA or NEA |
+| I-2 | Default text export keeps 4 decimals, so small effects lose up to 33 % | Medium | io / save | `dfa8c7d3`: `{:.6g}` by default |
+| I-3 | `fill_data` takes each column from a different source in one call | Low–medium | qc / fill | `7951ad30`: targets filled in dependency order; CHISQ and P can come from BETA/SE |
+| I-4 | `basic_check` that removes every row also drops STATUS and P | Medium | qc / sanity | `ccf49359`: STATUS is never dropped; checks skip empty tables; QC warns which step emptied the table |
+| I-5 | `download_sumstats(harmonised=False)` cannot see `.csv` originals and says the study has no file | Medium | reference / download | `91f81365`: `.csv`/`.csv.gz` accepted; with several candidates the first is taken and all are named in a warning; the error lists the directory's files |
+| I-6 | SSF export writes rsIDs that GWASLab marks invalid, and the file fails `validate_ssf` | Low–medium | io / ssf | `dfa8c7d3`: non-`rs<number>` IDs written as `#NA`, with a warning |
+| I-7 | `run_meta_analysis` raises a raw KeyError when N or EAF is missing | Low | ops / meta | `ccf49359`: InputError naming each missing study column (N and EAF are still required) |
+| I-8 | `summary()` raises KeyError 'CHR' on a table without CHR | Low | sumstats | `ccf49359` |
+| I-9 | `plot_phenogram` requires MLOG10P although `get_lead` works from P | Low | viz | `ccf49359`: P is accepted |
+| I-10 | Build is not read from the downloaded `-meta.yaml`, and `infer_build` cannot handle chrX-only studies | Low–medium | build | `91f81365`: build taken from `-meta.yaml` when `build` is not given; chrX-only inference still open |
+| I-11 | `get_per_snp_r2` returns SNPR2 > 1 and negative F without warning | Low | ops / h2 | `7951ad30`: F is NA where SNPR2 ≥ 1, with a warning |
+| I-12 | `download_ref("recombination_hg38")` records a directory that does not exist | Low | reference | `ccf49359` |
+| I-13 | `fill_data(MLOG10P)` from P = 0 writes inf with a raw numpy warning | Low | qc / fill | `7951ad30`: MLOG10P stays inf; a GWASLab warning replaces numpy's |
+| I-14 | pandas FutureWarning in `harmonize/check_af.py:430` | Low (future break) | harmonize | `ccf49359` |
 | I-15 | Slow or cosmetic items from the earlier runs | Low | various | Open |
 
 ### I-1 — `fmt="auto"` misreads a plain tab-separated file

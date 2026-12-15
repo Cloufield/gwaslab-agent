@@ -75,7 +75,7 @@ Five read-only reviews (LD/clumping/fine-mapping, MR/PRS/other analyses, extensi
 
 ## Gallery images
 
-All redrawn with `examples/7_visualization/render_all.py`; 45 changed. To separate the sources, they were also redrawn in a temporary worktree at HEAD (ea7c7ce7) for comparison:
+All redrawn with `examples/7_visualization/render_all.py`; 45 changed. To separate the sources, they were also redrawn in a temporary worktree at HEAD (7c7a4c87) for comparison:
 
 - Caused by this layer's changes (about 26): three compare_effect ("P ≤"); three sankey (labels and bins); ld_block, panels, arc_full, complex_alphagenome/chromatin/publication/finemap (colorbar size); the remaining `*_full` and others differ in height by 1–16 pixels (the theme font affects titles and text metrics).
 - Already inconsistent with the code at HEAD (about 20): mqq, manhattan, manhattan_anno/highlight, region, snp_density, stacked_genome(_qq), style_gwaslab, qq_stratified, effect*, prs_*, trumpet*, etc. Redrawing with HEAD code gives the same result as now, different from the committed images (smaller points, regional plot points missing r² changed to ×, some images previously not downscaled to 1600 px). Updated together so the images match the code.

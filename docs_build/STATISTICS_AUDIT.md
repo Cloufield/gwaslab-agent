@@ -242,7 +242,7 @@ orientations, excludes incompatible pairs and covers the input error for zero ov
 
 ## Calculations coverage audit, 2026-11-25
 
-The starting checkout was `main` at `08f0f736`. The worktree already contained
+The starting checkout was `main` at `f5117899`. The worktree already contained
 changes to the calculation index, PRS evaluation, several analysis topics
 and their generated pages, and the audit and guide files. This audit traced
 the registered entry points to their implementations and test assertions.

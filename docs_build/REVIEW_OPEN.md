@@ -1,6 +1,6 @@
 # Open issues from the layer-by-layer review (L0 → L5)
 
-The layer-by-layer review was completed on 2026-11-26 (L0–L5, last commit `e936ce89`), and the review plan was deleted. For what each layer did and which checks were run, see [REVIEW_BASELINE.md](REVIEW_BASELINE.md) and [REVIEW_L0.md](REVIEW_L0.md)–[REVIEW_L5.md](REVIEW_L5.md).
+The layer-by-layer review was completed on 2026-11-26 (L0–L5, last commit `c7794556`), and the review plan was deleted. For what each layer did and which checks were run, see [REVIEW_BASELINE.md](REVIEW_BASELINE.md) and [REVIEW_L0.md](REVIEW_L0.md)–[REVIEW_L5.md](REVIEW_L5.md).
 
 This file lists only unresolved issues, grouped by layer. Each item was re-checked during the 2026-11-26 cleanup: fixed items are no longer listed (L1 GSF `nrows`; from L0, `betap_to_se` at P=0 and `get_lead(wc_correction=True)` with NaN SE). Items marked **changes results** need maintainer confirmation first.
 

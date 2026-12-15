@@ -1,6 +1,6 @@
 # Step 0: baseline (2026-11-26)
 
-Results of step 0 of the layer-by-layer review (plan deleted, see [REVIEW_OPEN.md](REVIEW_OPEN.md)). Branch `viz-gaps-stage7`, commit `341b67cc`; the only uncommitted changes in the working tree are two recompiled `.so` files (plus changes from this baseline: `pyproject.toml`, `scripts/coverage_by_layer.py`).
+Results of step 0 of the layer-by-layer review (plan deleted, see [REVIEW_OPEN.md](REVIEW_OPEN.md)). Branch `viz-gaps-stage7`, commit `f3549bca`; the only uncommitted changes in the working tree are two recompiled `.so` files (plus changes from this baseline: `pyproject.toml`, `scripts/coverage_by_layer.py`).
 
 ## 1. Coverage (CI selection: `-m "not network and not manual_io"`)
 

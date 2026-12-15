@@ -517,7 +517,7 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `Sumstats.Panel` unwraps `pipcs_raw`/`sumstats`, `gl.plot_lead_overlap` passes
       `.data` plus per-study build and study names. `layer_violations.py` total 0.
 - [x] File reading moves to the op layer; plots receive loaded data. Finished in 8b.2/8b.3
-      (`eb03d3f8`, `95b6456d`, `706b8a31`): no file reading is left under `viz/plots`,
+      (`cecb4aee`, `55d762ce`, `8ddeb92b`): no file reading is left under `viz/plots`,
       `layers`, `panels` or `prepare`, and no `TODO(8b.2)` remains. Earlier notes: done for track
       (GTF/BED/bigBed/bigWig) and arc (BEDPE): readers in `io/formats/tracks.py`
       (`read_track` → `TrackData`, `read_arcs`); `plot_panels` loads each panel's file
@@ -550,7 +550,7 @@ structure under `plots/` and `components/`; none of `prepare/`, `layers/`, `layo
       `components/save_figure.py`, `fig_kwargs`, `save_kwargs` stay until each plot
       migrates.
 - [x] `prepare/genome.py` (`chromosome_offsets`, `genome_x`, `chromosome_ticks`,
-      `chromosome_spans`). Finished in 8b.3 (`706b8a31`): `_get_chrom_dic` was deleted with
+      `chromosome_spans`). Finished in 8b.3 (`8ddeb92b`): `_get_chrom_dic` was deleted with
       stacked_regional; `plot_stacked` uses the shared offsets. `components/quickfix._quick_assign_i_with_rank` is now a
       wrapper over it, so mqq/manhattan, miami, credible_sets and phe_heatmap use it
       (output identical to v4, tested against a frozen copy). Left: stacked_regional's
