@@ -18,10 +18,31 @@ phenotypes and draws publication figures. Researchers and coding agents run the 
 operations from Python or from the command line, and every step is recorded so a session
 can be replayed as a pipeline.
 
-> [!WARNING]
-> **Under development.** GWASLab v5 has not been released yet. Operations, options and
-> outputs may still change between commits. For the stable release, use
-> [GWASLab 4.x](https://github.com/Cloufield/gwaslab) (`pip install gwaslab`).
+> [!IMPORTANT]
+> **Continuously developed, no stable release.** GWASLab v5 changes in short, frequent
+> cycles. There is no stable or long-term-support version: each release is the current
+> state of the code, and operations, options and defaults can change from one release to
+> the next. Changes that alter calculated results are listed in the
+> [update log](https://cloufield.github.io/gwaslab-agent/UpdateLogs/).
+>
+> **How GWASLab is built.** GWASLab v5 is an experiment in a new division of labour between
+> a maintainer and AI coding agents. The agents handle the volume: they write the code and
+> the tests, run the checks and find inconsistencies. The maintainer decides how correctness
+> is judged: chooses the independent references, sets the tolerances, approves every change
+> to a calculated result and makes the scientific trade-offs.
+>
+> **How quality is checked.** Not every line of GWASLab is reviewed by a person. Each
+> calculation is judged by what it produces instead: tests run it on fixed inputs and
+> compare the output with an independent result, either the original tool on the same data
+> (LDSC, SMR, MR-MEGA, TwoSampleMR and others) or a value derived by hand, and a [method
+> page](https://cloufield.github.io/gwaslab-agent/methods/) states its formula and sources.
+> Each step records its inputs, parameters and version, so you can see how a result was
+> made.
+>
+> To reproduce an analysis, pin the exact version (`pip install gwaslab-agent==<version>`)
+> or commit and keep it with your results. GWASLab records its version in study metadata
+> and reports; `gwaslab-agent version` prints it. GWASLab 4.x stays available as
+> [`pip install gwaslab`](https://github.com/Cloufield/gwaslab).
 
 ## What it does
 
