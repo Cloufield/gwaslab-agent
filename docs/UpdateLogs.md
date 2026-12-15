@@ -1,5 +1,9 @@
 # Update Logs
 
+# Unreleased
+
+- **Read-only data directory.** When `~/.gwaslab_agent/` cannot be written (a read-only home, as in some agent sandboxes), files already downloaded are still found, and a registry write fails with a `DependencyError` (exit 4) that says to set `GWASLAB_AGENT_DATA_DIR` to a writable folder, instead of a bare `PermissionError` about `config.json.lock`. Looking up a registered file no longer takes the registry lock.
+
 # v5.0.0 20261215
 
 - **New package name.** v5 is not compatible with 4.x and is published separately as `gwaslab-agent`: import `gwaslab_agent`, command `gwaslab-agent`, extras `gwaslab-agent[...]`, data directory `~/.gwaslab_agent/` and environment variables `GWASLAB_AGENT_*`. The `gwaslab` package stays 4.x. The `gwaslab` file format, the `gwaslab` plot style and the `gwaslab` metadata key keep their names. [Coming from GWASLab 4.x](get-started/install.md#coming-from-gwaslab-4x)

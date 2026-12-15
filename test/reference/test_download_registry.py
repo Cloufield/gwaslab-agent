@@ -11,12 +11,14 @@ from __future__ import annotations
 import gzip
 import json
 import os
+import stat
 from pathlib import Path
 
 import pytest
 
 import gwaslab_agent.common.settings as settings
 import gwaslab_agent.reference.download as dl
+from gwaslab_agent.common.errors import DependencyError
 from gwaslab_agent.common.log import Log
 
 MD5_ABC = "900150983cd24fb0d6963f7d28e17f72"  # md5(b"abc")
@@ -208,9 +210,9 @@ def test_get_path_found_and_missing_on_disk(reg):
     assert dl.get_path("c", log=reg.log, raise_on_missing=True) is False
 
 
-def test_get_path_creates_config_and_handles_bad_entries(reg):
+def test_get_path_reads_only_and_handles_bad_entries(reg):
     assert dl.get_path("x", log=reg.log) is False
-    assert reg.cfg() == {"downloaded": {}}
+    assert not reg.config.exists()  # a lookup does not write the registry
     reg.config.write_text(json.dumps({"downloaded": {"s": "str", "e": {"description": "no path"}}}))
     for key in ("s", "e"):
         assert dl.get_path(key, log=reg.log) is False
@@ -699,3 +701,65 @@ def test_download_ref_archive_points_at_extracted_folder(reg):
     assert reg.cfg()["downloaded"]["ld"]["local_path"] == str(reg.data / "eur_w_ld_chr") + "/"
     assert (reg.data / "eur_w_ld_chr" / "1.l2.ldscore.gz").exists()
 
+
+# ---------------------------------------------------------------- read-only data directory
+# A registry in a folder GWASLab may not write (a read-only home in an agent sandbox): lookups
+# work without creating the lock file; the first change raises a DependencyError naming
+# GWASLAB_AGENT_DATA_DIR.
+
+_posix_user = pytest.mark.skipif(
+    os.name != "posix" or os.geteuid() == 0, reason="needs POSIX permissions and a non-root user"
+)
+
+
+@pytest.fixture
+def readonly_registry(tmp_path, monkeypatch):
+    """A registry that records one existing file, in a folder made read-only."""
+    home = tmp_path / "home"
+    home.mkdir()
+    data = tmp_path / "files" / "genes.gtf.gz"
+    data.parent.mkdir()
+    data.write_bytes(b"gtf")
+    config = home / "config.json"
+    config.write_text(json.dumps({"downloaded": {"genes_gtf": {"local_path": str(data)}}}))
+    monkeypatch.setitem(settings.options.paths, "config", str(config))
+    monkeypatch.setitem(settings.options.paths, "data_directory", str(home) + "/")
+    home.chmod(stat.S_IRUSR | stat.S_IXUSR)
+    yield home, config, data
+    home.chmod(stat.S_IRWXU)
+
+
+@_posix_user
+def test_lookup_reads_without_the_lock(readonly_registry):
+    home, config, data = readonly_registry
+    assert dl.get_path("genes_gtf") == str(data)
+    assert dl.get_path("not_registered") is False
+    assert not (home / "config.json.lock").exists()
+
+
+@_posix_user
+def test_read_only_transaction_succeeds(readonly_registry):
+    with settings.registry_transaction() as registry:
+        assert "genes_gtf" in registry["downloaded"]
+
+
+@_posix_user
+def test_change_raises_a_clear_error(readonly_registry):
+    home, config, data = readonly_registry
+    before = config.read_text()
+    with pytest.raises(DependencyError) as info:
+        dl.update_record("downloaded", "other", value={"local_path": str(data)})
+    message = str(info.value)
+    assert "GWASLAB_AGENT_DATA_DIR" in message and str(config) in message
+    assert info.value.exit_code == 4
+    assert info.value.hint_command.startswith("export GWASLAB_AGENT_DATA_DIR=")
+    assert config.read_text() == before
+
+
+@_posix_user
+def test_layout_check_tolerates_a_read_only_data_directory(readonly_registry, monkeypatch):
+    home, config, data = readonly_registry
+    monkeypatch.setitem(settings.options.paths, "data_directory", str(home / "sub") + "/")
+    monkeypatch.setitem(settings.options.paths, "config", str(home / "sub" / "config.json"))
+    settings.ensure_user_layout()  # must not raise
+    assert dl.get_path("genes_gtf") is False

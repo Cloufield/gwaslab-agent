@@ -12,7 +12,7 @@ from contextlib import ExitStack
 from tempfile import TemporaryDirectory
 
 from gwaslab_agent.common.errors import InputError
-from gwaslab_agent.common.settings import registry_transaction
+from gwaslab_agent.common.settings import read_registry, registry_transaction
 from gwaslab_agent.reference.catalog_data import (
     GCST_ID, KINDS, PGS_ID, catalog_lookup_keys, find_catalog_entry, identify_catalog_file, record_paths,
 )
@@ -205,18 +205,22 @@ def get_path(
     log: Optional[Log] = None,
     raise_on_missing: bool = False,
 ) -> Union[str, bool]:
-    """Return an existing registry path, or False when missing."""
+    """Return an existing registry path, or False when missing.
+
+    Only reads the registry, without its lock, so a read-only data directory still serves
+    files that are already downloaded.
+    """
     log = log if log is not None else Log()
     try:
-        with registry_transaction() as config:
-            entries = config.setdefault("downloaded", {})
-            found = _find_local_record(entries, name)
-            if found is not None:
-                return found[1]["local_path"]
-            registered = _find_local_record(entries, name, include_missing=True)
-            if registered is not None and registered[1].get("local_path"):
-                log.write(f"File not found on disk: {registered[1]['local_path']}")
-                return False
+        entries = read_registry().get("downloaded")
+        entries = entries if isinstance(entries, dict) else {}
+        found = _find_local_record(entries, name)
+        if found is not None:
+            return found[1]["local_path"]
+        registered = _find_local_record(entries, name, include_missing=True)
+        if registered is not None and registered[1].get("local_path"):
+            log.write(f"File not found on disk: {registered[1]['local_path']}")
+            return False
     except (OSError, ValueError) as exc:
         log.write(f"Failed to read config: {exc}")
         if raise_on_missing:

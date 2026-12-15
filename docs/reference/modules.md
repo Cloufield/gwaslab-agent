@@ -930,7 +930,7 @@ logging, settings, decorators, tool detection, package data.
     - functions: `op`, `implementation_only`, `record_resolved`, `record_input`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `needs_columns`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
     - class `OpMeta`
 - **`gwaslab_agent.common.settings`** — A class to manage and modify configuration paths for gwaslab
-    - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `registry_transaction`, `update_description`
+    - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `read_registry`, `registry_transaction`, `update_description`
     - class `Options_dic`: `set_option`, `reset_option`, `get_option`
 - **`gwaslab_agent.common.tools`** — find external programs (PLINK, bcftools, Rscript, ...) and R packages, and their versions
     - functions: `tool_version`, `r_package_version`, `require_tool`, `require_r_package`
