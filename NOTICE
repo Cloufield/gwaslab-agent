@@ -13,9 +13,6 @@ Code
   sumstats-liftover (MIT); the original notices are kept in the source files.
 
 Data shipped in the Python package
-- src/gwaslab_agent/data/chains/: UCSC liftOver chain files. UCSC provides them for
-  noncommercial use; commercial users need a license from UCSC. See the README files
-  beside the chains.
 - src/gwaslab_agent/data/hapmap3_SNPs/ and hapmap3_EAF/: derived from the LDSC HapMap3
   list, dbSNP and 1000 Genomes.
 - src/gwaslab_agent/data/formatbook.json: snapshot of the FormatBook column mappings.
@@ -24,3 +21,9 @@ Data in the repository only (tests and examples, not in the Python package)
 - test/ref/: slices of 1000 Genomes Phase 3 (EAS), GRCh37 reference sequence, dbSNP and
   a BioBank Japan type 2 diabetes summary-statistics subset (Suzuki et al., Nat Genet 2019).
 - examples/workflows/non_human_data/: Arabidopsis data from the Grimm Lab, MIT (FT10-LICENSE).
+
+Data kept in the repository but not shipped in the Python package
+- src/gwaslab_agent/data/chains/: UCSC liftOver chain files, used by development installs
+  and tests. UCSC provides them for noncommercial use; commercial users need a license from
+  UCSC. See the README files beside the chains. Installed packages download the chains
+  from UCSC on first use instead.

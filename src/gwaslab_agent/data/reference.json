@@ -257,7 +257,7 @@
         "suggested_use": "Genome build conversion and coordinate remapping",
         "related_files": "",
         "tbi": "",
-        "md5sum": ""
+        "md5sum": "35887f73fe5e2231656504d1f6430900"
     },
     "38to19": {
         "url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/hg38ToHg19.over.chain.gz",
@@ -265,7 +265,7 @@
         "suggested_use": "Genome build conversion and coordinate remapping",
         "related_files": "",
         "tbi": "",
-        "md5sum": ""
+        "md5sum": "ff3031d93792f4cbb86af44055efd903"
     },
     "19to38_bridge": {
         "url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.chainBridge.over.chain.gz",

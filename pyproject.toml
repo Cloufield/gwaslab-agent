@@ -103,6 +103,12 @@ gwaslab_agent = [
   "schema/*.json"
 ]
 
+# UCSC chain files are for non-commercial use only (data/chains/*.README.txt). The repository
+# keeps them for development and tests; installed packages download them from UCSC on first use
+# (reference/common_data.py get_chain), so the user accepts the UCSC licence directly.
+[tool.setuptools.exclude-package-data]
+gwaslab_agent = ["data/chains/*"]
+
 [tool.coverage.run]
 source = ["src"]
 omit = [

@@ -1,0 +1,2 @@
+# UCSC chain files are not distributed in packages (see pyproject.toml exclude-package-data).
+prune src/gwaslab_agent/data/chains

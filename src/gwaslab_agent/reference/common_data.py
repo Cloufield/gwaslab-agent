@@ -137,8 +137,9 @@ Raises
 def get_chain(from_build: str, to_build: str, *, log=None) -> str:
     """Get the path to a chain file for liftover between genome builds.
     
-    First checks for built-in chain files in the package data directory.
-    If not found, falls back to downloading from reference.json.
+    First checks the package data directory, which holds the UCSC chains only in a repository
+    checkout (they are not packaged; see pyproject.toml). Otherwise downloads them through
+    reference.json.
     
 Parameters
 ----------
@@ -159,7 +160,7 @@ str
         ("38", "19"): "hg38ToHg19.over.chain.gz",
     }
     
-    # Check for built-in chain file first
+    # Repository checkout: chains beside the code
     chain_filename = chain_files.get((str(from_build), str(to_build)))
     if chain_filename:
         builtin_chain_path = path.join(DATA_DIR, "chains", chain_filename)

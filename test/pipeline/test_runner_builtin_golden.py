@@ -6,7 +6,7 @@ counts). A second run must give the same table checksum. Regenerate after an int
 change with ``python scripts/update_golden.py test/pipeline/test_runner_builtin_golden.py`` and
 review the diff.
 
-``liftover`` uses the UCSC hg19ToHg38 chain shipped in ``gwaslab_agent/data/chains``; its positions
+``liftover`` uses the UCSC hg19ToHg38 chain kept in the repository at ``gwaslab_agent/data/chains``; its positions
 are also checked against a direct walk of that chain file. Not here: ``harmonize-standard``
 needs a reference sequence (V5_PLAN T6); ``plot-standard`` and ``report`` produce figures
 (snapshot tests).

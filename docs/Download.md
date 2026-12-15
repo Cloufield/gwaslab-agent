@@ -234,7 +234,7 @@ gwaslab-agent reference scan-downloaded-files --recursive
 | `~/.gwaslab_agent/settings.json` | Persisted path overrides |
 | `~/.gwaslab_agent/lookup/` | Harmonize rsID sweep cache (per workflow) |
 | `~/.gwaslab_agent/recombination/hg19/`, `hg38/` | Lazy-downloaded recombination maps |
-| Package `data/` | Read-only catalog (`reference.json`), built-in HapMap3/chains |
+| Package `data/` | Read-only catalog (`reference.json`), built-in HapMap3 lists; UCSC chains only in a repository checkout |
 | `platformdirs` user cache (`gwaspipe`) | infer_strand HDF5 cache (outside `data_directory`) |
 
 Registry entries have a `kind` of `ref`, `sumstats`, or `pgs`. Filter them with

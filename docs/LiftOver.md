@@ -1,6 +1,6 @@
 # Liftover
 
-GWASLab converts the 1-based `CHR` and `POS` coordinates in a study using UCSC chain files. GRCh37 ↔ GRCh38 uses the chains shipped with GWASLab. Pass `chain_path` and the target build to use a different chain.
+GWASLab converts the 1-based `CHR` and `POS` coordinates in a study using UCSC chain files. GRCh37 ↔ GRCh38 uses the UCSC chains: a repository checkout reads its copies, and an installed package downloads them from UCSC on first use. Pass `chain_path` and the target build to use a different chain.
 
 ```python
 study.liftover(to_build="38")
@@ -10,7 +10,7 @@ study.flip_allele_stats()
 
 Use the FASTA for the **target build** to check the alleles after moving the coordinates. The reference check reports how many variants it compared and how many were skipped because their chromosomes were absent from the FASTA.
 
-The step record of `liftover` names the chain that was read under `inputs`: `chain_path` (the shipped chain, or the one you passed) and, with `bridge_chain=True`, `bridge_chain_path`, each with its path and `blake2b` fingerprint. `study.history()` and `gwaslab-agent io history --in study.gsf` show them. A chain GWASLab chose is not added to the parameters, so a replay chooses the chain for the builds again.
+The step record of `liftover` names the chain that was read under `inputs`: `chain_path` (the UCSC chain GWASLab chose, or the one you passed) and, with `bridge_chain=True`, `bridge_chain_path`, each with its path and `blake2b` fingerprint. `study.history()` and `gwaslab-agent io history --in study.gsf` show them. A chain GWASLab chose is not added to the parameters, so a replay chooses the chain for the builds again.
 
 ## Recovering unmapped GRCh37 positions
 
