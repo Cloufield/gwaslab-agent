@@ -10,6 +10,14 @@
   <a href="https://cloufield.github.io/gwaslab-agent/get-started/agents/">Agent setup</a>
 </p>
 
+<p align="center">
+  <a href="https://pypi.org/project/gwaslab-agent/"><img src="https://img.shields.io/pypi/v/gwaslab-agent" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/gwaslab-agent/"><img src="https://img.shields.io/pypi/pyversions/gwaslab-agent" alt="Python versions"></a>
+  <a href="https://github.com/Cloufield/gwaslab-agent/actions/workflows/tests.yml"><img src="https://github.com/Cloufield/gwaslab-agent/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://cloufield.github.io/gwaslab-agent/"><img src="https://img.shields.io/badge/docs-online-blue" alt="Documentation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-green" alt="License: GPL-3.0"></a>
+</p>
+
 # GWASLab Agent
 
 GWASLab v5, published as **`gwaslab-agent`**. It checks and harmonizes GWAS summary
