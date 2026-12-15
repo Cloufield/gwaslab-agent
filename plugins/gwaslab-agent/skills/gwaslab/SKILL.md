@@ -60,6 +60,7 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 | Fit a genomic SEM model or run a factor GWAS | [Genomic SEM][task-genomic-sem] |
 | Make genome-wide or multi-study plots | [Plotting][guide-plotting] |
 | Choose CLI or Python, diagnose errors, or resume a run | [CLI and Python][guide-runtime] |
+| A command fails, or a result looks wrong (build, alleles, ancestry, λGC) | [Troubleshooting][guide-troubleshoot] |
 
 Use `gwaslab-agent list ops` for the full inventory and the [task guide index][task-index] for every
 task guide. For targeted lookups use the [column definitions][ref-columns],
@@ -84,6 +85,7 @@ task guide. For targeted lookups use the [column definitions][ref-columns],
 [guide-ldsc]: references/workflows/ldsc.md
 [guide-plotting]: references/workflows/plotting.md
 [guide-runtime]: references/workflows/cli-and-python.md
+[guide-troubleshoot]: references/workflows/troubleshooting.md
 [ref-columns]: references/columns.md
 [ref-pipelines]: references/pipelines.md
 [ref-ops]: references/ops.md

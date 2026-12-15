@@ -25,6 +25,7 @@
 [guide-ldsc]: https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/workflows/ldsc.md
 [guide-plotting]: https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/workflows/plotting.md
 [guide-runtime]: https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/workflows/cli-and-python.md
+[guide-troubleshoot]: https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/workflows/troubleshooting.md
 [ref-columns]: https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/columns.md
 [ref-pipelines]: https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/pipelines.md
 [ref-ops]: https://github.com/Cloufield/gwaslab-agent/blob/main/plugins/gwaslab-agent/skills/gwaslab/references/ops.md
