@@ -183,6 +183,38 @@ def _smooth_stack(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return x, low <= 0
 
 
+# V of one SNP is block diagonal: var(SNP), the SNP block (k x k) and V of S, which all SNPs
+# share. Its blocks are enough to check and invert it, except near singularity, where rounding
+# could decide differently from the full matrix; those SNPs keep the full-matrix route.
+_CLEAR = 1e-8  # smallest block eigenvalue, relative to the largest diagonal entry of V
+
+
+def _smooth_v(v: np.ndarray, v_ld: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    # nearPD as in _smooth_stack; also returns the SNPs that need the full matrix later
+    low = np.minimum(np.linalg.eigvalsh(v[:, 1:k + 1, 1:k + 1])[:, 0],
+                     min(v[0, 0, 0], np.linalg.eigvalsh(v_ld)[0]))
+    full = ~(low > _CLEAR * np.einsum("nii->ni", v).max(axis=1))
+    smoothed = np.zeros(len(v), dtype=bool)
+    if full.any():
+        idx = np.flatnonzero(full)
+        v[idx], smoothed[idx] = _smooth_stack(v[idx])  # in place: V is as large as the batch
+    return v, smoothed, full
+
+
+def _quad_solve_v(v: np.ndarray, v_ld: np.ndarray, eta: np.ndarray, k: int, full: np.ndarray) -> np.ndarray:
+    # eta' V^-1 eta of each SNP, block by block
+    out = np.empty(len(v))
+    blk = ~full
+    if blk.any():
+        d, p = np.linalg.eigh(v_ld)
+        t = eta[blk, k + 1:] @ p
+        out[blk] = (eta[blk, 0] ** 2 / v[blk, 0, 0] + _quad_solve(v[blk, 1:k + 1, 1:k + 1], eta[blk, 1:k + 1])
+                    + np.sum(t * t / d, axis=1))
+    if full.any():
+        out[full] = _quad_solve(v[full], eta[full])
+    return out
+
+
 # ---------------------------------------------------------------------------- batched model
 
 class BatchRam:
@@ -488,8 +520,8 @@ def _snp_arrays(s_ld, v_ld, i_ld, beta, se, var_snp, gc, snp_se):
     vb = snp_v_block(se, i_ld, var_snp, gc)
     v = snp_v(v_ld, vb, snp_se)
     s, s_bad = _smooth_stack(s)
-    v, v_bad = _smooth_stack(v)
-    return s, v, vb, s_bad | v_bad
+    v, v_bad, full = _smooth_v(v, v_ld, beta.shape[1])
+    return s, v, vb, s_bad | v_bad, full
 
 
 def _template_start(ram: Ram, s: np.ndarray, w: np.ndarray, n: int) -> tuple[np.ndarray, bool]:
@@ -611,7 +643,7 @@ GwasResult
     start = None
     for lo in range(0, n_snp, batch_size):
         sl = slice(lo, min(lo + batch_size, n_snp))
-        s, v, vb, sm = _snp_arrays(s_ld, v_ld, i_ld, beta[sl], se[sl], var_snp[sl], gc, snp_se)
+        s, v, vb, sm, full = _snp_arrays(s_ld, v_ld, i_ld, beta[sl], se[sl], var_snp[sl], gc, snp_se)
         w = 1 / np.einsum("nii->ni", v)
         n = s.shape[0]
         if start is None:
@@ -623,7 +655,7 @@ GwasResult
         se_free = np.sqrt(np.einsum("nii->ni", vcov))
         resid = s - bram.implied_all(theta)[0][:, :k + 1, :k + 1]
         eta = resid[:, ram.rows_i, ram.rows_j]
-        chisq[sl] = _quad_solve(v, eta)
+        chisq[sl] = _quad_solve_v(v, v_ld, eta, k, full)
         for lv, ind in snp_lv.items():
             pos = [traits.index(t) for t in ind]
             sub = vb[:, pos][:, :, pos]
@@ -875,7 +907,7 @@ GwasResult
     start = None
     for lo in range(0, n_snp, batch_size):
         sl = slice(lo, min(lo + batch_size, n_snp))
-        s, v, _, sm = _snp_arrays(s_ld, v_ld, i_ld, beta[sl], se[sl], var_snp[sl], gc, snp_se)
+        s, v, _, sm, _ = _snp_arrays(s_ld, v_ld, i_ld, beta[sl], se[sl], var_snp[sl], gc, snp_se)
         w = 1 / np.einsum("nii->ni", v)
         n = s.shape[0]
         if start is None:
