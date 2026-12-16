@@ -47,8 +47,11 @@ trait scales. The default iterative route extends `S` and `V` with the SNP,
 fits the specified model and reports the requested parameter as `BETA`
 and `SE`. It tests whether each latent factor's SNP-to-trait effects
 depart from the pattern explained by that factor. The analytic route
-supports fixed measurement loadings and returns an omnibus residual Q
-across the included traits. Its Q can be large even for a precisely
+fits the measurement model once without the SNP. With $A$ the fitted
+regression matrix of the RAM model, the design has the columns of
+$(I-A)^{-1}$ (trait rows) of the latent variables regressed on SNP,
+so second-order factors and regressions between factors are included. It
+returns an omnibus residual Q across the included traits. Its Q can be large even for a precisely
 estimated factor effect. Review convergence and smoothing diagnostics
 with the estimates.
 

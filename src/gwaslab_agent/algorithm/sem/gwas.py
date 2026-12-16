@@ -681,9 +681,9 @@ def _analytic_measurement(model: str, names: list[str], std_lv: bool) -> tuple[P
     for statement in _parse(model):
         terms = statement.terms
         uses_snp = SNP in statement.lhs or any(name == SNP for name, _ in terms)
-        if not uses_snp and statement.op != "~":
-            if statement.op == "=~" and any(name not in names for name, _ in terms):
-                raise ModelSyntaxError("analytic GWAS requires first-order factors with observed indicators")
+        # a regression is part of the measurement model only between latent variables
+        among_traits = statement.op == "~" and any(name in names for name in [*statement.lhs, *(n for n, _ in terms)])
+        if not uses_snp and not among_traits:
             measurement.append(f"{' + '.join(statement.lhs)} {statement.op} {statement.raw_rhs}")
         elif statement.op == "~" and len(terms) == 1 and terms[0][0] == SNP:
             modifiers = terms[0][1]
@@ -693,7 +693,7 @@ def _analytic_measurement(model: str, names: list[str], std_lv: bool) -> tuple[P
                       and all(name in names for name in statement.lhs)):
                 raise ModelSyntaxError("analytic GWAS requires unconstrained SNP effects on latent factors")
         else:
-            raise ModelSyntaxError("analytic GWAS supports regressions of first-order factors on SNP only")
+            raise ModelSyntaxError("analytic GWAS supports regressions on SNP and between latent variables only")
 
     table = build("\n".join(measurement), names, std_lv=std_lv)
     if not factors or any(factor not in table.lv for factor in factors):
@@ -704,7 +704,7 @@ def _analytic_measurement(model: str, names: list[str], std_lv: bool) -> tuple[P
 def analytic_gwas(s_ld: np.ndarray, v_ld: np.ndarray, i_ld: np.ndarray, names: list[str], beta: np.ndarray,
                   se: np.ndarray, model: str | None = None, *, std_lv: bool = False,
                   batch_size: int = 20000) -> GwasResult:
-    r"""Estimate SNP effects with fixed factor loadings and return the omnibus Q in ``chisq``.
+    r"""Estimate SNP effects with a fixed measurement model and return the omnibus Q in ``chisq``.
 
     Parameters
     ----------
@@ -715,7 +715,8 @@ def analytic_gwas(s_ld: np.ndarray, v_ld: np.ndarray, i_ld: np.ndarray, names: l
     beta, se : numpy.ndarray
         Trait-scale SNP effects and SEs in variant-by-trait arrays.
     model : str or None
-        Model with latent factors regressed on SNP, or the common-factor default.
+        Model with latent factors regressed on SNP, or the common-factor default. It may hold
+        higher-order factors and regressions between latent variables.
     std_lv : bool
         Use unit variance to set the latent variable scale.
     batch_size : int
@@ -723,8 +724,9 @@ def analytic_gwas(s_ld: np.ndarray, v_ld: np.ndarray, i_ld: np.ndarray, names: l
 
     Notes
     -----
-    Fit the no-SNP measurement model by DWLS. For a SNP with trait
-    effects $b$, SEs $s$ and fitted factor loadings $\Lambda$, let
+    Fit the no-SNP measurement model by DWLS. $\Lambda$ holds the effect of each latent variable
+    regressed on SNP on each trait: the columns of $(I-A)^{-1}$ of the fitted RAM model, which are the
+    factor loadings for a first-order model. For a SNP with trait effects $b$ and SEs $s$, let
     $W_{tt}=1/(s_t^2\max(I_{tt},1))$. The closed-form estimate is
 
     $$
@@ -768,10 +770,8 @@ def analytic_gwas(s_ld: np.ndarray, v_ld: np.ndarray, i_ld: np.ndarray, names: l
                 if row.op == "~~" and row.lhs == row.rhs and value < 0]
     if negative:
         warnings.append(f"the no-SNP measurement model has negative variance estimates: {', '.join(negative)}")
-    loadings = np.zeros((len(traits), len(factors)))
-    for row, value in zip(table.rows, values):
-        if row.op == "=~" and row.lhs in factors:
-            loadings[traits.index(row.rhs), factors.index(row.lhs)] = value
+    # trait effects per unit of each latent variable regressed on SNP, through all paths between latents
+    loadings = ram.implied_all(fit.theta)[1][np.ix_(range(len(traits)), [ram.names.index(f) for f in factors])]
     if np.linalg.matrix_rank(loadings) < len(factors):
         raise ModelSyntaxError("the SNP effects are not identified by the fitted factor loadings")
 

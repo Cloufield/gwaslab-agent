@@ -95,8 +95,9 @@ Parameter standard errors are the square roots of its diagonal.
 
 ### Closed-form SNP effects and omnibus Q
 
-Fit the no-SNP measurement model by DWLS. For a SNP with trait
-effects $b$, SEs $s$ and fitted factor loadings $\Lambda$, let
+Fit the no-SNP measurement model by DWLS. $\Lambda$ holds the effect of each latent variable
+regressed on SNP on each trait: the columns of $(I-A)^{-1}$ of the fitted RAM model, which are the
+factor loadings for a first-order model. For a SNP with trait effects $b$ and SEs $s$, let
 $W_{tt}=1/(s_t^2\max(I_{tt},1))$. The closed-form estimate is
 
 $$
@@ -173,8 +174,11 @@ trait scales. The default iterative route extends `S` and `V` with the SNP,
 fits the specified model and reports the requested parameter as `BETA`
 and `SE`. It tests whether each latent factor's SNP-to-trait effects
 depart from the pattern explained by that factor. The analytic route
-supports fixed measurement loadings and returns an omnibus residual Q
-across the included traits. Its Q can be large even for a precisely
+fits the measurement model once without the SNP. With $A$ the fitted
+regression matrix of the RAM model, the design has the columns of
+$(I-A)^{-1}$ (trait rows) of the latent variables regressed on SNP,
+so second-order factors and regressions between factors are included. It
+returns an omnibus residual Q across the included traits. Its Q can be large even for a precisely
 estimated factor effect. Review convergence and smoothing diagnostics
 with the estimates.
 

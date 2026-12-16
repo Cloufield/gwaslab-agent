@@ -292,7 +292,7 @@ snp_se : float
 batch_size : int
     Variants fitted together.
 analytic : bool
-    Fit first-order factor loadings once without SNP and estimate effects in closed form.
+    Fit the measurement model once without SNP and estimate effects in closed form.
     Requires ``fix_measurement=True`` and ``gc="standard"``. Report one factor's effect and
     the omnibus Q across all traits in the model.
 verbose : bool
