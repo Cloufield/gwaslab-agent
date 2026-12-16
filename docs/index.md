@@ -38,6 +38,8 @@ package from GWASLab 4.x ([details](get-started/install.md#coming-from-gwaslab-4
 
 Prepare individual phenotypes for GWAS, find loci in summary statistics and compare results across studies. Researchers and coding agents can run the same analyses and draw figures in Python or from the command line.
 
+![Animated overview of GWASLab v5: let agents write the code while you think about the science; one plain-language request to a coding agent installs GWASLab and runs an 18-step type 2 diabetes study with replayable results; a mosaic of figures with the number of operations, plot types and formats; the maintainer and agent roles and the self-update loop](assets/gwaslab-agent-demo.gif){ width="760" loading=lazy }
+
 [Run the quick start](#quick-start){ .md-button .md-button--primary }
 [Set up an agent](get-started/agents.md){ .md-button }
 
