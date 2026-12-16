@@ -26,6 +26,10 @@ phenotypes and draws publication figures. Researchers and coding agents run the 
 operations from Python or from the command line, and every step is recorded so a session
 can be replayed as a pipeline.
 
+<p align="center">
+  <img src="docs/assets/gwaslab-agent-demo.gif" width="760" alt="Animated overview of GWASLab v5: let agents write the code while you think about the science; one plain-language request to a coding agent installs GWASLab and runs an 18-step type 2 diabetes study, from QC, fine-mapping and LDSC to meta-analysis, Mendelian randomization and colocalization, with replayable results; a mosaic of figures from the documentation with the number of operations, plot types and formats; why the results can be trusted, with the maintainer and agent roles and the self-update loop">
+</p>
+
 > [!IMPORTANT]
 > **Continuously developed, no stable release.** GWASLab v5 changes in short, frequent
 > cycles. There is no stable or long-term-support version: each release is the current
