@@ -693,7 +693,8 @@ def _analytic_measurement(model: str, names: list[str], std_lv: bool) -> tuple[P
                       and all(name in names for name in statement.lhs)):
                 raise ModelSyntaxError("analytic GWAS requires unconstrained SNP effects on latent factors")
         else:
-            raise ModelSyntaxError("analytic GWAS supports regressions on SNP and between latent variables only")
+            raise ModelSyntaxError("analytic GWAS supports regressions on SNP and between latent variables only; "
+                                   "write each regression on SNP on its own line")
 
     table = build("\n".join(measurement), names, std_lv=std_lv)
     if not factors or any(factor not in table.lv for factor in factors):

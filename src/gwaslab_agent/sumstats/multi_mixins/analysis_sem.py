@@ -260,7 +260,7 @@ pandas.DataFrame
 
 Each study's effects are converted as GenomicSEM's ``sumstats()`` does. The default
 estimator fits a model to each variant's extended S and V in batches. With
-``analytic=True``, one measurement fit supplies fixed loadings for a closed-form weighted
+``analytic=True``, one measurement fit supplies the fixed design of a closed-form weighted
 regression of each variant's trait effects. Run ``estimate_gcov_by_ldsc`` first, or pass a
 saved covariance structure.
 
