@@ -87,6 +87,49 @@ def test_analytic_gwas_two_factors_and_invalid_se():
     assert res.converged.tolist() == [True, False] and np.isnan(res.chisq[1])
 
 
+@pytest.mark.parametrize("name, ref", [("regression", case.R_GWAS_REGRESSION), ("second", case.R_GWAS_SECOND)])
+def test_analytic_gwas_latent_paths_match_genomicsem_iterative(inputs, name, ref):
+    beta, se, var, _ = inputs
+    res = analytic_gwas(*LDSC, case.TRAITS, beta, se, case.PATH_MODELS[name])
+    # the closed form drops the SNP terms of the factor covariances, which the iterative fit keeps
+    for j in range(len(res.lhs)):
+        np.testing.assert_allclose(res.est[:, j], ref[:, 2 * j], rtol=1e-4)
+        np.testing.assert_allclose(res.se[:, j], ref[:, 2 * j + 1], rtol=1e-3)
+
+
+@pytest.mark.parametrize("paths, design", [
+    # F2 ~ .5*F1: a SNP effect on F1 also reaches T3 and T4
+    ("F2 ~ F1\nF1 ~ SNP\nF2 ~ SNP", [[1, 0], [0.7, 0], [0.5, 1], [0.3, 0.6]]),
+    # second-order factor: trait effects are the first-order loadings times the second-order ones
+    ("H =~ 1*F1 + 0.8*F2\nH ~ SNP", [[1], [0.7], [0.8], [0.48]]),
+])
+def test_analytic_gwas_latent_paths_by_hand(paths, design):
+    design = np.array(design, float)
+    loadings = np.array([[1, 0], [0.7, 0], [0, 1], [0, 0.6]])
+    total = np.linalg.inv(np.array([[1, 0], [-0.5, 1]])) if "F2 ~ F1" in paths else np.array([[1.0], [0.8]])
+    factor_cov = total @ total.T if "F2 ~ F1" in paths else total @ total.T + np.diag([0.5, 0.5])
+    s = loadings @ factor_cov @ loadings.T + np.diag([0.4, 0.5, 0.6, 0.7])
+    beta = np.array([[0.05, 0.03, -0.1, -0.05]])
+    se = np.array([[0.01, 0.02, 0.03, 0.04]])
+    measurement = "F1 =~ 1*T1 + T2\nF2 =~ 1*T3 + T4\n"
+    res = analytic_gwas(s, np.eye(10) * 0.01, np.eye(4), case.TRAITS, beta, se, measurement + paths)
+
+    weights = np.diag(1 / se[0] ** 2)
+    influence = np.linalg.solve(design.T @ weights @ design, design.T @ weights)
+    effect = influence @ beta[0]
+    residual = (beta[0] - design @ effect) / se[0]
+    np.testing.assert_allclose(res.est[0], effect, rtol=1e-6)
+    np.testing.assert_allclose(res.se[0], np.sqrt(np.diag(influence @ np.diag(se[0] ** 2) @ influence.T)), rtol=1e-6)
+    np.testing.assert_allclose(res.chisq[0], residual @ residual, rtol=1e-6)
+    assert res.df == 4 - design.shape[1]
+
+
+def test_analytic_gwas_rejects_regressions_among_traits():
+    with pytest.raises(ValueError, match="between latent variables"):
+        analytic_gwas(*LDSC, case.TRAITS, np.zeros((1, 4)), np.ones((1, 4)),
+                      "F1 =~ T1 + T2 + T3\nT4 ~ F1\nF1 ~ SNP")
+
+
 def test_user_gwas_matches_genomicsem(inputs):
     beta, se, var, _ = inputs
     res = user_gwas(*LDSC, case.TRAITS, beta, se, var, MODEL, q_snp=True)

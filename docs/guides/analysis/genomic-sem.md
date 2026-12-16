@@ -225,8 +225,11 @@ from the trait-effect residuals. The iterative common-factor fit re-estimates fr
 loadings for each SNP, so BETA, SE and Q_SNP can differ between the estimators.
 [Analytic estimator preprint](https://doi.org/10.64898/2026.06.03.729606)
 
-The closed-form estimator supports the common factor and custom first-order factor models
-with free `factor ~ SNP` paths. Use `parameter="F2~SNP"` to report F2 from a model with
+The closed-form estimator supports the common factor and custom factor models with free
+`factor ~ SNP` paths, including second-order factors and regressions between factors. An effect
+reported for a factor is its direct path from the SNP, as in the iterative fit. GenomicSEM 0.0.5's
+`userGWAS(analytic=TRUE)` does not solve those two kinds of model; the estimates here were compared
+with its iterative `userGWAS`. Use `parameter="F2~SNP"` to report F2 from a model with
 multiple factors. Q_SNP remains the omnibus test across all traits in that model, with
 `Q_SNP_DF` equal to the number of traits minus the number of factors regressed on SNP.
 `CONVERGED` indicates whether the SNP effect and Q were successfully computed. The
@@ -304,7 +307,7 @@ The plots of GenomicSEM's `QTrait()` are not drawn.
 | `fix_measurement` | `--fix-measurement` | `true` | For an iterative user model, fix the no-SNP model at its estimates (all but variances). |
 | `gc` | `--gc` | `"standard"` | Correct the SNP SEs by the LDSC intercepts: `standard` (√intercept), `conserv` (intercept) or `none`. |
 | `maf_filter` | `--maf-filter` | `0.01` | Drop variants with MAF (mean EAF of the studies, folded) below this. |
-| `analytic` | `--analytic` | `false` | Fit first-order factor loadings once without SNP and estimate effects in closed form. Requires `fix_measurement=True` and `gc="standard"`. Report one factor's effect and the omnibus Q across all traits in the model. |
+| `analytic` | `--analytic` | `false` | Fit the measurement model once without SNP and estimate effects in closed form. Requires `fix_measurement=True` and `gc="standard"`. Report one factor's effect and the omnibus Q across all traits in the model. |
 <!-- /gl -->
 
 ## Troubleshooting

@@ -1353,7 +1353,7 @@ input `multi`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`.
 | `maf_filter` | `--maf-filter` | float | `0.01` | Drop variants with MAF (mean EAF of the studies, folded) below this. |
 | `snp_se` | `--snp-se` | float | `0.0005` | SE of the SNP variance for the iterative estimator. |
 | `batch_size` | `--batch-size` | int | `20000` | Variants fitted together. |
-| `analytic` | `--analytic` | bool | `false` | Fit first-order factor loadings once without SNP and estimate effects in closed form. Requires ``fix_measurement=True`` and ``gc="standard"``. Report one factor's effect and the omnibus Q across all traits in the model. |
+| `analytic` | `--analytic` | bool | `false` | Fit the measurement model once without SNP and estimate effects in closed form. Requires ``fix_measurement=True`` and ``gc="standard"``. Report one factor's effect and the omnibus Q across all traits in the model. |
 | `verbose` | `--verbose` | bool | `true` | Write progress to the log. |
 
 ## analysis.run_smr

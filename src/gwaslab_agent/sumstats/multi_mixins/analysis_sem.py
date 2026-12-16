@@ -260,7 +260,7 @@ pandas.DataFrame
 
 Each study's effects are converted as GenomicSEM's ``sumstats()`` does. The default
 estimator fits a model to each variant's extended S and V in batches. With
-``analytic=True``, one measurement fit supplies fixed loadings for a closed-form weighted
+``analytic=True``, one measurement fit supplies the fixed design of a closed-form weighted
 regression of each variant's trait effects. Run ``estimate_gcov_by_ldsc`` first, or pass a
 saved covariance structure.
 
@@ -292,7 +292,7 @@ snp_se : float
 batch_size : int
     Variants fitted together.
 analytic : bool
-    Fit first-order factor loadings once without SNP and estimate effects in closed form.
+    Fit the measurement model once without SNP and estimate effects in closed form.
     Requires ``fix_measurement=True`` and ``gc="standard"``. Report one factor's effect and
     the omnibus Q across all traits in the model.
 verbose : bool
