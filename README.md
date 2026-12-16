@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="docs/assets/gwaslab-agent-hero.png" width="760" alt="GWASLab Agent: a robot pours data points from a flask over a city skyline of GWAS association peaks">
-</p>
-
-<p align="center">
   <a href="https://cloufield.github.io/gwaslab-agent/">Documentation</a> ·
   <a href="https://cloufield.github.io/gwaslab-agent/tutorial/">Tutorial</a> ·
   <a href="https://cloufield.github.io/gwaslab-agent/guides/">Guides</a> ·
