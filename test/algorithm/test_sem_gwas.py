@@ -129,6 +129,31 @@ def test_batched_fit_equals_scalar_fits(inputs):
         np.testing.assert_allclose(theta[i], fit_dwls(ram, s[i], w[i]).theta, rtol=1e-7, atol=1e-10)
 
 
+@pytest.mark.parametrize("delta", [-0.5, -1e-10, 1e-3])  # intercept matrix positive definite / nearly singular / not
+def test_blockwise_v_matches_full_matrix(delta):
+    from gwaslab_agent.algorithm.sem import gwas
+
+    k, n = 4, 50
+    rng = np.random.default_rng(1)
+    i_ld = np.full((k, k), -(1 + delta) / (k - 1))  # smallest eigenvalue -delta
+    np.fill_diagonal(i_ld, 1)
+    var = rng.uniform(0.02, 0.5, n)
+    se = 1 / np.sqrt(rng.uniform(5e4, 4e5, (n, k)) * var[:, None])
+    v = snp_v(case.R_LDSC_V, snp_v_block(se, i_ld, var))
+    v[0, 1, 2] = v[0, 2, 1] = 2 * np.sqrt(v[0, 1, 1] * v[0, 2, 2])  # the first SNP alone is indefinite
+    eta = rng.normal(size=v.shape[:2]) * np.sqrt(np.einsum("nii->ni", v))
+
+    v_full, smoothed_full = gwas._smooth_stack(v)
+    v_new, smoothed, full = gwas._smooth_v(v, case.R_LDSC_V, k)
+    np.testing.assert_array_equal(smoothed, smoothed_full)
+    np.testing.assert_array_equal(v_new, v_full)
+    assert smoothed[0] and (smoothed.all() if delta > 0 else not smoothed[1:].any())
+    # only a clearly positive definite V takes the block route
+    assert full.tolist() == ([True] + [False] * (n - 1) if delta == -0.5 else [True] * n)
+    np.testing.assert_allclose(gwas._quad_solve_v(v_new, case.R_LDSC_V, eta, k, full),
+                               gwas._quad_solve(v_full, eta), rtol=1e-9)
+
+
 def test_snp_v_block_genomic_control():
     se = np.array([[0.01, 0.02]])
     i_ld = np.array([[1.2, 0.1], [0.1, 0.9]])  # the diagonal below 1 counts as 1
