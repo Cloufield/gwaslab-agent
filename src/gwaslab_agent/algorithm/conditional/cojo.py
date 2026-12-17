@@ -1,6 +1,10 @@
 """Numerics for the summary-statistic approximation used in GCTA-COJO.
 
 See Yang et al. (2012), doi:10.1038/ng.2213, and GCTA main/joint_meta.cpp.
+
+Follows the joint and conditional analysis of GCTA (https://github.com/jianyangqt/gcta),
+Copyright (C) Jian Yang and the GCTA contributors, licensed under the GNU General Public
+License version 3, the licence of GWASLab.
 """
 
 from __future__ import annotations

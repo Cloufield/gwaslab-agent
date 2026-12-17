@@ -36,29 +36,31 @@ enough contributing cohorts per tested variant.
 
 ## GWASLab implementation
 
-`run_meta_regression` uses an independent implementation of the published
-model under GWASLab's GPL-3.0-only license. It accepts allele-aligned BETA,
-positive SE and EAF for each study. Optional N supplies the sample size and
-pooled EAF annotations. The reported BETA and SE describe the intercept.
-The association P value tests the intercept and ancestry coefficients jointly.
+`run_meta_regression` is a clean-room implementation written from the
+published model (Mägi et al. 2017) and the MR-MEGA user documentation, without
+reference to the MR-MEGA program's source code. Points the publications leave
+open were settled by comparison with the output of the official v0.2
+executable run as a black box. The specification, the sources consulted and
+the calibration evidence are kept in `development/cleanroom/mrmega/`.
+
+It accepts allele-aligned BETA, positive SE and EAF for each study. Optional N
+supplies the sample size and the sample-size-weighted pooled EAF. The reported
+BETA and SE describe the intercept. The association P value tests the
+intercept and ancestry coefficients jointly with $T+1$ degrees of freedom; the
+ancestry heterogeneity test has $T$ and the residual heterogeneity test
+$K_v-T-1$. `lnBF` is $(\chi^2_{\mathrm{assoc}}-(T+1)\ln K_v)/2$.
 
 Coefficient SEs scale the inverse weighted information by the residual
-weighted sum of squares divided by $K-p$, for $K$ cohorts and $p$
-coefficients. As in v0.2, this factor has no floor at 1. A near-perfect
-fit therefore gives a near-zero SE, and a Z computed as BETA/SE can be very
-large. That Z is not the joint association test behind the reported P.
-
-Per-study BETA, SE and EAF are stored as 32-bit floats before fitting, as
-v0.2 stores them. Inputs keep about seven significant digits (relative
-precision near $10^{-7}$), which bounds agreement with double-precision
-calculations.
+weighted sum of squares divided by $K_v-T-1$, without a floor at 1, which
+reproduces the official output. A near-perfect fit therefore gives a
+near-zero SE, and a Z computed as BETA/SE can be very large. That Z is not
+the joint association test behind the reported P.
 
 ### Cohort and PC limits
 
-The official v0.2 executable requires $T < K_v-2$ for each variant, where
-$T$ is the requested PC count and $K_v$ is the number of contributing cohorts
-for that variant. GWASLab applies the same strict limit. The paper's model
-allows $T \le K_v-2$. [Official software](https://genomics.ut.ee/en/tools)
+Each fitted variant needs $K_v\ge T+3$ contributing cohorts, the limit the
+MR-MEGA documentation states for the number of PCs; the paper's model would
+allow $K_v\ge T+2$. [Official software](https://genomics.ut.ee/en/tools)
 
 | Requested PCs | Minimum contributing cohorts | Association degrees of freedom |
 | ---: | ---: | ---: |
@@ -70,142 +72,66 @@ GWASLab keeps the requested PC count. Variants with too few contributing
 cohorts carry `SmallCohortCount` when at least one cohort contributes. For a
 four-cohort analysis, specify `num_pcs=1` in Python or `--num-pcs 1` on the CLI.
 
+### Ancestry axes
+
+Markers for the axes have MAF of at least `min_maf` in every study, lie on
+autosomes, and are thinned to one per 1 Mb bin (the bin's marker with the
+largest position). The distance between two cohorts is the mean squared EAF
+difference over the markers, treated as a squared Euclidean distance in
+classical multidimensional scaling. Explicit marker IDs can replace the
+automatic selection.
+
 ### Batched weighted regression
 
-Each variant gets its own weighted regression. Its effect estimates, standard
-errors and contributing cohorts determine its response, weights and design
-rows. GWASLab processes up to 8,192 variants at a time and shares the ancestry
-design among variants with the same contributing cohorts. Each variant keeps
-its own weights $W$ and fitted coefficients. Cohort ancestry axes and genomic
-control factors are computed across the analysis and apply across blocks.
+Variants with the same contributing cohorts share a design and are fitted
+together in blocks; each keeps its own weights $W$ and coefficients. Rank
+deficient designs are reported as `collinear`. One million variants in six
+cohorts with two axes took 2.5 s in memory, one process, on the macOS arm64
+development machine (median of three runs, 2026-12-17).
 
-The official executable solves the weighted normal equations variant by
-variant. GWASLab applies a batched singular value decomposition (SVD) to
-$W^{1/2}X$ and solves against $W^{1/2}\boldsymbol b$. Both give the same
-mathematical estimate for a full-rank design. GWASLab reuses the SVD to derive
-coefficient standard errors and reports rank-deficient fits as `collinear`.
-A regression test checks that using blocks of three gives the same results
-as the default with missing cohorts. [Regression tests](https://github.com/Cloufield/gwaslab-agent/blob/main/test/extension/test_mrmega.py)
+### Genomic control
 
-### Marker selection and genomic control
-
-Reference comparisons use the official MR-MEGA v0.2 executable with the same
-aligned inputs sorted by chromosome and position. Ancestry marker selection
-keeps the last eligible marker per 1 Mb bin, with v0.2's convention of omitting
-the first discovered record. If that record is the sole eligible marker,
-GWASLab keeps it and logs a warning. Variants with insufficient cohorts,
-unavailable ancestry markers or collinear fits carry a reason in `Comments`.
-
-Input and output genomic control reproduce the v0.2 order statistic. For an
-even number of observations they average the two central values. For an odd
-number of at least three observations they use the value immediately below
-the median. Input GC inflates SE only when λ exceeds 1. Output GCO uses all
-successful fits, including zero association statistics. If λ is undefined or
-nonpositive, GWASLab uses 1 and logs a warning. Tail probabilities use SciPy.
+Input genomic control divides each study's SEs by $\sqrt{\lambda}$ with
+$\lambda=\max\{1,\operatorname{median}(z^2)/0.4549\}$. Output genomic control
+divides the association statistic by
+$\max\{1,\operatorname{median}(\chi^2_{\mathrm{assoc}})/\operatorname{median}(\chi^2_{T+1})\}$
+and leaves SEs, `lnBF` and the heterogeneity tests unchanged, as the official
+output does. P values use SciPy's direct upper-tail functions, so they keep
+relative precision far below the `1e-14` limit the MR-MEGA documentation
+states for its own P values.
 
 ## Comparison with official MR-MEGA v0.2
 
-### Numerical results
+The validation fixture has six allele-aligned cohorts, two ancestry axes and
+17 or 18 variants, run with every combination of input and output genomic
+control. [Official v0.2 reference output](https://github.com/Cloufield/gwaslab-agent/blob/main/test/golden/mrmega_v02.tsv)
 
-The validation fixtures use six allele-aligned cohorts and two ancestry axes.
-The following rows come from the 18-variant case with input and output
-genomic control enabled. [Official v0.2 reference output](https://github.com/Cloufield/gwaslab-agent/blob/main/test/golden/mrmega_v02.tsv)
+`Comments`, `Effects`, `Nsample`, `Ncohort`, degrees of freedom and pooled EAF
+match the official output in all 140 rows. GWASLab deliberately differs from
+the official program in the following places. The first two are behaviours of
+the official program that no published description explains; the third could
+not be observed in the official output.
 
-| Variant | Statistic | Official v0.2 | GWASLab | Absolute difference |
-| --- | --- | ---: | ---: | ---: |
-| `v15` | Intercept BETA | 0.188328 | 0.18832845003 | 4.50e-7 |
-| `v6` (five cohorts) | Intercept SE | 0.0127323 | 0.01273227744 | 2.26e-8 |
-| `v1` | Association χ² | 7.79319 | 7.7931839734 | 6.03e-6 |
-| `v6` (five cohorts) | Residual heterogeneity χ² | 0.302241 | 0.30224098235 | 1.77e-8 |
-| `v18` | Association P | 0.715188 | 0.71518764059 | 3.59e-7 |
-| `v1` | Association P | `NA` | 0.0504850499 | — |
-| `v11` (four cohorts) | Fit status | `SmallCohortCount` | `SmallCohortCount` | — |
+| Behaviour | Official v0.2 | GWASLab | Effect |
+| --- | --- | --- | --- |
+| Ancestry markers | Left out the fixture's first variant (position 1,000, alone in its 1 Mb bin), although it passes every documented filter | Keeps every marker that passes the filters | On the fixture (about 15 markers) the axes, coefficients and test statistics change. At genome scale, adding or removing one marker changes the axes by less than $10^{-5}$ |
+| Genomic-control median for an odd count | The order statistic just below the median, for input and output GC | The median | Practically identical for genome-wide data; on the 17- and 18-variant fixtures, GC-corrected results differ |
+| Output GC when λ < 1 | Not determined (every λ in the reference runs exceeds 1) | λ is floored at 1, so statistics are never inflated | None when λ ≥ 1 |
+| P values | `NA` for many odd-df statistics above about 4 and for a zero statistic; documented precision limit about `1e-14` | Upper tail of the χ² statistic from SciPy, accurate far below `1e-14` | Where v0.2 prints a P value above `1e-10`, the two agree within `1e-4` relative |
 
-![Scatter plots comparing intercept BETA, intercept SE, association chi-square and association negative log10 P between official MR-MEGA v0.2 and GWASLab. Points follow the identity line. The P panel marks reported and recomputed values separately.](../images/calculations/mrmega-v02-agreement.png)
+When the official marker set and genomic-control factors are supplied, all
+coefficients, SEs, χ² statistics and `lnBF` agree within a relative `2e-5`
+over the eight runs, the precision of the official six-digit output.
 
-The dashed line marks equality. Each point pairs the same variant and GC/GCO
-setting. For the P panel, circles use a positive P value printed by v0.2 and
-triangles use the upper-tail probability recomputed from v0.2's exported χ²
-and degrees of freedom. Both axes in that panel show $-\log_{10}(P)$, with
-a symmetric-log scale that keeps values near zero visible. [Figure generator](https://github.com/Cloufield/gwaslab-agent/blob/main/scripts/plot_mrmega_agreement.py)
+### Changes from earlier GWASLab releases
 
-The 17- and 18-variant fixtures across all four GC/GCO settings yielded 132
-fitted variant–run pairs. The numerical tolerance for coefficients, standard
-errors and χ² statistics is `2e-7 + 8e-6 × |official value|`. The largest
-observed absolute differences were `4.50e-7` for intercept BETA, `4.96e-8`
-for intercept SE and `4.13e-4` for association χ². Direct P-value comparisons
-use v0.2 values above `1e-10` and a tolerance of `2e-9 + 2e-4 × |official
-value|`. For the 60 association P values compared directly, the largest
-absolute difference was `5.11e-7`.
-
-In 64 fitted rows, the official binary returned `NA` for the association P
-value and GWASLab returned a finite result. This included moderate P values.
-For `v1`, recalculating the tail probability from the official χ² of `7.79319`
-and three degrees of freedom gives `0.0504849136`. Over the 124 positive
-association χ² values, recomputing P from the exported v0.2 statistics gave
-a maximum absolute difference of `1.09e-6` from GWASLab's P values.
-
-### P-value precision
-
-The official website documents a practical precision limit around `1e-14`
-for its C++ P-value calculation and provides `fixP.r` to recompute probabilities
-from exported χ² and degrees of freedom. The general v0.2 calculation subtracts
-the lower-tail probability from 1, which loses precision in the upper tail.
-For two degrees of freedom it uses the direct formula $\exp(-\chi^2/2)$.
-[Official precision notes and fixP.r](https://genomics.ut.ee/en/tools)
-
-On the tested macOS arm64 build, `long double` has the same exponent range
-as `double`. Intermediate products in v0.2's general calculation can then
-overflow. At three degrees of freedom, the direct v0.2 routine returned
-`NaN` from χ² ≈ 4.0671 in this build. GWASLab uses SciPy's direct upper-tail
-calculation. The table shows observed values for the same χ² and degrees of
-freedom. An underflowed `0` is the floating-point output for a positive tail
-probability smaller than the numeric range of the calculation.
-
-| Degrees of freedom | χ² | Official v0.2 on macOS arm64 | GWASLab |
-| ---: | ---: | ---: | ---: |
-| 2 | 1,000 | 7.12e-218 | 7.12e-218 |
-| 3 | 4 | 0.26146413 | 0.26146413 |
-| 3 | 4.0671 | `NaN` | 0.254309 |
-| 3 | 40 | `NaN` | 1.07e-8 |
-| 3 | 100 | `NaN` | 1.55e-21 |
-| 3 | 1,000 | `NaN` | 1.80e-216 |
-| 3 | 1,400 | `NaN` | 2.95e-303 |
-| 3 | 1,500 | `NaN` | `0` |
-
-### Runtime
-
-Both implementations used the same pre-aligned synthetic TSV inputs, two
-ancestry axes and a single thread on macOS arm64, with both GC steps disabled.
-The official executable was compiled with the release Makefile. File-to-file
-timing includes input parsing and writing the same set of result fields.
-Python imports and synthetic data generation were outside the timed interval.
-The smaller run reports the median of three measurements. The larger run
-reports one measurement.
-
-| Variants | Cohorts | Official v0.2, TSV to TSV | GWASLab, TSV to TSV | GWASLab, in-memory fit |
-| ---: | ---: | ---: | ---: | ---: |
-| 100,000 | 6 | 1.23 s | 1.22 s | 0.29 s |
-| 1,000,000 | 24 | 33.56 s | 21.16 s | 4.77 s |
-
-A separate timed run at one million variants identified the largest difference
-in input parsing and matching. The official reader tokenizes each row, looks up
-the marker and checks allele alignment. In this benchmark, GWASLab's input path
-reads columns with pandas and checks the matching marker order before assembling
-the wide table. It assumes that the inputs have already been allele-aligned.
-During regression, the official code allocates small matrices per variant, while
-GWASLab uses blockwise NumPy linear algebra.
-
-| Timed stage | Official v0.2 | GWASLab |
-| --- | ---: | ---: |
-| Read and match TSV inputs | 27.40 s | 6.34 s |
-| Select markers and compute MDS | 0.08 s | 0.02 s |
-| Fit regressions and calculate test statistics | 5.56 s | 3.07 s |
-| Write output | 3.15 s | 8.45 s |
-
-The official executable formats some result fields during regression and
-computes association P values during output. GWASLab computes P values in a
-separate vectorized step. The timed stages use those implementation boundaries.
+Earlier GWASLab releases (v4 and pre-release v5) reproduced the official
+program's marker omission and odd-count median, and applied output GC with
+λ < 1, which inflated the association statistic. This implementation keeps
+every eligible marker, uses the median and floors output λ at 1. On simulated
+data with six cohorts from three ancestries and one million variants, the
+association, ancestry and residual statistics changed by a median relative
+`3e-4`, and the same variants passed P < `1e-5`.
 
 ## Related operations
 

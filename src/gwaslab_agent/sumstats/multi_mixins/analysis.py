@@ -44,7 +44,7 @@ class MultiAnalysisMixin(MultiSemMixin):
     """``analysis`` ops; mixed into ``SumstatsMulti``."""
 
     # ------------------------------------------------------------------ pairwise
-    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["CHR", "POS"], topic="select", see_also="finemap")
+    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["CHR", "POS"], topic="select", see_also="finemap", cite=("plink2",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def clump_multi(
         self,
         *,
@@ -135,7 +135,7 @@ pandas.DataFrame
             write_table(clumps, out)
         return clumps
 
-    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:tabix", "extra:allel"], topic="select")
+    @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"], requires=["tool:tabix", "extra:allel"], topic="select", cite=("tabix",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def extract_with_ld_proxy(
         self,
         *,
@@ -191,7 +191,7 @@ pandas.DataFrame
         return table
 
     @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"],
-        topic="cross_trait")
+        topic="cross_trait", cite=("coloc_susie", "susie", "susie_rss"), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def run_coloc_susie(
         self,
         *,
@@ -314,7 +314,7 @@ pandas.DataFrame
         return result
 
     @op(group="analysis", input="multi", n_inputs=2, output="table", needs=["SNPID", "CHR", "POS"],
-        topic="cross_trait")
+        topic="cross_trait", cite=("coloc",))
     def run_coloc_abf(
         self,
         *,
@@ -398,7 +398,7 @@ pandas.DataFrame
         return result
 
     @op(group="analysis", input="multi", n_inputs=2, output="files", needs=["SNPID", "EA", "NEA"],
-        topic="cross_trait")
+        topic="cross_trait", cite=("twosamplemr", "mr_ivw", "mr_egger", "mr_weighted_median", "mr_mode", "mr_steiger"))
     def run_two_sample_mr(
         self,
         *,
@@ -490,7 +490,7 @@ dict of str to Path
                                outcome=outcome, methods=methods, backend=backend, r=r, out=out, log=self.log,
                                seed=seed, report_metadata=report_metadata)
 
-    @op(group="analysis", input="multi", n_inputs=2, output="files", requires=["tool:R:CCGWAS"], topic="cross_trait")
+    @op(group="analysis", input="multi", n_inputs=2, output="files", requires=["tool:R:CCGWAS"], topic="cross_trait", cite=("ccgwas",))
     def run_ccgwas(
         self,
         *,
@@ -564,7 +564,7 @@ dict of str to Path
             out="./" if out is None else str(out), log=self.log)
         return {k: Path(v) for k, v in files.items()}
 
-    @op(group="analysis", input="multi", n_inputs=2, output="table", requires=["tool:R:MESuSiE"], topic="finemap")
+    @op(group="analysis", input="multi", n_inputs=2, output="table", requires=["tool:R:MESuSiE"], topic="finemap", cite=("mesusie",))
     def run_mesusie(
         self,
         *,
@@ -633,7 +633,7 @@ pandas.DataFrame
         return result
 
     # ------------------------------------------------------------------ N-way
-    @op(group="analysis", input="multi", n_inputs=">=2", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], topic="finemap")
+    @op(group="analysis", input="multi", n_inputs=">=2", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], topic="finemap", cite=("plink2",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def calculate_ld_matrix_multi(
         self,
         *,
@@ -725,7 +725,7 @@ dict of str to Path
             overwrite=overwrite, log=self.log, suffixes=self.suffixes, extra_plink_option=extra_plink_option)
         return {} if path is None else {"filelist": Path(path)}
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="table", requires=["tool:R:hyprcoloc"], topic="cross_trait")
+    @op(group="analysis", input="multi", n_inputs=">=2", output="table", requires=["tool:R:hyprcoloc"], topic="cross_trait", cite=("hyprcoloc",))
     def run_hyprcoloc(
         self,
         *,
@@ -783,7 +783,7 @@ pandas.DataFrame
             write_table(result, out)
         return result
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="files", requires=["tool:python"], topic="cross_trait")
+    @op(group="analysis", input="multi", n_inputs=">=2", output="files", requires=["tool:python"], topic="cross_trait", cite=("mtag",))
     def run_mtag(
         self,
         *,
@@ -846,7 +846,7 @@ OpError
                           n_min=n_min, nstudy=self.n, log=self.log)
         return {k: Path(v) for k, v in files.items()}
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="table", topic="finemap")
+    @op(group="analysis", input="multi", n_inputs=">=2", output="table", topic="finemap", cite=("multisusie",))
     def run_multisusie_rss(
         self,
         *,
@@ -926,7 +926,7 @@ pandas.DataFrame
             write_table(result, out)
         return result
 
-    @op(group="analysis", input="multi", n_inputs=">=2", output="table", needs=["CHR", "POS"], topic="cross_trait")
+    @op(group="analysis", input="multi", n_inputs=">=2", output="table", needs=["CHR", "POS"], topic="cross_trait", cite=("mrmega",))
     def run_meta_regression(
         self,
         *,
@@ -937,7 +937,7 @@ pandas.DataFrame
         out: Optional[Path] = None,
         verbose: bool = True,
     ) -> pd.DataFrame:
-        """Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation).
+        """Trans-ancestry meta-regression of all studies with MR-MEGA (clean-room native implementation).
 
 Effects are regressed on axes of genetic variation (MDS of allele-frequency distances
 between studies). Each fitted variant needs BETA_i, SE_i and EAF_i in at least

@@ -42,6 +42,10 @@ Run the standard QC: IDs, CHR, POS, alleles, statistics, indels, duplicates, sor
 
 input `sumstats`; output `sumstats`.
 
+**Also cite, when used**
+
+- normalize=True (default): Tan A, Abecasis GR, Kang HM (2015). Unified representation of genetic variants. Bioinformatics 31, 2202-2204. [doi:10.1093/bioinformatics/btv112](https://doi.org/10.1093/bioinformatics/btv112)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `remove` | `--remove` | bool | `false` | Remove variants with bad CHR, POS or alleles. |
@@ -333,6 +337,10 @@ Normalize indels by parsimony and left alignment (trim alleles shared by EA and 
     ```
 
 input `sumstats`; output `sumstats`; needs `POS`, `EA`, `NEA`, `STATUS`; produces `EA`, `NEA`.
+
+**Cite**
+
+- Tan A, Abecasis GR, Kang HM (2015). Unified representation of genetic variants. Bioinformatics 31, 2202-2204. [doi:10.1093/bioinformatics/btv112](https://doi.org/10.1093/bioinformatics/btv112)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

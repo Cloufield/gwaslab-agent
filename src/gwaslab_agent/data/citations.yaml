@@ -1,0 +1,216 @@
+# Citations of the published methods, tools and resources that GWASLab ops implement or call.
+#
+# Ops name these keys in ``@op(cite=...)``. Each op logs the references when it runs, and the
+# op manifest, the CLI result (``citations``), ``describe``, the op reference pages and the agent
+# skill references carry them. Every DOI here must also appear in docs/PaperReference.md
+# (test/common/test_citations.py). Keys are lower-case; ``text`` is the full reference.
+
+# --- LD score regression and Genomic SEM
+ldsc:
+  text: "Bulik-Sullivan BK, et al. (2015). LD Score regression distinguishes confounding from polygenicity in genome-wide association studies. Nature Genetics 47, 291-295."
+  doi: 10.1038/ng.3211
+ldsc_rg:
+  text: "Bulik-Sullivan B, et al. (2015). An atlas of genetic correlations across human diseases and traits. Nature Genetics 47, 1236-1241."
+  doi: 10.1038/ng.3406
+ldsc_partitioned:
+  text: "Finucane HK, et al. (2015). Partitioning heritability by functional annotation using genome-wide association summary statistics. Nature Genetics 47, 1228-1235."
+  doi: 10.1038/ng.3404
+ldsc_cts:
+  text: "Finucane HK, et al. (2018). Heritability enrichment of specifically expressed genes identifies disease-relevant tissues and cell types. Nature Genetics 50, 621-629."
+  doi: 10.1038/s41588-018-0081-4
+genomic_sem:
+  text: "Grotzinger AD, et al. (2019). Genomic structural equation modelling provides insights into the multivariate genetic architecture of complex traits. Nature Human Behaviour 3, 513-525."
+  doi: 10.1038/s41562-019-0566-x
+qtrait:
+  text: "de la Fuente J, et al. (2021). A general dimension of genetic sharing across diverse cognitive traits inferred from molecular data. Nature Human Behaviour 5, 49-58."
+  doi: 10.1038/s41562-020-00936-2
+
+# --- Fine-mapping and colocalization
+abf:
+  text: "Wakefield J (2009). Bayes factors for genome-wide association studies: comparison with P-values. Genetic Epidemiology 33, 79-86."
+  doi: 10.1002/gepi.20359
+susie:
+  text: "Wang G, Sarkar A, Carbonetto P, Stephens M (2020). A simple new approach to variable selection in regression, with application to genetic fine mapping. Journal of the Royal Statistical Society B 82, 1273-1300."
+  doi: 10.1111/rssb.12388
+susie_rss:
+  text: "Zou Y, Carbonetto P, Wang G, Stephens M (2022). Fine-mapping from summary data with the \"Sum of Single Effects\" model. PLOS Genetics 18, e1010299."
+  doi: 10.1371/journal.pgen.1010299
+mesusie:
+  text: "Gao B, Zhou X (2024). MESuSiE enables scalable and powerful multi-ancestry fine-mapping of causal variants in genome-wide association studies. Nature Genetics 56, 170-179."
+  doi: 10.1038/s41588-023-01604-7
+multisusie:
+  text: "Rossen J, et al. (2026). MultiSuSiE improves multi-ancestry fine-mapping in All of Us whole-genome sequencing data. Nature Genetics 58, 67-76."
+  doi: 10.1038/s41588-025-02450-5
+coloc:
+  text: "Giambartolomei C, et al. (2014). Bayesian test for colocalisation between pairs of genetic association studies using summary statistics. PLOS Genetics 10, e1004383."
+  doi: 10.1371/journal.pgen.1004383
+coloc_susie:
+  text: "Wallace C (2021). A more accurate method for colocalisation analysis allowing for multiple causal variants. PLOS Genetics 17, e1009440."
+  doi: 10.1371/journal.pgen.1009440
+hyprcoloc:
+  text: "Foley CN, et al. (2021). A fast and efficient colocalization algorithm for identifying shared genetic risk factors across multiple traits. Nature Communications 12, 764."
+  doi: 10.1038/s41467-020-20885-8
+cojo:
+  text: "Yang J, et al. (2012). Conditional and joint multiple-SNP analysis of GWAS summary statistics identifies additional variants influencing complex traits. Nature Genetics 44, 369-375."
+  doi: 10.1038/ng.2213
+gcta:
+  text: "Yang J, Lee SH, Goddard ME, Visscher PM (2011). GCTA: a tool for genome-wide complex trait analysis. American Journal of Human Genetics 88, 76-82."
+  doi: 10.1016/j.ajhg.2010.11.011
+
+# --- Causal inference and multi-trait methods
+smr:
+  text: "Zhu Z, et al. (2016). Integration of summary data from GWAS and eQTL studies predicts complex trait gene targets. Nature Genetics 48, 481-487."
+  doi: 10.1038/ng.3538
+imhof1961:
+  text: "Imhof JP (1961). Computing the distribution of quadratic forms in normal variables. Biometrika 48, 419-426."
+  doi: 10.1093/biomet/48.3-4.419
+kuonen1999:
+  text: "Kuonen D (1999). Saddlepoint approximations for distributions of quadratic forms in normal variables. Biometrika 86, 929-935."
+  doi: 10.1093/biomet/86.4.929
+twosamplemr:
+  text: "Hemani G, et al. (2018). The MR-Base platform supports systematic causal inference across the human phenome. eLife 7, e34408."
+  doi: 10.7554/eLife.34408
+mr_ivw:
+  text: "Burgess S, Butterworth A, Thompson SG (2013). Mendelian randomization analysis with multiple genetic variants using summarized data. Genetic Epidemiology 37, 658-665."
+  doi: 10.1002/gepi.21758
+mr_egger:
+  text: "Bowden J, Davey Smith G, Burgess S (2015). Mendelian randomization with invalid instruments: effect estimation and bias detection through Egger regression. International Journal of Epidemiology 44, 512-525."
+  doi: 10.1093/ije/dyv080
+mr_weighted_median:
+  text: "Bowden J, Davey Smith G, Haycock PC, Burgess S (2016). Consistent estimation in Mendelian randomization with some invalid instruments using a weighted median estimator. Genetic Epidemiology 40, 304-314."
+  doi: 10.1002/gepi.21965
+mr_mode:
+  text: "Hartwig FP, Davey Smith G, Bowden J (2017). Robust inference in summary data Mendelian randomization via the zero modal pleiotropy assumption. International Journal of Epidemiology 46, 1985-1998."
+  doi: 10.1093/ije/dyx102
+mr_steiger:
+  text: "Hemani G, Tilling K, Davey Smith G (2017). Orienting the causal relationship between imprecisely measured traits using GWAS summary data. PLOS Genetics 13, e1007081."
+  doi: 10.1371/journal.pgen.1007081
+mtag:
+  text: "Turley P, et al. (2018). Multi-trait analysis of genome-wide association summary statistics using MTAG. Nature Genetics 50, 229-237."
+  doi: 10.1038/s41588-017-0009-4
+ccgwas:
+  text: "Peyrot WJ, Price AL (2021). Identifying loci with different allele frequencies among cases of eight psychiatric disorders using CC-GWAS. Nature Genetics 53, 445-454."
+  doi: 10.1038/s41588-021-00787-1
+
+# --- Meta-analysis
+metal:
+  text: "Willer CJ, Li Y, Abecasis GR (2010). METAL: fast and efficient meta-analysis of genomewide association scans. Bioinformatics 26, 2190-2191."
+  doi: 10.1093/bioinformatics/btq340
+dersimonian_laird:
+  text: "DerSimonian R, Laird N (1986). Meta-analysis in clinical trials. Controlled Clinical Trials 7, 177-188."
+  doi: 10.1016/0197-2456(86)90046-2
+higgins_i2:
+  text: "Higgins JPT, Thompson SG (2002). Quantifying heterogeneity in a meta-analysis. Statistics in Medicine 21, 1539-1558."
+  doi: 10.1002/sim.1186
+mrmega:
+  text: "Mägi R, et al. (2017). Trans-ethnic meta-regression of genome-wide association studies accounting for ancestry increases power for discovery and improves fine-mapping resolution. Human Molecular Genetics 26, 3639-3650."
+  doi: 10.1093/hmg/ddx280
+
+# --- Gene, cell and polygenic scores
+magma:
+  text: "de Leeuw CA, Mooij JM, Heskes T, Posthuma D (2015). MAGMA: generalized gene-set analysis of GWAS data. PLOS Computational Biology 11, e1004219."
+  doi: 10.1371/journal.pcbi.1004219
+scdrs:
+  text: "Zhang MJ, et al. (2022). Polygenic enrichment distinguishes disease associations of individual cells in single-cell RNA-seq data. Nature Genetics 54, 1572-1580."
+  doi: 10.1038/s41588-022-01167-z
+prscs:
+  text: "Ge T, et al. (2019). Polygenic prediction via Bayesian regression and continuous shrinkage priors. Nature Communications 10, 1776."
+  doi: 10.1038/s41467-019-09718-5
+pgs_catalog:
+  text: "Lambert SA, et al. (2021). The Polygenic Score Catalog as an open database for reproducibility and systematic evaluation. Nature Genetics 53, 420-425."
+  doi: 10.1038/s41588-021-00783-5
+lee2012:
+  text: "Lee SH, Goddard ME, Wray NR, Visscher PM (2012). A better coefficient of determination for genetic profile analysis. Genetic Epidemiology 36, 214-224."
+  doi: 10.1002/gepi.21614
+robin2011:
+  text: "Robin X, et al. (2011). pROC: an open-source package for R and S+ to analyze and compare ROC curves. BMC Bioinformatics 12, 77."
+  doi: 10.1186/1471-2105-12-77
+nagelkerke1991:
+  text: "Nagelkerke NJD (1991). A note on a general definition of the coefficient of determination. Biometrika 78, 691-692."
+  doi: 10.1093/biomet/78.3.691
+
+# --- Statistics of single studies
+lee2011:
+  text: "Lee SH, Wray NR, Goddard ME, Visscher PM (2011). Estimating missing heritability for disease from genome-wide association studies. American Journal of Human Genetics 88, 294-305."
+  doi: 10.1016/j.ajhg.2011.02.002
+shim2015:
+  text: "Shim H, et al. (2015). A multivariate genome-wide association analysis of 10 LDL subfractions, and their response to statin treatment, in 1868 Caucasians. PLOS ONE 10, e0120758."
+  doi: 10.1371/journal.pone.0120758
+genomic_control:
+  text: "Devlin B, Roeder K (1999). Genomic control for association studies. Biometrics 55, 997-1004."
+  doi: 10.1111/j.0006-341X.1999.00997.x
+skol2006:
+  text: "Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics 38, 209-213."
+  doi: 10.1038/ng1706
+zhang_yu1998:
+  text: "Zhang J, Yu KF (1998). What's the relative risk? A method of correcting the odds ratio in cohort studies of common outcomes. JAMA 280, 1690-1691."
+  doi: 10.1001/jama.280.19.1690
+zhong_prentice2008:
+  text: "Zhong H, Prentice RL (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics 9, 621-634."
+  doi: 10.1093/biostatistics/kxn001
+yengo2022:
+  text: "Yengo L, et al. (2022). A saturated map of common genetic variants associated with human height. Nature 610, 704-712."
+  doi: 10.1038/s41586-022-05275-y
+corte2023:
+  text: "Corte L, Liou L, O'Reilly PF, García-González J (2023). Trumpet plots: visualizing the relationship between allele frequency and effect size in genetic association studies. GigaByte 2023, gigabyte89."
+  doi: 10.46471/gigabyte.89
+gbmi_lead:
+  text: "Zhou W, et al. (2022). Global Biobank Meta-analysis Initiative: powering genetic discovery across human disease. Cell Genomics 2, 100192."
+  doi: 10.1016/j.xgen.2022.100192
+falconer1965:
+  text: "Falconer DS (1965). The inheritance of liability to certain diseases, estimated from the incidence among relatives. Annals of Human Genetics 29, 51-76."
+  doi: 10.1111/j.1469-1809.1965.tb00500.x
+beasley2009:
+  text: "Beasley TM, Erickson S, Allison DB (2009). Rank-based inverse normal transformations are increasingly used, but are they merited? Behavior Genetics 39, 580-595."
+  doi: 10.1007/s10519-009-9281-0
+tobin2005:
+  text: "Tobin MD, Sheehan NA, Scurrah KJ, Burton PR (2005). Adjusting for treatment effects in studies of quantitative traits: antihypertensive therapy and systolic blood pressure. Statistics in Medicine 24, 2911-2935."
+  doi: 10.1002/sim.2165
+jolliffe2016:
+  text: "Jolliffe IT, Cadima J (2016). Principal component analysis: a review and recent developments. Philosophical Transactions of the Royal Society A 374, 20150202."
+  doi: 10.1098/rsta.2015.0202
+nei1973:
+  text: "Nei M (1973). Analysis of gene diversity in subdivided populations. Proceedings of the National Academy of Sciences 70, 3321-3323."
+  doi: 10.1073/pnas.70.12.3321
+
+# --- Variant representation, harmonization and coordinates
+vt_normalize:
+  text: "Tan A, Abecasis GR, Kang HM (2015). Unified representation of genetic variants. Bioinformatics 31, 2202-2204."
+  doi: 10.1093/bioinformatics/btv112
+kent2003:
+  text: "Kent WJ, Baertsch R, Hinrichs A, Miller W, Haussler D (2003). Evolution's cauldron: duplication, deletion, and rearrangement in the mouse and human genomes. Proceedings of the National Academy of Sciences 100, 11484-11489."
+  doi: 10.1073/pnas.1932072100
+ucsc_liftover:
+  text: "Hinrichs AS, et al. (2006). The UCSC Genome Browser Database: update 2006. Nucleic Acids Research 34, D590-D598."
+  doi: 10.1093/nar/gkj144
+
+# --- Software and data resources
+plink2:
+  text: "Chang CC, et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience 4, 7."
+  doi: 10.1186/s13742-015-0047-8
+bcftools:
+  text: "Danecek P, et al. (2021). Twelve years of SAMtools and BCFtools. GigaScience 10, giab008."
+  doi: 10.1093/gigascience/giab008
+tabix:
+  text: "Li H (2011). Tabix: fast retrieval of sequence features from generic TAB-delimited files. Bioinformatics 27, 718-719."
+  doi: 10.1093/bioinformatics/btq671
+gwas_catalog:
+  text: "Cerezo M, et al. (2025). The NHGRI-EBI GWAS Catalog: standards for reusability, sustainability and diversity. Nucleic Acids Research 53, D998-D1005."
+  doi: 10.1093/nar/gkae1070
+kg_phase3:
+  text: "The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74."
+  doi: 10.1038/nature15393
+kg_30x:
+  text: "Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440."
+  doi: 10.1016/j.cell.2022.08.004
+hapmap3:
+  text: "The International HapMap 3 Consortium (2010). Integrating common and rare genetic variation in diverse human populations. Nature 467, 52-58."
+  doi: 10.1038/nature09298
+gwas_ssf:
+  text: "Hayhurst J, et al. (2022). A community driven GWAS summary statistics standard. bioRxiv 2022.07.15.500230."
+  doi: 10.1101/2022.07.15.500230
+
+# --- GWASLab
+gwaslab:
+  text: "He Y, Koido M, Shimmori Y, Kamatani Y (2023). GWASLab: a Python package for processing and visualizing GWAS summary statistics. Jxiv."
+  doi: 10.51094/jxiv.370

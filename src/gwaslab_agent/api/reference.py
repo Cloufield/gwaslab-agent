@@ -278,7 +278,7 @@ bool
                                   recursive=recursive)
 
 
-@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference", cite=("gwas_catalog",))
 def download_sumstats(
     accession: str,
     output_dir: Optional[str] = None,
@@ -329,7 +329,7 @@ str
     )
 
 
-@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference", cite=("pgs_catalog",))
 def download_pgs(
     accession: str,
     *,
@@ -377,7 +377,7 @@ str
     )[0]
 
 
-@op(group="reference", input="none", output="value", requires=["network"], topic="reference")
+@op(group="reference", input="none", output="value", requires=["network"], topic="reference", cite_when={"gwas_catalog": "GCST accessions", "pgs_catalog": "PGS accessions"})
 def download_datasets(
     accessions: list[str],
     *,
@@ -418,6 +418,7 @@ list of dict
 """
     from gwaslab_agent.common.errors import GwaslabError, InputError
     from gwaslab_agent.common.log import Log
+    from gwaslab_agent.common.registry import record_citation
     from gwaslab_agent.reference.catalog_data import GCST_ID, PGS_ID, check_download_options
     from gwaslab_agent.reference.gwascatalog.sumstats_download import download_sumstats_record
     from gwaslab_agent.reference.pgscatalog import download_pgs as _download_pgs
@@ -432,8 +433,10 @@ list of dict
         accession = value.strip().upper() if isinstance(value, str) else value
         try:
             if isinstance(accession, str) and GCST_ID.fullmatch(accession):
+                record_citation("gwas_catalog")
                 path, key = download_sumstats_record(accession, harmonised=harmonised, **options)
             elif isinstance(accession, str) and PGS_ID.fullmatch(accession):
+                record_citation("pgs_catalog")
                 path, key = _download_pgs(accession, build=build, **options)
             else:
                 raise InputError(f"Invalid Catalog accession: {value!r}")

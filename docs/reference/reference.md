@@ -147,6 +147,11 @@ Download and register GWAS and PGS Catalog datasets in accession order.
 
 input `none`; output `value`; requires `network`.
 
+**Also cite, when used**
+
+- GCST accessions: Cerezo M, et al. (2025). The NHGRI-EBI GWAS Catalog: standards for reusability, sustainability and diversity. Nucleic Acids Research 53, D998-D1005. [doi:10.1093/nar/gkae1070](https://doi.org/10.1093/nar/gkae1070)
+- PGS accessions: Lambert SA, et al. (2021). The Polygenic Score Catalog as an open database for reproducibility and systematic evaluation. Nature Genetics 53, 420-425. [doi:10.1038/s41588-021-00783-5](https://doi.org/10.1038/s41588-021-00783-5)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `accessions` | `--accessions` | list[str] | required | GCST study IDs and PGS score IDs. The two kinds can be mixed. |
@@ -177,6 +182,10 @@ Download and register a PGS Catalog scoring file by accession.
     ```
 
 input `none`; output `value`; requires `network`.
+
+**Cite**
+
+- Lambert SA, et al. (2021). The Polygenic Score Catalog as an open database for reproducibility and systematic evaluation. Nature Genetics 53, 420-425. [doi:10.1038/s41588-021-00783-5](https://doi.org/10.1038/s41588-021-00783-5)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -235,6 +244,10 @@ Download GWAS Catalog summary statistics for a GCST accession.
     ```
 
 input `none`; output `value`; requires `network`.
+
+**Cite**
+
+- Cerezo M, et al. (2025). The NHGRI-EBI GWAS Catalog: standards for reusability, sustainability and diversity. Nucleic Acids Research 53, D998-D1005. [doi:10.1093/nar/gkae1070](https://doi.org/10.1093/nar/gkae1070)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

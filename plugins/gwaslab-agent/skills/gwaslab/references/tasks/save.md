@@ -14,6 +14,7 @@ keeps `STATUS`: it stores the step history in its metadata, and `write_log` and
 
 - Op `io.validate_ssf`: CLI `gwaslab-agent io validate-ssf`, Python `gl.validate_ssf()`
 - Input none → output value; needs —
+- Cite Hayhurst J, et al. (2022) doi:10.1101/2022.07.15.500230
 - All parameters: `gwaslab-agent describe io.validate_ssf`
 
 ## When to use

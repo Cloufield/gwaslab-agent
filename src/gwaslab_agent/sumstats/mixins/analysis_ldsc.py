@@ -46,7 +46,7 @@ class LdscMixin:
             return None, None
         return values[0], values[1]
 
-    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["tool:prscs"], topic="prs")
+    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"], requires=["tool:prscs"], topic="prs", cite=("prscs",))
     def run_prscs(
         self,
         *,
@@ -138,7 +138,7 @@ dict of str to Path
                           out=Path("prscs") if out is None else out, chromosomes=chromosomes, beta_std=beta_std,
                           write_psi=write_psi, write_pst=write_pst, seed=seed, threads=threads, log=self.log)
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg", cite=("ldsc",), cite_when={"lee2011": "sample and population prevalence given (liability scale)", "kg_phase3": "LD scores of \"auto\" (1000 Genomes)"})
     def estimate_h2_by_ldsc(
         self,
         *,
@@ -225,7 +225,7 @@ pandas.DataFrame
             write_table(self.ldsc_h2, out)
         return self.ldsc_h2
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg", cite=("ldsc_rg",), cite_when={"kg_phase3": "LD scores of \"auto\" (1000 Genomes)"})
     def estimate_rg_by_ldsc(
         self,
         *,
@@ -297,7 +297,7 @@ pandas.DataFrame
             write_table(ldsc_rg, out)
         return ldsc_rg
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg", cite=("ldsc_cts",), cite_when={"kg_phase3": "LD scores of \"auto\" (1000 Genomes)"})
     def estimate_h2_cts_by_ldsc(
         self,
         *,
@@ -353,7 +353,7 @@ pandas.DataFrame
             write_table(self.ldsc_h2_cts, out)
         return self.ldsc_h2_cts
 
-    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
+    @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg", cite=("ldsc_partitioned",), cite_when={"lee2011": "sample and population prevalence given (liability scale)", "kg_phase3": "LD scores of \"auto\" (1000 Genomes)"})
     def estimate_partitioned_h2_by_ldsc(
         self,
         *,

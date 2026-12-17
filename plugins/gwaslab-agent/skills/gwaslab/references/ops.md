@@ -15,6 +15,10 @@ Write per-locus sumstats and PLINK LD matrices for fine-mapping.
 
 input `sumstats`, output `files`, needs SNPID, CHR, POS, EA, NEA
 
+Cite: Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--bfile` | str | null | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile``, ``vcf`` and ``bgen``. |
@@ -45,6 +49,10 @@ Op ID `analysis.calculate_ld_matrix_multi` · Python `gwaslab_agent.SumstatsMult
 Write per-locus sumstats and allele-aligned LD matrices for multi-study fine-mapping.
 
 input `multi`, n_inputs >=2, output `files`, needs SNPID, CHR, POS, EA, NEA
+
+Cite: Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -77,6 +85,8 @@ Score target genotypes with PLINK2 using the effects in the sumstats.
 
 input `sumstats`, output `table`, requires tool:plink2
 
+Cite: Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--bfile` | str | null | Target genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
@@ -102,6 +112,10 @@ Input files may be raw summary statistics or GSF.
 Clump significant variants by LD using PLINK 2 or the built-in backend.
 
 input `sumstats`, output `table`, needs SNPID, CHR, POS
+
+Cite: Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -129,6 +143,10 @@ Clump the variants of study 1 by LD to select independent instruments.
 
 input `multi`, n_inputs 2, output `table`, needs CHR, POS
 
+Cite: Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--bfile` | str | null | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
@@ -155,6 +173,8 @@ Op ID `analysis.compute_ld_scores` · Python `gwaslab_agent.compute_ld_scores`
 Compute LD scores from a PLINK reference panel for LD score regression.
 
 input `none`, output `table`, requires extra:pgenlib
+
+Cite: Bulik-Sullivan BK, et al. (2015) doi:10.1038/ng.3211
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -186,6 +206,10 @@ Estimate the genetic covariance matrix of all studies by multivariable LDSC (Gen
 
 input `multi`, output `table`, needs CHR, POS
 
+Cite: Bulik-Sullivan B, et al. (2015) doi:10.1038/ng.3406; Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (LD scores of "auto" (1000 Genomes))
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-ld-chr` | str | null | Prefix of per-chromosome LD score files (``folder/`` or ``folder/@``); ``"auto"``: the 1000 Genomes LD scores of the studies' shared ancestry (EUR or EAS). |
@@ -209,6 +233,10 @@ Input files may be raw summary statistics or GSF.
 Estimate SNP heritability with LD score regression on the HapMap3 variants.
 
 input `sumstats`, output `table`, needs CHR, POS, EA, NEA
+
+Cite: Bulik-Sullivan BK, et al. (2015) doi:10.1038/ng.3211
+
+Also cite, when used: Lee SH, Wray NR, Goddard ME, Visscher PM (2011) doi:10.1016/j.ajhg.2011.02.002 (sample and population prevalence given (liability scale)); The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (LD scores of "auto" (1000 Genomes))
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -241,6 +269,10 @@ Test cell-type-specific heritability enrichment with LD score regression (LDSC-S
 
 input `sumstats`, output `table`, needs CHR, POS, EA, NEA
 
+Cite: Finucane HK, et al. (2018) doi:10.1038/s41588-018-0081-4
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (LD scores of "auto" (1000 Genomes))
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-ld-chr` | str | required | Prefix of per-chromosome baseline LD score files. |
@@ -262,6 +294,10 @@ Input files may be raw summary statistics or GSF.
 Partition heritability by functional annotation with stratified LD score regression.
 
 input `sumstats`, output `table`, needs CHR, POS, EA, NEA
+
+Cite: Finucane HK, et al. (2015) doi:10.1038/ng.3404
+
+Also cite, when used: Lee SH, Wray NR, Goddard ME, Visscher PM (2011) doi:10.1016/j.ajhg.2011.02.002 (sample and population prevalence given (liability scale)); The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (LD scores of "auto" (1000 Genomes))
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -285,6 +321,8 @@ Test whether each trait's genetic correlations with a common factor's indicators
 
 input `multi`, output `table`
 
+Cite: Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x; de la Fuente J, et al. (2021) doi:10.1038/s41562-020-00936-2
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--indicators` | list[str] | required | Studies loading on the common factor (at least three). |
@@ -307,6 +345,10 @@ Estimate genetic correlations with other traits by cross-trait LD score regressi
 
 input `sumstats`, output `table`, needs CHR, POS, EA, NEA
 
+Cite: Bulik-Sullivan B, et al. (2015) doi:10.1038/ng.3406
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (LD scores of "auto" (1000 Genomes))
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--other-traits` | list[str] | required | Other traits as GSF file paths (``Sumstats`` objects are also accepted in Python). |
@@ -327,6 +369,8 @@ Op ID `analysis.evaluate_prs` · Python `gwaslab_agent.evaluate_prs`
 Evaluate individual polygenic scores against quantitative or binary traits.
 
 input `none`, output `files`, requires extra:statsmodels
+
+Also cite, when used: Nagelkerke NJD (1991) doi:10.1093/biomet/78.3.691 (binary traits (Nagelkerke R²)); Robin X, et al. (2011) doi:10.1186/1471-2105-12-77 (binary traits (ROC AUC)); Lee SH, Goddard ME, Wray NR, Visscher PM (2012) doi:10.1002/gepi.21614 (binary traits with a prevalence (liability-scale R²))
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -381,6 +425,10 @@ Extract variants of study 1 from the wide table, replacing missing ones by an LD
 
 input `multi`, n_inputs 2, output `table`, needs SNPID, CHR, POS, requires tool:tabix, extra:allel
 
+Cite: Li H (2011) doi:10.1093/bioinformatics/btq671
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--variant-ids` | list[str] | required | SNPIDs to extract (e.g. lead variants of study 1). |
@@ -398,6 +446,8 @@ Op ID `analysis.fit_sem` · Python `gwaslab_agent.SumstatsMulti.fit_sem`
 Fit a structural equation model to the genetic covariance matrix (Genomic SEM).
 
 input `multi`, output `table`
+
+Cite: Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -417,6 +467,8 @@ Input files may be raw summary statistics or GSF.
 Look up the GWAS Catalog associations of the variants (by rsID, at most 100).
 
 input `sumstats`, output `table`, needs rsID, requires network
+
+Cite: Cerezo M, et al. (2025) doi:10.1093/nar/gkae1070
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -508,6 +560,8 @@ Fetch curated GWAS Catalog associations for a trait via REST API v2.
 
 input `none`, output `sumstats`, requires network
 
+Cite: Cerezo M, et al. (2025) doi:10.1093/nar/gkae1070
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--efo` | str | required | Current ontology identifier (for example ``MONDO_0005148``) or trait name. |
@@ -528,6 +582,10 @@ Infer the closest 1000 Genomes population from EAF by mean Fst.
 
 input `sumstats`, output `value`, needs CHR, POS, EA, NEA, EAF
 
+Cite: Nei M (1973) doi:10.1073/pnas.70.12.3321
+
+Also cite, when used: The International HapMap 3 Consortium (2010) doi:10.1038/nature09298 (the built-in or downloaded 1000 Genomes HapMap3 panel (default)); The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (that panel on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (that panel on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-path` | path | null | Allele frequency table with CHR, POS, REF, ALT and one column per population. |
@@ -542,6 +600,8 @@ Op ID `analysis.make_ld_annotations` · Python `gwaslab_agent.make_ld_annotation
 Make LDSC annotation files for a PLINK panel from BED regions, gene sets or binned values.
 
 input `none`, output `table`, requires extra:pgenlib
+
+Cite: Finucane HK, et al. (2015) doi:10.1038/ng.3404
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -566,6 +626,8 @@ Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup
 
 input `none`, output `files`, requires tool:bcftools
 
+Cite: Danecek P, et al. (2021) doi:10.1093/gigascience/giab008
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--vcf` | path | required | Indexed reference VCF/BCF (``.tbi`` or ``.csi`` next to it). |
@@ -584,6 +646,8 @@ Op ID `analysis.run_ccgwas` · Python `gwaslab_agent.SumstatsMulti.run_ccgwas`
 Case-case GWAS between two case-control studies with CC-GWAS (R).
 
 input `multi`, n_inputs 2, output `files`, requires tool:R:CCGWAS
+
+Cite: Peyrot WJ, Price AL (2021) doi:10.1038/s41588-021-00787-1
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -609,6 +673,8 @@ Run conditional association or stepwise COJO on autosomal variants.
 
 input `sumstats`, output `table`, needs EA, NEA, EAF, BETA, SE, N, requires extra:pgenlib
 
+Cite: Yang J, et al. (2012) doi:10.1038/ng.2213; Yang J, Lee SH, Goddard ME, Visscher PM (2011) doi:10.1016/j.ajhg.2010.11.011
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--bfile` | path | null | PLINK BED reference prefix. Supply exactly one of bfile and pfile. |
@@ -630,6 +696,8 @@ Op ID `analysis.run_coloc_abf` · Python `gwaslab_agent.SumstatsMulti.run_coloc_
 Colocalize the two studies with coloc.abf (single causal variant) at each locus; no LD needed.
 
 input `multi`, n_inputs 2, output `table`, needs SNPID, CHR, POS
+
+Cite: Giambartolomei C, et al. (2014) doi:10.1371/journal.pgen.1004383
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -653,6 +721,10 @@ Op ID `analysis.run_coloc_susie` · Python `gwaslab_agent.SumstatsMulti.run_colo
 Colocalize the two studies with coloc.abf and coloc.susie at each locus.
 
 input `multi`, n_inputs 2, output `table`, needs SNPID, CHR, POS
+
+Cite: Wallace C (2021) doi:10.1371/journal.pgen.1009440; Wang G, Sarkar A, Carbonetto P, Stephens M (2020) doi:10.1111/rssb.12388; Zou Y, Carbonetto P, Wang G, Stephens M (2022) doi:10.1371/journal.pgen.1010299
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -691,6 +763,8 @@ Multi-trait colocalization of all studies with HyPrColoc (R) at each locus.
 
 input `multi`, n_inputs >=2, output `table`, requires tool:R:hyprcoloc
 
+Cite: Foley CN, et al. (2021) doi:10.1038/s41467-020-20885-8
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--loci` | list[str] | null | SNPIDs of the loci; joint lead variants (smallest P over the studies) when omitted. |
@@ -710,6 +784,8 @@ Input files may be raw summary statistics or GSF.
 Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis.
 
 input `sumstats`, output `files`, needs CHR, POS, P, N, requires tool:magma
+
+Cite: de Leeuw CA, Mooij JM, Heskes T, Posthuma D (2015) doi:10.1371/journal.pcbi.1004219
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -734,6 +810,8 @@ Cross-ancestry fine-mapping of the two studies with MESuSiE (R).
 
 input `multi`, n_inputs 2, output `table`, requires tool:R:MESuSiE
 
+Cite: Gao B, Zhou X (2024) doi:10.1038/s41588-023-01604-7
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. The studies must use the same variant order and effect alleles. ``STUDY`` labels, when present, must agree with the input study order declared by ``SUBSTUDY``. Legacy files with missing LD declarations or order files issue a warning. Supplied declarations and order files are always checked. |
@@ -753,9 +831,11 @@ input `multi`, n_inputs 2, output `table`, requires tool:R:MESuSiE
 
 Op ID `analysis.run_meta_regression` · Python `gwaslab_agent.SumstatsMulti.run_meta_regression`
 
-Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation).
+Trans-ancestry meta-regression of all studies with MR-MEGA (clean-room native implementation).
 
 input `multi`, n_inputs >=2, output `table`, needs CHR, POS
+
+Cite: Mägi R, et al. (2017) doi:10.1093/hmg/ddx280
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -773,6 +853,8 @@ Op ID `analysis.run_mtag` · Python `gwaslab_agent.SumstatsMulti.run_mtag`
 Multi-trait analysis of all studies with MTAG (command line).
 
 input `multi`, n_inputs >=2, output `files`, requires tool:python
+
+Cite: Turley P, et al. (2018) doi:10.1038/s41588-017-0009-4
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -795,6 +877,8 @@ Op ID `analysis.run_multisusie_rss` · Python `gwaslab_agent.SumstatsMulti.run_m
 Fine-map each locus across ancestries with the optional MultiSuSiE Python backend.
 
 input `multi`, n_inputs >=2, output `table`
+
+Cite: Rossen J, et al. (2026) doi:10.1038/s41588-025-02450-5
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -823,6 +907,8 @@ Input files may be raw summary statistics or GSF.
 Run external PRS-CS to estimate posterior effects from HapMap3 variants.
 
 input `sumstats`, output `files`, needs CHR, POS, EA, NEA, BETA, SE, requires tool:prscs
+
+Cite: Ge T, et al. (2019) doi:10.1038/s41467-019-09718-5
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -858,6 +944,8 @@ Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scor
 
 input `sumstats`, output `files`, requires tool:scdrs
 
+Cite: Zhang MJ, et al. (2022) doi:10.1038/s41588-022-01167-z
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--h5ad-file` | path | required | Single-cell data (``.h5ad``). |
@@ -887,6 +975,8 @@ Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any para
 
 input `multi`, output `sumstats`, needs CHR, POS, EA, NEA
 
+Cite: Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--model` | str | null | lavaan model with ``SNP`` as a variable, e.g. ``"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1\nF1 ~ SNP"``; the common factor of all studies (first loading 1) regressed on SNP when omitted. |
@@ -911,6 +1001,8 @@ Input files may be raw summary statistics or GSF.
 Test cis molecular QTLs against a GWAS with single-instrument SMR and HEIDI.
 
 input `sumstats`, output `table`, needs CHR, POS, EA, NEA, BETA, SE
+
+Cite: Zhu Z, et al. (2016) doi:10.1038/ng.3538; Imhof JP (1961) doi:10.1093/biomet/48.3-4.419; Kuonen D (1999) doi:10.1093/biomet/86.4.929
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -944,6 +1036,8 @@ Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets.
 
 input `sumstats`, output `table`, needs SNPID, CHR, POS
 
+Cite: Wang G, Sarkar A, Carbonetto P, Stephens M (2020) doi:10.1111/rssb.12388; Zou Y, Carbonetto P, Wang G, Stephens M (2022) doi:10.1371/journal.pgen.1010299
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--filelist` | path | null | File list written by :meth:`calculate_ld_matrix` or :meth:`extract_ld_matrix`; the one from the last such call when omitted. LD must be signed r in summary-statistics order and coded to EA. Legacy files with missing LD declarations or order files issue a warning. Supplied declarations and order files are always checked. |
@@ -972,6 +1066,8 @@ Op ID `analysis.run_two_sample_mr` · Python `gwaslab_agent.SumstatsMulti.two_sa
 Two-sample Mendelian randomization with study 1 as exposure and study 2 as outcome.
 
 input `multi`, n_inputs 2, output `files`, needs SNPID, EA, NEA
+
+Cite: Hemani G, et al. (2018) doi:10.7554/eLife.34408; Burgess S, Butterworth A, Thompson SG (2013) doi:10.1002/gepi.21758; Bowden J, Davey Smith G, Burgess S (2015) doi:10.1093/ije/dyv080; Bowden J, Davey Smith G, Haycock PC, Burgess S (2016) doi:10.1002/gepi.21965; Hartwig FP, Davey Smith G, Bowden J (2017) doi:10.1093/ije/dyx102; Hemani G, Tilling K, Davey Smith G (2017) doi:10.1371/journal.pgen.1007081
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1002,6 +1098,8 @@ Op ID `analysis.score_pgs` · Python `gwaslab_agent.score_pgs`
 Score target genotypes using a local additive PGS Catalog scoring file.
 
 input `none`, output `table`, requires tool:plink2
+
+Cite: Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8; Lambert SA, et al. (2021) doi:10.1038/s41588-021-00783-5
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1107,6 +1205,10 @@ Compute DAF, the difference between sumstats EAF and reference allele frequency.
 
 input `sumstats`, output `sumstats`, needs CHR, POS, EA, NEA, EAF, STATUS, requires tool:bcftools
 
+Cite: Danecek P, et al. (2021) doi:10.1093/gigascience/giab008
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-path` | path | null | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
@@ -1145,6 +1247,8 @@ Run the standard harmonization pipeline against reference files.
 
 input `sumstats`, output `sumstats`
 
+Also cite, when used: Danecek P, et al. (2021) doi:10.1093/gigascience/giab008 (ref_infer or ref_rsid_vcf given); Tan A, Abecasis GR, Kang HM (2015) doi:10.1093/bioinformatics/btv112 (basic_check=True (default; normalizes indels)); The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--basic-check` | bool | true | Run the basic QC pipeline first (fix_id, fix_chr, fix_pos, fix_allele, check_sanity, normalize_allele, sorting). |
@@ -1171,6 +1275,10 @@ Fill missing EAF with the reference allele frequency of the effect allele.
 
 input `sumstats`, output `sumstats`, needs CHR, POS, EA, NEA, STATUS, requires tool:bcftools
 
+Cite: Danecek P, et al. (2021) doi:10.1093/gigascience/giab008
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--ref-path` | path | null | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
@@ -1190,6 +1298,10 @@ Input files may be raw summary statistics or GSF.
 Infer the strand of palindromic SNPs and indels from reference allele frequencies.
 
 input `sumstats`, output `sumstats`, needs CHR, POS, EA, NEA, EAF, STATUS, requires tool:bcftools
+
+Cite: Danecek P, et al. (2021) doi:10.1093/gigascience/giab008
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1213,6 +1325,8 @@ Input files may be raw summary statistics or GSF.
 Convert CHR and POS to another genome build with a UCSC chain file.
 
 input `sumstats`, output `sumstats`, needs CHR, POS, STATUS, requires network:optional
+
+Cite: Hinrichs AS, et al. (2006) doi:10.1093/nar/gkj144; Kent WJ, Baertsch R, Hinrichs A, Miller W, Haussler D (2003) doi:10.1073/pnas.1932072100
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1514,6 +1628,8 @@ Validate a GWAS-SSF file for GWAS Catalog submission.
 
 input `none`, output `value`
 
+Cite: Hayhurst J, et al. (2022) doi:10.1101/2022.07.15.500230
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--path` | path | required | The ``.tsv`` or ``.tsv.gz`` file. |
@@ -1711,6 +1827,8 @@ Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or 
 
 input `sumstats`, output `sumstats`
 
+Also cite, when used: The International HapMap 3 Consortium (2010) doi:10.1038/nature09298 (kind="hapmap3")
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--kind` | str ['snp', 'indel', 'palindromic', 'hla', 'hapmap3'] | required | Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID (CHR:POS for a missing rsID) and alleles. |
@@ -1725,6 +1843,8 @@ Op ID `ops.get_beta` · Python `gwaslab_agent.get_beta`
 Calculate the effect sizes that reach a target power across allele frequencies.
 
 input `none`, output `table`
+
+Also cite, when used: Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006) doi:10.1038/ng1706 (mode="b" (case-control power)); Zhang J, Yu KF (1998) doi:10.1001/jama.280.19.1690 (an odds ratio converted to a relative risk (or_to_rr=True))
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1753,6 +1873,8 @@ Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
 input `sumstats`, output `sumstats`, needs CHR, POS
 
+Cite: Yengo L, et al. (2022) doi:10.1038/s41586-022-05275-y
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--window-kb` | int | 100 | Half-width of the window in kb. |
@@ -1768,6 +1890,8 @@ Add the effective sample size N_EFF of a case-control study.
 
 input `sumstats`, output `sumstats`
 
+Cite: Willer CJ, Li Y, Abecasis GR (2010) doi:10.1093/bioinformatics/btq340
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--value` | float | null | Fixed N_EFF (> 0) for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given. |
@@ -1782,6 +1906,8 @@ Input files may be raw summary statistics or GSF.
 Return the genomic inflation factor lambda GC (also stored in ``meta``).
 
 input `sumstats`, output `value`
+
+Cite: Devlin B, Roeder K (1999) doi:10.1111/j.0006-341X.1999.00997.x
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1800,6 +1926,8 @@ Compute the r² matrix of the variants of a region from a VCF reference panel.
 
 input `sumstats`, output `files`
 
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--vcf-path` | path | required | Reference panel VCF/BCF (tabix-indexed); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
@@ -1817,6 +1945,10 @@ Input files may be raw summary statistics or GSF.
 Return the lead variants of the significant loci.
 
 input `sumstats`, output `table`, needs CHR, POS, MLOG10P|P, requires network:optional
+
+Cite: Zhou W, et al. (2022) doi:10.1016/j.xgen.2022.100192
+
+Also cite, when used: Zhong H, Prentice RL (2008) doi:10.1093/biostatistics/kxn001 (winners_curse=True)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1838,6 +1970,8 @@ Op ID `ops.get_lead_multi` · Python `gwaslab_agent.SumstatsMulti.lead_variants`
 Extract joint lead variants across studies, using the smallest P of each variant over all studies.
 
 input `multi`, n_inputs >=2, output `table`, requires network:optional
+
+Cite: Zhou W, et al. (2022) doi:10.1016/j.xgen.2022.100192
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1861,6 +1995,8 @@ Add per-variant variance explained (SNPR2) and the F statistic (F).
 
 input `sumstats`, output `sumstats`
 
+Also cite, when used: Shim H, et al. (2015) doi:10.1371/journal.pone.0120758 (mode="q" (quantitative trait)); Lee SH, Goddard ME, Wray NR, Visscher PM (2012) doi:10.1002/gepi.21614 (mode="b" (liability-scale R² of a binary trait))
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--mode` | str ['q', 'b'] | "q" | ``q``: quantitative trait; ``b``: binary trait (liability-scale R²). |
@@ -1880,6 +2016,8 @@ Op ID `ops.get_power` · Python `gwaslab_agent.get_power`
 Calculate the statistical power of a genetic association test.
 
 input `none`, output `value`
+
+Also cite, when used: Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006) doi:10.1038/ng1706 (mode="b" (case-control power)); Zhang J, Yu KF (1998) doi:10.1001/jama.280.19.1690 (an odds ratio converted to a relative risk (or_to_rr=True))
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1908,6 +2046,8 @@ Return the top variant of each locus ranked by a numeric score (signal density b
 
 input `sumstats`, output `table`, needs CHR, POS, requires network:optional
 
+Also cite, when used: Yengo L, et al. (2022) doi:10.1038/s41586-022-05275-y (by="DENSITY" (default))
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--by` | str | "DENSITY" | Score column to maximise; ``DENSITY`` is computed when absent. |
@@ -1928,6 +2068,8 @@ Op ID `ops.h2_obs_to_liab` · Python `gwaslab_agent.h2_obs_to_liab`
 Convert observed-scale SNP heritability of a binary trait to the liability scale.
 
 input `none`, output `value`
+
+Cite: Lee SH, Wray NR, Goddard ME, Visscher PM (2011) doi:10.1016/j.ajhg.2011.02.002
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1958,6 +2100,8 @@ Input files may be raw summary statistics or GSF.
 Infer the genome build (19 or 38) from the positions of HapMap3 variants.
 
 input `sumstats`, output `sumstats`
+
+Cite: The International HapMap 3 Consortium (2010) doi:10.1038/nature09298
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -1990,6 +2134,8 @@ Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causa
 
 input `sumstats`, output `table`
 
+Cite: Wakefield J (2009) doi:10.1002/gepi.20359
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--region` | str | null | Locus as ``CHR:START-END``. |
@@ -2007,6 +2153,10 @@ Op ID `ops.run_meta_analysis` · Python `gwaslab_agent.SumstatsMulti.meta_analys
 Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
 input `multi`, n_inputs >=2, output `sumstats`, needs BETA_*, SE_*, N_*, EAF_*
+
+Cite: Willer CJ, Li Y, Abecasis GR (2010) doi:10.1093/bioinformatics/btq340; Higgins JPT, Thompson SG (2002) doi:10.1002/sim.1186
+
+Also cite, when used: DerSimonian R, Laird N (1986) doi:10.1016/0197-2456(86)90046-2 (random_effects=True)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2035,6 +2185,10 @@ Op ID `ops.simulate_sumstats_global` · Python `gwaslab_agent.simulate_sumstats_
 Simulate genome-wide summary statistics from a reference panel LD model.
 
 input `none`, output `sumstats`
+
+Cite: Zou Y, Carbonetto P, Wang G, Stephens M (2022) doi:10.1371/journal.pgen.1010299
+
+Also cite, when used: Falconer DS (1965) doi:10.1111/j.1469-1809.1965.tb00500.x (trait="binary" with trait_model="liability")
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2088,6 +2242,10 @@ Op ID `ops.simulate_sumstats_region` · Python `gwaslab_agent.simulate_sumstats_
 Simulate summary statistics for one region from a reference panel LD model.
 
 input `none`, output `sumstats`
+
+Cite: Zou Y, Carbonetto P, Wang G, Stephens M (2022) doi:10.1371/journal.pgen.1010299
+
+Also cite, when used: Falconer DS (1965) doi:10.1111/j.1469-1809.1965.tb00500.x (trait="binary" with trait_model="liability")
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2156,6 +2314,8 @@ Op ID `phenotype.pca` · Python `gwaslab_agent.phenotype_pca`
 Compute PCs of quantitative phenotypes on their joint complete sample.
 
 input `none`, output `files`
+
+Cite: Jolliffe IT, Cadima J (2016) doi:10.1098/rsta.2015.0202
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2241,6 +2401,8 @@ Prepare one GWAS outcome and export aligned PLINK 2 sample files.
 
 input `none`, output `files`
 
+Also cite, when used: Beasley TM, Erickson S, Allison DB (2009) doi:10.1007/s10519-009-9281-0 (transform="int" (rank-based inverse normal transformation)); Tobin MD, Sheehan NA, Scurrah KJ, Burton PR (2005) doi:10.1002/sim.2165 (a medication adjustment rule)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--data` | path | required | Keyed cohort table with the outcome and declared covariates. |
@@ -2286,6 +2448,8 @@ Input files may be raw summary statistics or GSF.
 Run the standard QC: IDs, CHR, POS, alleles, statistics, indels, duplicates, sorting.
 
 input `sumstats`, output `sumstats`
+
+Also cite, when used: Tan A, Abecasis GR, Kang HM (2015) doi:10.1093/bioinformatics/btv112 (normalize=True (default))
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2468,6 +2632,8 @@ Normalize indels by parsimony and left alignment (trim alleles shared by EA and 
 
 input `sumstats`, output `sumstats`, needs POS, EA, NEA, STATUS
 
+Cite: Tan A, Abecasis GR, Kang HM (2015) doi:10.1093/bioinformatics/btv112
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--chunk` | int | 3000000 | Number of variants per chunk for parallel processing. |
@@ -2620,6 +2786,8 @@ Download and register GWAS and PGS Catalog datasets in accession order.
 
 input `none`, output `value`, requires network
 
+Also cite, when used: Cerezo M, et al. (2025) doi:10.1093/nar/gkae1070 (GCST accessions); Lambert SA, et al. (2021) doi:10.1038/s41588-021-00783-5 (PGS accessions)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--accessions` | list[str] | required | GCST study IDs and PGS score IDs. The two kinds can be mixed. |
@@ -2638,6 +2806,8 @@ Op ID `reference.download_pgs` · Python `gwaslab_agent.download_pgs`
 Download and register a PGS Catalog scoring file by accession.
 
 input `none`, output `value`, requires network
+
+Cite: Lambert SA, et al. (2021) doi:10.1038/s41588-021-00783-5
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2672,6 +2842,8 @@ Op ID `reference.download_sumstats` · Python `gwaslab_agent.download_sumstats`
 Download GWAS Catalog summary statistics for a GCST accession.
 
 input `none`, output `value`, requires network
+
+Cite: Cerezo M, et al. (2025) doi:10.1093/nar/gkae1070
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2778,6 +2950,8 @@ Heatmap of GWAS Catalog associations of the lead variants across traits.
 
 input `sumstats`, output `figure`, requires extra:matplotlib
 
+Cite: Cerezo M, et al. (2025) doi:10.1093/nar/gkae1070
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations`` (a DataFrame is accepted from Python). |
@@ -2817,6 +2991,8 @@ Op ID `viz.plot_compare_effect` · Python `gwaslab_agent.SumstatsMulti.plot_comp
 Compare the effect sizes of the lead variants of the two studies.
 
 input `multi`, n_inputs 2, output `figure`, requires network:optional, extra:matplotlib
+
+Also cite, when used: Zhong H, Prentice RL (2008) doi:10.1093/biostatistics/kxn001 (wc_correction=True)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -2971,6 +3147,8 @@ LD heatmap (rotated triangle) of the variants in a region, LD from a reference V
 
 input `sumstats`, output `figure`, needs CHR, POS, EA, NEA, requires extra:matplotlib
 
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--region` | str | required | Genomic region, ``CHR:START-END``. |
@@ -3070,6 +3248,8 @@ Input files may be raw summary statistics or GSF.
 Manhattan plot and QQ plot side by side, on one -log10(P) range.
 
 input `sumstats`, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
+
+Cite: Devlin B, Roeder K (1999) doi:10.1111/j.0006-341X.1999.00997.x
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3174,6 +3354,8 @@ Theoretical GWAS power curves: effect size reaching a power against minor allele
 
 input `none`, output `figure`, requires extra:matplotlib
 
+Also cite, when used: Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006) doi:10.1038/ng1706 (trait="binary")
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--trait` | str ['quantitative', 'binary'] | "quantitative" | Trait type; binary traits use ``n_case``, ``n_control`` and ``prevalence``, quantitative traits use ``n``. |
@@ -3198,6 +3380,8 @@ Op ID `viz.plot_power_x` · Python `gwaslab_agent.plot_power_x`
 Power curves against a chosen x-axis variable (sample size, MAF, effect size, prevalence).
 
 input `none`, output `figure`, requires extra:matplotlib
+
+Also cite, when used: Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006) doi:10.1038/ng1706 (trait="binary")
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3317,6 +3501,8 @@ Quantile-quantile plot of the association P values with lambda GC.
 
 input `sumstats`, output `figure`, requires extra:matplotlib
 
+Cite: Devlin B, Roeder K (1999) doi:10.1111/j.0006-341X.1999.00997.x
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--stratified` | bool | false | Draw one curve per minor-allele-frequency bin (needs ``EAF``). |
@@ -3337,6 +3523,8 @@ Input files may be raw summary statistics or GSF.
 Regional association plot with LD colouring, recombination rate and a gene track.
 
 input `sumstats`, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3446,6 +3634,8 @@ Brisbane plot: number of variants within a window of each variant, along the gen
 
 input `sumstats`, output `figure`, needs CHR, POS, requires extra:matplotlib
 
+Cite: Yengo L, et al. (2022) doi:10.1038/s41586-022-05275-y
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--window-kb` | int | 100 | Window on each side of a variant, in kb, in which variants are counted (an existing ``DENSITY`` column from ``ops.get_density`` is used as is). |
@@ -3465,6 +3655,8 @@ Op ID `viz.plot_stacked` · Python `gwaslab_agent.SumstatsMulti.plot_stacked`
 Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or regional panels.
 
 input `multi`, n_inputs >=2, output `figure`, needs CHR, POS, requires network:optional, extra:matplotlib
+
+Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -3527,6 +3719,10 @@ Trumpet plot: effect size of significant variants against MAF, with power curves
 
 input `sumstats`, output `figure`, needs BETA, EAF, requires network:optional, extra:matplotlib
 
+Cite: Corte L, Liou L, O'Reilly PF, García-González J (2023) doi:10.46471/gigabyte.89
+
+Also cite, when used: Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006) doi:10.1038/ng1706 (trait="binary" (case-control power curves))
+
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--trait` | str ['quantitative', 'binary'] | "quantitative" | Trait type; power curves use ``n_samples`` (quantitative; phenotype variance 1, so ``BETA`` in trait SD units) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
@@ -3565,6 +3761,8 @@ Input files may be raw summary statistics or GSF.
 Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report.
 
 input `sumstats`, output `files`
+
+Cite: He Y, Koido M, Shimmori Y, Kamatani Y (2023) doi:10.51094/jxiv.370
 
 | Flag | Type | Default | Description |
 |---|---|---|---|

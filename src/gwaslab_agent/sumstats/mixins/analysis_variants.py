@@ -16,7 +16,7 @@ class VariantAnalysisMixin:
     """Variant-set ``analysis`` ops; composed into ``AnalysisMixin``."""
 
     @op(group="analysis", input="sumstats", output="table", needs=["CHR", "POS", "EA", "NEA", "BETA", "SE"],
-        topic="cross_trait")
+        topic="cross_trait", cite=("smr", "imhof1961", "kuonen1999"))
     def run_smr(
         self,
         *,
@@ -102,7 +102,7 @@ pandas.DataFrame
         return result
 
     @op(group="analysis", input="sumstats", output="table", needs=["EA", "NEA", "EAF", "BETA", "SE", "N"],
-        requires=["extra:pgenlib"], topic="select")
+        requires=["extra:pgenlib"], topic="select", cite=("cojo", "gcta"))
     def run_cojo(
         self,
         *,
@@ -214,7 +214,7 @@ pandas.DataFrame
             write_table(proxies, out)
         return proxies
 
-    @op(group="analysis", input="sumstats", output="value", needs=["CHR", "POS", "EA", "NEA", "EAF"], topic="harmonize")
+    @op(group="analysis", input="sumstats", output="value", needs=["CHR", "POS", "EA", "NEA", "EAF"], topic="harmonize", cite=("nei1973",), cite_when={"hapmap3": "the built-in or downloaded 1000 Genomes HapMap3 panel (default)", "kg_phase3": "that panel on GRCh37", "kg_30x": "that panel on GRCh38"})
     def infer_ancestry(
         self,
         *,
@@ -353,7 +353,7 @@ pandas.DataFrame
             write_table(output, out)
         return output
 
-    @op(group="analysis", input="sumstats", output="table", needs=["rsID"], requires=["network"], topic="annotation")
+    @op(group="analysis", input="sumstats", output="table", needs=["rsID"], requires=["network"], topic="annotation", cite=("gwas_catalog",))
     def get_associations(
         self,
         *,

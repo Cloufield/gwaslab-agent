@@ -15,7 +15,8 @@ project license. GWASLab releases before 3.4.39 used the MIT license.
 | --- | --- | --- |
 | LDSC | Adapted LD Score regression code in `extension/ldsc/` | [GPL v3](https://github.com/bulik/ldsc/blob/master/LICENSE) |
 | susieR 0.14.2 | NumPy port of SuSiE RSS and its diagnostics. The source retains the original copyright and license text. | [BSD-3-Clause](https://github.com/stephenslab/susieR) |
-| coloc 5.2.3 | NumPy port of ABF and SuSiE colocalization. The source credits Chris Wallace and contributors. | [GPL, as declared upstream](https://github.com/chr1swallace/coloc/blob/main/DESCRIPTION) |
+| coloc 5.2.3 | NumPy port of ABF and SuSiE colocalization. The source credits Chris Wallace and contributors. | [GPL, as declared upstream](https://github.com/chr1swallace/coloc/blob/main/DESCRIPTION); CRAN lists GPL-2 or GPL-3, and GWASLab uses it under GPL v3 |
+| GCTA | Native COJO joint and conditional analysis follows GCTA's `joint_meta.cpp`. The source credits Jian Yang and the GCTA contributors. | [GPL v3](https://github.com/jianyangqt/gcta/blob/master/LICENSE) |
 | TwoSampleMR 0.7.14 | Native two-sample MR estimators and sensitivity analyses. The source retains Gibran Hemani's copyright and license notice. | [MIT](https://github.com/MRCIEU/TwoSampleMR/blob/v0.7.14/LICENSE.md) |
 | GenomicSEM 0.0.5 | Ports of multivariate LDSC, SEM fitting and SEM GWAS from commit `da95d43`. | [GPL v3](https://github.com/GenomicSEM/GenomicSEM) |
 | sumstats-liftover 1.1.0 | Adapted coordinate conversion code. The source retains Yunye He's MIT notice. | [MIT](https://pypi.org/project/sumstats-liftover/1.1.0/) |

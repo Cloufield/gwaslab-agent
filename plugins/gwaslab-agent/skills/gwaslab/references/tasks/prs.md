@@ -9,16 +9,19 @@ and without each score on the same individuals.
 - Op `analysis.run_prscs`: CLI `gwaslab-agent prs run-prscs`, Python `ss.run_prscs()`
 - Input sumstats → output files; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`
 - Requires `prscs` on `PATH`
+- Cite Ge T, et al. (2019) doi:10.1038/s41467-019-09718-5
 - All parameters: `gwaslab-agent describe analysis.run_prscs`
 
 - Op `analysis.calculate_prs`: CLI `gwaslab-agent prs calculate-prs`, Python `ss.calculate_prs()`
 - Input sumstats → output table; needs —
 - Requires `plink2` on `PATH`
+- Cite Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8
 - All parameters: `gwaslab-agent describe analysis.calculate_prs`
 
 - Op `analysis.score_pgs`: CLI `gwaslab-agent prs score-pgs`, Python `gl.score_pgs()`
 - Input none → output table; needs —
 - Requires `plink2` on `PATH`
+- Cite Chang CC, et al. (2015) doi:10.1186/s13742-015-0047-8; Lambert SA, et al. (2021) doi:10.1038/s41588-021-00783-5
 - All parameters: `gwaslab-agent describe analysis.score_pgs`
 
 - Op `io.read_prs`: CLI `gwaslab-agent io read-prs`, Python `gl.read_prs()`
@@ -28,6 +31,7 @@ and without each score on the same individuals.
 - Op `analysis.evaluate_prs`: CLI `gwaslab-agent prs evaluate-prs`, Python `gl.evaluate_prs()`
 - Input none → output files; needs —
 - Requires Python package `statsmodels` (`pip install "gwaslab-agent[prs]"`)
+- Also cite, when used: Nagelkerke NJD (1991) doi:10.1093/biomet/78.3.691 (binary traits (Nagelkerke R²)); Robin X, et al. (2011) doi:10.1186/1471-2105-12-77 (binary traits (ROC AUC)); Lee SH, Goddard ME, Wray NR, Visscher PM (2012) doi:10.1002/gepi.21614 (binary traits with a prevalence (liability-scale R²))
 - All parameters: `gwaslab-agent describe analysis.evaluate_prs`
 
 - Op `viz.plot_prs_distribution`: CLI `gwaslab-agent prs plot-prs-distribution`, Python `gl.plot_prs_distribution()`

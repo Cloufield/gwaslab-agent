@@ -29,7 +29,14 @@ scientific results, and prepare the handoff. [Maintain GWASLab](https://github.c
    requires=[...])` on a mixin method (`sumstats/mixins/<group>.py`,
    `sumstats/multi_mixins/<group>.py`) or an `api/<group>.py` function. The body imports the
    implementation inside the body, calls it with `self.data`, assigns, returns. `@op`
-   records the step; do not write meta by hand.
+   records the step; do not write meta by hand. An op that implements or calls a published
+   method, tool or resource names it with `cite=("key", ...)`, keys of
+   `gwaslab_agent/data/citations.yaml` (add the entry with its DOI checked against
+   Crossref). A reference used only with some options goes in
+   `cite_when={"key": "condition"}`, and the body calls `record_citation("key")` when the
+   option is in effect. `@op` logs the references of the call, returns them in CLI and
+   pipeline results and lists them in the manifest and generated docs; do not write
+   citation log lines by hand.
 3. Parameter names from the vocabulary (§5.8): `sig_level`, `window_kb`, `region`
    (`CHR:START-END`), `out`, `fmt`, `expr`, `build`, `seed`, `verbose`. Units in names.
 4. Errors: raise `UsageError` / `InputError` / `DependencyError` / `OpError` from

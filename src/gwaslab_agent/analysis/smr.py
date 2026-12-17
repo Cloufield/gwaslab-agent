@@ -256,11 +256,14 @@ def _heidi_instruments(z, reference, rows, options):
                 or abs(r[lead] - 1) > 1e-5):
             raise InputError("Invalid signed LD for the anchor")
         r2 = r**2
-        keep = (options.ld_lower_r2 < r2) & (r2 < options.ld_upper_r2)
+        keep = (options.ld_lower_r2 <= r2) & (r2 <= options.ld_upper_r2)
         keep[lead] = True
         candidates = candidates[keep]
     if len(candidates) < options.heidi_min_snps:
         return candidates[:0], None
+    # Strongest QTL first, so that pruning, which keeps the lower index of a tied pair,
+    # keeps the stronger instrument.
+    candidates = candidates[np.argsort(-np.abs(z[candidates]), kind="stable")]
     ld = validate_correlation(reference.square_ld(rows[candidates]), len(candidates))
     kept = heidi_prune(ld, options.ld_upper_r2) if options.ld_upper_r2 < 1 else np.arange(len(candidates))
     if len(kept) < options.heidi_min_snps:

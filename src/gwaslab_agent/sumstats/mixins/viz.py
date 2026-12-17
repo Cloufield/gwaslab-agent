@@ -148,7 +148,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, style)
         return fig
 
-    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
+    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome", cite=("genomic_control",))
     def plot_mqq(
         self,
         *,
@@ -300,7 +300,7 @@ matplotlib.figure.Figure
                              species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome")
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], topic="plot_genome", cite=("yengo2022",))
     def plot_snp_density(
         self,
         *,
@@ -350,7 +350,7 @@ matplotlib.figure.Figure
                                species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="figure", topic="plot_genome")
+    @op(group="viz", input="sumstats", output="figure", topic="plot_genome", cite=("genomic_control",))
     def plot_qq(
         self,
         *,
@@ -395,7 +395,7 @@ matplotlib.figure.Figure
         fig = plot_qq(self.data, stratified=stratified, species=self.species, style=st, log=self.log)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], requires=["network:optional"], topic="plot_region")
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS"], requires=["network:optional"], topic="plot_region", cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def plot_region(
         self,
         *,
@@ -516,7 +516,7 @@ matplotlib.figure.Figure
         """Recombination rate in ``region`` (see :func:`region_recombination`)."""
         return region_recombination(region, build, log=self.log, verbose=verbose)
 
-    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"], topic="plot_effect")
+    @op(requires=["network:optional"], group="viz", input="sumstats", output="figure", needs=["BETA", "EAF"], topic="plot_effect", cite=("corte2023",), cite_when={"skol2006": "trait=\"binary\" (case-control power curves)"})
     def plot_trumpet(
         self,
         *,
@@ -718,7 +718,7 @@ matplotlib.figure.Figure
                               color_col=color, include_sex_chr=include_sex_chr, only_annotated_chr=only_annotated_chr, species=self.species)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"], topic="plot_region", see_also="finemap")
+    @op(group="viz", input="sumstats", output="figure", needs=["CHR", "POS", "EA", "NEA"], topic="plot_region", see_also="finemap", cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def plot_ld_block(
         self,
         *,
@@ -841,7 +841,7 @@ matplotlib.figure.Figure
                            hue=hue, size=size, shape=shape, style=st)
         return self._finish_figure(fig, st, out, title=title, xlabel=xlabel, ylabel=ylabel)
 
-    @op(group="viz", input="sumstats", output="files", topic="plot_other", see_also="qc")
+    @op(group="viz", input="sumstats", output="files", topic="plot_other", see_also="qc", cite=("gwaslab",))
     def report(
         self,
         *,
@@ -904,7 +904,7 @@ dict of str to Path
             verbose=verbose,
         )
 
-    @op(group="viz", input="sumstats", output="figure", topic="plot_other", see_also="annotation")
+    @op(group="viz", input="sumstats", output="figure", topic="plot_other", see_also="annotation", cite=("gwas_catalog",))
     def plot_associations(
         self,
         *,

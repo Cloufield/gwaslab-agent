@@ -27,7 +27,7 @@ def _save_susie_diagnostics(diagnostics: list, log: Any) -> None:
 class FinemapMixin:
     """LD, fine-mapping and clumping ``analysis`` ops; composed into ``AnalysisMixin``."""
 
-    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], topic="finemap")
+    @op(group="analysis", input="sumstats", output="files", needs=["SNPID", "CHR", "POS", "EA", "NEA"], topic="finemap", cite=("plink2",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def calculate_ld_matrix(
         self,
         *,
@@ -200,7 +200,7 @@ dict of str to Path
         self.finemapping["path"], self.finemapping["file"], self.finemapping["plink_log"] = path, file, plink_log
         return {} if path is None else {"filelist": Path(path)}
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="finemap")
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="finemap", cite=("susie", "susie_rss"))
     def run_susie_rss(
         self,
         *,
@@ -348,7 +348,7 @@ pandas.DataFrame
             write_table(leads, out)
         return leads
 
-    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="select", see_also="finemap")
+    @op(group="analysis", input="sumstats", output="table", needs=["SNPID", "CHR", "POS"], topic="select", see_also="finemap", cite=("plink2",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def clump(
         self,
         *,

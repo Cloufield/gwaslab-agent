@@ -97,6 +97,10 @@ Heatmap of GWAS Catalog associations of the lead variants across traits.
 
 input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
+**Cite**
+
+- Cerezo M, et al. (2025). The NHGRI-EBI GWAS Catalog: standards for reusability, sustainability and diversity. Nucleic Acids Research 53, D998-D1005. [doi:10.1093/nar/gkae1070](https://doi.org/10.1093/nar/gkae1070)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `associations` | `--associations` | path | required | Tab-separated association table (GCV2 columns) written from ``get_associations`` (a DataFrame is accepted from Python). |
@@ -160,6 +164,10 @@ Compare the effect sizes of the lead variants of the two studies.
     ```
 
 input `multi` (n_inputs 2); output `figure`; requires `network:optional`, `extra:matplotlib`.
+
+**Also cite, when used**
+
+- wc_correction=True: Zhong H, Prentice RL (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics 9, 621-634. [doi:10.1093/biostatistics/kxn001](https://doi.org/10.1093/biostatistics/kxn001)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -377,6 +385,11 @@ LD heatmap (rotated triangle) of the variants in a region, LD from a reference V
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`, `EA`, `NEA`; requires `extra:matplotlib`.
 
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `region` | `--region` | str | required | Genomic region, ``CHR:START-END``. |
@@ -517,6 +530,10 @@ Manhattan plot and QQ plot side by side, on one -log10(P) range.
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
+
+**Cite**
+
+- Devlin B, Roeder K (1999). Genomic control for association studies. Biometrics 55, 997-1004. [doi:10.1111/j.0006-341X.1999.00997.x](https://doi.org/10.1111/j.0006-341X.1999.00997.x)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -667,6 +684,10 @@ Theoretical GWAS power curves: effect size reaching a power against minor allele
 
 input `none`; output `figure`; requires `extra:matplotlib`.
 
+**Also cite, when used**
+
+- trait="binary": Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics 38, 209-213. [doi:10.1038/ng1706](https://doi.org/10.1038/ng1706)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `trait` | `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; binary traits use ``n_case``, ``n_control`` and ``prevalence``, quantitative traits use ``n``. |
@@ -703,6 +724,10 @@ Power curves against a chosen x-axis variable (sample size, MAF, effect size, pr
     ```
 
 input `none`; output `figure`; requires `extra:matplotlib`.
+
+**Also cite, when used**
+
+- trait="binary": Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics 38, 209-213. [doi:10.1038/ng1706](https://doi.org/10.1038/ng1706)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -879,6 +904,10 @@ Quantile-quantile plot of the association P values with lambda GC.
 
 input `sumstats`; output `figure`; requires `extra:matplotlib`.
 
+**Cite**
+
+- Devlin B, Roeder K (1999). Genomic control for association studies. Biometrics 55, 997-1004. [doi:10.1111/j.0006-341X.1999.00997.x](https://doi.org/10.1111/j.0006-341X.1999.00997.x)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `stratified` | `--stratified` | bool | `false` | Draw one curve per minor-allele-frequency bin (needs ``EAF``). |
@@ -910,6 +939,11 @@ Regional association plot with LD colouring, recombination rate and a gene track
     ```
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1065,6 +1099,10 @@ Brisbane plot: number of variants within a window of each variant, along the gen
 
 input `sumstats`; output `figure`; needs `CHR`, `POS`; requires `extra:matplotlib`.
 
+**Cite**
+
+- Yengo L, et al. (2022). A saturated map of common genetic variants associated with human height. Nature 610, 704-712. [doi:10.1038/s41586-022-05275-y](https://doi.org/10.1038/s41586-022-05275-y)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `window_kb` | `--window-kb` | int | `100` | Window on each side of a variant, in kb, in which variants are counted (an existing ``DENSITY`` column from ``ops.get_density`` is used as is). |
@@ -1096,6 +1134,11 @@ Stack one panel per study on a shared x axis: genome-wide Manhattan panels, or r
     ```
 
 input `multi` (n_inputs >=2); output `figure`; needs `CHR`, `POS`; requires `network:optional`, `extra:matplotlib`.
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1179,6 +1222,14 @@ Trumpet plot: effect size of significant variants against MAF, with power curves
 
 input `sumstats`; output `figure`; needs `BETA`, `EAF`; requires `network:optional`, `extra:matplotlib`.
 
+**Cite**
+
+- Corte L, Liou L, O'Reilly PF, García-González J (2023). Trumpet plots: visualizing the relationship between allele frequency and effect size in genetic association studies. GigaByte 2023, gigabyte89. [doi:10.46471/gigabyte.89](https://doi.org/10.46471/gigabyte.89)
+
+**Also cite, when used**
+
+- trait="binary" (case-control power curves): Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics 38, 209-213. [doi:10.1038/ng1706](https://doi.org/10.1038/ng1706)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `trait` | `--trait` | str ['quantitative', 'binary'] | `"quantitative"` | Trait type; power curves use ``n_samples`` (quantitative; phenotype variance 1, so ``BETA`` in trait SD units) or ``n_case``, ``n_control`` and ``prevalence`` (binary). |
@@ -1227,6 +1278,10 @@ Run basic QC, lead extraction and plots, and write an HTML (or PDF) QC report.
     ```
 
 input `sumstats`; output `files`.
+
+**Cite**
+
+- He Y, Koido M, Shimmori Y, Kamatani Y (2023). GWASLab: a Python package for processing and visualizing GWAS summary statistics. Jxiv. [doi:10.51094/jxiv.370](https://doi.org/10.51094/jxiv.370)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

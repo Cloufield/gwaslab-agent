@@ -302,6 +302,10 @@ Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or 
 
 input `sumstats`; output `sumstats`.
 
+**Also cite, when used**
+
+- kind="hapmap3": The International HapMap 3 Consortium (2010). Integrating common and rare genetic variation in diverse human populations. Nature 467, 52-58. [doi:10.1038/nature09298](https://doi.org/10.1038/nature09298)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `kind` | `--kind` | str ['snp', 'indel', 'palindromic', 'hla', 'hapmap3'] | required | Variant kind. ``hla`` is chr6:25,000,000-34,000,000; ``hapmap3`` matches the built-in HapMap3 list by rsID (CHR:POS for a missing rsID) and alleles. |
@@ -330,6 +334,11 @@ Calculate the effect sizes that reach a target power across allele frequencies.
     ```
 
 input `none`; output `table`.
+
+**Also cite, when used**
+
+- mode="b" (case-control power): Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics 38, 209-213. [doi:10.1038/ng1706](https://doi.org/10.1038/ng1706)
+- an odds ratio converted to a relative risk (or_to_rr=True): Zhang J, Yu KF (1998). What's the relative risk? A method of correcting the odds ratio in cohort studies of common outcomes. JAMA 280, 1690-1691. [doi:10.1001/jama.280.19.1690](https://doi.org/10.1001/jama.280.19.1690)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -366,6 +375,10 @@ Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`; produces `DENSITY`.
 
+**Cite**
+
+- Yengo L, et al. (2022). A saturated map of common genetic variants associated with human height. Nature 610, 704-712. [doi:10.1038/s41586-022-05275-y](https://doi.org/10.1038/s41586-022-05275-y)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `window_kb` | `--window-kb` | int | `100` | Half-width of the window in kb. |
@@ -391,6 +404,10 @@ Add the effective sample size N_EFF of a case-control study.
 
 input `sumstats`; output `sumstats`; produces `N_EFF`.
 
+**Cite**
+
+- Willer CJ, Li Y, Abecasis GR (2010). METAL: fast and efficient meta-analysis of genomewide association scans. Bioinformatics 26, 2190-2191. [doi:10.1093/bioinformatics/btq340](https://doi.org/10.1093/bioinformatics/btq340)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | `--value` | float | `null` | Fixed N_EFF (> 0) for every variant; computed as 4 / (1/N_CASE + 1/N_CONTROL) when not given. |
@@ -415,6 +432,10 @@ Return the genomic inflation factor lambda GC (also stored in ``meta``).
     ```
 
 input `sumstats`; output `value`.
+
+**Cite**
+
+- Devlin B, Roeder K (1999). Genomic control for association studies. Biometrics 55, 997-1004. [doi:10.1111/j.0006-341X.1999.00997.x](https://doi.org/10.1111/j.0006-341X.1999.00997.x)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -444,6 +465,11 @@ Compute the r² matrix of the variants of a region from a VCF reference panel.
 
 input `sumstats`; output `files`.
 
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `vcf_path` | `--vcf-path` | path | required | Reference panel VCF/BCF (tabix-indexed); ``"auto"``: the 1000 Genomes panel of the study's ancestry and build. |
@@ -471,6 +497,14 @@ Return the lead variants of the significant loci.
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `MLOG10P|P`; requires `network:optional`.
+
+**Cite**
+
+- Zhou W, et al. (2022). Global Biobank Meta-analysis Initiative: powering genetic discovery across human disease. Cell Genomics 2, 100192. [doi:10.1016/j.xgen.2022.100192](https://doi.org/10.1016/j.xgen.2022.100192)
+
+**Also cite, when used**
+
+- winners_curse=True: Zhong H, Prentice RL (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics 9, 621-634. [doi:10.1093/biostatistics/kxn001](https://doi.org/10.1093/biostatistics/kxn001)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -506,6 +540,10 @@ Extract joint lead variants across studies, using the smallest P of each variant
 
 input `multi` (n_inputs >=2); output `table`; requires `network:optional`.
 
+**Cite**
+
+- Zhou W, et al. (2022). Global Biobank Meta-analysis Initiative: powering genetic discovery across human disease. Cell Genomics 2, 100192. [doi:10.1016/j.xgen.2022.100192](https://doi.org/10.1016/j.xgen.2022.100192)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `sig_level` | `--sig-level` | float | `5e-08` | Significance threshold on the P scale. |
@@ -535,6 +573,11 @@ Add per-variant variance explained (SNPR2) and the F statistic (F).
     ```
 
 input `sumstats`; output `sumstats`; produces `SNPR2`, `F`.
+
+**Also cite, when used**
+
+- mode="q" (quantitative trait): Shim H, et al. (2015). A multivariate genome-wide association analysis of 10 LDL subfractions, and their response to statin treatment, in 1868 Caucasians. PLOS ONE 10, e0120758. [doi:10.1371/journal.pone.0120758](https://doi.org/10.1371/journal.pone.0120758)
+- mode="b" (liability-scale R² of a binary trait): Lee SH, Goddard ME, Wray NR, Visscher PM (2012). A better coefficient of determination for genetic profile analysis. Genetic Epidemiology 36, 214-224. [doi:10.1002/gepi.21614](https://doi.org/10.1002/gepi.21614)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -569,6 +612,11 @@ Calculate the statistical power of a genetic association test.
     ```
 
 input `none`; output `value`.
+
+**Also cite, when used**
+
+- mode="b" (case-control power): Skol AD, Scott LJ, Abecasis GR, Boehnke M (2006). Joint analysis is more efficient than replication-based analysis for two-stage genome-wide association studies. Nature Genetics 38, 209-213. [doi:10.1038/ng1706](https://doi.org/10.1038/ng1706)
+- an odds ratio converted to a relative risk (or_to_rr=True): Zhang J, Yu KF (1998). What's the relative risk? A method of correcting the odds ratio in cohort studies of common outcomes. JAMA 280, 1690-1691. [doi:10.1001/jama.280.19.1690](https://doi.org/10.1001/jama.280.19.1690)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -605,6 +653,10 @@ Return the top variant of each locus ranked by a numeric score (signal density b
 
 input `sumstats`; output `table`; needs `CHR`, `POS`; requires `network:optional`.
 
+**Also cite, when used**
+
+- by="DENSITY" (default): Yengo L, et al. (2022). A saturated map of common genetic variants associated with human height. Nature 610, 704-712. [doi:10.1038/s41586-022-05275-y](https://doi.org/10.1038/s41586-022-05275-y)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `by` | `--by` | str | `"DENSITY"` | Score column to maximise; ``DENSITY`` is computed when absent. |
@@ -640,6 +692,10 @@ Convert observed-scale SNP heritability of a binary trait to the liability scale
     ```
 
 input `none`; output `value`.
+
+**Cite**
+
+- Lee SH, Wray NR, Goddard ME, Visscher PM (2011). Estimating missing heritability for disease from genome-wide association studies. American Journal of Human Genetics 88, 294-305. [doi:10.1016/j.ajhg.2011.02.002](https://doi.org/10.1016/j.ajhg.2011.02.002)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -690,6 +746,10 @@ Infer the genome build (19 or 38) from the positions of HapMap3 variants.
     ```
 
 input `sumstats`; output `sumstats`.
+
+**Cite**
+
+- The International HapMap 3 Consortium (2010). Integrating common and rare genetic variation in diverse human populations. Nature 467, 52-58. [doi:10.1038/nature09298](https://doi.org/10.1038/nature09298)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -743,6 +803,10 @@ Run approximate Bayes factor (ABF) fine-mapping of one locus, assuming one causa
 
 input `sumstats`; output `table`.
 
+**Cite**
+
+- Wakefield J (2009). Bayes factors for genome-wide association studies: comparison with P-values. Genetic Epidemiology 33, 79-86. [doi:10.1002/gepi.20359](https://doi.org/10.1002/gepi.20359)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `region` | `--region` | str | `null` | Locus as ``CHR:START-END``. |
@@ -773,6 +837,15 @@ Meta-analyse the merged studies with inverse-variance weights (fixed and optiona
     ```
 
 input `multi` (n_inputs >=2); output `sumstats`; needs `BETA_*`, `SE_*`, `N_*`, `EAF_*`.
+
+**Cite**
+
+- Willer CJ, Li Y, Abecasis GR (2010). METAL: fast and efficient meta-analysis of genomewide association scans. Bioinformatics 26, 2190-2191. [doi:10.1093/bioinformatics/btq340](https://doi.org/10.1093/bioinformatics/btq340)
+- Higgins JPT, Thompson SG (2002). Quantifying heterogeneity in a meta-analysis. Statistics in Medicine 21, 1539-1558. [doi:10.1002/sim.1186](https://doi.org/10.1002/sim.1186)
+
+**Also cite, when used**
+
+- random_effects=True: DerSimonian R, Laird N (1986). Meta-analysis in clinical trials. Controlled Clinical Trials 7, 177-188. [doi:10.1016/0197-2456(86)90046-2](https://doi.org/10.1016/0197-2456(86)90046-2)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -825,6 +898,14 @@ Simulate genome-wide summary statistics from a reference panel LD model.
     ```
 
 input `none`; output `sumstats`.
+
+**Cite**
+
+- Zou Y, Carbonetto P, Wang G, Stephens M (2022). Fine-mapping from summary data with the "Sum of Single Effects" model. PLOS Genetics 18, e1010299. [doi:10.1371/journal.pgen.1010299](https://doi.org/10.1371/journal.pgen.1010299)
+
+**Also cite, when used**
+
+- trait="binary" with trait_model="liability": Falconer DS (1965). The inheritance of liability to certain diseases, estimated from the incidence among relatives. Annals of Human Genetics 29, 51-76. [doi:10.1111/j.1469-1809.1965.tb00500.x](https://doi.org/10.1111/j.1469-1809.1965.tb00500.x)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -891,6 +972,14 @@ Simulate summary statistics for one region from a reference panel LD model.
     ```
 
 input `none`; output `sumstats`.
+
+**Cite**
+
+- Zou Y, Carbonetto P, Wang G, Stephens M (2022). Fine-mapping from summary data with the "Sum of Single Effects" model. PLOS Genetics 18, e1010299. [doi:10.1371/journal.pgen.1010299](https://doi.org/10.1371/journal.pgen.1010299)
+
+**Also cite, when used**
+
+- trait="binary" with trait_model="liability": Falconer DS (1965). The inheritance of liability to certain diseases, estimated from the incidence among relatives. Annals of Human Genetics 29, 51-76. [doi:10.1111/j.1469-1809.1965.tb00500.x](https://doi.org/10.1111/j.1469-1809.1965.tb00500.x)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

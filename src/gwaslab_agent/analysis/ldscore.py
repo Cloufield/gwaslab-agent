@@ -234,8 +234,6 @@ def compute_ld_scores(
     extract_ids = None if extract is None else _id_list(extract, "extract")[0].to_numpy()
     print_ids = None if print_snps is None else _id_list(print_snps, "print_snps")[0].to_numpy()
     log.write(f" -Computing LD scores ({window_mode} window of {win.size:g} {win.unit}).")
-    log.write("  -Please cite LDSC: Bulik-Sullivan, B. K., et al. (2015). LD Score regression distinguishes "
-              "confounding from polygenicity in genome-wide association studies. Nature Genetics, 47(3), 291-295.")
     per_chrom_annot = annot is not None and has_chr_placeholder(annot)
     results = []
     annot_columns = None

@@ -89,6 +89,9 @@ def _power_values(data: pd.DataFrame, binary: bool, sig_level: float, power: Seq
             raise InputError("a binary trumpet plot needs n_case and n_control")
         if prevalence is None:
             raise InputError("a binary trumpet plot needs population prevalence")
+        from gwaslab_agent.common.registry import record_citation
+
+        record_citation("skol2006")  # case-control power
         return {"power": list(power), "sig_level": [sig_level], "n_case": [n_case], "n_control": [n_control],
                 "prevalence": [prevalence]}
     if n is None:

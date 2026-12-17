@@ -8,6 +8,8 @@ variant of each locus, one row per locus.
 - Op `ops.get_lead`: CLI `gwaslab-agent loci lead`, Python `ss.lead_variants()`
 - Input sumstats → output table; needs `CHR`, `POS`, `MLOG10P|P`
 - Requires network access for some options or files not cached yet (see the parameters)
+- Cite Zhou W, et al. (2022) doi:10.1016/j.xgen.2022.100192
+- Also cite, when used: Zhong H, Prentice RL (2008) doi:10.1093/biostatistics/kxn001 (winners_curse=True)
 - All parameters: `gwaslab-agent describe ops.get_lead`
 
 ## When to use

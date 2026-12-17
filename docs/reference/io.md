@@ -500,6 +500,10 @@ Validate a GWAS-SSF file for GWAS Catalog submission.
 
 input `none`; output `value`.
 
+**Cite**
+
+- Hayhurst J, et al. (2022). A community driven GWAS summary statistics standard. bioRxiv 2022.07.15.500230. [doi:10.1101/2022.07.15.500230](https://doi.org/10.1101/2022.07.15.500230)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `path` | `--path` | path | required | The ``.tsv`` or ``.tsv.gz`` file. |

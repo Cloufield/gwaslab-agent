@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from gwaslab_agent.sumstats.multi import SumstatsMulti
 
 
-@op(group="io", input="none", output="value", topic="load_save")
+@op(group="io", input="none", output="value", topic="load_save", cite=("gwas_ssf",))
 def validate_ssf(path: Path, *, minimum_rows: int = 100_000, pval_zero: bool = False) -> dict[str, bool | str]:
     """Validate a GWAS-SSF file for GWAS Catalog submission.
 

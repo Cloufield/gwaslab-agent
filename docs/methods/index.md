@@ -452,15 +452,15 @@ $$
 ### [SMR and HEIDI](smr-heidi.md)
 
 $$
-\hat b_{\mathrm{SMR}}=\frac{b_Y}{b_X},\qquad
-s_{\mathrm{SMR}}^2=\frac{s_Y^2}{b_X^2}+\frac{b_Y^2s_X^2}{b_X^4}.
+\hat b_{xy}=\frac{\hat b_y}{\hat\beta_x},\qquad
+\widehat{\mathrm{var}}(\hat b_{xy})=\frac{s_y^2}{\hat\beta_x^2}+\frac{\hat b_y^2 s_x^2}{\hat\beta_x^4},
 $$
 
 **Definition** Test a molecular QTL association with a GWAS trait and compare ratios across nearby instruments.
 
 **Interpretation** The SMR effect is in GWAS effect units per molecular trait unit. HEIDI measures heterogeneity among the ratios.
 
-**Source** [Zhu et al. (2016), summary-data-based Mendelian randomization](https://doi.org/10.1038/ng.3538)
+**Source** [Zhu et al. (2016), equations 3-5](https://doi.org/10.1038/ng.3538)
 
 </div>
 

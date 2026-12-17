@@ -63,8 +63,9 @@ single-instrument test with no LD input.
 The default cis window extends 2,000 kb to either side of the probe position. The strongest
 matched QTL must have `P_QTL <= 5e-8`. The SMR estimate divides the GWAS effect by the QTL
 effect and propagates both standard errors. HEIDI starts with QTL P values below `0.0015654`
-and keeps up to 500 candidates for LD pruning. It filters by `0.05 < r² < 0.9` against the
-anchor, prunes high LD among the candidates and tests with 3–20 retained SNPs, including
+and keeps up to 500 candidates for LD pruning. It filters by `0.05 ≤ r² ≤ 0.9` against the
+anchor, prunes high LD among the candidates from the strongest QTL down, so the stronger
+instrument of a pair with `r² > 0.9` is kept, and tests with 3–20 retained SNPs, including
 the anchor. [Yang Lab SMR documentation](https://yanglab.westlake.edu.cn/software/smr/)
 
 Each output row identifies the probe and its lead QTL. `BETA_GWAS`, `BETA_QTL` and the
@@ -98,16 +99,24 @@ HEIDI method (`--heidi-mtd 1`) and the same cis and LD thresholds. Setting
 `--diff-freq-prop 1` in official SMR allowed the comparison to use per-variant frequency
 filtering in both tools. [Benchmark inputs and settings](https://github.com/Cloufield/gwaslab-agent/tree/main/benchmarks/smr)
 
-In the batch, both tools returned the same **3,840 probes**, with identical lead SNPs,
-HEIDI SNP counts and missing results. All **2,560 HEIDI P values** agreed at the seven
-significant digits written by SMR 1.4.3. GWASLab uses the same normal-tail approximation
-in the HEIDI saddlepoint calculation. SMR effect estimates, standard errors and P values
-agreed within a relative tolerance of `5e-6`. [Official tail calculation](https://github.com/JianYang-Lab/SMR/blob/main/src/StatFunc.cpp) · [Frozen small-case result](https://github.com/Cloufield/gwaslab-agent/blob/main/test/golden/smr-1.4.3.smr)
+SMR effect estimates, standard errors and P values agree with SMR 1.4.3 within a relative
+tolerance of `5e-6`. HEIDI P values are not expected to match digit for digit, for two
+reasons:
 
-The scatter plots pair results by probe ID. P values are shown as −log₁₀(P).
-The HEIDI panel omits 1,280 probes with insufficient SNPs in both tools.
+- GWASLab evaluates the HEIDI null distribution exactly (Imhof's inversion) when P is at
+  least `1e-6` and uses the saddlepoint approximation only below that. On the frozen small
+  case, the shared-signal probe gives `P_HEIDI` 0.85716 in GWASLab and 0.85661 in SMR 1.4.3;
+  on SMR's own instrument set the exact value is 0.85696.
+- When two candidates have `r² > 0.9`, GWASLab keeps the one with the stronger QTL. SMR
+  1.4.3 kept the weaker one in the frozen case, so the heterogeneous probe is tested on a
+  different instrument set (`P_HEIDI` 3.3e-25 against 4.3e-14, the same 4 SNPs counted and
+  the same conclusion).
 
-![GWASLab versus official SMR for effect estimates, standard errors, SMR P and HEIDI P, with counts on each panel.](../../images/guides/smr/smr-agreement.png)
+[Frozen small-case result](https://github.com/Cloufield/gwaslab-agent/blob/main/test/golden/smr-1.4.3.smr)
+
+The batch timing below was measured on 2026-12-15 with the previous native implementation,
+which matched SMR 1.4.3's HEIDI digits. It will be re-measured with the current code; the
+HEIDI calculation itself now takes about 0.09 ms per probe with 20 instruments.
 
 Each tool ran with one thread in the same x86-64 Linux container on Apple Silicon using
 Rosetta. The figures are medians of three end-to-end runs and include process startup,

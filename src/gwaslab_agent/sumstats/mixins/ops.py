@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 class OpsMixin:
     """``ops`` ops; mixed into ``Sumstats``."""
 
-    @op(group="ops", input="sumstats", output="sumstats", topic="harmonize")
+    @op(group="ops", input="sumstats", output="sumstats", topic="harmonize", cite=("hapmap3",))
     def infer_build(self, *, verbose: bool = True) -> "Sumstats":
         """Infer the genome build (19 or 38) from the positions of HapMap3 variants.
 
@@ -121,7 +121,7 @@ class OpsMixin:
         self.data = filter_value(self.data, expr=expr, log=self.log)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats", topic="select")
+    @op(group="ops", input="sumstats", output="sumstats", topic="select", cite_when={"hapmap3": "kind=\"hapmap3\""})
     def filter_variants(self, *, kind: Literal['snp', 'indel', 'palindromic', 'hla', 'hapmap3'],
                         keep: bool = True, build: Optional[str] = None, verbose: bool = True) -> "Sumstats":
         """Keep (or drop) the variants of one kind: SNPs, indels, palindromic SNPs, HLA or HapMap3.
@@ -148,6 +148,10 @@ class OpsMixin:
         require_human(self.species, "filter_variants", kind=kind if kind in ("hla", "hapmap3") else None)
         if kind == "hapmap3" and build is None:
             build = self._build
+        if kind == "hapmap3":
+            from gwaslab_agent.common.registry import record_citation
+
+            record_citation("hapmap3")
         self.data = filter_variants(self.data, kind=kind, keep=keep, build=build, log=self.log)
         return self
 
@@ -224,7 +228,7 @@ class OpsMixin:
         self.data = sample_variants(self.data, n=n_variants, frac=frac, seed=seed, log=self.log)
         return self
 
-    @op(requires=["network:optional"], group="ops", input="sumstats", output="table", topic="select", needs=("CHR", "POS", "MLOG10P|P"))
+    @op(requires=["network:optional"], group="ops", input="sumstats", output="table", topic="select", needs=("CHR", "POS", "MLOG10P|P"), cite=("gbmi_lead",), cite_when={"zhong_prentice2008": "winners_curse=True"})
     def get_lead(self, *, sig_level: float = 5e-8, window_kb: int = 500, use_p: bool = False,
                  anno: bool = False, wc_correction: bool = False, build: Optional[str] = None,
                  source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -272,7 +276,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(requires=["network:optional"], group="ops", input="sumstats", output="table", needs=["CHR", "POS"], topic="select")
+    @op(requires=["network:optional"], group="ops", input="sumstats", output="table", needs=["CHR", "POS"], topic="select", cite_when={"yengo2022": "by=\"DENSITY\" (default)"})
     def get_top(self, *, by: str = "DENSITY", min_value: Optional[float] = None, window_kb: int = 500,
                 density_window_kb: int = 100, anno: bool = False, build: Optional[str] = None,
                 source: Literal['ensembl', 'refseq'] = "ensembl", gtf_path: Optional[Path] = None,
@@ -309,6 +313,10 @@ class OpsMixin:
         """
         from gwaslab_agent.ops.signals import get_top
         from gwaslab_agent.io.table import write_table
+        if by == "DENSITY":
+            from gwaslab_agent.common.registry import record_citation
+
+            record_citation("yengo2022")
         output = get_top(self.data, by=by, min_value=min_value, window_kb=window_kb,
                          density_window_kb=density_window_kb, anno=anno,
                          build=build if build is not None else self.build, source=source, gtf_path=gtf_path,
@@ -316,7 +324,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(group="ops", input="sumstats", output="sumstats", needs=["CHR", "POS"], produces=["DENSITY"], topic="stats")
+    @op(group="ops", input="sumstats", output="sumstats", needs=["CHR", "POS"], produces=["DENSITY"], topic="stats", cite=("yengo2022",))
     def get_density(self, *, window_kb: int = 100, verbose: bool = True) -> "Sumstats":
         """Add DENSITY: the number of other variants within ``window_kb`` of each variant.
 
@@ -465,7 +473,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"], topic="stats")
+    @op(group="ops", input="sumstats", output="sumstats", produces=["SNPR2", "F"], topic="stats", cite_when={"shim2015": "mode=\"q\" (quantitative trait)", "lee2012": "mode=\"b\" (liability-scale R² of a binary trait)"})
     def get_per_snp_r2(self, *, mode: Literal['q', 'b'] = "q", var_y: float = 1.0,
                        estimate_var_y: bool = False, n_case: Optional[int] = None,
                        n_control: Optional[int] = None, prevalence: Optional[float] = None,
@@ -498,13 +506,16 @@ class OpsMixin:
         Sumstats
             ``self``, with SNPR2 (and F when N is present).
         """
+        from gwaslab_agent.common.registry import record_citation
         from gwaslab_agent.ops.h2 import get_per_snp_r2
+
+        record_citation({"q": "shim2015", "b": "lee2012"}.get(mode, "shim2015"))
         self.data = get_per_snp_r2(self.data, mode=mode, var_y=var_y, estimate_var_y=estimate_var_y,
                                    n_case=n_case, n_control=n_control, prevalence=prevalence, k=k,
                                    adjusted=adjusted, log=self.log)
         return self
 
-    @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"], topic="stats")
+    @op(group="ops", input="sumstats", output="sumstats", produces=["N_EFF"], topic="stats", cite=("metal",))
     def get_ess(self, *, value: Optional[float] = None, verbose: bool = True) -> "Sumstats":
         """Add the effective sample size N_EFF of a case-control study.
 
@@ -524,7 +535,7 @@ class OpsMixin:
         self.data = get_ess(self.data, value=value, log=self.log)
         return self
 
-    @op(group="ops", input="sumstats", output="value", topic="stats")
+    @op(group="ops", input="sumstats", output="value", topic="stats", cite=("genomic_control",))
     def get_gc(self, *, mode: Optional[Literal['P', 'MLOG10P', 'Z', 'CHISQ']] = None, level: float = 0.5,
                include_xymt: bool = True, verbose: bool = True) -> float:
         """Return the genomic inflation factor lambda GC (also stored in ``meta``).
@@ -551,7 +562,7 @@ class OpsMixin:
         self.meta["Genomic inflation factor"] = output
         return output
 
-    @op(group="ops", input="sumstats", output="table", topic="finemap")
+    @op(group="ops", input="sumstats", output="table", topic="finemap", cite=("abf",))
     def run_abf_finemapping(self, *, region: Optional[str] = None, variant_ids: Optional[List[str]] = None,
                             window_kb: int = 500, w: float = 0.2, coverage: float = 0.95,
                             out: Optional[Path] = None, verbose: bool = True) -> pd.DataFrame:
@@ -596,7 +607,7 @@ class OpsMixin:
         write_table(output, out, log=self.log)
         return output
 
-    @op(group="ops", input="sumstats", output="files", topic="finemap")
+    @op(group="ops", input="sumstats", output="files", topic="finemap", cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def get_ld_matrix_from_vcf(self, *, vcf_path: Path, region: str, tabix: Optional[str] = None,
                                out: Optional[Path] = None,
                                verbose: bool = True) -> Tuple[pd.DataFrame, np.ndarray]:

@@ -294,7 +294,6 @@ kwargs : dict, optional
 
 ####################################################################################################################
 
-LDSC_CITATION = "  -Please cite LDSC: Bulik-Sullivan, et al. LD Score Regression Distinguishes Confounding from Polygenicity in Genome-Wide Association Studies. Nature Genetics, 2015."
 
 
 def _ldsc_args(log: Log, **options: Any) -> ARGS:
@@ -344,6 +343,10 @@ def _require_both_prevalences(samp_prev: Optional[float], pop_prev: Optional[flo
     """Liability-scale conversion needs both prevalences; one alone would be ignored silently."""
     if (samp_prev is None) != (pop_prev is None):
         raise UsageError("give both samp_prev and pop_prev (liability scale) or neither (observed scale)")
+    if samp_prev is not None:
+        from gwaslab_agent.common.registry import record_citation
+
+        record_citation("lee2011")  # LDSC's liability-scale conversion
 
 
 def _ldsc_number_list(value: Any) -> Any:
@@ -431,7 +434,6 @@ This function wraps the LDSC implementation from Bulik-Sullivan et al. (2015).
 
     log.write(" -Run single variate LD score regression:")
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
-    log.write(LDSC_CITATION)
 
     default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, ref_ld=ref_ld, w_ld=w_ld,
                                 samp_prev=samp_prev, pop_prev=pop_prev, n_blocks=n_blocks,
@@ -499,7 +501,6 @@ tuple of (pd.DataFrame, pd.DataFrame or None)
     _require_both_prevalences(samp_prev, pop_prev)
     log.write(" -Run partitioned LD score regression:")
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
-    log.write(LDSC_CITATION)
 
     default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, w_ld_chr=w_ld_chr, frqfile_chr=frqfile_chr,
                                 overlap_annot=overlap_annot, print_coefficients=print_coefficients,
@@ -566,7 +567,6 @@ This function wraps the cross-trait LDSC implementation from Bulik-Sullivan et a
 """
     log.write(" -Run cross-trait LD score regression:")
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
-    log.write("  -Please cite LDSC: Bulik-Sullivan, B., et al. An Atlas of Genetic Correlations across Human Diseases and Traits. Nature Genetics, 2015.")
     if len(trait_names) != len(other_traits) + 1:
         raise UsageError("trait_names needs one name for the primary trait and one per other trait")
     for key in ("intercept_h2", "intercept_gencov"):
@@ -638,7 +638,6 @@ This function wraps the cell type-specific LDSC implementation of Finucane et al
 """
     log.write(" -Run cell type specific LD score regression:")
     log.write("  -Adopted from LDSC source code: https://github.com/bulik/ldsc")
-    log.write("  -Please cite LDSC: Finucane, H. K., Reshef, Y. A., Anttila, V., Slowikowski, K., Gusev, A., Byrnes, A., ... & Price, A. L. (2018). Heritability enrichment of specifically expressed genes identifies disease-relevant tissues and cell types. Nature genetics, 50(4), 621-629.")
 
     default_kwargs = _ldsc_args(log, ref_ld_chr=ref_ld_chr, ref_ld_chr_cts=ref_ld_chr_cts, w_ld_chr=w_ld_chr,
                                 print_all_cts=print_all_cts, n_blocks=n_blocks, **ldsc_args)

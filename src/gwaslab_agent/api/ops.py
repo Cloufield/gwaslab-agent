@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
-@op(group="ops", input="none", output="value", topic="stats")
+@op(group="ops", input="none", output="value", topic="stats", cite_when={"skol2006": "mode=\"b\" (case-control power)", "zhang_yu1998": "an odds ratio converted to a relative risk (or_to_rr=True)"})
 def get_power(
     *,
     mode: Literal["b", "q"] = "b",
@@ -75,14 +75,19 @@ float
     Power (0-1).
 """
     from gwaslab_agent.common.log import Log
+    from gwaslab_agent.common.registry import record_citation
     from gwaslab_agent.ops.power import get_power as _get_power
 
+    if mode == "b":
+        record_citation("skol2006")
+        if or_to_rr:
+            record_citation("zhang_yu1998")
     return _get_power(mode=mode, genotype_rr=genotype_rr, genotype_or=genotype_or, beta=effect_size,
                       eaf=allele_freq, n=n_samples, ncase=n_case, ncontrol=n_control, prevalence=prevalence,
                       or_to_rr=or_to_rr, daf=daf, sig_level=sig_level, vary=var_y, log=Log(verbose=verbose))
 
 
-@op(group="ops", input="none", output="table", topic="stats")
+@op(group="ops", input="none", output="table", topic="stats", cite_when={"skol2006": "mode=\"b\" (case-control power)", "zhang_yu1998": "an odds ratio converted to a relative risk (or_to_rr=True)"})
 def get_beta(
     *,
     mode: Literal["q", "b"] = "q",
@@ -152,6 +157,9 @@ pd.DataFrame
         table = _get_beta(mode="q", eaf_range=eafs, beta_range=betas, t=target_power, n=n_samples,
                           sig_level=sig_level, vary=var_y, n_matrix=n_matrix, log=log)
     elif mode == "b":
+        from gwaslab_agent.common.registry import record_citation
+
+        record_citation("skol2006", *(["zhang_yu1998"] if or_to_rr else []))
         table = _get_beta_binary(prevalence=prevalence, ncase=n_case, ncontrol=n_control, eaf_range=eafs,
                                  beta_range=betas, t=target_power, sig_level=sig_level,
                                  n_matrix=n_matrix, or_to_rr=or_to_rr, log=log)
@@ -161,7 +169,7 @@ pd.DataFrame
     return table
 
 
-@op(group="ops", input="none", output="value", topic="h2_rg")
+@op(group="ops", input="none", output="value", topic="h2_rg", cite=("lee2011",))
 def h2_obs_to_liab(h2_obs: float, *, p_sample: float, k_pop: float,
                    se_obs: Optional[float] = None) -> Union[float, Tuple[float, float]]:
     """Convert observed-scale SNP heritability of a binary trait to the liability scale.
@@ -209,7 +217,7 @@ float
     return _h2_se_to_p(h2, h2_se)
 
 
-@op(group="ops", input="none", output="sumstats", topic="stats")
+@op(group="ops", input="none", output="sumstats", topic="stats", cite=("susie_rss",), cite_when={"falconer1965": "trait=\"binary\" with trait_model=\"liability\""})
 def simulate_sumstats_region(
     vcf_path: Path,
     *,
@@ -369,7 +377,7 @@ Sumstats
                                build=build, verbose=verbose)
 
 
-@op(group="ops", input="none", output="sumstats", topic="stats")
+@op(group="ops", input="none", output="sumstats", topic="stats", cite=("susie_rss",), cite_when={"falconer1965": "trait=\"binary\" with trait_model=\"liability\""})
 def simulate_sumstats_global(
     vcf_path: Path,
     *,

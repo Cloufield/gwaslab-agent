@@ -10,6 +10,7 @@ Open the QC decision tree
 
 - Op `qc.basic_check`: CLI `gwaslab-agent qc check`, Python `ss.qc()`
 - Input sumstats → output sumstats; needs —
+- Also cite, when used: Tan A, Abecasis GR, Kang HM (2015) doi:10.1093/bioinformatics/btv112 (normalize=True (default))
 - All parameters: `gwaslab-agent describe qc.basic_check`
 
 ## When to use

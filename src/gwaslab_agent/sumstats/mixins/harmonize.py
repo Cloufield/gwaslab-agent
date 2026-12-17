@@ -14,10 +14,20 @@ if TYPE_CHECKING:
     from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
+def _cite_harmonize(ref_infer: Any, basic_check: bool, ref_rsid_vcf: bool) -> Any:
+    """Record the references of the harmonize steps that run (``cite_when`` of harmonize);
+    return ``ref_infer`` unchanged."""
+    from gwaslab_agent.common.registry import record_citation
+
+    keys = (["vt_normalize"] if basic_check else []) + (["bcftools"] if ref_infer is not None else [])
+    record_citation(*keys, *(["bcftools"] if ref_rsid_vcf and ref_infer is None else []))
+    return ref_infer
+
+
 class HarmonizeMixin:
     """``harmonize`` ops; mixed into ``Sumstats``."""
 
-    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "STATUS"], produces=["CHR", "POS"], requires=["network:optional"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "STATUS"], produces=["CHR", "POS"], requires=["network:optional"], topic="harmonize", cite=("ucsc_liftover", "kent2003"))
     def liftover(
         self,
         *,
@@ -74,7 +84,7 @@ verbose : bool
         self._update_mapper_from_data()
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", topic="harmonize", cite_when={"bcftools": "ref_infer or ref_rsid_vcf given", "vt_normalize": "basic_check=True (default; normalizes indels)", "kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def harmonize(
         self,
         *,
@@ -131,7 +141,7 @@ Examples
 --------
 >>> mysumstats.harmonize(ref_seq=gl.get_path("ucsc_genome_hg19"), ref_infer="auto")
 """
-        ref_infer = self._panel(ref_infer)
+        ref_infer = _cite_harmonize(self._panel(ref_infer), basic_check is True, ref_rsid_vcf is not None)
         from gwaslab_agent.harmonize.assign_rsid import _assign_rsid
         from gwaslab_agent.harmonize.check_ref import _check_ref
         from gwaslab_agent.harmonize.harmonize import _prepare_rsid_overwrite
@@ -292,7 +302,7 @@ verbose : bool
         refs["ref_seq"] = _append_meta_record(refs.get("ref_seq", "Unknown"), ref_seq)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "EAF", "STATUS"], requires=["tool:bcftools"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "EAF", "STATUS"], requires=["tool:bcftools"], topic="harmonize", cite=("bcftools",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def infer_strand(
         self,
         *,
@@ -529,7 +539,7 @@ verbose : bool
         self._update_mapper_from_data()
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "EAF", "STATUS"], produces=["DAF"], requires=["tool:bcftools"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "EAF", "STATUS"], produces=["DAF"], requires=["tool:bcftools"], topic="harmonize", cite=("bcftools",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def check_af(
         self,
         *,
@@ -590,7 +600,7 @@ verbose : bool
         refs["ref_infer_daf"] = _append_meta_record(refs.get("ref_infer_daf", "Unknown"), ref)
         return self
 
-    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "STATUS"], produces=["EAF"], requires=["tool:bcftools"], topic="harmonize")
+    @op(group="harmonize", input="sumstats", output="sumstats", needs=["CHR", "POS", "EA", "NEA", "STATUS"], produces=["EAF"], requires=["tool:bcftools"], topic="harmonize", cite=("bcftools",), cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def infer_af(
         self,
         *,

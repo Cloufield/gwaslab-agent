@@ -599,8 +599,9 @@ The CLI (`--in`) accepts one multi GSF or `n` single-study GSFs for `input="mult
 multi GSF given to a single-study op is a `UsageError`.
 
 ### L3 `extension/`
-Vendored ports of third-party methods: `ldsc/`, `mrmega/`,
-`gwas_sumstats_tools/` (the GWAS Catalog client, GWASLab's own, is `reference/gwascatalog`). Imports only L0. In v4 several import higher
+Native implementations of third-party methods: `ldsc/` (port of GPL-3.0 LDSC), `mrmega/`
+(clean-room implementation, provenance in `development/cleanroom/mrmega/`),
+`gwas_sumstats_tools/` (port of Apache-2.0 code) (the GWAS Catalog client, GWASLab's own, is `reference/gwascatalog`). Imports only L0. In v4 several import higher
 modules (`bd_download`, `qc_check_datatype`, `util_ex_gwascatalog`, Multi `engine`); those
 calls are replaced by L0 helpers or the glue moves to `analysis/` (§8 step 3).
 
@@ -896,6 +897,8 @@ times the call and appends the step record to meta (§4.9).
 | `needs` | reserved column names; `A\|B` = one of them; `BETA_*` (multi only) = that column in every study | checked before running; missing → `InputError` with a hint naming the producing op. A need that depends on a parameter is checked with `check_needs` at the top of the op body |
 | `produces` | reserved column names | columns the op creates or rewrites; the registry builds the column → op map for `needs` hints from it |
 | `requires` | `tool:<binary>`, `tool:R:<package>`, `extra:<name>`, `ref:<registry name or parameter>`, `network`, `network:optional` (only for some parameter values or uncached files) | checked before running; missing → `DependencyError` (exit 4); `tool:<name>` is skipped when the call passes a parameter of that name (an explicit binary path, `plink2=...`) |
+| `cite` | keys of `gwaslab_agent/data/citations.yaml` | published methods, tools and resources the op implements or calls; logged as "Please cite" at the end of the op, listed as `citations` in the manifest, `describe`, the CLI and pipeline results, the op reference pages and `docs/PaperReference.md`. Required for `analysis` ops and ops with a `tool:` requirement (`test/common/test_citations.py`) |
+| `cite_when` | citation key → condition | references used only with some options (`{"dersimonian_laird": "random_effects=True"}`); the body calls `record_citation(key)` when the option is in effect, so the log and the CLI and pipeline results cite them only for those calls; listed as `citations_when` in the manifest and the docs. Every recorded key is declared (`test/common/test_citations.py`) |
 
 `params_from=` and `name=` were transitional (steps 4–7) and are no longer used: every op has an explicit signature and its id is `<group>.<python name>`. Multi-study ops whose concept also exists for one study take the suffix `_multi` (`clump_multi`, `get_lead_multi`, `filter_value_multi`, `plot_effect_multi`, `calculate_ld_matrix_multi`).
 

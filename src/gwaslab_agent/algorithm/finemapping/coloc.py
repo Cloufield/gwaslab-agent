@@ -5,8 +5,9 @@ A port of ``coloc`` (``coloc.abf``, ``coloc.bf_bf``, ``coloc.susie``, ``runsusie
 in ``gwaslab_agent.analysis.coloc``.
 
 Ported from coloc 5.2.3 (https://github.com/chr1swallace/coloc), Copyright (C) Chris
-Wallace and contributors, licensed under the GNU General Public License version 3, the
-licence of GWASLab.
+Wallace and contributors, distributed under the GNU General Public License (its DESCRIPTION
+declares "GPL"; CRAN lists GPL-2 | GPL-3) and used here under version 3, the licence of
+GWASLab.
 """
 
 from __future__ import annotations

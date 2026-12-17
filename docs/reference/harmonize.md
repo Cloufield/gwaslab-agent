@@ -125,6 +125,15 @@ Compute DAF, the difference between sumstats EAF and reference allele frequency.
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `STATUS`; produces `DAF`; requires `tool:bcftools`.
 
+**Cite**
+
+- Danecek P, et al. (2021). Twelve years of SAMtools and BCFtools. GigaScience 10, giab008. [doi:10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
@@ -183,6 +192,13 @@ Run the standard harmonization pipeline against reference files.
 
 input `sumstats`; output `sumstats`.
 
+**Also cite, when used**
+
+- ref_infer or ref_rsid_vcf given: Danecek P, et al. (2021). Twelve years of SAMtools and BCFtools. GigaScience 10, giab008. [doi:10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008)
+- basic_check=True (default; normalizes indels): Tan A, Abecasis GR, Kang HM (2015). Unified representation of genetic variants. Bioinformatics 31, 2202-2204. [doi:10.1093/bioinformatics/btv112](https://doi.org/10.1093/bioinformatics/btv112)
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `basic_check` | `--basic-check` | bool | `true` | Run the basic QC pipeline first (fix_id, fix_chr, fix_pos, fix_allele, check_sanity, normalize_allele, sorting). |
@@ -219,6 +235,15 @@ Fill missing EAF with the reference allele frequency of the effect allele.
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `STATUS`; produces `EAF`; requires `tool:bcftools`.
 
+**Cite**
+
+- Danecek P, et al. (2021). Twelve years of SAMtools and BCFtools. GigaScience 10, giab008. [doi:10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_path` | `--ref-path` | path | `null` | Reference VCF/BCF with allele frequencies. Give this or ``ref_name``. |
@@ -248,6 +273,15 @@ Infer the strand of palindromic SNPs and indels from reference allele frequencie
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`, `STATUS`; requires `tool:bcftools`.
+
+**Cite**
+
+- Danecek P, et al. (2021). Twelve years of SAMtools and BCFtools. GigaScience 10, giab008. [doi:10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -282,6 +316,11 @@ Convert CHR and POS to another genome build with a UCSC chain file.
     ```
 
 input `sumstats`; output `sumstats`; needs `CHR`, `POS`, `STATUS`; produces `CHR`, `POS`; requires `network:optional`.
+
+**Cite**
+
+- Hinrichs AS, et al. (2006). The UCSC Genome Browser Database: update 2006. Nucleic Acids Research 34, D590-D598. [doi:10.1093/nar/gkj144](https://doi.org/10.1093/nar/gkj144)
+- Kent WJ, Baertsch R, Hinrichs A, Miller W, Haussler D (2003). Evolution's cauldron: duplication, deletion, and rearrangement in the mouse and human genomes. Proceedings of the National Academy of Sciences 100, 11484-11489. [doi:10.1073/pnas.1932072100](https://doi.org/10.1073/pnas.1932072100)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

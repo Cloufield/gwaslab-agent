@@ -70,6 +70,9 @@ def population_panel(ancestry: Optional[str], build: Optional[str], *, log: Opti
     if not path:
         raise InputError(f"reference panel {name} is not downloaded; run gl.download_ref({name!r})")
     (log or Log(verbose=False)).write(f" -Reference panel for {sup}, build {b}: {name}")
+    from gwaslab_agent.common.registry import record_citation
+
+    record_citation("kg_phase3" if b == "19" else "kg_30x")
     return str(path)
 
 
@@ -101,6 +104,9 @@ def ld_score_panel(ancestry: Optional[str], *, log: Optional[Log] = None) -> str
                          f"(Alkes Group, 1000 Genomes) and register the extracted folder with "
                          f"gl.add_local_data({name!r}, '<folder>/')")
     (log or Log(verbose=False)).write(f" -LD scores for {sup}: {name}")
+    from gwaslab_agent.common.registry import record_citation
+
+    record_citation("kg_phase3")  # the Alkes Group LD scores are computed from 1000 Genomes phase 3
     return str(path)
 
 
@@ -185,6 +191,9 @@ Raises
             return str(path.resolve())
         raise InputError(f"ancestry_af file not found: {ancestry_af}")
 
+    from gwaslab_agent.common.registry import record_citation
+
+    record_citation("hapmap3", "kg_phase3" if b == "19" else "kg_30x")  # 1000 Genomes AF at HapMap3 variants
     # Prefer user-downloaded full PAN unless _core explicitly forces builtin core.
     if not _core:
         downloaded = get_path(keyword, log=log)

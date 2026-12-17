@@ -37,7 +37,7 @@ Every op runs from Python and from the command line, with the same parameters: `
 | [`run_hyprcoloc`](#analysisrun_hyprcoloc) | `ms.run_hyprcoloc` | multi | table | Multi-trait colocalization of all studies with HyPrColoc (R) at each locus. |
 | [`run_magma`](#analysisrun_magma) | `ss.run_magma` | sumstats | files | Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis. |
 | [`run_mesusie`](#analysisrun_mesusie) | `ms.run_mesusie` | multi | table | Cross-ancestry fine-mapping of the two studies with MESuSiE (R). |
-| [`run_meta_regression`](#analysisrun_meta_regression) | `ms.run_meta_regression` | multi | table | Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation). |
+| [`run_meta_regression`](#analysisrun_meta_regression) | `ms.run_meta_regression` | multi | table | Trans-ancestry meta-regression of all studies with MR-MEGA (clean-room native implementation). |
 | [`run_mtag`](#analysisrun_mtag) | `ms.run_mtag` | multi | files | Multi-trait analysis of all studies with MTAG (command line). |
 | [`run_multisusie_rss`](#analysisrun_multisusie_rss) | `ms.run_multisusie_rss` | multi | table | Fine-map each locus across ancestries with the optional MultiSuSiE Python backend. |
 | [`run_prscs`](#analysisrun_prscs) | `ss.run_prscs` | sumstats | files | Run external PRS-CS to estimate posterior effects from HapMap3 variants. |
@@ -65,6 +65,15 @@ Write per-locus sumstats and PLINK LD matrices for fine-mapping.
     ```
 
 input `sumstats`; output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
+
+**Cite**
+
+- Chang CC, et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience 4, 7. [doi:10.1186/s13742-015-0047-8](https://doi.org/10.1186/s13742-015-0047-8)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -110,6 +119,15 @@ Write per-locus sumstats and allele-aligned LD matrices for multi-study fine-map
 
 input `multi` (n_inputs >=2); output `files`; needs `SNPID`, `CHR`, `POS`, `EA`, `NEA`.
 
+**Cite**
+
+- Chang CC, et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience 4, 7. [doi:10.1186/s13742-015-0047-8](https://doi.org/10.1186/s13742-015-0047-8)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | list[str] | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome), one per study or one for all. |
@@ -149,6 +167,10 @@ Score target genotypes with PLINK2 using the effects in the sumstats.
 
 input `sumstats`; output `table`; requires `tool:plink2`.
 
+**Cite**
+
+- Chang CC, et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience 4, 7. [doi:10.1186/s13742-015-0047-8](https://doi.org/10.1186/s13742-015-0047-8)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Target genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
@@ -184,6 +206,15 @@ Clump significant variants by LD using PLINK 2 or the built-in backend.
     ```
 
 input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
+
+**Cite**
+
+- Chang CC, et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience 4, 7. [doi:10.1186/s13742-015-0047-8](https://doi.org/10.1186/s13742-015-0047-8)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -224,6 +255,15 @@ Clump the variants of study 1 by LD to select independent instruments.
 
 input `multi` (n_inputs 2); output `table`; needs `CHR`, `POS`.
 
+**Cite**
+
+- Chang CC, et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience 4, 7. [doi:10.1186/s13742-015-0047-8](https://doi.org/10.1186/s13742-015-0047-8)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `bfile` | `--bfile` | str | `null` | Reference genotypes in PLINK1 format (``@`` is the chromosome); give one of ``bfile``, ``pfile`` and ``vcf``. |
@@ -263,6 +303,10 @@ Compute LD scores from a PLINK reference panel for LD score regression.
     ```
 
 input `none`; output `table`; requires `extra:pgenlib`.
+
+**Cite**
+
+- Bulik-Sullivan BK, et al. (2015). LD Score regression distinguishes confounding from polygenicity in genome-wide association studies. Nature Genetics 47, 291-295. [doi:10.1038/ng.3211](https://doi.org/10.1038/ng.3211)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -305,6 +349,15 @@ Estimate the genetic covariance matrix of all studies by multivariable LDSC (Gen
 
 input `multi`; output `table`; needs `CHR`, `POS`.
 
+**Cite**
+
+- Bulik-Sullivan B, et al. (2015). An atlas of genetic correlations across human diseases and traits. Nature Genetics 47, 1236-1241. [doi:10.1038/ng.3406](https://doi.org/10.1038/ng.3406)
+- Grotzinger AD, et al. (2019). Genomic structural equation modelling provides insights into the multivariate genetic architecture of complex traits. Nature Human Behaviour 3, 513-525. [doi:10.1038/s41562-019-0566-x](https://doi.org/10.1038/s41562-019-0566-x)
+
+**Also cite, when used**
+
+- LD scores of "auto" (1000 Genomes): The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | `null` | Prefix of per-chromosome LD score files (``folder/`` or ``folder/@``); ``"auto"``: the 1000 Genomes LD scores of the studies' shared ancestry (EUR or EAS). |
@@ -337,6 +390,15 @@ Estimate SNP heritability with LD score regression on the HapMap3 variants.
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
+
+**Cite**
+
+- Bulik-Sullivan BK, et al. (2015). LD Score regression distinguishes confounding from polygenicity in genome-wide association studies. Nature Genetics 47, 291-295. [doi:10.1038/ng.3211](https://doi.org/10.1038/ng.3211)
+
+**Also cite, when used**
+
+- sample and population prevalence given (liability scale): Lee SH, Wray NR, Goddard ME, Visscher PM (2011). Estimating missing heritability for disease from genome-wide association studies. American Journal of Human Genetics 88, 294-305. [doi:10.1016/j.ajhg.2011.02.002](https://doi.org/10.1016/j.ajhg.2011.02.002)
+- LD scores of "auto" (1000 Genomes): The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -381,6 +443,14 @@ Test cell-type-specific heritability enrichment with LD score regression (LDSC-S
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
 
+**Cite**
+
+- Finucane HK, et al. (2018). Heritability enrichment of specifically expressed genes identifies disease-relevant tissues and cell types. Nature Genetics 50, 621-629. [doi:10.1038/s41588-018-0081-4](https://doi.org/10.1038/s41588-018-0081-4)
+
+**Also cite, when used**
+
+- LD scores of "auto" (1000 Genomes): The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `ref_ld_chr` | `--ref-ld-chr` | str | required | Prefix of per-chromosome baseline LD score files. |
@@ -414,6 +484,15 @@ Partition heritability by functional annotation with stratified LD score regress
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
+
+**Cite**
+
+- Finucane HK, et al. (2015). Partitioning heritability by functional annotation using genome-wide association summary statistics. Nature Genetics 47, 1228-1235. [doi:10.1038/ng.3404](https://doi.org/10.1038/ng.3404)
+
+**Also cite, when used**
+
+- sample and population prevalence given (liability scale): Lee SH, Wray NR, Goddard ME, Visscher PM (2011). Estimating missing heritability for disease from genome-wide association studies. American Journal of Human Genetics 88, 294-305. [doi:10.1016/j.ajhg.2011.02.002](https://doi.org/10.1016/j.ajhg.2011.02.002)
+- LD scores of "auto" (1000 Genomes): The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -450,6 +529,11 @@ Test whether each trait's genetic correlations with a common factor's indicators
 
 input `multi`; output `table`.
 
+**Cite**
+
+- Grotzinger AD, et al. (2019). Genomic structural equation modelling provides insights into the multivariate genetic architecture of complex traits. Nature Human Behaviour 3, 513-525. [doi:10.1038/s41562-019-0566-x](https://doi.org/10.1038/s41562-019-0566-x)
+- de la Fuente J, et al. (2021). A general dimension of genetic sharing across diverse cognitive traits inferred from molecular data. Nature Human Behaviour 5, 49-58. [doi:10.1038/s41562-020-00936-2](https://doi.org/10.1038/s41562-020-00936-2)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `indicators` | `--indicators` | list[str] | required | Studies loading on the common factor (at least three). |
@@ -480,6 +564,14 @@ Estimate genetic correlations with other traits by cross-trait LD score regressi
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`.
+
+**Cite**
+
+- Bulik-Sullivan B, et al. (2015). An atlas of genetic correlations across human diseases and traits. Nature Genetics 47, 1236-1241. [doi:10.1038/ng.3406](https://doi.org/10.1038/ng.3406)
+
+**Also cite, when used**
+
+- LD scores of "auto" (1000 Genomes): The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -516,6 +608,12 @@ Evaluate individual polygenic scores against quantitative or binary traits.
     ```
 
 input `none`; output `files`; requires `extra:statsmodels`.
+
+**Also cite, when used**
+
+- binary traits (Nagelkerke R²): Nagelkerke NJD (1991). A note on a general definition of the coefficient of determination. Biometrika 78, 691-692. [doi:10.1093/biomet/78.3.691](https://doi.org/10.1093/biomet/78.3.691)
+- binary traits (ROC AUC): Robin X, et al. (2011). pROC: an open-source package for R and S+ to analyze and compare ROC curves. BMC Bioinformatics 12, 77. [doi:10.1186/1471-2105-12-77](https://doi.org/10.1186/1471-2105-12-77)
+- binary traits with a prevalence (liability-scale R²): Lee SH, Goddard ME, Wray NR, Visscher PM (2012). A better coefficient of determination for genetic profile analysis. Genetic Epidemiology 36, 214-224. [doi:10.1002/gepi.21614](https://doi.org/10.1002/gepi.21614)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -592,6 +690,15 @@ Extract variants of study 1 from the wide table, replacing missing ones by an LD
 
 input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`; requires `tool:tabix`, `extra:allel`.
 
+**Cite**
+
+- Li H (2011). Tabix: fast retrieval of sequence features from generic TAB-delimited files. Bioinformatics 27, 718-719. [doi:10.1093/bioinformatics/btq671](https://doi.org/10.1093/bioinformatics/btq671)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `variant_ids` | `--variant-ids` | list[str] | required | SNPIDs to extract (e.g. lead variants of study 1). |
@@ -621,6 +728,10 @@ Fit a structural equation model to the genetic covariance matrix (Genomic SEM).
 
 input `multi`; output `table`.
 
+**Cite**
+
+- Grotzinger AD, et al. (2019). Genomic structural equation modelling provides insights into the multivariate genetic architecture of complex traits. Nature Human Behaviour 3, 513-525. [doi:10.1038/s41562-019-0566-x](https://doi.org/10.1038/s41562-019-0566-x)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `model` | `--model` | str | `null` | lavaan model, e.g. ``"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1"``; one common factor of all studies when omitted. Operators ``=~ ~ ~~ :=``, labels, ``==`` and ``<``/``>`` bounds. |
@@ -648,6 +759,10 @@ Look up the GWAS Catalog associations of the variants (by rsID, at most 100).
     ```
 
 input `sumstats`; output `table`; needs `rsID`; requires `network`.
+
+**Cite**
+
+- Cerezo M, et al. (2025). The NHGRI-EBI GWAS Catalog: standards for reusability, sustainability and diversity. Nucleic Acids Research 53, D998-D1005. [doi:10.1093/nar/gkae1070](https://doi.org/10.1093/nar/gkae1070)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -785,6 +900,10 @@ Fetch curated GWAS Catalog associations for a trait via REST API v2.
 
 input `none`; output `sumstats`; requires `network`.
 
+**Cite**
+
+- Cerezo M, et al. (2025). The NHGRI-EBI GWAS Catalog: standards for reusability, sustainability and diversity. Nucleic Acids Research 53, D998-D1005. [doi:10.1093/nar/gkae1070](https://doi.org/10.1093/nar/gkae1070)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `efo` | `--efo` | str | required | Current ontology identifier (for example ``MONDO_0005148``) or trait name. |
@@ -812,6 +931,16 @@ Infer the closest 1000 Genomes population from EAF by mean Fst.
     ```
 
 input `sumstats`; output `value`; needs `CHR`, `POS`, `EA`, `NEA`, `EAF`.
+
+**Cite**
+
+- Nei M (1973). Analysis of gene diversity in subdivided populations. Proceedings of the National Academy of Sciences 70, 3321-3323. [doi:10.1073/pnas.70.12.3321](https://doi.org/10.1073/pnas.70.12.3321)
+
+**Also cite, when used**
+
+- the built-in or downloaded 1000 Genomes HapMap3 panel (default): The International HapMap 3 Consortium (2010). Integrating common and rare genetic variation in diverse human populations. Nature 467, 52-58. [doi:10.1038/nature09298](https://doi.org/10.1038/nature09298)
+- that panel on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- that panel on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -842,6 +971,10 @@ Make LDSC annotation files for a PLINK panel from BED regions, gene sets or binn
     ```
 
 input `none`; output `table`; requires `extra:pgenlib`.
+
+**Cite**
+
+- Finucane HK, et al. (2015). Partitioning heritability by functional annotation using genome-wide association summary statistics. Nature Genetics 47, 1228-1235. [doi:10.1038/ng.3404](https://doi.org/10.1038/ng.3404)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -878,6 +1011,10 @@ Convert a reference VCF to per-chromosome HDF5 files for rsID-to-position lookup
 
 input `none`; output `files`; requires `tool:bcftools`.
 
+**Cite**
+
+- Danecek P, et al. (2021). Twelve years of SAMtools and BCFtools. GigaScience 10, giab008. [doi:10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `vcf` | `--vcf` | path | required | Indexed reference VCF/BCF (``.tbi`` or ``.csi`` next to it). |
@@ -907,6 +1044,10 @@ Case-case GWAS between two case-control studies with CC-GWAS (R).
     ```
 
 input `multi` (n_inputs 2); output `files`; requires `tool:R:CCGWAS`.
+
+**Cite**
+
+- Peyrot WJ, Price AL (2021). Identifying loci with different allele frequencies among cases of eight psychiatric disorders using CC-GWAS. Nature Genetics 53, 445-454. [doi:10.1038/s41588-021-00787-1](https://doi.org/10.1038/s41588-021-00787-1)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -939,6 +1080,11 @@ Run conditional association or stepwise COJO on autosomal variants.
     ```
 
 input `sumstats`; output `table`; needs `EA`, `NEA`, `EAF`, `BETA`, `SE`, `N`; requires `extra:pgenlib`.
+
+**Cite**
+
+- Yang J, et al. (2012). Conditional and joint multiple-SNP analysis of GWAS summary statistics identifies additional variants influencing complex traits. Nature Genetics 44, 369-375. [doi:10.1038/ng.2213](https://doi.org/10.1038/ng.2213)
+- Yang J, Lee SH, Goddard ME, Visscher PM (2011). GCTA: a tool for genome-wide complex trait analysis. American Journal of Human Genetics 88, 76-82. [doi:10.1016/j.ajhg.2010.11.011](https://doi.org/10.1016/j.ajhg.2010.11.011)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -975,6 +1121,10 @@ Colocalize the two studies with coloc.abf (single causal variant) at each locus;
 
 input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`.
 
+**Cite**
+
+- Giambartolomei C, et al. (2014). Bayesian test for colocalisation between pairs of genetic association studies using summary statistics. PLOS Genetics 10, e1004383. [doi:10.1371/journal.pgen.1004383](https://doi.org/10.1371/journal.pgen.1004383)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; lead variants of study 1 (``sig_level``, ``lead_window_kb``) when omitted. |
@@ -1008,6 +1158,17 @@ Colocalize the two studies with coloc.abf and coloc.susie at each locus.
     ```
 
 input `multi` (n_inputs 2); output `table`; needs `SNPID`, `CHR`, `POS`.
+
+**Cite**
+
+- Wallace C (2021). A more accurate method for colocalisation analysis allowing for multiple causal variants. PLOS Genetics 17, e1009440. [doi:10.1371/journal.pgen.1009440](https://doi.org/10.1371/journal.pgen.1009440)
+- Wang G, Sarkar A, Carbonetto P, Stephens M (2020). A simple new approach to variable selection in regression, with application to genetic fine mapping. Journal of the Royal Statistical Society B 82, 1273-1300. [doi:10.1111/rssb.12388](https://doi.org/10.1111/rssb.12388)
+- Zou Y, Carbonetto P, Wang G, Stephens M (2022). Fine-mapping from summary data with the "Sum of Single Effects" model. PLOS Genetics 18, e1010299. [doi:10.1371/journal.pgen.1010299](https://doi.org/10.1371/journal.pgen.1010299)
+
+**Also cite, when used**
+
+- a reference of "auto" (1000 Genomes panel) on GRCh37: The 1000 Genomes Project Consortium (2015). A global reference for human genetic variation. Nature 526, 68-74. [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+- a reference of "auto" (1000 Genomes panel) on GRCh38: Byrska-Bishop M, et al. (2022). High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort including 602 trios. Cell 185, 3426-3440. [doi:10.1016/j.cell.2022.08.004](https://doi.org/10.1016/j.cell.2022.08.004)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1057,6 +1218,10 @@ Multi-trait colocalization of all studies with HyPrColoc (R) at each locus.
 
 input `multi` (n_inputs >=2); output `table`; requires `tool:R:hyprcoloc`.
 
+**Cite**
+
+- Foley CN, et al. (2021). A fast and efficient colocalization algorithm for identifying shared genetic risk factors across multiple traits. Nature Communications 12, 764. [doi:10.1038/s41467-020-20885-8](https://doi.org/10.1038/s41467-020-20885-8)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `loci` | `--loci` | list[str] | `null` | SNPIDs of the loci; joint lead variants (smallest P over the studies) when omitted. |
@@ -1085,6 +1250,10 @@ Run MAGMA gene annotation, gene analysis and (optionally) gene-set analysis.
     ```
 
 input `sumstats`; output `files`; needs `CHR`, `POS`, `P`, `N`; requires `tool:magma`.
+
+**Cite**
+
+- de Leeuw CA, Mooij JM, Heskes T, Posthuma D (2015). MAGMA: generalized gene-set analysis of GWAS data. PLOS Computational Biology 11, e1004219. [doi:10.1371/journal.pcbi.1004219](https://doi.org/10.1371/journal.pcbi.1004219)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1122,6 +1291,10 @@ Cross-ancestry fine-mapping of the two studies with MESuSiE (R).
 
 input `multi` (n_inputs 2); output `table`; requires `tool:R:MESuSiE`.
 
+**Cite**
+
+- Gao B, Zhou X (2024). MESuSiE enables scalable and powerful multi-ancestry fine-mapping of causal variants in genome-wide association studies. Nature Genetics 56, 170-179. [doi:10.1038/s41588-023-01604-7](https://doi.org/10.1038/s41588-023-01604-7)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `filelist` | `--filelist` | path | required | File list of per-locus sumstats and per-study LD matrices written by :meth:`calculate_ld_matrix_multi`. The studies must use the same variant order and effect alleles. ``STUDY`` labels, when present, must agree with the input study order declared by ``SUBSTUDY``. Legacy files with missing LD declarations or order files issue a warning. Supplied declarations and order files are always checked. |
@@ -1139,7 +1312,7 @@ input `multi` (n_inputs 2); output `table`; requires `tool:R:MESuSiE`.
 
 ## analysis.run_meta_regression
 
-Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation).
+Trans-ancestry meta-regression of all studies with MR-MEGA (clean-room native implementation).
 
 === "Python"
 
@@ -1155,6 +1328,10 @@ Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementat
     ```
 
 input `multi` (n_inputs >=2); output `table`; needs `CHR`, `POS`.
+
+**Cite**
+
+- Mägi R, et al. (2017). Trans-ethnic meta-regression of genome-wide association studies accounting for ancestry increases power for discovery and improves fine-mapping resolution. Human Molecular Genetics 26, 3639-3650. [doi:10.1093/hmg/ddx280](https://doi.org/10.1093/hmg/ddx280)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1183,6 +1360,10 @@ Multi-trait analysis of all studies with MTAG (command line).
     ```
 
 input `multi` (n_inputs >=2); output `files`; requires `tool:python`.
+
+**Cite**
+
+- Turley P, et al. (2018). Multi-trait analysis of genome-wide association summary statistics using MTAG. Nature Genetics 50, 229-237. [doi:10.1038/s41588-017-0009-4](https://doi.org/10.1038/s41588-017-0009-4)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1216,6 +1397,10 @@ Fine-map each locus across ancestries with the optional MultiSuSiE Python backen
     ```
 
 input `multi` (n_inputs >=2); output `table`.
+
+**Cite**
+
+- Rossen J, et al. (2026). MultiSuSiE improves multi-ancestry fine-mapping in All of Us whole-genome sequencing data. Nature Genetics 58, 67-76. [doi:10.1038/s41588-025-02450-5](https://doi.org/10.1038/s41588-025-02450-5)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1253,6 +1438,10 @@ Run external PRS-CS to estimate posterior effects from HapMap3 variants.
     ```
 
 input `sumstats`; output `files`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`; requires `tool:prscs`.
+
+**Cite**
+
+- Ge T, et al. (2019). Polygenic prediction via Bayesian regression and continuous shrinkage priors. Nature Communications 10, 1776. [doi:10.1038/s41467-019-09718-5](https://doi.org/10.1038/s41467-019-09718-5)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1299,6 +1488,10 @@ Run scDRS (munge-gs, compute-score and downstream analyses) on MAGMA gene z-scor
 
 input `sumstats`; output `files`; requires `tool:scdrs`.
 
+**Cite**
+
+- Zhang MJ, et al. (2022). Polygenic enrichment distinguishes disease associations of individual cells in single-cell RNA-seq data. Nature Genetics 54, 1572-1580. [doi:10.1038/s41588-022-01167-z](https://doi.org/10.1038/s41588-022-01167-z)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `h5ad_file` | `--h5ad-file` | path | required | Single-cell data (``.h5ad``). |
@@ -1341,6 +1534,10 @@ Multivariate GWAS with Genomic SEM: a SNP effect on a latent factor (or any para
 
 input `multi`; output `sumstats`; needs `CHR`, `POS`, `EA`, `NEA`.
 
+**Cite**
+
+- Grotzinger AD, et al. (2019). Genomic structural equation modelling provides insights into the multivariate genetic architecture of complex traits. Nature Human Behaviour 3, 513-525. [doi:10.1038/s41562-019-0566-x](https://doi.org/10.1038/s41562-019-0566-x)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `model` | `--model` | str | `null` | lavaan model with ``SNP`` as a variable, e.g. ``"F1 =~ NA*T1 + T2 + T3\nF1 ~~ 1*F1\nF1 ~ SNP"``; the common factor of all studies (first loading 1) regressed on SNP when omitted. |
@@ -1374,6 +1571,12 @@ Test cis molecular QTLs against a GWAS with single-instrument SMR and HEIDI.
     ```
 
 input `sumstats`; output `table`; needs `CHR`, `POS`, `EA`, `NEA`, `BETA`, `SE`.
+
+**Cite**
+
+- Zhu Z, et al. (2016). Integration of summary data from GWAS and eQTL studies predicts complex trait gene targets. Nature Genetics 48, 481-487. [doi:10.1038/ng.3538](https://doi.org/10.1038/ng.3538)
+- Imhof JP (1961). Computing the distribution of quadratic forms in normal variables. Biometrika 48, 419-426. [doi:10.1093/biomet/48.3-4.419](https://doi.org/10.1093/biomet/48.3-4.419)
+- Kuonen D (1999). Saddlepoint approximations for distributions of quadratic forms in normal variables. Biometrika 86, 929-935. [doi:10.1093/biomet/86.4.929](https://doi.org/10.1093/biomet/86.4.929)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1417,6 +1620,11 @@ Fine-map each locus with SuSiE-RSS and collect PIPs and credible sets.
 
 input `sumstats`; output `table`; needs `SNPID`, `CHR`, `POS`.
 
+**Cite**
+
+- Wang G, Sarkar A, Carbonetto P, Stephens M (2020). A simple new approach to variable selection in regression, with application to genetic fine mapping. Journal of the Royal Statistical Society B 82, 1273-1300. [doi:10.1111/rssb.12388](https://doi.org/10.1111/rssb.12388)
+- Zou Y, Carbonetto P, Wang G, Stephens M (2022). Fine-mapping from summary data with the "Sum of Single Effects" model. PLOS Genetics 18, e1010299. [doi:10.1371/journal.pgen.1010299](https://doi.org/10.1371/journal.pgen.1010299)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `filelist` | `--filelist` | path | `null` | File list written by :meth:`calculate_ld_matrix` or :meth:`extract_ld_matrix`; the one from the last such call when omitted. LD must be signed r in summary-statistics order and coded to EA. Legacy files with missing LD declarations or order files issue a warning. Supplied declarations and order files are always checked. |
@@ -1458,6 +1666,15 @@ Two-sample Mendelian randomization with study 1 as exposure and study 2 as outco
     ```
 
 input `multi` (n_inputs 2); output `files`; needs `SNPID`, `EA`, `NEA`.
+
+**Cite**
+
+- Hemani G, et al. (2018). The MR-Base platform supports systematic causal inference across the human phenome. eLife 7, e34408. [doi:10.7554/eLife.34408](https://doi.org/10.7554/eLife.34408)
+- Burgess S, Butterworth A, Thompson SG (2013). Mendelian randomization analysis with multiple genetic variants using summarized data. Genetic Epidemiology 37, 658-665. [doi:10.1002/gepi.21758](https://doi.org/10.1002/gepi.21758)
+- Bowden J, Davey Smith G, Burgess S (2015). Mendelian randomization with invalid instruments: effect estimation and bias detection through Egger regression. International Journal of Epidemiology 44, 512-525. [doi:10.1093/ije/dyv080](https://doi.org/10.1093/ije/dyv080)
+- Bowden J, Davey Smith G, Haycock PC, Burgess S (2016). Consistent estimation in Mendelian randomization with some invalid instruments using a weighted median estimator. Genetic Epidemiology 40, 304-314. [doi:10.1002/gepi.21965](https://doi.org/10.1002/gepi.21965)
+- Hartwig FP, Davey Smith G, Bowden J (2017). Robust inference in summary data Mendelian randomization via the zero modal pleiotropy assumption. International Journal of Epidemiology 46, 1985-1998. [doi:10.1093/ije/dyx102](https://doi.org/10.1093/ije/dyx102)
+- Hemani G, Tilling K, Davey Smith G (2017). Orienting the causal relationship between imprecisely measured traits using GWAS summary data. PLOS Genetics 13, e1007081. [doi:10.1371/journal.pgen.1007081](https://doi.org/10.1371/journal.pgen.1007081)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
@@ -1501,6 +1718,11 @@ Score target genotypes using a local additive PGS Catalog scoring file.
     ```
 
 input `none`; output `table`; requires `tool:plink2`.
+
+**Cite**
+
+- Chang CC, et al. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. GigaScience 4, 7. [doi:10.1186/s13742-015-0047-8](https://doi.org/10.1186/s13742-015-0047-8)
+- Lambert SA, et al. (2021). The Polygenic Score Catalog as an open database for reproducibility and systematic evaluation. Nature Genetics 53, 420-425. [doi:10.1038/s41588-021-00783-5](https://doi.org/10.1038/s41588-021-00783-5)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
