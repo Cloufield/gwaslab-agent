@@ -65,6 +65,7 @@ nav:
           - "GSF format": GSF_Format.md
        - Project:
           - Citation: PaperReference.md
+          - "Original tools and speed": OriginalImplementations.md
           - License: LICENSE.md
     - Guides:
        - Overview: guides/index.md
