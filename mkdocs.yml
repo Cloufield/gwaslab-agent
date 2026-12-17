@@ -225,6 +225,7 @@ nav:
        - dev/index.md
        - "How agents maintain the repository": dev/development-workflow.md
        - "Maintain GWASLab": dev/maintain-gwaslab.md
+       - "Integrate third-party code": dev/third-party-code.md
        - "Release a version": dev/release.md
        - Codebase:
           - "Package architecture": reference/architecture.md

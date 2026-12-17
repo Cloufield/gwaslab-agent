@@ -3,6 +3,8 @@
 Find the source for a feature, check its behavior, or update the documentation that describes it.
 To see what starts agent work on this repository and how formats, analyses and plots are added,
 read [How agents maintain the repository](development-workflow.md).
+Before porting code from another project, check the licence rules in
+[Integrate third-party code](third-party-code.md).
 
 ## Codebase
 
