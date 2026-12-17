@@ -9,7 +9,7 @@ Browse the [directory tree](#tree) to locate a source file, or jump to [modules 
 Module counts include each Python source file, including package initializers.
 
 ``` { .text .module-tree }
-gwaslab_agent/  [L5] 396 modules, 168 ops
+gwaslab_agent/  [L5] 397 modules, 168 ops
 ├── __init__.py                            GWASLab: summary statistics handling for agents and huma…
 ├── __main__.py                            python -m gwaslab: same as the gwaslab command
 ├── algorithm/                             [L0] 45 modules — pure numerical functions. No Sumstats,…
@@ -34,7 +34,7 @@ gwaslab_agent/  [L5] 396 modules, 168 ops
 │   │   ├── phenotype.py                   Numerical kernels for quantitative phenotypes
 │   │   ├── power.py                       Vectorized GWAS power for quantitative and case-control …
 │   │   ├── prs.py                         Regression and discrimination statistics for individual-…
-│   │   ├── smr_statistics.py              Single-instrument SMR and the HEIDI test for independent…
+│   │   ├── smr_statistics.py              Summary-data-based Mendelian randomisation (SMR) and HEI…
 │   │   └── two_sample_mr.py               Two-sample MR estimators adapted from TwoSampleMR v0.7.1…
 │   ├── density/                           [L0] 2 modules
 │   │   ├── __init__.py
@@ -48,7 +48,7 @@ gwaslab_agent/  [L5] 396 modules, 168 ops
 │   ├── heterogeneity/                     [L0] 3 modules
 │   │   ├── __init__.py
 │   │   ├── meta.py                        Fixed-effects meta-analysis helpers
-│   │   └── mrmega.py                      Array calculations for the MR-MEGA adapter in extension.…
+│   │   └── mrmega.py                      Trans-ancestry meta-regression (MR-MEGA model): ancestry…
 │   ├── ld/                                [L0] 3 modules — Linkage disequilibrium statistics compu…
 │   │   ├── __init__.py                    Linkage disequilibrium statistics computed from referenc…
 │   │   ├── annotation.py                  SNP annotations for partitioned LD scores: interval over…
@@ -131,8 +131,9 @@ gwaslab_agent/  [L5] 396 modules, 168 ops
 │   ├── reference.py (13 ops)              reference data registry and formatbook ops
 │   └── viz.py (12 ops)                    plots drawn from files or parameters, without a loaded S…
 ├── catalog.py                             Discover GWASLab operations and built-in pipelines witho…
-├── common/                                [L0] 19 modules — logging, settings, decorators, tool de…
+├── common/                                [L0] 20 modules — logging, settings, decorators, tool de…
 │   ├── __init__.py                        logging, settings, decorators, tool detection, package d…
+│   ├── citations.py                       Citations of the published methods, tools and resources …
 │   ├── download.py                        the one door to HTTP (ARCHITECTURE.md §3 Ownership, rule…
 │   ├── errors.py                          GWASLab exception types and CLI exit codes (ARCHITECTURE…
 │   ├── extras.py                          optional Python packages and the packaging extra that in…
@@ -165,7 +166,7 @@ gwaslab_agent/  [L5] 396 modules, 168 ops
 │   │   └── ldsc_sumstats.py               (c) 2014 Brendan Bulik-Sullivan and Hilary Finucane
 │   └── mrmega/                            [L3] 2 modules
 │       ├── __init__.py
-│       └── mrmega.py                      Native MR-MEGA adapter for aligned GWASLab study tables
+│       └── mrmega.py                      Trans-ancestry meta-regression (MR-MEGA model) of a wide…
 ├── harmonize/                             [L2] 16 modules — rsID assignment, strand, allele freque…
 │   ├── __init__.py                        rsID assignment, strand, allele frequency, liftover
 │   ├── assign_lookup.py                   match sumstats against a lookup table (allele-aware, mul…
@@ -628,8 +629,8 @@ pure numerical functions. No Sumstats, Log or I/O.
     - class `PowerInputError`
 - **`gwaslab_agent.algorithm.core.prs`** — Regression and discrimination statistics for individual-level polygenic scores
     - functions: `fit_prs_model`, `prs_roc`, `prs_model_r2`, `prs_liability_r2`
-- **`gwaslab_agent.algorithm.core.smr_statistics`** — Single-instrument SMR and the HEIDI test for independent samples
-    - functions: `smr_wald`, `strongest_heidi`, `heidi_candidates`, `heidi_prune`, `heidi_p`
+- **`gwaslab_agent.algorithm.core.smr_statistics`** — Summary-data-based Mendelian randomisation (SMR) and HEIDI test statistics
+    - functions: `smr_wald`, `heidi_candidates`, `heidi_prune`, `strongest_heidi`, `heidi_p`
 - **`gwaslab_agent.algorithm.core.two_sample_mr`** — Two-sample MR estimators adapted from TwoSampleMR v0.7.14 (c08ab8a)
     - functions: `mr_wald_ratios`, `mr_ivw`, `mr_ivw_leave_one_out`, `mr_egger`, `mr_ratio_estimate`, `mr_r2_from_bsen`, `mr_r2_from_pn`, `mr_steiger`
     - class `MREstimate`
@@ -660,9 +661,8 @@ pure numerical functions. No Sumstats, Log or I/O.
 - **`gwaslab_agent.algorithm.heterogeneity` (package)**
 - **`gwaslab_agent.algorithm.heterogeneity.meta`** — Fixed-effects meta-analysis helpers
     - functions: `fixed_effect_meta`, `cochran_q_from_studies`
-- **`gwaslab_agent.algorithm.heterogeneity.mrmega`** — Array calculations for the MR-MEGA adapter in ``extension.mrmega``
-    - functions: `ancestry_axes`, `weighted_regression`, `genomic_control_lambda`, `chi_square_p`
-    - class `Regression`
+- **`gwaslab_agent.algorithm.heterogeneity.mrmega`** — Trans-ancestry meta-regression (MR-MEGA model): ancestry axes, batched fits and tests
+    - functions: `eaf_distance_matrix`, `mds_axes`, `genomic_control_lambda`, `meta_regression_fit`, `chisq_pvalue`, `mrmega_lnbf`, `select_bin_markers`
 
 ### `gwaslab_agent.algorithm.ld` [L0]
 
@@ -894,6 +894,8 @@ ops that do not act on a loaded object, one module per CLI group.
 logging, settings, decorators, tool detection, package data.
 
 - **`gwaslab_agent.common` (package)**
+- **`gwaslab_agent.common.citations`** — Citations of the published methods, tools and resources behind GWASLab ops
+    - functions: `load_citations`, `citation_entries`, `format_citation`, `log_citations`
 - **`gwaslab_agent.common.download`** — the one door to HTTP (ARCHITECTURE.md §3 Ownership, rule 3), plus file integrity checks
     - functions: `http_session`, `http_get`, `get_json`, `ebi_file_request`, `ensure_directory`, `stream_download`, `verify_md5`, `unpack`
     - class `NetworkError`
@@ -927,7 +929,7 @@ logging, settings, decorators, tool detection, package data.
     - functions: `run_process`, `stream_process`
     - class `ProcessResult`: `ok`, `tail`
 - **`gwaslab_agent.common.registry`** — the ``@op`` decorator, op schemas and the ops manifest (ARCHITECTURE.md §4.1, §4.7)
-    - functions: `op`, `implementation_only`, `record_resolved`, `record_input`, `in_op`, `table_shape`, `table_changes`, `fingerprint`, `record_step`, `check_requires`, `needs_columns`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
+    - functions: `op`, `implementation_only`, `record_resolved`, `record_input`, `in_op`, `table_shape`, `table_changes`, `record_citation`, `last_citations`, `fingerprint`, `record_step`, `check_requires`, `needs_columns`, `check_needs`, `op_schema`, `iter_ops`, `build_manifest`, `check_manifest`, `load_manifest`, `find_op`, `register_producers`
     - class `OpMeta`
 - **`gwaslab_agent.common.settings`** — A class to manage and modify configuration paths for gwaslab
     - functions: `load_settings`, `save_settings`, `ensure_user_layout`, `read_registry`, `registry_transaction`, `update_description`
@@ -974,7 +976,7 @@ vendored ports of third-party methods.
 ### `gwaslab_agent.extension.mrmega` [L3]
 
 - **`gwaslab_agent.extension.mrmega` (package)**
-- **`gwaslab_agent.extension.mrmega.mrmega`** — Native MR-MEGA adapter for aligned GWASLab study tables
+- **`gwaslab_agent.extension.mrmega.mrmega`** — Trans-ancestry meta-regression (MR-MEGA model) of a wide multi-study summary-statistics table
     - functions: `meta_regress_mrmega_python`, `meta_regress_mrmega`
 
 ### `gwaslab_agent.harmonize` [L2]
@@ -1489,7 +1491,7 @@ Sumstats and SumstatsMulti objects and their ops.
     - op `analysis.run_hyprcoloc` (`MultiAnalysisMixin.run_hyprcoloc`) — Multi-trait colocalization of all studies with HyPrColoc (R) at each locus
     - op `analysis.run_mtag` (`MultiAnalysisMixin.run_mtag`) — Multi-trait analysis of all studies with MTAG (command line)
     - op `analysis.run_multisusie_rss` (`MultiAnalysisMixin.run_multisusie_rss`) — Fine-map each locus across ancestries with the optional MultiSuSiE Python backend
-    - op `analysis.run_meta_regression` (`MultiAnalysisMixin.run_meta_regression`) — Trans-ancestry meta-regression of all studies with MR-MEGA (Python reimplementation)
+    - op `analysis.run_meta_regression` (`MultiAnalysisMixin.run_meta_regression`) — Trans-ancestry meta-regression of all studies with MR-MEGA (clean-room native implementation)
     - class `MultiAnalysisMixin`
 - **`gwaslab_agent.sumstats.multi_mixins.analysis_sem`** — MultiSemMixin: Genomic SEM ``analysis`` ops of ``SumstatsMulti``; part of ``MultiAnalysisMixin``
     - op `analysis.estimate_gcov_by_ldsc` (`MultiSemMixin.estimate_gcov_by_ldsc`) — Estimate the genetic covariance matrix of all studies by multivariable LDSC (Genomic SEM)
@@ -1821,7 +1823,7 @@ Lightweight launcher package for GWASLab CLI.
 - **`gwaslab_agent_cli.formatbook_build`** — Build ``gwaslab_agent/data/formatbook.json`` from the per-format sources under ``formatbook/``
     - functions: `synced_auto`, `read_sources`, `render_formatbook`, `cmd_formatbook`
 - **`gwaslab_agent_cli.guides`** — Task guides (``docs/guides/<stage>/<slug>.md``): directives, checks and skill export
-    - functions: `section`, `step_anchors`, `check_step_log`, `split_front_matter`, `load_guides`, `ops_by_id`, `requirement_text`, `render_op_card`, `render_requirements`, `render_options`, `how_it_works_steps`, `render_flow`, `render_directives`, `fill_guides`, `render_skill_task`, `render_skill_index`, `render_skill_tasks`, `wrap_command`, `long_code_lines`, `check_command`, `check_skills`, `op_owners`, `check_owners`, `check_guides`
+    - functions: `section`, `step_anchors`, `check_step_log`, `split_front_matter`, `load_guides`, `ops_by_id`, `requirement_text`, `citation_short`, `fill_citations`, `render_op_card`, `render_requirements`, `render_options`, `how_it_works_steps`, `render_flow`, `render_directives`, `fill_guides`, `render_skill_task`, `render_skill_index`, `render_skill_tasks`, `wrap_command`, `long_code_lines`, `check_command`, `check_skills`, `op_owners`, `check_owners`, `check_guides`
     - class `Guide`: `slug`
 - **`gwaslab_agent_cli.main`** — ``gwaslab`` entry point: every command goes to the v5 dispatcher (ARCHITECTURE.md §4.3)
     - functions: `main`

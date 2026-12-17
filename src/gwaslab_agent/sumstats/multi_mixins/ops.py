@@ -19,7 +19,7 @@ class MultiOpsMixin:
     """``ops`` ops; mixed into ``SumstatsMulti``."""
 
     @op(group="ops", input="multi", n_inputs=">=2", output="sumstats", needs=["BETA_*", "SE_*", "N_*", "EAF_*"],
-        topic="cross_trait")
+        topic="cross_trait", cite=("metal", "higgins_i2"), cite_when={"dersimonian_laird": "random_effects=True"})
     def run_meta_analysis(self, *, random_effects: bool = False, verbose: bool = True) -> "Sumstats":
         """Meta-analyse the merged studies with inverse-variance weights (fixed and optionally random effects).
 
@@ -44,6 +44,10 @@ Sumstats
         from gwaslab_agent.ops.meta import RANDOM_EFFECTS_COLUMNS, meta_analyze_multi
         from gwaslab_agent.sumstats.sumstats import Sumstats
 
+        if random_effects:
+            from gwaslab_agent.common.registry import record_citation
+
+            record_citation("dersimonian_laird")
         results = meta_analyze_multi(self.data, nstudy=self.n, random_effects=random_effects,
                                      log=self.log)
         return Sumstats(results, fmt="gwaslab", other=[c for c in RANDOM_EFFECTS_COLUMNS if c in results.columns],
@@ -71,7 +75,7 @@ SumstatsMulti
         self.data = filter_value(self.data, expr=expr, log=self.log)
         return self
 
-    @op(requires=["network:optional"], group="ops", input="multi", n_inputs=">=2", output="table", topic="select")
+    @op(requires=["network:optional"], group="ops", input="multi", n_inputs=">=2", output="table", topic="select", cite=("gbmi_lead",))
     def get_lead_multi(
         self,
         *,

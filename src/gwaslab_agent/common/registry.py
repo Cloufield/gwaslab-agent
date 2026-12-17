@@ -79,6 +79,8 @@ class OpMeta:
     requires: tuple[str, ...] = ()
     topic: Optional[str] = None
     see_also: Optional[str] = None
+    cite: tuple[str, ...] = ()
+    cite_when: tuple[tuple[str, str], ...] = ()
     params_from: Optional[Callable[..., Any]] = field(default=None, compare=False, repr=False)
 
 
@@ -94,6 +96,8 @@ def op(
     requires: Sequence[str] = (),
     topic: Optional[str] = None,
     see_also: Optional[str] = None,
+    cite: Sequence[str] = (),
+    cite_when: Optional[dict[str, str]] = None,
     params_from: Optional[Callable[..., Any]] = None,
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Declare an op.
@@ -121,6 +125,15 @@ def op(
         Task category for the feature explorer, one of ``gwaslab_agent/data/op_topics.yaml``.
     see_also : str, optional
         A second topic under which the op is also listed.
+    cite : sequence of str
+        Keys of ``gwaslab_agent/data/citations.yaml`` for the published methods, tools and
+        resources the op implements or calls. The op logs them when it runs; the manifest,
+        the CLI result and the op reference pages list them.
+    cite_when : dict of str to str, optional
+        Citations that apply only to some calls, mapped to the condition in words
+        (``{"dersimonian_laird": "random_effects=True"}``). The op records them with
+        :func:`record_citation` when the condition holds; the manifest lists them with the
+        condition, and the log and the CLI result list them for the calls that used them.
     params_from : callable, optional
         Transitional (until §8 step 5): the implementation whose signature defines the
         parameters of a method that still takes ``**kwargs``.
@@ -147,7 +160,8 @@ def op(
         group=group, input=input, output=output, name=name,
         n_inputs=None if n_inputs is None else str(n_inputs),
         needs=tuple(needs), produces=tuple(produces), requires=tuple(requires),
-        topic=topic, see_also=see_also, params_from=params_from,
+        topic=topic, see_also=see_also, cite=tuple(cite),
+        cite_when=tuple((cite_when or {}).items()), params_from=params_from,
     )
 
     def decorate(fn: Callable[..., Any]) -> Callable[..., Any]:
@@ -174,7 +188,7 @@ def op(
                 check_needs(args[0], meta.needs, op_name=op_id)
             obj = args[0] if meta.input in ("sumstats", "multi") and args else None
             return _call(fn, args, kwargs, obj=obj, op_id=op_id, summary=summary, requires=meta.requires,
-                         verbose=bool(kwargs.get("verbose", verbose_default)), path_params=path_params,
+                         cite=meta.cite, verbose=bool(kwargs.get("verbose", verbose_default)), path_params=path_params,
                          multi_input=meta.input == "multi")
 
         setattr(wrapper, OP_ATTR, meta)
@@ -213,7 +227,7 @@ def _op_title(fn: Callable[..., Any]) -> str:
 
 def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: Any, op_id: str, summary: str,
           requires: Sequence[str], verbose: bool, path_params: frozenset[str] = frozenset(),
-          multi_input: bool = False) -> Any:
+          multi_input: bool = False, cite: Sequence[str] = ()) -> Any:
     """Run one op call inside its log section; the outermost call on an object records a step (§4.9, §5.4)."""
     from gwaslab_agent.common.log import Log
     from gwaslab_agent.common.version import _get_version
@@ -232,6 +246,11 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
     first_record = len(log.records)
     started = time.time()
     token = _DEPTH.set(_DEPTH.get() + 1)
+    parent_cited = _CITED.get()
+    cited = list(cite)
+    cited_token = _CITED.set(cited)
+    if outer:
+        _LAST_CITED.set(())
     resolved_token = _RESOLVED.set({}) if outer else None
     inputs_token = _INPUTS.set({}) if outer else None
     try:
@@ -242,10 +261,19 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
                 result = fn(*args, **kwargs)
             after = table_shape(obj if obj is not None else result)
             section.detail = _shape_detail(before, after)
+            if cited:
+                from gwaslab_agent.common.citations import log_citations
+
+                log_citations(log, list(dict.fromkeys(cited)), verbose=verbose)
         resolved = _RESOLVED.get() or {}
         chosen_inputs = _INPUTS.get() or {}
     finally:
         _DEPTH.reset(token)
+        _CITED.reset(cited_token)
+        if parent_cited is not None:  # a nested op's citations belong to the calling op too
+            parent_cited.extend(k for k in cited if k not in parent_cited)
+        elif outer:
+            _LAST_CITED.set(tuple(dict.fromkeys(cited)))
         if resolved_token is not None:
             _RESOLVED.reset(resolved_token)
         if inputs_token is not None:
@@ -369,7 +397,29 @@ _DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar("gwaslab_op_depth",
 _RESOLVED: contextvars.ContextVar[Optional[dict]] = contextvars.ContextVar("gwaslab_op_resolved", default=None)
 # files an op chose itself during the outermost call (record_input), merged into ``inputs``
 _INPUTS: contextvars.ContextVar[Optional[dict]] = contextvars.ContextVar("gwaslab_op_inputs", default=None)
+# citation keys of the running op: its ``cite`` plus those recorded by record_citation
+_CITED: contextvars.ContextVar[Optional[list]] = contextvars.ContextVar("gwaslab_op_cited", default=None)
+# citation keys of the last finished outermost op call (read by the CLI and the pipeline runner)
+_LAST_CITED: contextvars.ContextVar[tuple] = contextvars.ContextVar("gwaslab_op_last_cited", default=())
 _FINGERPRINT_CHUNK = 1 << 20
+
+
+def record_citation(*keys: str) -> None:
+    """Inside an op: cite ``keys`` (from ``citations.yaml``) for this call, because an option
+    that uses that method, tool or resource is in effect. The op declares them in
+    ``@op(cite_when=...)``; they are logged at the end of the op and returned by
+    :func:`last_citations`. Outside an op this only checks the keys."""
+    from gwaslab_agent.common.citations import citation_entries
+
+    citation_entries(keys)  # unknown key -> KeyError
+    cited = _CITED.get()
+    if cited is not None:
+        cited.extend(k for k in keys if k not in cited)
+
+
+def last_citations() -> tuple[str, ...]:
+    """Citation keys of the last finished outermost op call in this context."""
+    return _LAST_CITED.get()
 
 
 def fingerprint(path: str | Path) -> Optional[str]:
@@ -698,6 +748,12 @@ def _param_schema(name: str, p: inspect.Parameter, docs: dict[str, str]) -> dict
     }
 
 
+def _citations(keys: Sequence[str]) -> list[dict[str, str]]:
+    from gwaslab_agent.common.citations import citation_entries
+
+    return citation_entries(keys) if keys else []
+
+
 def op_schema(fn: Callable[..., Any], *, qualname: str) -> dict[str, Any]:
     """Extract the manifest entry of one op from its signature and docstring."""
     meta: OpMeta = getattr(fn, OP_ATTR)
@@ -742,6 +798,9 @@ def op_schema(fn: Callable[..., Any], *, qualname: str) -> dict[str, Any]:
         "requires": list(meta.requires),
         "topic": meta.topic,
         "see_also": meta.see_also,
+        "citations": _citations(meta.cite),
+        "citations_when": [{**entry, "when": when} for entry, (_, when)
+                           in zip(_citations([k for k, _ in meta.cite_when]), meta.cite_when)],
         "accepts_kwargs": has_var_kw,
         "params": params,
     }

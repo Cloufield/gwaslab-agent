@@ -209,6 +209,10 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
     try:
         with log_to(_Tee(log_stream, log_buffer) if ns.g_log else log_stream):
             obj, result, rows_in = _call(entry, in_paths, load, params)
+            from gwaslab_agent.common.citations import citation_entries
+            from gwaslab_agent.common.registry import last_citations
+
+            citations = citation_entries(last_citations())
             value = _save(entry, obj, result, out, outputs)
             if params.get("as_pipeline") is not None:  # io.history --as-pipeline FILE
                 outputs["as_pipeline"] = str(params["as_pipeline"])
@@ -219,7 +223,8 @@ def run_op(entry: dict[str, Any], argv: list[str]) -> dict[str, Any]:
     if obj is not None:
         summary = {"rows_in": rows_in, "rows_out": _rows_out(entry, obj, result)}
     return {"op": entry["id"], "status": "ok", "outputs": outputs, "value": value,
-            "summary": summary, "warnings": [], "elapsed_s": round(time.perf_counter() - start, 3)}
+            "summary": summary, "warnings": [], "citations": citations,
+            "elapsed_s": round(time.perf_counter() - start, 3)}
 
 
 def _call(entry: dict[str, Any], in_paths: list[str], load: dict[str, Any],

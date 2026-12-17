@@ -1,302 +1,373 @@
-"""Native MR-MEGA adapter for aligned GWASLab study tables."""
+"""Trans-ancestry meta-regression (MR-MEGA model) of a wide multi-study summary-statistics table.
+
+This module was written from the publication and documentation listed in
+development/cleanroom/mrmega/SPEC.md, and from black-box comparison with the program's
+output, without reference to the MR-MEGA program's source code. The method is that of
+Mägi et al. (2017), doi:10.1093/hmg/ddx280; genomic control follows Devlin & Roeder (1999).
+"""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
-from numbers import Real
-from typing import Any, Optional
+from typing import List, Optional, Sequence
 
 import numpy as np
 import pandas as pd
 
-from gwaslab_agent.algorithm.heterogeneity.mrmega import (
-    ancestry_axes,
-    chi_square_p,
-    genomic_control_lambda,
-    weighted_regression,
-)
+from gwaslab_agent.algorithm.heterogeneity import mrmega as _mm
 from gwaslab_agent.common.errors import UsageError
 from gwaslab_agent.common.log import Log
 
-
-_VARIANT_BLOCK = 8192
-_IDENTIFIERS = ("SNPID", "CHR", "POS", "EA", "NEA")
-_STUDY_FIELD = re.compile(r"(?:BETA|SE|EAF)_([1-9][0-9]*)")
-_TESTS = ("association", "ancestry_het", "residual_het")
+_STUDY_COLUMN = re.compile(r"^(BETA|SE|EAF|N)_(\d+)$")
+_BLOCK = 200_000
 
 
-def _study_numbers(data: pd.DataFrame) -> list[int]:
-    studies = sorted({int(match[1]) for col in data if (match := _STUDY_FIELD.fullmatch(str(col)))})
-    required = ["CHR", "POS", *(f"{field}_{i}" for i in studies for field in ("BETA", "SE", "EAF"))]
-    missing = [column for column in required if column not in data]
-    if missing:
-        raise UsageError(f"MR-MEGA needs these columns: {', '.join(missing)}")
+def _as_float(series: pd.Series) -> np.ndarray:
+    """Float array with nullable values and non-numeric entries as NaN."""
+    return pd.to_numeric(series, errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+
+
+def _studies(columns) -> List[int]:
+    found = {}
+    for col in columns:
+        m = _STUDY_COLUMN.match(str(col))
+        if m:
+            found.setdefault(int(m.group(2)), set()).add(m.group(1))
+    studies = sorted(k for k, fields in found.items() if fields & {"BETA", "SE", "EAF"})
     if not studies:
-        raise UsageError("MR-MEGA needs study columns BETA_i, SE_i and EAF_i")
+        raise UsageError("No study columns found: need BETA_i, SE_i and EAF_i for at least one study i")
+    missing = [f"{f}_{k}" for k in studies for f in ("BETA", "SE", "EAF") if f not in found[k]]
+    if missing:
+        raise UsageError(f"Missing study columns: {', '.join(missing)}")
     return studies
 
 
-def _numeric_column(data: pd.DataFrame, column: str, order: np.ndarray) -> np.ndarray:
-    try:
-        values = data[column].to_numpy(dtype=np.float64, na_value=np.nan)
-    except (TypeError, ValueError) as exc:
-        raise UsageError(f"MR-MEGA needs numeric values in {column}") from exc
-    return values[order]
+def _output_columns(num_pcs: int, ids: Sequence[str]) -> List[str]:
+    cols: List[str] = []
+    for t in range(num_pcs + 1):
+        cols += [f"beta_{t}", f"se_{t}"]
+    for test in ("association", "ancestry_het", "residual_het"):
+        cols += [f"chisq_{test}", f"ndf_{test}", f"P-value_{test}"]
+    cols += ["lnBF", "Comments", "Ncohort", "Nsample", "EAF", "Effects"]
+    cols += list(ids)
+    cols += ["BETA", "SE", "P", "Z", "Q_HET", "DOF", "P_HET", "I2_HET"]
+    return cols
 
 
-def _read_studies(data: pd.DataFrame, order: np.ndarray, studies: list[int],
-                  use_gc: bool, log: Log) -> tuple[np.ndarray, ...]:
-    shape = (len(data), len(studies))
-    beta = np.empty(shape, dtype=np.float32, order="F")
-    se = np.empty_like(beta)
-    eaf = np.empty_like(beta)
-    valid = np.empty(shape, dtype=bool, order="F")
-    total_n = np.zeros(len(data))
-    weighted_eaf = np.zeros(len(data))
-
-    for j, study in enumerate(studies):
-        raw_beta = _numeric_column(data, f"BETA_{study}", order)
-        raw_se = _numeric_column(data, f"SE_{study}", order)
-        raw_eaf = _numeric_column(data, f"EAF_{study}", order)
-        valid_eaf = (raw_eaf >= 0) & (raw_eaf <= 1)
-        raw_eaf[~valid_eaf] = np.nan
-        with np.errstate(over="ignore", invalid="ignore"):
-            beta[:, j] = raw_beta
-            se[:, j] = raw_se
-            eaf[:, j] = raw_eaf
-        observed = valid_eaf & np.isfinite(beta[:, j]) & np.isfinite(se[:, j]) & (se[:, j] > 0)
-        if use_gc:
-            with np.errstate(over="ignore"):
-                scale = genomic_control_lambda((raw_beta[observed] / raw_se[observed]) ** 2)
-                if np.isnan(scale):
-                    log.warning(f"MR-MEGA input GC is undefined for study {study}; using lambda=1.")
-                elif scale > 1:
-                    se[:, j] = se[:, j].astype(np.float64) * np.sqrt(scale)
-            observed &= np.isfinite(se[:, j])
-        valid[:, j] = observed
-
-        n_column = f"N_{study}"
-        if n_column in data:
-            n = _numeric_column(data, n_column, order)
-            contributes = observed & np.isfinite(n) & (n > 0)
-            total_n[contributes] += n[contributes]
-            weighted_eaf[contributes] += eaf[contributes, j] * n[contributes]
-
-    mean_eaf = np.full(len(data), np.nan)
-    np.divide(weighted_eaf, total_n, out=mean_eaf, where=total_n > 0)
-    return beta, se, eaf, valid, total_n.astype(np.int64), mean_eaf
-
-
-def _marker_rows(data: pd.DataFrame, order: np.ndarray, eaf: np.ndarray, valid: np.ndarray,
-                 min_maf: float, selected_marker_snpids: Optional[list], log: Log) -> np.ndarray:
-    if selected_marker_snpids is not None and len(selected_marker_snpids):
-        if "SNPID" not in data:
-            raise UsageError("MR-MEGA needs SNPID for selected_marker_snpids")
-        requested = data["SNPID"].isin(selected_marker_snpids).to_numpy()[order]
-        rows = np.flatnonzero(requested)
-        frequencies = eaf[rows]
-        rows = rows[((frequencies >= 0) & (frequencies <= 1)).all(axis=1)]
-        if len(rows):
-            return rows
-        log.warning("MR-MEGA found no requested markers with complete EAF; using automatic selection.")
-
-    chromosome = _numeric_column(data, "CHR", order)
-    position = _numeric_column(data, "POS", order)
-    # v0.2 reads stored (float32) frequencies and compares them to double cutoffs.
-    lower = eaf.min(axis=1).astype(np.float64)
-    upper = eaf.max(axis=1).astype(np.float64)
-    eligible = (valid.all(axis=1) & (lower >= min_maf) & (upper <= 1 - min_maf)
-                & (chromosome >= 1) & (chromosome <= 23)
-                & (position > 0) & (position < 299_000_000))
-    candidates = np.flatnonzero(eligible)
-    if not len(candidates):
-        return candidates
-
-    bins = chromosome[candidates].astype(np.int64) * 299 + position[candidates].astype(np.int64) // 1_000_000
-    # All eligible rows occur in study 1. Their discovery order is its sorted row order.
-    # v0.2 retains the last record per bin and also uses index zero as its empty sentinel.
-    last_in_bin = np.r_[bins[1:] != bins[:-1], True]
-    representatives = candidates[last_in_bin]
-    first_discovered = np.argmax(valid[:, 0])
-    selected = representatives[representatives != first_discovered]
-    if not len(selected):
-        log.warning("MR-MEGA retained the sole ancestry marker at the first record.")
-        return representatives
-    return selected
-
-
-def _init_results(beta: np.ndarray, valid: np.ndarray, n: np.ndarray, eaf: np.ndarray,
-                  num_pcs: int) -> dict[str, np.ndarray]:
-    rows, studies = beta.shape
-    results = {f"{field}_{i}": np.full(rows, np.nan)
-               for i in range(num_pcs + 1) for field in ("beta", "se")}
-    for test in _TESTS:
-        for field in ("chisq", "ndf", "P-value"):
-            results[f"{field}_{test}"] = np.full(rows, np.nan)
-    results["lnBF"] = np.full(rows, np.nan)
-    results["Comments"] = np.full(rows, "", dtype=object)
-    results["Ncohort"] = valid.sum(axis=1)
-    results["Nsample"] = n
-    results["EAF"] = eaf
-    results["Effects"] = np.empty(rows, dtype=object)
-    for start in range(0, rows, _VARIANT_BLOCK):
-        block = slice(start, start + _VARIANT_BLOCK)
-        effects = np.select([~valid[block], beta[block] > 0, beta[block] < 0],
-                            [b"?", b"+", b"-"], default=b"0")
-        results["Effects"][block] = np.char.decode(effects.view(f"S{studies}").ravel(), "ascii")
-    return results
-
-
-def _study_groups(observed: np.ndarray) -> Iterator[tuple[np.ndarray, np.ndarray]]:
-    """Yield row indices and contributing studies within one variant block."""
-    if np.all(observed == observed[0]):
-        yield np.arange(len(observed)), np.flatnonzero(observed[0])
-        return
-    masks = np.packbits(observed, axis=1)
-    _, first, inverse, counts = np.unique(masks, axis=0, return_index=True,
-                                          return_inverse=True, return_counts=True)
-    sorted_rows = np.argsort(inverse.ravel(), kind="stable")
-    for rows, representative in zip(np.split(sorted_rows, counts.cumsum()[:-1]), first):
-        yield rows, np.flatnonzero(observed[representative])
-
-
-def _fit_group(results: dict[str, np.ndarray], rows: np.ndarray, cohorts: np.ndarray,
-               beta: np.ndarray, se: np.ndarray, design: np.ndarray) -> None:
-    cells = np.ix_(rows, cohorts)
-    try:
-        fit = weighted_regression(beta[cells], se[cells], design[cohorts])
-    except np.linalg.LinAlgError:
-        if len(rows) == 1:
-            results["Comments"][rows] = "NumericalFailure"
-            return
-        lo, hi = np.array_split(rows, 2)
-        _fit_group(results, lo, cohorts, beta, se, design)
-        _fit_group(results, hi, cohorts, beta, se, design)
-        return
-
-    results["Comments"][rows] = "collinear"
-    fitted = rows[fit.rows]
-    results["Comments"][fitted] = ""
-    parameters = design.shape[1]
-    for i in range(parameters):
-        results[f"beta_{i}"][fitted] = fit.beta[:, i]
-        results[f"se_{i}"][fitted] = fit.se[:, i]
-    results["chisq_association"][fitted] = fit.association
-    results["ndf_association"][fitted] = parameters
-    results["chisq_ancestry_het"][fitted] = fit.ancestry
-    results["ndf_ancestry_het"][fitted] = parameters - 1
-    results["chisq_residual_het"][fitted] = fit.residual
-    results["ndf_residual_het"][fitted] = len(cohorts) - parameters
-    results["lnBF"][fitted] = (fit.association - parameters * np.log(len(cohorts))) / 2
-
-
-def _finish_results(results: dict[str, np.ndarray], data: pd.DataFrame,
-                    order: np.ndarray) -> pd.DataFrame:
-    identifiers = {column: data[column].array.take(order) for column in _IDENTIFIERS if column in data}
-    q = results["chisq_residual_het"]
-    df = results["ndf_residual_het"]
-    fraction = np.zeros(len(q))
-    np.divide(q - df, q, out=fraction, where=q > 0)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        z = results["beta_0"] / results["se_0"]
-    aliases = {
-        "BETA": results["beta_0"].copy(),
-        "SE": results["se_0"].copy(),
-        "P": results["P-value_association"].copy(),
-        "Z": z,
-        "Q_HET": q.copy(),
-        "DOF": df.copy(),
-        "P_HET": results["P-value_residual_het"].copy(),
-        "I2_HET": np.maximum(0, fraction, out=fraction),
-    }
-    return pd.DataFrame({**results, **identifiers, **aliases}, copy=False)
+def _effects(beta: np.ndarray, contrib: np.ndarray) -> np.ndarray:
+    chars = np.where(beta > 0, "+", np.where(beta < 0, "-", "0"))
+    chars = np.where(contrib, chars, "?").astype("<U1")
+    k = chars.shape[1]
+    return np.ascontiguousarray(chars).view(f"<U{k}")[:, 0].astype(object)
 
 
 def meta_regress_mrmega_python(
-    sumstats_multi: Any,
+    sumstats_multi,
     num_pcs: int = 2,
     use_genomic_control: bool = True,
     use_gco: bool = True,
     min_maf: float = 0.01,
     log: Optional[Log] = None,
-    selected_marker_snpids: Optional[list] = None,
+    selected_marker_snpids: Optional[Sequence[str]] = None,
 ) -> Optional[pd.DataFrame]:
-    """Fit MR-MEGA on a wide, allele-aligned table or an object holding it in ``.data``.
+    r"""Meta-regress per-study effects on ancestry axes derived from allele frequencies.
 
-    Use BETA_i, SE_i and EAF_i for each study and optional N_i for sample
-    annotations. The default bin selection and GC/GCO follow MR-MEGA v0.2.
-    Explicit marker IDs with complete valid EAF can be supplied for the MDS.
-    Each fit requires at least ``num_pcs + 3`` contributing studies. Variants
-    below this limit are left unfitted at the requested number of axes.
-    """
+Parameters
+----------
+sumstats_multi : pandas.DataFrame or object with ``.data``
+    Wide table, one row per aligned variant, with ``CHR``, ``POS`` and per study ``i``
+    the columns ``BETA_i``, ``SE_i``, ``EAF_i`` and optionally ``N_i``.
+num_pcs : int, default 2
+    Number of ancestry axes ``T``.
+use_genomic_control : bool, default True
+    Correct each study's standard errors by its genomic-control factor before fitting.
+use_gco : bool, default True
+    Correct the association statistic by a second genomic-control factor after fitting.
+min_maf : float, default 0.01
+    Minimum minor-allele frequency in every study for automatic marker selection.
+log : Log, optional
+    Log for progress lines and warnings; a new one is created when omitted.
+selected_marker_snpids : list of str, optional
+    ``SNPID`` values of the markers used for the ancestry axes instead of the automatic
+    one-marker-per-1-Mb selection.
+
+Returns
+-------
+pandas.DataFrame or None
+    One row per variant, sorted by ``CHR`` then ``POS``; empty when the input has no rows.
+
+Raises
+------
+UsageError
+    On a bad input object, missing columns or invalid parameters.
+
+Notes
+-----
+For each variant, $b_k=\alpha+\sum_t\beta_t x_{kt}+\varepsilon_k$ is fitted over the
+contributing studies with weights $s_k^{-2}$; see
+:func:`gwaslab_agent.algorithm.heterogeneity.mrmega.meta_regression_fit`. A variant needs
+at least $T+3$ contributing studies.
+
+References
+----------
+Mägi R, et al. (2017). Human Molecular Genetics, 26(18), 3639-3650. doi:10.1093/hmg/ddx280.
+"""
     if log is None:
         log = Log()
     data = sumstats_multi if isinstance(sumstats_multi, pd.DataFrame) else getattr(sumstats_multi, "data", None)
     if not isinstance(data, pd.DataFrame):
-        raise UsageError("MR-MEGA expects a pandas DataFrame or a SumstatsMulti object")
-    if not isinstance(num_pcs, (int, np.integer)) or num_pcs < 0:
-        raise UsageError("MR-MEGA num_pcs must be a non-negative integer")
-    if not isinstance(min_maf, Real) or not 0 <= min_maf < 0.5:
-        raise UsageError("MR-MEGA min_maf must be in [0, 0.5)")
+        raise UsageError("sumstats_multi must be a pandas DataFrame or an object whose .data is one")
+    missing = [c for c in ("CHR", "POS") if c not in data.columns]
+    if missing:
+        raise UsageError(f"Missing required columns: {', '.join(missing)}")
+    studies = _studies(data.columns)
+    if isinstance(num_pcs, (bool, np.bool_)) or not isinstance(num_pcs, (int, np.integer)) or num_pcs < 0:
+        raise UsageError(f"num_pcs must be a non-negative integer, got {num_pcs!r}")
+    num_pcs = int(num_pcs)
+    if (
+        isinstance(min_maf, (bool, np.bool_))
+        or not isinstance(min_maf, (int, float, np.integer, np.floating))
+        or not np.isfinite(min_maf)
+        or not 0 <= min_maf < 0.5
+    ):
+        raise UsageError(f"min_maf must be a real number in [0, 0.5), got {min_maf!r}")
+    if selected_marker_snpids is not None and "SNPID" not in data.columns:
+        raise UsageError("selected_marker_snpids needs a SNPID column")
 
-    studies = _study_numbers(data)
-    min_studies = num_pcs + 3
-    if len(studies) < min_studies:
-        log.warning(f"MR-MEGA with {num_pcs} PCs requires at least {min_studies} contributing studies "
-                    f"per variant. Received {len(studies)} studies.")
-    log.write(f"Running native MR-MEGA with {len(studies)} studies and {num_pcs} ancestry axes.")
+    ids = [c for c in ("SNPID", "CHR", "POS", "EA", "NEA") if c in data.columns]
+    columns = _output_columns(num_pcs, ids)
+    n = len(data)
+    if n == 0:
+        return pd.DataFrame(columns=columns)
 
-    coordinates = data[["CHR", "POS"]].reset_index(drop=True)
-    order = coordinates.sort_values(["CHR", "POS"], kind="stable").index.to_numpy()
-    beta, se, eaf, valid, total_n, mean_eaf = _read_studies(data, order, studies, use_genomic_control, log)
-    results = _init_results(beta, valid, total_n, mean_eaf, num_pcs)
-    counts = results["Ncohort"]
-    eligible = counts >= min_studies
-    results["Comments"][~eligible] = "SmallCohortCount"
-    results["Comments"][counts == 0] = "NoValidStudies"
-    design = np.ones((len(studies), num_pcs + 1))
-    if num_pcs and eligible.any():
-        markers = _marker_rows(data, order, eaf, valid, min_maf, selected_marker_snpids, log)
-        if len(markers):
-            log.write(f"MR-MEGA selected {len(markers)} markers for ancestry axes.")
-            design[:, 1:] = ancestry_axes(eaf[markers], num_pcs)
+    k_all = len(studies)
+    t = num_pcs
+    log.write(f" -MR-MEGA meta-regression: {n} variants, {k_all} studies ({studies}), {t} ancestry axes")
+
+    beta = np.column_stack([_as_float(data[f"BETA_{k}"]) for k in studies])
+    se = np.column_stack([_as_float(data[f"SE_{k}"]) for k in studies])
+    eaf = np.column_stack([_as_float(data[f"EAF_{k}"]) for k in studies])
+    nn = np.column_stack([
+        _as_float(data[f"N_{k}"]) if f"N_{k}" in data.columns else np.full(n, np.nan) for k in studies
+    ])
+    with np.errstate(invalid="ignore"):
+        contrib = (
+            np.isfinite(beta) & np.isfinite(se) & np.isfinite(eaf) & (se > 0) & (eaf >= 0) & (eaf <= 1)
+        )
+    kj = contrib.sum(axis=1)
+
+    # Descriptive columns, filled for every variant.
+    n_ok = contrib & np.isfinite(nn) & (nn >= 0)
+    n_use = np.where(n_ok, nn, 0.0)
+    n_sum = n_use.sum(axis=1)
+    eaf0 = np.where(contrib, eaf, 0.0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        eaf_w = (n_use * eaf0).sum(axis=1) / n_sum
+        eaf_u = eaf0.sum(axis=1) / kj
+    pooled_eaf = np.where(n_sum > 0, eaf_w, eaf_u)
+    pooled_eaf[kj == 0] = np.nan
+    effects = _effects(np.where(contrib, beta, 0.0), contrib)
+
+    # Input genomic control.
+    se_fit = np.where(contrib, se, np.nan)
+    if use_genomic_control:
+        for i, k in enumerate(studies):
+            m = contrib[:, i]
+            lam = _mm.genomic_control_lambda((beta[m, i] / se[m, i]) ** 2, df=1) if m.any() else float("nan")
+            log.write(f" -Study {k}: genomic-control lambda = {lam:.4f}")
+            if np.isfinite(lam) and lam > 1:
+                se_fit[:, i] = se_fit[:, i] * np.sqrt(lam)
+
+    comments = np.full(n, "", dtype=object)
+    comments[kj == 0] = "NoValidStudies"
+    axes = np.zeros((k_all, 0))
+    fit_possible = True
+    if t > k_all - 3:
+        log.warning(f" -num_pcs={t} needs at least {t + 3} studies but the input has {k_all}; nothing is fitted")
+        comments[kj > 0] = "SmallCohortCount"
+        fit_possible = False
+    elif t > 0:
+        eligible = contrib.all(axis=1)
+        if selected_marker_snpids is not None:
+            wanted = pd.Index(pd.unique(pd.Series(list(selected_marker_snpids), dtype=object)))
+            snp = data["SNPID"].astype(object)
+            listed = snp.isin(wanted).to_numpy()
+            found = int(wanted.isin(snp).sum())
+            markers = np.flatnonzero(listed & eligible)
+            log.write(
+                f" -Ancestry markers from the given list: {found} of {len(wanted)} IDs found, "
+                f"{markers.size} rows usable; {len(wanted) - found} IDs absent"
+            )
         else:
-            log.warning("MR-MEGA found no eligible ancestry markers.")
-            results["Comments"][eligible] = "NoAncestryMarkers"
-            eligible.fill(False)
+            markers = _mm.select_bin_markers(
+                _as_float(data["CHR"]),
+                _as_float(data["POS"]),
+                eaf,
+                eligible,
+                float(min_maf),
+                snpid=data["SNPID"].to_numpy() if "SNPID" in data.columns else None,
+            )
+            log.write(f" -Ancestry markers: {markers.size} (one per 1 Mb bin, MAF >= {min_maf} in every study)")
+        if markers.size == 0:
+            log.warning(" -No usable markers for the ancestry axes")
+            comments[(kj > 0)] = "NoAncestryMarkers"
+            fit_possible = False
+        else:
+            dist = _mm.eaf_distance_matrix(eaf[markers])
+            axes, eigval = _mm.mds_axes(dist, t)
+            lead = eigval[0]
+            for a in range(t):
+                if lead <= 0 or eigval[a] <= 1e-12 * lead:
+                    log.warning(f" -Ancestry axis {a + 1} is degenerate (eigenvalue {eigval[a]:.3g})")
+                if a + 1 < t and lead > 0 and abs(eigval[a] - eigval[a + 1]) <= 1e-10 * lead:
+                    log.warning(f" -Ancestry axes {a + 1} and {a + 2} have tied eigenvalues; their rotation is arbitrary")
+            for k, row in zip(studies, axes):
+                log.write(f" -Study {k} axes: " + ", ".join(f"{v:.6g}" for v in row))
 
-    if eligible.any():
-        for start in range(0, len(data), _VARIANT_BLOCK):
-            active = np.flatnonzero(eligible[start:start + _VARIANT_BLOCK]) + start
-            if not len(active):
-                continue
-            for rows, cohorts in _study_groups(valid[active]):
-                _fit_group(results, active[rows], cohorts, beta, se, design)
+    p = t + 1
+    coef = np.full((n, p), np.nan)
+    coef_se = np.full((n, p), np.nan)
+    assoc = np.full(n, np.nan)
+    anc = np.full(n, np.nan)
+    res = np.full(n, np.nan)
+    if fit_possible:
+        small = (comments == "") & (kj < t + 3)
+        comments[small] = "SmallCohortCount"
+        todo = np.flatnonzero(comments == "")
+        if todo.size:
+            mask = contrib[todo]
+            if k_all <= 62:
+                codes = mask.astype(np.int64) @ (np.int64(1) << np.arange(k_all, dtype=np.int64))
+                _, inverse = np.unique(codes, return_inverse=True)
+            else:
+                _, inverse = np.unique(mask, axis=0, return_inverse=True)
+            inverse = np.asarray(inverse).ravel()
+            order = np.argsort(inverse, kind="stable")
+            bounds = np.flatnonzero(np.diff(inverse[order])) + 1
+            for group in np.split(order, bounds):
+                cols = np.flatnonzero(mask[group[0]])
+                rows_all = todo[group]
+                for start in range(0, rows_all.size, _BLOCK):
+                    rows = rows_all[start:start + _BLOCK]
+                    fit = _mm.meta_regression_fit(
+                        beta[np.ix_(rows, cols)], se_fit[np.ix_(rows, cols)], axes[cols]
+                    )
+                    coef[rows] = fit["coef"]
+                    coef_se[rows] = fit["se"]
+                    assoc[rows] = fit["chisq_association"]
+                    anc[rows] = fit["chisq_ancestry_het"]
+                    res[rows] = fit["chisq_residual_het"]
+                    comments[rows[fit["collinear"]]] = "collinear"
+        fitted = comments == ""
+        bad = fitted & ~(
+            np.isfinite(coef).all(axis=1)
+            & np.isfinite(coef_se).all(axis=1)
+            & np.isfinite(assoc)
+            & np.isfinite(anc)
+            & np.isfinite(res)
+        )
+        comments[bad] = "NumericalFailure"
+        n_coll = int((comments == "collinear").sum())
+        if n_coll:
+            log.warning(f" -{n_coll} variants have a rank-deficient design (collinear)")
+    fitted = comments == ""
+    for arr in (assoc, anc, res):
+        arr[~fitted] = np.nan
+    coef[~fitted] = np.nan
+    coef_se[~fitted] = np.nan
 
-    association = results["chisq_association"]
+    lnbf = _mm.mrmega_lnbf(assoc, t, kj)
+    lnbf[~fitted] = np.nan
     if use_gco:
-        fitted = np.isfinite(association)
-        scale = genomic_control_lambda(association[fitted], num_pcs + 1)
-        if np.isnan(scale):
-            log.warning("MR-MEGA output GC is undefined; using lambda=1.")
-        else:
-            association[fitted] /= scale
-            log.write(f"MR-MEGA output GC lambda: {scale:.6g}")
-    for test in _TESTS:
-        results[f"P-value_{test}"] = chi_square_p(results[f"chisq_{test}"], results[f"ndf_{test}"])
-    return _finish_results(results, data, order)
+        lam_out = _mm.genomic_control_lambda(assoc[fitted], df=t + 1) if fitted.any() else float("nan")
+        log.write(f" -Output genomic-control lambda = {lam_out:.4f}")
+        if np.isfinite(lam_out) and lam_out > 1:
+            assoc = assoc / lam_out
+
+    df_assoc = np.where(fitted, float(t + 1), np.nan)
+    df_anc = np.where(fitted, float(t), np.nan)
+    df_res = np.where(fitted, (kj - t - 1).astype(float), np.nan)
+    p_assoc = _mm.chisq_pvalue(assoc, df_assoc)
+    p_anc = _mm.chisq_pvalue(anc, df_anc)
+    p_res = _mm.chisq_pvalue(res, df_res)
+    log.write(f" -Fitted {int(fitted.sum())} of {n} variants")
+
+    out = {}
+    for a in range(p):
+        out[f"beta_{a}"] = coef[:, a]
+        out[f"se_{a}"] = coef_se[:, a]
+    out.update({
+        "chisq_association": assoc, "ndf_association": df_assoc, "P-value_association": p_assoc,
+        "chisq_ancestry_het": anc, "ndf_ancestry_het": df_anc, "P-value_ancestry_het": p_anc,
+        "chisq_residual_het": res, "ndf_residual_het": df_res, "P-value_residual_het": p_res,
+        "lnBF": lnbf,
+        "Comments": comments,
+        "Ncohort": kj.astype(np.int64),
+        "Nsample": np.rint(n_sum).astype(np.int64),
+        "EAF": pooled_eaf,
+        "Effects": effects,
+    })
+    result = pd.DataFrame(out)
+    for c in ids:
+        result[c] = data[c].reset_index(drop=True)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        z = coef[:, 0] / coef_se[:, 0]
+        i2 = np.where(res > 0, np.maximum(0.0, (res - df_res) / res), np.where(res == 0, 0.0, np.nan))
+    result["BETA"] = coef[:, 0]
+    result["SE"] = coef_se[:, 0]
+    result["P"] = p_assoc
+    result["Z"] = z
+    result["Q_HET"] = res
+    result["DOF"] = df_res
+    result["P_HET"] = p_res
+    result["I2_HET"] = i2
+    result = result[columns]
+
+    chr_key = _as_float(data["CHR"])
+    pos_key = _as_float(data["POS"])
+    order = np.lexsort((pos_key, chr_key))
+    return result.iloc[order].reset_index(drop=True)
 
 
 def meta_regress_mrmega(
-    sumstats_multi: Any,
+    sumstats_multi,
     num_pcs: int = 2,
     use_genomic_control: bool = True,
     use_gco: bool = True,
     min_maf: float = 0.01,
     log: Optional[Log] = None,
-    selected_marker_snpids: Optional[list] = None,
+    selected_marker_snpids: Optional[Sequence[str]] = None,
 ) -> Optional[pd.DataFrame]:
-    """Fit native MR-MEGA. See :func:`meta_regress_mrmega_python`."""
-    return meta_regress_mrmega_python(sumstats_multi, num_pcs, use_genomic_control, use_gco,
-                                      min_maf, log, selected_marker_snpids)
+    """Alias of :func:`meta_regress_mrmega_python`.
+
+Parameters
+----------
+sumstats_multi : pandas.DataFrame or object with ``.data``
+    Wide multi-study table.
+num_pcs : int, default 2
+    Number of ancestry axes.
+use_genomic_control : bool, default True
+    Apply input genomic control.
+use_gco : bool, default True
+    Apply output genomic control.
+min_maf : float, default 0.01
+    Minimum MAF for automatic marker selection.
+log : Log, optional
+    Log for progress lines.
+selected_marker_snpids : list of str, optional
+    Markers for the ancestry axes.
+
+Returns
+-------
+pandas.DataFrame or None
+    See :func:`meta_regress_mrmega_python`.
+"""
+    return meta_regress_mrmega_python(
+        sumstats_multi,
+        num_pcs=num_pcs,
+        use_genomic_control=use_genomic_control,
+        use_gco=use_gco,
+        min_maf=min_maf,
+        log=log,
+        selected_marker_snpids=selected_marker_snpids,
+    )

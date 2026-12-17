@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class MultiSemMixin:
     """Genomic SEM ``analysis`` ops; composed into ``MultiAnalysisMixin``."""
 
-    @op(group="analysis", input="multi", output="table", needs=["CHR", "POS"], topic="h2_rg")
+    @op(group="analysis", input="multi", output="table", needs=["CHR", "POS"], topic="h2_rg", cite=("ldsc_rg", "genomic_sem"), cite_when={"kg_phase3": "LD scores of \"auto\" (1000 Genomes)"})
     def estimate_gcov_by_ldsc(
         self,
         *,
@@ -101,7 +101,7 @@ pandas.DataFrame
             write_gcov(self.gcov, list(self.names), save_gcov)
         return summary
 
-    @op(group="analysis", input="multi", output="table", topic="h2_rg")
+    @op(group="analysis", input="multi", output="table", topic="h2_rg", cite=("genomic_sem",))
     def fit_sem(
         self,
         model: Optional[str] = None,
@@ -164,7 +164,7 @@ pandas.DataFrame
             write_table(table, out)
         return table
 
-    @op(group="analysis", input="multi", output="table", topic="h2_rg")
+    @op(group="analysis", input="multi", output="table", topic="h2_rg", cite=("genomic_sem", "qtrait"))
     def estimate_qtrait(
         self,
         *,
@@ -239,7 +239,7 @@ pandas.DataFrame
             write_table(table, out)
         return table
 
-    @op(group="analysis", input="multi", output="sumstats", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg")
+    @op(group="analysis", input="multi", output="sumstats", needs=["CHR", "POS", "EA", "NEA"], topic="h2_rg", cite=("genomic_sem",))
     def run_sem_gwas(
         self,
         model: Optional[str] = None,

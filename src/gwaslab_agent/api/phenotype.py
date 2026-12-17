@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from gwaslab_agent.common.errors import UsageError
-from gwaslab_agent.common.registry import op
+from gwaslab_agent.common.registry import op, record_citation
 from gwaslab_agent.io.samples import write_sample_tables
 from gwaslab_agent.phenotype import Phenotype, PhenotypeStudy
 
@@ -53,7 +53,7 @@ def summarize_phenotypes(
     ).qc()
 
 
-@op(group="phenotype", input="none", output="files", topic="phenotype")
+@op(group="phenotype", input="none", output="files", topic="phenotype", cite_when={"beasley2009": "transform=\"int\" (rank-based inverse normal transformation)", "tobin2005": "a medication adjustment rule"})
 def prepare_gwas(
     data: Path,
     *,
@@ -138,6 +138,7 @@ def prepare_gwas(
         if not isinstance(flag, str):
             raise UsageError("medication.field must name a treatment-status column")
         derived = current + "_adj"
+        record_citation("tobin2005")
         ph = ph.adjust_medication(current, medication=flag, out=derived, **options)
         current = derived
     required = [*adjust, group] if group is not None and group not in adjust else adjust
@@ -146,6 +147,8 @@ def prepare_gwas(
         derived = current + "_resid"
         ph = ph.residualize(current, covariates=[c for c in adjust if c != group], group=group, out=derived)
         current = derived
+    if transform == "int":
+        record_citation("beasley2009")
     if transform:
         derived = current + "_" + transform
         ph = ph.transform(current, method=transform, group=group, out=derived)
@@ -153,7 +156,7 @@ def prepare_gwas(
     return ph.export_gwas(out, trait=current, covariates=adjust, include_history=True)
 
 
-@op(group="phenotype", name="pca", input="none", output="files", topic="phenotype")
+@op(group="phenotype", name="pca", input="none", output="files", topic="phenotype", cite=("jolliffe2016",))
 def phenotype_pca(
     data: Path,
     *,

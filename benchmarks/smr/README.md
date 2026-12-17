@@ -20,10 +20,13 @@ two workload sizes, native peak RSS rose by 11.3 MiB and official peak RSS rose 
 101.8 MiB. These measurements include the Python runtime and its package imports.
 [Trial data](results.json)
 
-The batch returned the same 3,840 probes, lead SNPs and HEIDI SNP counts in both tools.
-Both computed HEIDI for 2,560 probes, with every P value matching to the seven significant
-digits reported by SMR 1.4.3. GWASLab uses the official normal-tail approximation in the
-HEIDI saddlepoint calculation.
+These results were recorded on 2026-12-15 with the previous native implementation. The
+current implementation was rewritten from the published method and the SMR documentation
+(development/cleanroom/smr/). Its SMR columns still agree with SMR 1.4.3 within `5e-6`, but
+HEIDI P values differ by design: the tail is computed exactly above `1e-6`, and LD pruning
+keeps the stronger QTL of a high-LD pair. `compare_smr_results` now reports HEIDI SNP-count
+and decision agreement instead of digit agreement. Rerun the benchmark to refresh
+`results.json`.
 
 ## Reproduce
 

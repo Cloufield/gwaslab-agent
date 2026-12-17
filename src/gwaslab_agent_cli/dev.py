@@ -108,6 +108,14 @@ def render_ops_reference(manifest: dict[str, Any]) -> str:
                      + (f", needs {', '.join(o['needs'])}" if o["needs"] else "")
                      + (f", requires {', '.join(o['requires'])}" if o["requires"] else ""))
         lines.append("")
+        if o.get("citations") or o.get("citations_when"):
+            from gwaslab_agent_cli.guides import citation_short
+
+            if o.get("citations"):
+                lines += ["Cite: " + "; ".join(citation_short(c) for c in o["citations"]), ""]
+            if o.get("citations_when"):
+                lines += ["Also cite, when used: " + "; ".join(f"{citation_short(c)} ({c['when']})"
+                                                               for c in o["citations_when"]), ""]
         if o["params"]:
             lines.append("| Flag | Type | Default | Description |")
             lines.append("|---|---|---|---|")
@@ -226,6 +234,11 @@ def render_group_page(group: str, ops: list[dict[str, Any]]) -> str:
             if o.get(key):
                 facts.append(f"{key} " + ", ".join(f"`{c}`" for c in o[key]))
         lines += ["; ".join(facts) + ".", ""]
+        if o.get("citations"):
+            lines += ["**Cite**", ""] + [f"- {c['text']} [doi:{c['doi']}]({c['url']})" for c in o["citations"]] + [""]
+        if o.get("citations_when"):
+            lines += ["**Also cite, when used**", ""] + [f"- {c['when']}: {c['text']} [doi:{c['doi']}]({c['url']})"
+                                                         for c in o["citations_when"]] + [""]
         if o["params"]:
             lines += _params_table(o["params"]) + [""]
         if o["python"]["fixed"]:
@@ -412,6 +425,12 @@ def cmd_docs(check: bool, root: Path) -> dict[str, Any]:
     if problems:
         raise CliUsageError("task guides break the template:\n  " + "\n  ".join(problems))
     guides = fill_guides(root / "docs", manifest)
+    from gwaslab_agent_cli.guides import fill_citations
+
+    try:
+        guides.update(fill_citations(root / "docs", manifest))
+    except ValueError as exc:
+        raise CliUsageError(str(exc)) from exc
     stale_guides = [p for p, text in guides.items() if p.read_text(encoding="utf-8") != text]
     try:
         pages = render_docs(root)

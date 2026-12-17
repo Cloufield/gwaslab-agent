@@ -60,6 +60,10 @@ Compute PCs of quantitative phenotypes on their joint complete sample.
 
 input `none`; output `files`.
 
+**Cite**
+
+- Jolliffe IT, Cadima J (2016). Principal component analysis: a review and recent developments. Philosophical Transactions of the Royal Society A 374, 20150202. [doi:10.1098/rsta.2015.0202](https://doi.org/10.1098/rsta.2015.0202)
+
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|
 | `data` | `--data` | path | required | Keyed cohort table. |
@@ -196,6 +200,11 @@ Prepare one GWAS outcome and export aligned PLINK 2 sample files.
     ```
 
 input `none`; output `files`.
+
+**Also cite, when used**
+
+- transform="int" (rank-based inverse normal transformation): Beasley TM, Erickson S, Allison DB (2009). Rank-based inverse normal transformations are increasingly used, but are they merited? Behavior Genetics 39, 580-595. [doi:10.1007/s10519-009-9281-0](https://doi.org/10.1007/s10519-009-9281-0)
+- a medication adjustment rule: Tobin MD, Sheehan NA, Scurrah KJ, Burton PR (2005). Adjusting for treatment effects in studies of quantitative traits: antihypertensive therapy and systolic blood pressure. Statistics in Medicine 24, 2911-2935. [doi:10.1002/sim.2165](https://doi.org/10.1002/sim.2165)
 
 | Op parameter | CLI flag | Type | Default | Description |
 |---|---|---|---|---|

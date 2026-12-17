@@ -29,6 +29,11 @@ description: Process and analyze GWAS summary statistics with GWASLab v5. Use fo
 4. Read the exit code and stdout JSON. Check any suggested fix against the user's task
    before retrying. Report key parameters, inputs and references used, row counts before
    and after where applicable, warnings or exclusions, and the files actually produced.
+   The result's `citations` list (also in the log as "Please cite") names the published
+   methods, tools and resources the step used with the options given; `describe` lists
+   them too, with the references that apply only to some options under `citations_when`. Give the user these
+   references with the results, together with the GWASLab citation
+   (He et al. 2023, doi:10.51094/jxiv.370).
 
 ## Checks that affect results
 

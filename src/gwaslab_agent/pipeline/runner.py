@@ -167,6 +167,9 @@ def _run_step(step: spec_mod.Step, entry: dict[str, Any], objects: dict[str, Any
     else:
         with obj.log.muted_if(not verbose):
             result = getattr(obj, attr)(**call)
+    from gwaslab_agent.common.registry import last_citations
+
+    cited = list(last_citations())  # before saving, which may run another op
     outputs: dict[str, str] = {}
     value = save_output(entry, obj, result, step.params.get("out"), outputs,
                         require_sumstats_out=False, verbose=verbose)
@@ -183,6 +186,8 @@ def _run_step(step: spec_mod.Step, entry: dict[str, Any], objects: dict[str, Any
             carried[_multi_key(names)] = new
         rows_out = len(new.data)
     record.update(status="ok", outputs=outputs, value=value, rows_in=rows_in, rows_out=rows_out)
+    if cited:
+        record["citations"] = cited
 
 
 def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
@@ -266,8 +271,13 @@ def run(source: str | Path, *, inputs: dict[str, str], out_dir: str | Path,
     for r in records:
         for k, v in (r.get("outputs") or {}).items():
             outputs[f"step{r['index']}.{k}"] = v
+    from gwaslab_agent.common.citations import citation_entries
+
+    cited = dict.fromkeys(k for r in records for k in r.get("citations", []))  # once each, step order
+    citations = citation_entries(list(cited))
     return {"op": "run", "pipeline": pipe.name, "status": "ok", "outputs": outputs,
             "value": None, "steps": jsonable(records),
             "checksums": {name: table_checksum(o) for name, o in objects.items()},
             "resumed_from": start_index if start_index > 1 else None,
-            "warnings": [], "elapsed_s": round(time.perf_counter() - started, 3)}
+            "warnings": [], "citations": citations,
+            "elapsed_s": round(time.perf_counter() - started, 3)}

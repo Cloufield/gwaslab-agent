@@ -56,6 +56,9 @@ def _resolve_mu_scale(
         return 1.0
     if n_case is None or n_ctrl is None:
         raise UsageError("trait_model='liability' with trait='binary' requires n_case and n_ctrl.")
+    from gwaslab_agent.common.registry import record_citation
+
+    record_citation("falconer1965")  # liability threshold model
     mu_scale = _binary_liability_mu_scale(int(n_case), int(n_ctrl), prevalence)
     log.write(f" -Binary liability mu_scale phi(t_K)/(2K(1-K)): {mu_scale:.4f}")
     return mu_scale

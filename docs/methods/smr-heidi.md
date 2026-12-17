@@ -17,17 +17,22 @@ Aligned frequency differences can exclude variants when comparable EAFs are avai
 
 ### Single-instrument SMR
 
-For QTL effect $b_X$ and GWAS effect $b_Y$ on the same allele,
-
 $$
-\hat b_{\mathrm{SMR}}=\frac{b_Y}{b_X},\qquad
-s_{\mathrm{SMR}}^2=\frac{s_Y^2}{b_X^2}+\frac{b_Y^2s_X^2}{b_X^4}.
+\hat b_{xy}=\frac{\hat b_y}{\hat\beta_x},\qquad
+\widehat{\mathrm{var}}(\hat b_{xy})=\frac{s_y^2}{\hat\beta_x^2}+\frac{\hat b_y^2 s_x^2}{\hat\beta_x^4},
+$$
+$$
+T_{\mathrm{SMR}}=\frac{\hat b_{xy}^2}{\widehat{\mathrm{var}}(\hat b_{xy})}
+=\frac{z_y^2 z_x^2}{z_y^2+z_x^2},\qquad
+P=\Pr(\chi^2_1>T_{\mathrm{SMR}})=2\Phi\!\left(-\sqrt{T_{\mathrm{SMR}}}\right).
 $$
 
-The delta variance assumes independent sampling errors. The P value is
-the two-sided normal tail of $\hat b_{\mathrm{SMR}}/s_{\mathrm{SMR}}$.
+The variance is the delta-method approximation with independent exposure and outcome
+samples. It is evaluated as $\sqrt{s_y^2+\hat b_{xy}^2 s_x^2}/|\hat\beta_x|$, which stays
+finite when $\hat b_y=0$ and avoids forming $\hat\beta_x^4$. The P value uses the normal
+tail directly, so it keeps full relative precision for very small P.
 
-**Sources** [Zhu et al. (2016), summary-data-based Mendelian randomization](https://doi.org/10.1038/ng.3538)
+**Sources** [Zhu et al. (2016), equations 3-5](https://doi.org/10.1038/ng.3538)
 
 **Implementation** `gwaslab_agent.algorithm.core.smr_statistics.smr_wald`
 
@@ -37,27 +42,30 @@ the two-sided normal tail of $\hat b_{\mathrm{SMR}}/s_{\mathrm{SMR}}$.
 
 ### HEIDI ratio covariance
 
-With ratios $t_i=b_{Yi}/b_{Xi}$, inverse QTL Z scores $u_i=s_{Xi}/b_{Xi}$
-and signed LD $R$, use the bias-corrected ratio covariance
+With $\hat b_{xy(i)}=\hat b_{y,i}/\hat\beta_{x,i}$, $z_{x,i}=\hat\beta_{x,i}/s_{x,i}$ and $t$
+the anchor, the per-variant estimates have covariance
 
 $$
-C_{ij}=R_{ij}\left(\frac{s_{Yi}s_{Yj}}{b_{Xi}b_{Xj}}+t_i u_i t_j u_j\right)
-       -(t_i u_i^2)(t_j u_j^2).
+C_{ij}=\frac{r_{ij}s_{y,i}s_{y,j}}{\hat\beta_{x,i}\hat\beta_{x,j}}
++\hat b_{xy(i)}\hat b_{xy(j)}\left(\frac{r_{ij}}{z_{x,i}z_{x,j}}-\frac{1}{z_{x,i}^2z_{x,j}^2}\right),
 $$
 
-For anchor $a$, form the covariance of $t_i-t_a$ from $C$ and add
-$10^{-8}$ to its diagonal. Sum the squared contrasts divided by their
-variances. The null distribution is a weighted sum of chi-squares with
-one degree of freedom, with weights from the eigenvalues of the
-contrast correlation matrix. The tail uses a saddlepoint approximation
-with a moment-matched fallback near the mean or when the approximation
-is unavailable. As in SMR 1.4.3, the saddlepoint's final upper normal
-tail uses the Abramowitz and Stegun 26.2.17 polynomial approximation,
-not an exact normal CDF; its absolute error is below $7.5\times10^{-8}$,
-but its relative error grows in the far tail (about 2% at $z=10$).
-Invalid contrast variances or correlations yield a missing P value.
+applied to all $(i,j)$ including $i=j$. The differences
+$\hat d_i=\hat b_{xy(i)}-\hat b_{xy(t)}$, $i\ne t$, have covariance
+$V_{ij}=C_{ij}-C_{it}-C_{jt}+C_{tt}$. With $z_{d(i)}=\hat d_i/\sqrt{V_{ii}}$ and
+$R_{ij}=V_{ij}/\sqrt{V_{ii}V_{jj}}$,
 
-**Sources** [Zhu et al. (2016), HEIDI](https://doi.org/10.1038/ng.3538) · [Kuonen (1999), saddlepoint approximations for quadratic forms](https://doi.org/10.1093/biomet/86.4.929)
+$$
+T_{\mathrm{HEIDI}}=\sum_{i\ne t}z_{d(i)}^2\ \overset{H_0}{\sim}\ \sum_\ell\lambda_\ell\chi^2_1,
+$$
+
+with $\lambda_\ell$ the eigenvalues of $R$ (negative values clipped to 0 and values at or
+below $10^{-10}\lambda_{\max}$ dropped). The tail is exact when all weights are equal,
+Imhof's numerical inversion when the saddlepoint P is at least $10^{-6}$, and Kuonen's
+saddlepoint approximation below that. The result does not depend on the order of the
+variants or on the coded allele of a non-anchor variant.
+
+**Sources** [Zhu et al. (2016), equations 7-9 and Methods](https://doi.org/10.1038/ng.3538) · [Kuonen (1999)](https://doi.org/10.1093/biomet/86.4.929) · [Imhof (1961)](https://doi.org/10.1093/biomet/48.3-4.419)
 
 **Implementation** `gwaslab_agent.algorithm.core.smr_statistics.heidi_p`
 
@@ -68,8 +76,12 @@ Invalid contrast variances or correlations yield a missing P value.
 HEIDI uses significant QTLs in the cis window and signed LD from BED,
 PGEN or a signed LD bundle. It first limits the candidate pool, filters
 by LD to the anchor and prunes highly correlated pairs. The default
-anchor LD interval for the other instruments is $0.05<r^2<0.9$ and the
-test needs 3–20 retained SNPs, including the anchor. A small HEIDI P
+anchor LD interval for the other instruments is $0.05\le r^2\le0.9$ and the
+test needs 3–20 retained SNPs, including the anchor. Pruning visits the
+candidates from the strongest QTL down, as in PLINK clumping, and drops a
+candidate whose $r^2$ with an already retained one exceeds 0.9, so the
+stronger instrument of a high-LD pair is kept. The SMR documentation
+gives the thresholds but not which member of a pair is removed. A small HEIDI P
 indicates that the ratios vary more than expected under the common-ratio
 model. The shared-signal interpretation allows both mediation and pleiotropy.
 
@@ -83,7 +95,12 @@ For QTL BETA 0.50 and SE 0.08, and GWAS BETA −0.20 and SE 0.04, the
 SMR effect is **−0.40** with SE **0.10245** and P about **$9.45\times10^{-5}$**.
 The signed-LD fixture checks allele reversals, a shared signal, a
 heterogeneous signal and a probe with too few instruments. A separate
-fixture compares the native BED and BESD route with SMR 1.4.3.
+fixture compares the native BED and BESD route with SMR 1.4.3: the SMR
+columns agree within a relative `5e-6`, and HEIDI reaches the same
+SNP counts and decisions. HEIDI P values differ because GWASLab computes
+the tail exactly above $10^{-6}$ and keeps the stronger instrument when
+pruning. The native code was written from the published method and the
+SMR documentation, not from the SMR program's source code.
 See the [SMR guide](../guides/analysis/smr.md) for input formats and commands.
 
 ## Related operations
@@ -92,7 +109,7 @@ See the [SMR guide](../guides/analysis/smr.md) for input formats and commands.
 
 ## References
 
-- [Zhu et al. (2016), summary-data-based Mendelian randomization](https://doi.org/10.1038/ng.3538).
-- [Zhu et al. (2016), HEIDI](https://doi.org/10.1038/ng.3538).
-- [Kuonen (1999), saddlepoint approximations for quadratic forms](https://doi.org/10.1093/biomet/86.4.929).
-- Abramowitz, M., & Stegun, I. A. (1964). Handbook of Mathematical Functions, formula 26.2.17.
+- [Zhu et al. (2016), equations 3-5](https://doi.org/10.1038/ng.3538). Integration of summary data from GWAS and eQTL studies predicts complex trait gene targets. Nature Genetics, 48, 481–487.
+- [Zhu et al. (2016), equations 7-9 and Methods](https://doi.org/10.1038/ng.3538). Integration of summary data from GWAS and eQTL studies predicts complex trait gene targets. Nature Genetics, 48, 481–487.
+- [Kuonen (1999)](https://doi.org/10.1093/biomet/86.4.929). Saddlepoint approximations for distributions of quadratic forms in normal variables. Biometrika, 86(4), 929–935.
+- [Imhof (1961)](https://doi.org/10.1093/biomet/48.3-4.419). Computing the distribution of quadratic forms in normal variables. Biometrika, 48(3-4), 419–426.

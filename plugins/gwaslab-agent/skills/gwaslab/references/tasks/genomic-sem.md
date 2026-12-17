@@ -10,18 +10,23 @@ GWAS in Python. Factor GWAS supports iterative and closed-form estimation.
 
 - Op `analysis.estimate_gcov_by_ldsc`: CLI `gwaslab-agent heritability estimate-gcov-by-ldsc`, Python `ms.estimate_gcov_by_ldsc()`
 - Input multi → output table; needs `CHR`, `POS`
+- Cite Bulik-Sullivan B, et al. (2015) doi:10.1038/ng.3406; Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x
+- Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (LD scores of "auto" (1000 Genomes))
 - All parameters: `gwaslab-agent describe analysis.estimate_gcov_by_ldsc`
 
 - Op `analysis.fit_sem`: CLI `gwaslab-agent heritability fit-sem`, Python `ms.fit_sem()`
 - Input multi → output table; needs —
+- Cite Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x
 - All parameters: `gwaslab-agent describe analysis.fit_sem`
 
 - Op `analysis.estimate_qtrait`: CLI `gwaslab-agent heritability estimate-qtrait`, Python `ms.estimate_qtrait()`
 - Input multi → output table; needs —
+- Cite Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x; de la Fuente J, et al. (2021) doi:10.1038/s41562-020-00936-2
 - All parameters: `gwaslab-agent describe analysis.estimate_qtrait`
 
 - Op `analysis.run_sem_gwas`: CLI `gwaslab-agent heritability run-sem-gwas`, Python `ms.run_sem_gwas()`
 - Input multi → output sumstats; needs `CHR`, `POS`, `EA`, `NEA`
+- Cite Grotzinger AD, et al. (2019) doi:10.1038/s41562-019-0566-x
 - All parameters: `gwaslab-agent describe analysis.run_sem_gwas`
 
 ## When to use

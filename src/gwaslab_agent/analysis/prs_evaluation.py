@@ -149,6 +149,9 @@ def _fit_baseline(y, base, *, binary, prevalence):
     r2 = prs_model_r2(fit, binary=binary)
     if not binary:
         return _PRSBaseline(r2)
+    from gwaslab_agent.common.registry import record_citation
+
+    record_citation("nagelkerke1991", "robin2011", *(["lee2012"] if prevalence is not None else []))
     roc, auc = _roc_curve(y, fit, "baseline")
     liability = None if prevalence is None else prs_liability_r2(y, base, prevalence)
     return _PRSBaseline(r2, auc, roc, liability)

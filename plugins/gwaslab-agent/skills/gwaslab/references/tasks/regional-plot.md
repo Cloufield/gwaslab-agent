@@ -8,6 +8,7 @@ on the right axis, and a gene track below.
 - Op `viz.plot_region`: CLI `gwaslab-agent plot region`, Python `ss.plot_region()`
 - Input sumstats → output figure; needs `CHR`, `POS`
 - Requires network access for some options or files not cached yet (see the parameters); Python package `matplotlib` (`pip install "gwaslab-agent[viz]"`)
+- Also cite, when used: The 1000 Genomes Project Consortium (2015) doi:10.1038/nature15393 (a reference of "auto" (1000 Genomes panel) on GRCh37); Byrska-Bishop M, et al. (2022) doi:10.1016/j.cell.2022.08.004 (a reference of "auto" (1000 Genomes panel) on GRCh38)
 - All parameters: `gwaslab-agent describe viz.plot_region`
 
 ## When to use

@@ -466,9 +466,6 @@ Parameters
 Returns
         DataFrame with finemapping results (processed with CHR/POS merged and GROUP/STUDY set if provided)
 """
-    # Log citation
-    log.write(" -Citation: Gao, B., & Zhou, X. (2024). MESuSiE enables scalable and powerful multi-ancestry fine-mapping of causal variants in genome-wide association studies. Nature genetics, 56(1), 170-179.")
-    
     # Early return if no filepath
     if filepath is None:
         log.write(" -File path is None.")

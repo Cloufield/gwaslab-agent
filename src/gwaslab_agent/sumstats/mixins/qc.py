@@ -56,7 +56,7 @@ Sumstats
         return self
 
     #clean the sumstats with one line
-    @op(group="qc", input="sumstats", output="sumstats", topic="qc")
+    @op(group="qc", input="sumstats", output="sumstats", topic="qc", cite_when={"vt_normalize": "normalize=True (default)"})
     def basic_check(
         self,
         *,
@@ -96,7 +96,11 @@ Examples
 >>> mysumstats = gl.Sumstats("sumstats.txt.gz", fmt="plink2")
 >>> mysumstats.basic_check()
 """
+        from gwaslab_agent.common.registry import record_citation
         from gwaslab_agent.qc.pipeline import _run_qc_core
+
+        if normalize:
+            record_citation("vt_normalize")
         self.data = _run_qc_core(
             self.data,
             chromosomes=getattr(self, "chromosomes", None),
@@ -412,7 +416,7 @@ Sumstats
         self.data = flip_allele_stats(self.data, log=self.log)
         return self
 
-    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA", "STATUS"], produces=["EA", "NEA"], topic="qc")
+    @op(group="qc", input="sumstats", output="sumstats", needs=["POS", "EA", "NEA", "STATUS"], produces=["EA", "NEA"], topic="qc", cite=("vt_normalize",))
     def normalize_allele(self, *, chunk: int = 3000000, threads: int = 1, verbose: bool = True) -> "Sumstats":
         """Normalize indels by parsimony and left alignment (trim alleles shared by EA and NEA, shift POS).
 

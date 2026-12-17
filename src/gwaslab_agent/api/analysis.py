@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from gwaslab_agent.sumstats.sumstats import Sumstats
 
 
-@op(group="analysis", input="none", output="sumstats", requires=["network"], topic="annotation")
+@op(group="analysis", input="none", output="sumstats", requires=["network"], topic="annotation", cite=("gwas_catalog",))
 def gwascatalog_trait(
     efo: str,
     *,
@@ -67,7 +67,7 @@ Sumstats
     return sigs
 
 
-@op(group="analysis", input="none", output="files", requires=["tool:bcftools"], topic="harmonize")
+@op(group="analysis", input="none", output="files", requires=["tool:bcftools"], topic="harmonize", cite=("bcftools",))
 def process_vcf_to_hfd5(
     vcf: Path,
     *,
@@ -118,7 +118,7 @@ dict
     return {"directory": Path(h5_dir)}
 
 
-@op(group="analysis", input="none", output="table", requires=["extra:pgenlib"], topic="h2_rg")
+@op(group="analysis", input="none", output="table", requires=["extra:pgenlib"], topic="h2_rg", cite=("ldsc",))
 def compute_ld_scores(
     bfile: Path,
     *,
@@ -234,7 +234,7 @@ genome-wide association summary statistics. Nature Genetics, 47(11), 1228-1235.
     )
 
 
-@op(group="analysis", input="none", output="table", requires=["extra:pgenlib"], topic="h2_rg")
+@op(group="analysis", input="none", output="table", requires=["extra:pgenlib"], topic="h2_rg", cite=("ldsc_partitioned",))
 def make_ld_annotations(
     bfile: Path,
     *,
@@ -327,7 +327,7 @@ identifies disease-relevant tissues and cell types. Nature Genetics, 50(4), 621-
     )
 
 
-@op(group="analysis", input="none", output="table", requires=["tool:plink2"], topic="prs")
+@op(group="analysis", input="none", output="table", requires=["tool:plink2"], topic="prs", cite=("plink2", "pgs_catalog"))
 def score_pgs(
     path: Path,
     *,
@@ -379,7 +379,7 @@ def score_pgs(
     return result
 
 
-@op(group="analysis", input="none", output="files", requires=["extra:statsmodels"], topic="prs")
+@op(group="analysis", input="none", output="files", requires=["extra:statsmodels"], topic="prs", cite_when={"nagelkerke1991": "binary traits (Nagelkerke R²)", "robin2011": "binary traits (ROC AUC)", "lee2012": "binary traits with a prevalence (liability-scale R²)"})
 def evaluate_prs(data: Path, *, scores: list[str], traits: dict[str, str],
                  phenotypes: Optional[Path] = None, covariates: Optional[Path] = None,
                  covars: Optional[list[str]] = None, cases: Optional[dict[str, str]] = None,

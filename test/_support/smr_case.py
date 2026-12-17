@@ -130,24 +130,34 @@ def official_smr_args(executable, case, out):
 
 
 def compare_smr_results(native, official):
-    """Check result concordance at the precision of the official output."""
+    """Compare native results with official SMR output.
+
+    The SMR test itself (effect, SE, P) must agree at the precision of the official output.
+    HEIDI is not required to match digit for digit: GWASLab computes the HEIDI tail exactly
+    (Imhof) where SMR uses an approximation, and its LD pruning keeps the stronger QTL
+    variant of a high-LD pair (development/cleanroom/smr/SPEC.md §11-12), so the selected
+    variants can differ. HEIDI availability must agree; counts, decisions and P-value
+    differences are reported for the caller to assert.
+    """
     native = native.set_index("PROBE_ID").sort_index()
     official = official.set_index("probeID").sort_index()
     np.testing.assert_array_equal(native.index, official.index)
     np.testing.assert_array_equal(native.SNPID, official.topSNP)
-    np.testing.assert_array_equal(native.N_HEIDI.fillna(-1), official.nsnp_HEIDI.fillna(-1))
     np.testing.assert_array_equal(native.HEIDI_STATUS, np.where(official.p_HEIDI.isna(), "insufficient_snps", "ok"))
     for actual, expected in [("BETA_SMR", "b_SMR"), ("SE_SMR", "se_SMR"), ("P_SMR", "p_SMR")]:
         np.testing.assert_allclose(native[actual], official[expected], rtol=5e-6, atol=0)
     p_native, p_official = native.P_HEIDI.to_numpy(), official.p_HEIDI.to_numpy()
-    rounded = np.array([float(f"{p:.6e}") for p in p_native])
-    np.testing.assert_array_equal(rounded, p_official)
-    positive = p_official > 0
+    both = np.isfinite(p_native) & np.isfinite(p_official)
+    n_native = native.N_HEIDI.to_numpy(dtype=float, na_value=np.nan)
+    n_official = official.nsnp_HEIDI.to_numpy(dtype=float)
+    positive = both & (p_native > 0) & (p_official > 0)
     log_difference = np.abs(np.log10(p_native[positive]) - np.log10(p_official[positive]))
     return {
         "probes_tested": len(native),
         "probes_with_heidi": int(np.isfinite(p_native).sum()),
-        "heidi_matches_at_output_precision": int(np.isfinite(rounded).sum()),
-        "max_abs_p_heidi_difference": float(np.nanmax(np.abs(p_native - p_official), initial=0)),
+        "heidi_same_snp_count": int((n_native[both] == n_official[both]).sum()),
+        "heidi_same_decision_at_0.01": int(((p_native[both] < 0.01) == (p_official[both] < 0.01)).sum()),
+        "heidi_same_decision_at_0.05": int(((p_native[both] < 0.05) == (p_official[both] < 0.05)).sum()),
+        "max_abs_p_heidi_difference": float(np.max(np.abs(p_native[both] - p_official[both]), initial=0)),
         "max_log10_p_heidi_difference": float(log_difference.max(initial=0)),
     }

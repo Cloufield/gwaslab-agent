@@ -54,7 +54,6 @@ def get_ess(
     from gwaslab_agent.algorithm.core.ess import metal_effective_sample_size
 
     log.write(" - Method: metal")
-    log.write(" - Reference: Willer, C. J., Li, Y., & Abecasis, G. R. (2010)")
     log.write(" - Equation:  N_EFF = 4 * N_CASE * N_CONTROL / (N_CASE + N_CONTROL)")
     with np.errstate(divide="ignore"):  # a zero count gives 1/0 = inf and N_EFF = 0
         n_eff = metal_effective_sample_size(

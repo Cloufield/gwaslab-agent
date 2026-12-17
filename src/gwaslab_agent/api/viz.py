@@ -121,7 +121,7 @@ def _power_values(binary: bool, **values: Optional[List[float]]) -> Dict[str, Li
     return out
 
 
-@op(group="viz", input="none", output="figure", topic="plot_other", see_also="stats")
+@op(group="viz", input="none", output="figure", topic="plot_other", see_also="stats", cite_when={"skol2006": "trait=\"binary\""})
 def plot_power(
     *,
     trait: Literal["quantitative", "binary"] = "quantitative",
@@ -184,6 +184,10 @@ matplotlib.figure.Figure
     from gwaslab_agent.viz.themes import resolve_style
 
     binary = trait == "binary"
+    if binary:
+        from gwaslab_agent.common.registry import record_citation
+
+        record_citation("skol2006")
     st = resolve_style(style, style_overrides)
     values = _power_values(binary, power=power, sig_level=sig_level, n=n_samples, n_case=n_case,
                            n_control=n_control, prevalence=prevalence)
@@ -191,7 +195,7 @@ matplotlib.figure.Figure
                    ylabel=ylabel)
 
 
-@op(group="viz", input="none", output="figure", topic="plot_other", see_also="stats")
+@op(group="viz", input="none", output="figure", topic="plot_other", see_also="stats", cite_when={"skol2006": "trait=\"binary\""})
 def plot_power_x(
     *,
     x: Optional[Literal["n_samples", "n_case", "n_control", "maf", "effect", "prevalence"]] = None,
@@ -267,6 +271,10 @@ matplotlib.figure.Figure
     from gwaslab_agent.viz.themes import resolve_style
 
     binary = trait == "binary"
+    if binary:
+        from gwaslab_agent.common.registry import record_citation
+
+        record_citation("skol2006")
     x = {"n_samples": "n", "effect": "beta"}.get(x, x) if x is not None else ("n_case" if binary else "n")
     if x_range is not None and len(x_range) != 2:
         raise UsageError(f"x_range must be [low, high]; got {x_range!r}")

@@ -166,7 +166,7 @@ matplotlib.figure.Figure
             save_figure(fig, out, st)
         return fig
 
-    @op(requires=["network:optional"], group="viz", input="multi", n_inputs=2, output="figure", topic="plot_effect")
+    @op(requires=["network:optional"], group="viz", input="multi", n_inputs=2, output="figure", topic="plot_effect", cite_when={"zhong_prentice2008": "wc_correction=True"})
     def plot_compare_effect(
         self,
         *,
@@ -249,6 +249,10 @@ matplotlib.figure.Figure
         self._require_n(2, "viz.plot_compare_effect")
         st = resolve_style(style, style_overrides)
         d1, d2 = self.studies[0].data, self.studies[1].data
+        if wc_correction:
+            from gwaslab_agent.common.registry import record_citation
+
+            record_citation("zhong_prentice2008")
         table = compare_effect_table(d1, d2, sig_level=sig_level, variants=variant_ids, window_kb=window_kb,
                                      build=self._plot_build(build), het_test=het_test,
                                      wc_correction=wc_correction, log=self.log)
@@ -263,7 +267,7 @@ matplotlib.figure.Figure
         return fig
 
     # ------------------------------------------------------------------ N-way
-    @op(requires=["network:optional"], group="viz", input="multi", n_inputs=">=2", output="figure", needs=["CHR", "POS"], topic="plot_genome")
+    @op(requires=["network:optional"], group="viz", input="multi", n_inputs=">=2", output="figure", needs=["CHR", "POS"], topic="plot_genome", cite_when={"kg_phase3": "a reference of \"auto\" (1000 Genomes panel) on GRCh37", "kg_30x": "a reference of \"auto\" (1000 Genomes panel) on GRCh38"})
     def plot_stacked(
         self,
         *,

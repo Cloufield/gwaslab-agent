@@ -9,8 +9,9 @@ own terms. The full list, with sources and citations, is in docs/LICENSE.md
 
 Code
 - src/gwaslab_agent/extension/ldsc/: adapted from LDSC (Bulik-Sullivan and Finucane), GPL-3.0.
-- Ports of susieR (BSD-3-Clause), coloc (GPL), TwoSampleMR (MIT), GenomicSEM (GPL-3.0) and
-  sumstats-liftover (MIT); the original notices are kept in the source files.
+- Ports of susieR (BSD-3-Clause), coloc (GPL, used under GPL-3.0), TwoSampleMR (MIT),
+  GenomicSEM (GPL-3.0), GCTA COJO (GPL-3.0) and sumstats-liftover (MIT); the original
+  notices or credits are kept in the source files.
 
 Data shipped in the Python package
 - src/gwaslab_agent/data/hapmap3_SNPs/ and hapmap3_EAF/: derived from the LDSC HapMap3

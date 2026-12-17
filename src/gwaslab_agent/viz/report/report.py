@@ -356,8 +356,11 @@ def _metadata_tables(summary: dict[str, Any]) -> list[tuple[str, str, str]]:
     return out
 
 
-_CITATION = ("Please cite GWASLab when using this report: He, Y. et al. GWASLab: a Python toolkit for "
-             "genome-wide association study summary statistics analysis and visualization.")
+def _citation() -> str:
+    """The GWASLab reference, from ``citations.yaml``."""
+    from gwaslab_agent.common.citations import citation_entries, format_citation
+
+    return "Please cite GWASLab when using this report: " + format_citation(citation_entries(["gwaslab"])[0])
 
 
 def _generate_html_report(
@@ -401,7 +404,7 @@ def _generate_html_report(
     if log_text:
         sections.append(("processing-log", "Processing log",
                          f'<div class="log-container">{html.escape(log_text)}</div>', []))
-    sections.append(("citation", "Citation", f'<div class="summary">{html.escape(_CITATION)}</div>', []))
+    sections.append(("citation", "Citation", f'<div class="summary">{html.escape(_citation())}</div>', []))
 
     toc = []
     for anchor, title, _, subs in sections:

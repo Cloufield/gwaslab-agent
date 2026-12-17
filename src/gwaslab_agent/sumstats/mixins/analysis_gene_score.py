@@ -15,7 +15,7 @@ from gwaslab_agent.common.registry import op
 class GeneScoreMixin:
     """MAGMA, scDRS and PRS ``analysis`` ops; composed into ``AnalysisMixin``."""
 
-    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "P", "N"], requires=["tool:magma"], topic="annotation")
+    @op(group="analysis", input="sumstats", output="files", needs=["CHR", "POS", "P", "N"], requires=["tool:magma"], topic="annotation", cite=("magma",))
     def run_magma(
         self,
         *,
@@ -80,7 +80,7 @@ dict of str to Path
                            build=self.build if build is None else build, log=self.log)
         return {key: Path(value) for key, value in files.items() if value is not None}
 
-    @op(group="analysis", input="sumstats", output="files", requires=["tool:scdrs"], topic="annotation")
+    @op(group="analysis", input="sumstats", output="files", requires=["tool:scdrs"], topic="annotation", cite=("scdrs",))
     def run_scdrs(
         self,
         *,
@@ -163,7 +163,7 @@ dict of str to Path
                            out_dir="./" if out is None else str(out), log=self.log)
         return {key: Path(value) for key, value in files.items() if value is not None}
 
-    @op(group="analysis", input="sumstats", output="table", requires=["tool:plink2"], topic="prs")
+    @op(group="analysis", input="sumstats", output="table", requires=["tool:plink2"], topic="prs", cite=("plink2",))
     def calculate_prs(
         self,
         *,

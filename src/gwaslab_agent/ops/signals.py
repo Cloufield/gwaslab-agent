@@ -149,8 +149,10 @@ def get_lead(
     if anno and len(output) > 0:
         output = annotate_genes(output, build=build, source=source, gtf_path=gtf_path, log=log)
     if wc_correction:
+        from gwaslab_agent.common.registry import record_citation
+
         log.write(" -Conducting Winner's Curse correction for BETA...")
-        log.write(" -Reference: Zhong, H., & Prentice, R. L. (2008). Biostatistics, 9(4), 621-634.")
+        record_citation("zhong_prentice2008")
         output = output.assign(BETA_WC=_correct_winners_curse_rows(output["BETA"], output["SE"],
                                                                   sig_level=sig_level, log=log))
     return output
