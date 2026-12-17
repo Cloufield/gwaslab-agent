@@ -19,6 +19,7 @@ project license. GWASLab releases before 3.4.39 used the MIT license.
 | TwoSampleMR 0.7.14 | Native two-sample MR estimators and sensitivity analyses. The source retains Gibran Hemani's copyright and license notice. | [MIT](https://github.com/MRCIEU/TwoSampleMR/blob/v0.7.14/LICENSE.md) |
 | GenomicSEM 0.0.5 | Ports of multivariate LDSC, SEM fitting and SEM GWAS from commit `da95d43`. | [GPL v3](https://github.com/GenomicSEM/GenomicSEM) |
 | sumstats-liftover 1.1.0 | Adapted coordinate conversion code. The source retains Yunye He's MIT notice. | [MIT](https://pypi.org/project/sumstats-liftover/1.1.0/) |
+| GCTA | COJO numerics, written with reference to `main/joint_meta.cpp`. | [GPL v3](https://github.com/jianyangqt/gcta/blob/master/LICENSE) |
 | GWAS SumStats Tools | The bundled SSF validator follows the upstream validation behavior and GWAS-SSF specification. | [Apache-2.0 upstream](https://github.com/gwas-catalog/sumstats-tools/blob/main/LICENSE) |
 
 ### Direct Python dependencies
