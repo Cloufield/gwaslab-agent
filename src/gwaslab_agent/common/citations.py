@@ -44,10 +44,10 @@ def format_citation(entry: dict[str, Any]) -> str:
     return f"{entry['text']} {entry['url']}"
 
 
-def log_citations(log: Any, keys: Sequence[str], *, verbose: bool = True) -> None:
-    """Write a "Please cite" block for ``keys`` to ``log``."""
+def log_citations(log: Any, keys: Sequence[str]) -> None:
+    """Write a "Please cite" block for ``keys`` to ``log`` (shown as the log's verbosity allows)."""
     if not keys:
         return
-    log.write(" -Please cite the methods and tools used by this step:", verbose=verbose)
+    log.write(" -Please cite the methods and tools used by this step:")
     for entry in citation_entries(keys):
-        log.write(f"  -{format_citation(entry)}", verbose=verbose)
+        log.write(f"  -{format_citation(entry)}")

@@ -264,7 +264,8 @@ def _call(fn: Callable[..., Any], args: tuple, kwargs: dict[str, Any], *, obj: A
             if cited:
                 from gwaslab_agent.common.citations import log_citations
 
-                log_citations(log, list(dict.fromkeys(cited)), verbose=verbose)
+                with log.muted_if(not verbose):
+                    log_citations(log, list(dict.fromkeys(cited)))
         resolved = _RESOLVED.get() or {}
         chosen_inputs = _INPUTS.get() or {}
     finally:
