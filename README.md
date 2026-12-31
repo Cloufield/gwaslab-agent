@@ -12,6 +12,7 @@
   <a href="https://github.com/Cloufield/gwaslab-agent/actions/workflows/tests.yml"><img src="https://github.com/Cloufield/gwaslab-agent/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="https://cloufield.github.io/gwaslab-agent/"><img src="https://img.shields.io/badge/docs-online-blue" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-green" alt="License: GPL-3.0"></a>
+  <a href="https://deepwiki.com/Cloufield/gwaslab-agent"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 </p>
 
 # GWASLab Agent
